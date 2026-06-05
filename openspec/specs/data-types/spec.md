@@ -1,0 +1,122 @@
+# 数据类型规范
+
+## 概述
+所有包共享的核心类型定义。发布为 `@hon/trading-agents-types`。
+
+## 时间戳
+- 所有时间戳使用 Unix 毫秒 (`number`)
+- 适用于内部结构和外部 API 参数
+- 接口中不使用 `Date` 对象
+
+## 交易对
+
+### 字符串格式
+```
+EXCHANGE:BASE/QUOTE
+```
+示例: `ALPACA:BTC/USD`、`ALPACA:AAPL`、`BINANCE:ETH/USDT`
+
+### 内部表示
+```typescript
+interface SymbolDescriptor {
+  exchange: string
+  base: string
+  quote?: string    // 非货币对时为空（如股票）
+  suffix?: string   // 可选，如期货到期月份
+}
+```
+
+## K线周期
+- Branded string 类型，创建时做类型安全校验
+- 匹配模式: `^\d+[mhdw]$`
+
+```typescript
+type Interval = string & { __brand: 'Interval' }
+
+function interval(s: string): Interval {
+  if (!/^\d+[mhdw]$/.test(s)) throw new Error('无效的周期格式')
+  return s as Interval
+}
+```
+
+标准值: `'1m'`、`'5m'`、`'15m'`、`'30m'`、`'1h'`、`'4h'`、`'1d'`、`'1w'`
+
+## 市场数据事件
+采用 discriminated union — `type` + `payload` 模式。
+
+### 事件元数据
+```typescript
+interface EventMeta {
+  source: string    // 'alpaca', 'binance' 等
+  symbol: string    // 统一格式: ALPACA:BTC/USD
+  timestamp: number // Unix ms — 事件发生时间
+  receivedAt: number // Unix ms — 系统接收时间
+}
+```
+
+### 载荷类型
+```typescript
+interface Candle {
+  interval: Interval
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+  trades?: number   // 可选，依赖数据源
+}
+
+interface Trade {
+  price: number
+  size: number
+  side: 'buy' | 'sell' | 'unknown'
+  tradeId: string
+}
+
+interface Quote {
+  bidPrice: number
+  bidSize: number
+  askPrice: number
+  askSize: number
+}
+
+interface OrderBookEntry {
+  price: number
+  size: number
+  orderCount?: number
+}
+
+interface OrderBook {
+  bids: OrderBookEntry[]
+  asks: OrderBookEntry[]
+  level: 1 | 2 | 3
+}
+```
+
+### Union 类型
+```typescript
+type MarketDataEvent =
+  | { type: 'candle';    meta: EventMeta; payload: Candle }
+  | { type: 'trade';     meta: EventMeta; payload: Trade }
+  | { type: 'quote';     meta: EventMeta; payload: Quote }
+  | { type: 'orderbook'; meta: EventMeta; payload: OrderBook }
+```
+
+扩展方式：向 union 添加新条目，无需修改已有接口。
+
+## 历史数据查询
+与 MarketDataEvent 对称 — discriminated union，每种 type 携带自己的参数。
+
+```typescript
+interface BaseQuery {
+  symbol: string
+  from: number   // Unix ms
+  to: number     // Unix ms
+}
+
+type HistoricalQuery =
+  | BaseQuery & { type: 'candle';    interval: Interval }
+  | BaseQuery & { type: 'trade';     side?: 'buy' | 'sell' }
+  | BaseQuery & { type: 'quote' }
+  | BaseQuery & { type: 'orderbook'; level?: 1 | 2 | 3 }
+```

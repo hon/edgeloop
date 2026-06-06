@@ -1,22 +1,22 @@
-# scaffold-nodejs-env Implementation Plan
+# scaffold-nodejs-env 实现计划
 
-> **For agentic workers:** Steps use checkbox (`- [ ]`) syntax for tracking.
+> **给 AI 执行者:** 步骤使用 checkbox（`- [ ]`）语法追踪进度。
 
-**Goal:** Bootstrap a pnpm workspace monorepo with TypeScript, implement core-types and market-data packages.
+**目标:** 搭建 pnpm workspace monorepo 工程环境，实现 core-types 和 market-data 包。
 
-**Architecture:** Single root config (tsconfig, biome, gitignore) with two workspace packages under `packages/`. core-types publishes pure `.d.ts` types. market-data provides plugin interface + registry with RxJS streams.
+**架构:** 单一根配置（tsconfig、biome、gitignore），两个 workspace 包位于 `packages/` 下。core-types 发布纯 `.d.ts` 类型。market-data 提供插件接口 + Registry 和 RxJS 流。
 
-**Tech Stack:** Node.js, pnpm workspaces, TypeScript, tsup, vitest, Biome, RxJS
+**技术栈:** Node.js、pnpm workspaces、TypeScript、tsup、vitest、Biome、RxJS
 
 ---
 
-### Task 1: Root workspace config & package.json
+### 任务 1: 根 workspace 配置 & package.json
 
-**Files:**
-- Create: `pnpm-workspace.yaml`
-- Create: `package.json`
+**文件:**
+- 创建: `pnpm-workspace.yaml`
+- 创建: `package.json`
 
-- [ ] **Step 1: Create pnpm-workspace.yaml**
+- [ ] **步骤 1: 创建 pnpm-workspace.yaml**
 
 ```yaml
 packages:
@@ -24,7 +24,7 @@ packages:
   - 'packages/*'
 ```
 
-- [ ] **Step 2: Create root package.json**
+- [ ] **步骤 2: 创建根 package.json**
 
 ```json
 {
@@ -42,14 +42,14 @@ packages:
 }
 ```
 
-### Task 2: Root TypeScript config & dev dependencies
+### 任务 2: 根 TypeScript 配置 & 开发依赖
 
-**Files:**
-- Create: `tsconfig.json`
-- Create: `tsconfig.build.json`
-- Modify: `package.json`
+**文件:**
+- 创建: `tsconfig.json`
+- 创建: `tsconfig.build.json`
+- 修改: `package.json`
 
-- [ ] **Step 1: Create root tsconfig.json**
+- [ ] **步骤 1: 创建根 tsconfig.json**
 
 ```json
 {
@@ -76,7 +76,7 @@ packages:
 }
 ```
 
-- [ ] **Step 2: Create tsconfig.build.json**
+- [ ] **步骤 2: 创建 tsconfig.build.json**
 
 ```json
 {
@@ -90,17 +90,17 @@ packages:
 }
 ```
 
-- [ ] **Step 3: Install root dev dependencies**
+- [ ] **步骤 3: 安装根开发依赖**
 
-Run: `pnpm add -D -w typescript tsup vitest @biomejs/biome`
+执行: `pnpm add -D -w typescript tsup vitest @biomejs/biome`
 
-### Task 3: Biome & .gitignore config
+### 任务 3: Biome & .gitignore 配置
 
-**Files:**
-- Create: `biome.json`
-- Modify: `.gitignore`
+**文件:**
+- 创建: `biome.json`
+- 修改: `.gitignore`
 
-- [ ] **Step 1: Create biome.json**
+- [ ] **步骤 1: 创建 biome.json**
 
 ```json
 {
@@ -129,7 +129,7 @@ Run: `pnpm add -D -w typescript tsup vitest @biomejs/biome`
 }
 ```
 
-- [ ] **Step 2: Update .gitignore**
+- [ ] **步骤 2: 更新 .gitignore**
 
 ```
 node_modules/
@@ -142,16 +142,16 @@ coverage/
 !.env.example
 ```
 
-### Task 4: Create core-types package scaffold
+### 任务 4: 创建 core-types 包脚手架
 
-**Files:**
-- Create: `packages/core-types/package.json`
-- Create: `packages/core-types/tsconfig.json`
-- Create: `packages/core-types/tsup.config.ts`
-- Create: `packages/core-types/src/`
-- Create: `packages/core-types/src/index.ts` (empty initially)
+**文件:**
+- 创建: `packages/core-types/package.json`
+- 创建: `packages/core-types/tsconfig.json`
+- 创建: `packages/core-types/tsup.config.ts`
+- 创建: `packages/core-types/src/`
+- 创建: `packages/core-types/src/index.ts`（初始为空）
 
-- [ ] **Step 1: Create core-types package.json**
+- [ ] **步骤 1: 创建 core-types package.json**
 
 ```json
 {
@@ -184,7 +184,7 @@ coverage/
 }
 ```
 
-- [ ] **Step 2: Create core-types tsconfig.json**
+- [ ] **步骤 2: 创建 core-types tsconfig.json**
 
 ```json
 {
@@ -197,7 +197,7 @@ coverage/
 }
 ```
 
-- [ ] **Step 3: Create core-types tsup.config.ts**
+- [ ] **步骤 3: 创建 core-types tsup.config.ts**
 
 ```typescript
 import { defineConfig } from 'tsup'
@@ -212,17 +212,17 @@ export default defineConfig({
 })
 ```
 
-- [ ] **Step 4: Create core-types src/ directory**
+- [ ] **步骤 4: 创建 core-types src/ 目录**
 
-Run: `mkdir -p packages/core-types/src`
+执行: `mkdir -p packages/core-types/src`
 
-### Task 5: Implement core-types — Interval & SymbolDescriptor
+### 任务 5: 实现 core-types — Interval & SymbolDescriptor
 
-**Files:**
-- Create: `packages/core-types/src/interval.ts`
-- Create: `packages/core-types/src/symbol.ts`
+**文件:**
+- 创建: `packages/core-types/src/interval.ts`
+- 创建: `packages/core-types/src/symbol.ts`
 
-- [ ] **Step 1: Create interval.ts**
+- [ ] **步骤 1: 创建 interval.ts**
 
 ```typescript
 export type Interval = string & { __brand: 'Interval' }
@@ -233,7 +233,7 @@ export function interval(s: string): Interval {
 }
 ```
 
-- [ ] **Step 2: Create symbol.ts**
+- [ ] **步骤 2: 创建 symbol.ts**
 
 ```typescript
 export interface SymbolDescriptor {
@@ -252,13 +252,13 @@ export function parseSymbol(s: string): SymbolDescriptor {
 }
 ```
 
-### Task 6: Implement core-types — EventMeta & payload types
+### 任务 6: 实现 core-types — EventMeta & 载荷类型
 
-**Files:**
-- Create: `packages/core-types/src/meta.ts`
-- Create: `packages/core-types/src/payloads.ts`
+**文件:**
+- 创建: `packages/core-types/src/meta.ts`
+- 创建: `packages/core-types/src/payloads.ts`
 
-- [ ] **Step 1: Create meta.ts**
+- [ ] **步骤 1: 创建 meta.ts**
 
 ```typescript
 export interface EventMeta {
@@ -269,7 +269,7 @@ export interface EventMeta {
 }
 ```
 
-- [ ] **Step 2: Create payloads.ts**
+- [ ] **步骤 2: 创建 payloads.ts**
 
 ```typescript
 import type { Interval } from './interval'
@@ -311,13 +311,13 @@ export interface OrderBook {
 }
 ```
 
-### Task 7: Implement core-types — MarketDataEvent & HistoricalQuery unions
+### 任务 7: 实现 core-types — MarketDataEvent & HistoricalQuery 联合类型
 
-**Files:**
-- Create: `packages/core-types/src/events.ts`
-- Create: `packages/core-types/src/queries.ts`
+**文件:**
+- 创建: `packages/core-types/src/events.ts`
+- 创建: `packages/core-types/src/queries.ts`
 
-- [ ] **Step 1: Create events.ts**
+- [ ] **步骤 1: 创建 events.ts**
 
 ```typescript
 import type { EventMeta } from './meta'
@@ -330,7 +330,7 @@ export type MarketDataEvent =
   | { type: 'orderbook'; meta: EventMeta; payload: OrderBook }
 ```
 
-- [ ] **Step 2: Create queries.ts**
+- [ ] **步骤 2: 创建 queries.ts**
 
 ```typescript
 import type { Interval } from './interval'
@@ -348,12 +348,12 @@ export type HistoricalQuery =
   | BaseQuery & { type: 'orderbook'; level?: 1 | 2 | 3 }
 ```
 
-### Task 8: Create index.ts & verify build
+### 任务 8: 创建 index.ts & 验证构建
 
-**Files:**
-- Create: `packages/core-types/src/index.ts`
+**文件:**
+- 创建: `packages/core-types/src/index.ts`
 
-- [ ] **Step 1: Create index.ts**
+- [ ] **步骤 1: 创建 index.ts**
 
 ```typescript
 export type { Interval } from './interval'
@@ -366,16 +366,16 @@ export type { MarketDataEvent } from './events'
 export type { BaseQuery, HistoricalQuery } from './queries'
 ```
 
-- [ ] **Step 2: Install core-types dependencies and build**
+- [ ] **步骤 2: 安装 core-types 依赖并构建**
 
-Run: `pnpm install && pnpm --filter @hon/trading-agents-types build`
+执行: `pnpm install && pnpm --filter @hon/trading-agents-types build`
 
-### Task 9: Write Interval tests
+### 任务 9: 编写 Interval 测试
 
-**Files:**
-- Create: `packages/core-types/src/interval.test.ts`
+**文件:**
+- 创建: `packages/core-types/src/interval.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [ ] **步骤 1: 编写失败的测试**
 
 ```typescript
 import { describe, it, expect } from 'vitest'
@@ -416,20 +416,20 @@ describe('interval', () => {
 })
 ```
 
-- [ ] **Step 2: Run tests**
+- [ ] **步骤 2: 运行测试**
 
-Run: `pnpm --filter @hon/trading-agents-types test`
-Expected: All tests pass
+执行: `pnpm --filter @hon/trading-agents-types test`
+预期: 所有测试通过
 
-### Task 10: Create market-data package scaffold
+### 任务 10: 创建 market-data 包脚手架
 
-**Files:**
-- Create: `packages/market-data/package.json`
-- Create: `packages/market-data/tsconfig.json`
-- Create: `packages/market-data/tsup.config.ts`
-- Create: `packages/market-data/src/`
+**文件:**
+- 创建: `packages/market-data/package.json`
+- 创建: `packages/market-data/tsconfig.json`
+- 创建: `packages/market-data/tsup.config.ts`
+- 创建: `packages/market-data/src/`
 
-- [ ] **Step 1: Create market-data package.json**
+- [ ] **步骤 1: 创建 market-data package.json**
 
 ```json
 {
@@ -466,9 +466,7 @@ Expected: All tests pass
 }
 ```
 
-Wait — the spec says `rxjs` should be a `peerDependency`, not `dependencies`. Let me adjust. Actually, for a private workspace package in a monorepo, `dependencies` is simpler and avoids the peer dep warning at install time. The spec says "SHOULD be peerDependency" — let me use dependencies for now since it's simpler and all consumers are internal.
-
-- [ ] **Step 2: Create market-data tsconfig.json**
+- [ ] **步骤 2: 创建 market-data tsconfig.json**
 
 ```json
 {
@@ -481,7 +479,7 @@ Wait — the spec says `rxjs` should be a `peerDependency`, not `dependencies`. 
 }
 ```
 
-- [ ] **Step 3: Create market-data tsup.config.ts**
+- [ ] **步骤 3: 创建 market-data tsup.config.ts**
 
 ```typescript
 import { defineConfig } from 'tsup'
@@ -496,16 +494,16 @@ export default defineConfig({
 })
 ```
 
-- [ ] **Step 4: Create market-data src/ directory**
+- [ ] **步骤 4: 创建 market-data src/ 目录**
 
-Run: `mkdir -p packages/market-data/src`
+执行: `mkdir -p packages/market-data/src`
 
-### Task 11: Implement DataSourcePlugin interface
+### 任务 11: 实现 DataSourcePlugin 接口
 
-**Files:**
-- Create: `packages/market-data/src/plugin.ts`
+**文件:**
+- 创建: `packages/market-data/src/plugin.ts`
 
-- [ ] **Step 1: Create plugin.ts**
+- [ ] **步骤 1: 创建 plugin.ts**
 
 ```typescript
 import type { Observable } from 'rxjs'
@@ -522,12 +520,12 @@ export interface DataSourcePlugin {
 }
 ```
 
-### Task 12: Implement Registry class
+### 任务 12: 实现 Registry 类
 
-**Files:**
-- Create: `packages/market-data/src/registry.ts`
+**文件:**
+- 创建: `packages/market-data/src/registry.ts`
 
-- [ ] **Step 1: Create registry.ts**
+- [ ] **步骤 1: 创建 registry.ts**
 
 ```typescript
 import type { DataSourcePlugin } from './plugin'
@@ -542,13 +540,11 @@ export class Registry {
     this.plugins.set(id, plugin)
   }
 
-  create(id: string, config: Record<string, unknown>): DataSourcePlugin {
+  create(id: string, _config: Record<string, unknown>): DataSourcePlugin {
     const factory = this.plugins.get(id)
     if (!factory) {
       throw new Error(`Plugin "${id}" is not registered`)
     }
-    // For now, create returns the factory plugin itself
-    // In a real implementation, this would instantiate a new instance
     return factory
   }
 
@@ -556,13 +552,7 @@ export class Registry {
     return Array.from(this.plugins.keys())
   }
 }
-```
 
-- [ ] **Step 2: Implement registry singleton + createSource**
-
-Also modify `registry.ts` to export a singleton:
-
-```typescript
 export const registry = new Registry()
 
 export function createSource(id: string, config: Record<string, unknown>): DataSourcePlugin {
@@ -570,30 +560,28 @@ export function createSource(id: string, config: Record<string, unknown>): DataS
 }
 ```
 
-Update the file to include these at the bottom.
+### 任务 13: 创建 market-data index.ts & 验证构建
 
-### Task 13: Create market-data index.ts & verify build
+**文件:**
+- 创建: `packages/market-data/src/index.ts`
 
-**Files:**
-- Create: `packages/market-data/src/index.ts`
-
-- [ ] **Step 1: Create index.ts**
+- [ ] **步骤 1: 创建 index.ts**
 
 ```typescript
 export type { DataSourcePlugin } from './plugin'
 export { Registry, registry, createSource } from './registry'
 ```
 
-- [ ] **Step 2: Install and build**
+- [ ] **步骤 2: 安装并构建**
 
-Run: `pnpm install && pnpm --filter @hon/trading-agents/market-data build`
+执行: `pnpm install && pnpm --filter @hon/trading-agents/market-data build`
 
-### Task 14: Write Registry tests
+### 任务 14: 编写 Registry 测试
 
-**Files:**
-- Create: `packages/market-data/src/registry.test.ts`
+**文件:**
+- 创建: `packages/market-data/src/registry.test.ts`
 
-- [ ] **Step 1: Write test**
+- [ ] **步骤 1: 编写测试**
 
 ```typescript
 import { describe, it, expect, beforeEach } from 'vitest'
@@ -645,22 +633,22 @@ describe('Registry', () => {
 })
 ```
 
-- [ ] **Step 2: Run tests**
+- [ ] **步骤 2: 运行测试**
 
-Run: `pnpm --filter @hon/trading-agents/market-data test`
-Expected: All tests pass
+执行: `pnpm --filter @hon/trading-agents/market-data test`
+预期: 所有测试通过
 
-### Task 15: Integration verification
+### 任务 15: 集成验证
 
-- [ ] **Step 1: Full build**
+- [ ] **步骤 1: 全量构建**
 
-Run: `pnpm build` — all packages compile successfully
+执行: `pnpm build` — 所有包编译成功
 
-- [ ] **Step 2: Full test**
+- [ ] **步骤 2: 全量测试**
 
-Run: `pnpm test` — all tests pass
+执行: `pnpm test` — 所有测试通过
 
-- [ ] **Step 3: Verify core-types is pure type package**
+- [ ] **步骤 3: 验证 core-types 为纯类型包**
 
-Check: `ls packages/core-types/dist/*.js` — should NOT exist (or only .mjs/.cjs with no runtime code)
-Expected: Only `.d.ts` files exist, no executable JS
+检查: `ls packages/core-types/dist/*.js` — 不应存在（或只有不包含运行时逻辑的 .mjs/.cjs）
+预期: 仅 `.d.ts` 文件存在，无可执行 JS

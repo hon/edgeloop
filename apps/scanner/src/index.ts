@@ -61,7 +61,7 @@ async function main() {
   await registerScannerAllRoutes(app, plugin)
 
   // 挂载前端静态文件（非阻塞，目录不存在则仅 API 模式运行）
-  const publicDir = path.join(import.meta.dirname, '../dist-public')
+  const publicDir = path.join(process.cwd(), 'dist-public')
   try {
     await app.register(fastifyStatic, {
       root: publicDir,

@@ -1,4 +1,4 @@
-import { Observable } from 'rxjs'
+import { Observable, throwError } from 'rxjs'
 import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
 import type { MarketDataEvent, HistoricalQuery, SymbolDescriptor } from '@hon/trading-agents-types'
 import { OkxClient } from './client'
@@ -67,7 +67,7 @@ export class OkxPlugin implements DataSourcePlugin {
   }
 
   subscribe(_symbol: string): Observable<MarketDataEvent> {
-    throw new Error('暂不支持实时订阅')
+    return throwError(() => new Error('暂不支持实时订阅'))
   }
 
   unsubscribe(_symbol: string): void {

@@ -10,6 +10,10 @@ describe('parseSymbol', () => {
   it('throws on invalid format', () => {
     expect(() => parseSymbol('invalid')).toThrow('无效的 OKX 符号格式')
   })
+
+  it('throws on OKX: with empty instId', () => {
+    expect(() => parseSymbol('OKX:')).toThrow('无效的 OKX 符号格式')
+  })
 })
 
 describe('intervalToOkxBar', () => {

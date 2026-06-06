@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { lastValueFrom } from 'rxjs'
 import { OkxPlugin } from './plugin'
 import { interval } from '@hon/trading-agents-types'
 
@@ -96,9 +97,10 @@ describe('OkxPlugin', () => {
     ).rejects.toThrow('不支持的数据类型')
   })
 
-  it('subscribe throws not supported', () => {
+  it('subscribe returns error observable', async () => {
     const plugin = new OkxPlugin(config)
-    expect(() => plugin.subscribe('OKX:BTC-USDT-SWAP')).toThrow('暂不支持实时订阅')
+    const obs = plugin.subscribe('OKX:BTC-USDT-SWAP')
+    await expect(lastValueFrom(obs)).rejects.toThrow('暂不支持实时订阅')
   })
 
   it('unsubscribe is a no-op', () => {

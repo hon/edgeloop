@@ -4,7 +4,7 @@
 
 ## What Changes
 
-- 新建 `packages/market-data-plugin-tickflow/` 包，发布为 `@hon/trading-agents/market-data-plugin-tickflow`
+- 新建 `packages/market-data-tickflow-plugin/` 包，发布为 `@hon/trading-agents/market-data-tickflow-plugin`
 - 实现 `TickFlowClient` 封装 TickFlow REST API（`/v1/klines`、`/v1/instruments`）
 - 实现 `TickFlowPlugin` 实现 `DataSourcePlugin` 接口
 - 免费层支持：`availableSymbols()`、`fetchHistorical()`（仅日K线）
@@ -21,7 +21,7 @@
 
 ## Impact
 
-- 新增 `packages/market-data-plugin-tickflow/` 包
+- 新增 `packages/market-data-tickflow-plugin/` 包
 - 依赖：`rxjs`、`@hon/trading-agents-types`、`@hon/trading-agents/market-data`
 - 开发依赖：`tsup`、`typescript`、`vitest`
 - 无 breaking changes，纯新增

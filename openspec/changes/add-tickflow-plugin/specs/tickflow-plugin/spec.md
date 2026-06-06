@@ -67,7 +67,7 @@
 
 ### Requirement: 包导出结构
 
-包 `@hon/trading-agents/market-data-plugin-tickflow` SHALL 通过单一入口 `index.ts` 导出以下内容：
+包 `@hon/trading-agents/market-data-tickflow-plugin` SHALL 通过单一入口 `index.ts` 导出以下内容：
 
 - `TickFlowClient` 类
 - `TickFlowPlugin` 类
@@ -75,5 +75,5 @@
 
 #### Scenario: 消费者导入
 
-- **WHEN** 消费者导入 `@hon/trading-agents/market-data-plugin-tickflow`
+- **WHEN** 消费者导入 `@hon/trading-agents/market-data-tickflow-plugin`
 - **THEN** 可访问 `TickFlowClient`、`TickFlowPlugin`、`TickFlowClientConfig`

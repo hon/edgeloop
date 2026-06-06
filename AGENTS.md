@@ -23,6 +23,7 @@
 - 所有时间戳为 Unix 毫秒 (`number`)
 - 交易对格式: `EXCHANGE:BASE/QUOTE` (如 `ALPACA:BTC/USD`)
 - K线周期格式: Branded string 类型 — `'1m'`, `'5m'`, `'1h'`, `'1d'`
+- 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/trading-agents/market-data-tickflow-plugin`，目录 `packages/market-data-tickflow-plugin/`
 
 ## 工作流
 - `openspec/specs/` — 设计规范

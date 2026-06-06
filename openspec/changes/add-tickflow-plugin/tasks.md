@@ -1,6 +1,6 @@
 ## 1. 包脚手架创建
 
-- [x] 1.1 创建 `packages/market-data-plugin-tickflow/` 目录结构（`src/`, `package.json`, `tsconfig.json`, `tsup.config.ts`）
+- [x] 1.1 创建 `packages/market-data-tickflow-plugin/` 目录结构（`src/`, `package.json`, `tsconfig.json`, `tsup.config.ts`）
 - [x] 1.2 配置 `package.json`，添加依赖 `rxjs`、`@hon/trading-agents-types`、`@hon/trading-agents/market-data`
 - [x] 1.3 配置 `tsup.config.ts`（dts: true, cjs+esm）
 
@@ -34,4 +34,4 @@
 - [x] 6.1 编写 `TickFlowClient` 的单元测试（mock HTTP 请求）
 - [x] 6.2 编写数据映射函数的单元测试
 - [x] 6.3 编写 `TickFlowPlugin` 的单元测试
-- [x] 6.4 验证 `pnpm build --filter @hon/trading-agents/market-data-plugin-tickflow` 可构建通过
+- [x] 6.4 验证 `pnpm build --filter @hon/trading-agents/market-data-tickflow-plugin` 可构建通过

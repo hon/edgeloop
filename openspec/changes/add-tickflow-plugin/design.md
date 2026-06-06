@@ -7,7 +7,7 @@
 ## Goals / Non-Goals
 
 **Goals:**
-- 新建 `packages/market-data-plugin-tickflow/` 包，实现 `DataSourcePlugin` 接口
+- 新建 `packages/market-data-tickflow-plugin/` 包，实现 `DataSourcePlugin` 接口
 - `TickFlowClient` 封装 TickFlow REST API（`/v1/klines`、`/v1/instruments`）
 - 免费层可用：查询标的列表、拉取日K线历史数据
 - 可注册到 `registry` 并正常调用
@@ -24,7 +24,7 @@
 | 决策 | 选择 | 理由 |
 |------|------|------|
 | 架构模式 | **Client 抽象层 + Plugin 适配层** | Client 独立封装 HTTP 逻辑，可单独测试；Plugin 只做接口适配，未来 WebSocket 也由 Client 统一管理 |
-| 包名 | `@hon/trading-agents/market-data-plugin-tickflow` | 遵循 market-data 包命名规范，与 `market-data` 同命名空间 |
+| 包名 | `@hon/trading-agents/market-data-tickflow-plugin` | 遵循 market-data 包命名规范，与 `market-data` 同命名空间 |
 | 数据映射 | **列式 → 行式转换** | TickFlow 返回紧凑列式格式（`{ timestamp: [], open: [] }`），映射为 `Candle[]` |
 | 免费层错误处理 | **暴露明确错误信息** | 调用付费接口时抛出清晰提示，引导用户配置 apiKey |
 | HTTP 客户端 | **原生 fetch** | Node.js 18+ 内置，无需额外依赖 |

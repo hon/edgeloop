@@ -1,5 +1,5 @@
 {
-  "name": "@hon/trading-agents/market-data-plugin-tickflow",
+  "name": "@hon/trading-agents/market-data-tickflow-plugin",
   "version": "0.1.0",
   "private": true,
   "type": "module",

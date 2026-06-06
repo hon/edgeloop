@@ -1,7 +1,7 @@
-import { describe, it, expect } from 'vitest'
-import Fastify from 'fastify'
 import { registry } from '@hon/trading-agents/market-data'
 import { TickFlowPlugin } from '@hon/trading-agents/market-data-tickflow-plugin'
+import Fastify from 'fastify'
+import { describe, expect, it } from 'vitest'
 import { registerScannerRoutes } from './scanner-routes'
 import './rules'
 

@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
-import { compactKlineToCandles, instrumentToSymbol } from './mappers'
 import { interval } from '@hon/trading-agents-types'
+import { describe, expect, it } from 'vitest'
+import { compactKlineToCandles, instrumentToSymbol } from './mappers'
 
 describe('compactKlineToCandles', () => {
   it('converts compact kline data to Candle array', () => {

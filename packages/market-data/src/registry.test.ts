@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { Registry } from './registry'
-import type { DataSourcePlugin } from './plugin'
 import { Observable } from 'rxjs'
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { DataSourcePlugin } from './plugin'
+import { Registry } from './registry'
 
 describe('Registry', () => {
   let registry: Registry

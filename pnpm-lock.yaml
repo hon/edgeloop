@@ -36,6 +36,9 @@ importers:
         specifier: ^7.8.0
         version: 7.8.2
     devDependencies:
+      '@hon/trading-agents/market-data-tickflow-plugin':
+        specifier: workspace:*
+        version: link:../../packages/market-data-tickflow-plugin
       '@types/node':
         specifier: ^22.19.20
         version: 22.19.20

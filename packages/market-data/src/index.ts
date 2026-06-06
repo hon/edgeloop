@@ -1,2 +1,2 @@
 export type { DataSourcePlugin } from './plugin'
-export { Registry, registry, createSource } from './registry'
+export { createSource, Registry, registry } from './registry'

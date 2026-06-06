@@ -15,8 +15,8 @@ async function main() {
   console.log('2. 获取 A 股标的列表（SH + SZ 交易所）...')
   const symbols = await plugin.availableSymbols()
   console.log(`   ✓ 共 ${symbols.length} 只股票`)
-  console.log(`   沪市示例:`, symbols.filter(s => s.exchange === 'SH').slice(0, 3))
-  console.log(`   深市示例:`, symbols.filter(s => s.exchange === 'SZ').slice(0, 3))
+  console.log(`   沪市示例:`, symbols.filter((s) => s.exchange === 'SH').slice(0, 3))
+  console.log(`   深市示例:`, symbols.filter((s) => s.exchange === 'SZ').slice(0, 3))
 
   console.log('3. 拉取日K线历史数据...')
   const candles = await plugin.fetchHistorical({

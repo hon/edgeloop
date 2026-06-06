@@ -1,6 +1,7 @@
 import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
-import type { ScanRequest, ScanResponse, MatchedSymbol } from './types'
+import type { Candle, Interval } from '@hon/trading-agents-types'
 import { getRule } from './rules'
+import type { MatchedSymbol, ScanRequest, ScanResponse } from './types'
 
 /**
  * 执行扫描。
@@ -22,12 +23,12 @@ export async function performScan(
     const events = await plugin.fetchHistorical({
       type: 'candle',
       symbol,
-      interval: request.interval as any,
+      interval: request.interval as Interval,
       from: request.from,
       to: request.to,
     })
 
-    const candles = events.map(e => e.payload)
+    const candles = events.map((e) => e.payload as Candle)
 
     const evidence: Record<string, string> = {}
     let allPassed = true

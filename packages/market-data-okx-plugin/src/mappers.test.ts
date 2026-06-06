@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
-import { okxCandleRowToCandle, okxCandlesToCandles, intervalToOkxBar, parseSymbol } from './mappers'
 import { interval } from '@hon/trading-agents-types'
+import { describe, expect, it } from 'vitest'
+import { intervalToOkxBar, okxCandleRowToCandle, okxCandlesToCandles, parseSymbol } from './mappers'
 
 describe('parseSymbol', () => {
   it('extracts instId from OKX:BTC-USDT-SWAP', () => {
@@ -29,7 +29,17 @@ describe('intervalToOkxBar', () => {
 
 describe('okxCandleRowToCandle', () => {
   it('converts OKX row to Candle', () => {
-    const row = ['1780732800000', '60971.5', '61476.8', '60841.7', '61330.5', '347585.44', '3475.8544', '212820783.40972', '0']
+    const row = [
+      '1780732800000',
+      '60971.5',
+      '61476.8',
+      '60841.7',
+      '61330.5',
+      '347585.44',
+      '3475.8544',
+      '212820783.40972',
+      '0',
+    ]
     const result = okxCandleRowToCandle(row, interval('1h'))
     expect(result).toEqual({
       interval: '1h',
@@ -45,8 +55,28 @@ describe('okxCandleRowToCandle', () => {
 describe('okxCandlesToCandles', () => {
   it('converts multiple OKX rows to Candle[]', () => {
     const rows = [
-      ['1780732800000', '60971.5', '61476.8', '60841.7', '61330.5', '347585.44', '3475.8544', '212820783.40972', '0'],
-      ['1780729200000', '60757.7', '61206.2', '60700.1', '60971.6', '389860.86', '3898.6086', '237682079.02167', '1'],
+      [
+        '1780732800000',
+        '60971.5',
+        '61476.8',
+        '60841.7',
+        '61330.5',
+        '347585.44',
+        '3475.8544',
+        '212820783.40972',
+        '0',
+      ],
+      [
+        '1780729200000',
+        '60757.7',
+        '61206.2',
+        '60700.1',
+        '60971.6',
+        '389860.86',
+        '3898.6086',
+        '237682079.02167',
+        '1',
+      ],
     ]
     const result = okxCandlesToCandles(rows, interval('1h'))
     expect(result).toHaveLength(2)

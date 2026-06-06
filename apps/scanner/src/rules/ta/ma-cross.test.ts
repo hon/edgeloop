@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
-import { maCrossRule } from './ma-cross'
 import type { Candle } from '@hon/trading-agents-types'
+import { describe, expect, it } from 'vitest'
+import { maCrossRule } from './ma-cross'
 
 function makeCandle(close: number): Candle {
   return {
@@ -30,17 +30,13 @@ describe('ma_cross', () => {
   })
 
   it('should return null when no cross occurs (all MA trending up but no cross)', () => {
-    const uptrend: Candle[] = Array.from({ length: 30 }, (_, i) =>
-      makeCandle(100 + i),
-    )
+    const uptrend: Candle[] = Array.from({ length: 30 }, (_, i) => makeCandle(100 + i))
     const result = maCrossRule.evaluate(uptrend, { fast: 5, slow: 20 })
     expect(result).toBeNull()
   })
 
   it('should return null when candles are too few for slow MA', () => {
-    const short: Candle[] = Array.from({ length: 10 }, (_, i) =>
-      makeCandle(100 + i),
-    )
+    const short: Candle[] = Array.from({ length: 10 }, (_, i) => makeCandle(100 + i))
     const result = maCrossRule.evaluate(short, { fast: 5, slow: 20 })
     expect(result).toBeNull()
   })

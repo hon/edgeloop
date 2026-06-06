@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { lastValueFrom } from 'rxjs'
-import { OkxPlugin } from './plugin'
 import { interval } from '@hon/trading-agents-types'
+import { lastValueFrom } from 'rxjs'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { OkxPlugin } from './plugin'
 
 const mockFetch = vi.fn()
 globalThis.fetch = mockFetch
@@ -67,7 +67,17 @@ describe('OkxPlugin', () => {
       json: async () => ({
         code: '0',
         data: [
-          ['1780732800000', '60971.5', '61476.8', '60841.7', '61330.5', '347585.44', '3475.8544', '212820783.40972', '0'],
+          [
+            '1780732800000',
+            '60971.5',
+            '61476.8',
+            '60841.7',
+            '61330.5',
+            '347585.44',
+            '3475.8544',
+            '212820783.40972',
+            '0',
+          ],
         ],
       }),
     })

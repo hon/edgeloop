@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from 'vitest'
-import Fastify from 'fastify'
 import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
+import Fastify from 'fastify'
+import { describe, expect, it, vi } from 'vitest'
 import { registerScannerRoutes } from './scanner-routes'
 import './rules'
 

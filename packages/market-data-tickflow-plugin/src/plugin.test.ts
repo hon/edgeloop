@@ -1,12 +1,26 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { TickFlowPlugin } from './plugin'
 import { interval } from '@hon/trading-agents-types'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TickFlowPlugin } from './plugin'
 
 const mockFetch = vi.fn()
 globalThis.fetch = mockFetch
 
-const shInstrument = { symbol: '600000.SH', name: '浦发银行', exchange: 'SH', code: '600000', region: 'CN', type: 'stock' }
-const szInstrument = { symbol: '000001.SZ', name: '平安银行', exchange: 'SZ', code: '000001', region: 'CN', type: 'stock' }
+const shInstrument = {
+  symbol: '600000.SH',
+  name: '浦发银行',
+  exchange: 'SH',
+  code: '600000',
+  region: 'CN',
+  type: 'stock',
+}
+const szInstrument = {
+  symbol: '000001.SZ',
+  name: '平安银行',
+  exchange: 'SZ',
+  code: '000001',
+  region: 'CN',
+  type: 'stock',
+}
 
 describe('TickFlowPlugin', () => {
   beforeEach(() => {

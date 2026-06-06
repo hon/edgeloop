@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
-import { volumeSpikeRule } from './volume-spike'
 import type { Candle } from '@hon/trading-agents-types'
+import { describe, expect, it } from 'vitest'
+import { volumeSpikeRule } from './volume-spike'
 
 function makeCandle(close: number, volume: number): Candle {
   return {
@@ -15,12 +15,12 @@ function makeCandle(close: number, volume: number): Candle {
 
 describe('volume_spike', () => {
   const candles = [
-    makeCandle(100, 100),  // 0
-    makeCandle(101, 110),  // 1
-    makeCandle(102, 90),   // 2
-    makeCandle(103, 105),  // 3
-    makeCandle(104, 95),   // 4
-    makeCandle(105, 200),  // 5 — 放量（均值 100，2x）
+    makeCandle(100, 100), // 0
+    makeCandle(101, 110), // 1
+    makeCandle(102, 90), // 2
+    makeCandle(103, 105), // 3
+    makeCandle(104, 95), // 4
+    makeCandle(105, 200), // 5 — 放量（均值 100，2x）
   ]
 
   it('should match when volume exceeds threshold * average', () => {

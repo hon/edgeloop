@@ -1,7 +1,7 @@
-import type { ScanRule } from './types'
-import { volumeSpikeRule } from './ta/volume-spike'
-import { maCrossRule } from './ta/ma-cross'
 import { breakoutRule } from './price-action/breakout'
+import { maCrossRule } from './ta/ma-cross'
+import { volumeSpikeRule } from './ta/volume-spike'
+import type { ScanRule } from './types'
 
 /**
  * 规则注册表。

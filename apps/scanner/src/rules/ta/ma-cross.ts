@@ -35,8 +35,10 @@ export const maCrossRule: ScanRule = {
     const prevIdx = candles.length - 2
 
     if (
-      isNaN(fastMA[prevIdx]) || isNaN(slowMA[prevIdx]) ||
-      isNaN(fastMA[lastIdx]) || isNaN(slowMA[lastIdx])
+      Number.isNaN(fastMA[prevIdx]) ||
+      Number.isNaN(slowMA[prevIdx]) ||
+      Number.isNaN(fastMA[lastIdx]) ||
+      Number.isNaN(slowMA[lastIdx])
     ) {
       return null
     }

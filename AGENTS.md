@@ -24,6 +24,7 @@
 - 交易对格式: `EXCHANGE:BASE/QUOTE` (如 `ALPACA:BTC/USD`)
 - K线周期格式: Branded string 类型 — `'1m'`, `'5m'`, `'1h'`, `'1d'`
 - 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/trading-agents/market-data-tickflow-plugin`，目录 `packages/market-data-tickflow-plugin/`
+- **所有导出的类型、接口、函数、类及其 public 方法必须写 TSDoc 注释**，格式与项目中现有注释保持一致（`@param name - 描述`、`@returns`、`@throws`、`@example`、`@see {@link}`）
 
 ## 工作流
 - `openspec/specs/` — 设计规范

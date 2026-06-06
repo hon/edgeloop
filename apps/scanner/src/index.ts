@@ -1,6 +1,4 @@
 import Fastify from 'fastify'
-import { registry, createSource } from '@hon/trading-agents/market-data'
-import { registerScannerRoutes } from './scanner-routes'
 import './rules'
 
 const PORT = Number(process.env.PORT) || 3000

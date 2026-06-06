@@ -1,6 +1,15 @@
 import type { Candle, Interval } from '@hon/trading-agents-types'
 import type { OkxCandleRow } from './types'
 
+/**
+ * 解析统一格式的交易对符号为 OKX 产品 ID。
+ *
+ * 输入格式：`OKX:INST_ID`，如 `OKX:BTC-USDT`。
+ *
+ * @param symbol - 统一格式交易对字符串
+ * @returns OKX 产品 ID
+ * @throws 格式不正确时抛出错误
+ */
 export function parseSymbol(symbol: string): string {
   const parts = symbol.split(':')
   if (parts.length !== 2 || parts[0] !== 'OKX' || !parts[1]) {
@@ -9,10 +18,26 @@ export function parseSymbol(symbol: string): string {
   return parts[1]
 }
 
+/**
+ * 将统一 Interval 格式转为 OKX API 的 bar 参数格式。
+ *
+ * 转换规则：小写单位转为大写，如 `'1h'` → `'1H'`, `'1d'` → `'1D'`。
+ * `'1m'` 保持不变（分钟单位 OKX 使用 `'1m'`）。
+ *
+ * @param interval - 统一 Interval
+ * @returns OKX bar 格式字符串
+ */
 export function intervalToOkxBar(interval: Interval): string {
   return interval.replace(/([hdw])$/, (_, c: string) => c.toUpperCase())
 }
 
+/**
+ * 将单条 OKX 原始 K 线行数据转换为统一 Candle 类型。
+ *
+ * @param row - OKX 原始 K 线行（字符串数组或命名元组）
+ * @param interval - K 线周期
+ * @returns 统一 Candle 对象
+ */
 export function okxCandleRowToCandle(row: OkxCandleRow | string[], interval: Interval): Candle {
   return {
     interval,
@@ -24,6 +49,13 @@ export function okxCandleRowToCandle(row: OkxCandleRow | string[], interval: Int
   }
 }
 
+/**
+ * 批量将 OKX 原始 K 线数据转换为统一 Candle 数组。
+ *
+ * @param rows - OKX 原始 K 线数据
+ * @param interval - K 线周期
+ * @returns 统一 Candle 数组
+ */
 export function okxCandlesToCandles(rows: string[][], interval: Interval): Candle[] {
   return rows.map((row) => okxCandleRowToCandle(row, interval))
 }

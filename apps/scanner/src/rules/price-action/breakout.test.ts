@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
-import { breakoutRule } from './breakout'
 import type { Candle } from '@hon/trading-agents-types'
+import { describe, expect, it } from 'vitest'
+import { breakoutRule } from './breakout'
 
 function makeCandle(high: number, low: number, close: number): Candle {
   return {
@@ -16,7 +16,9 @@ function makeCandle(high: number, low: number, close: number): Candle {
 describe('breakout', () => {
   it('should match when close breaks above lookback high', () => {
     const candles: Candle[] = [
-      ...Array.from({ length: 20 }, (_, i) => makeCandle(90 + (i % 10), 85 + (i % 10), 88 + (i % 10))),
+      ...Array.from({ length: 20 }, (_, i) =>
+        makeCandle(90 + (i % 10), 85 + (i % 10), 88 + (i % 10)),
+      ),
       makeCandle(105, 95, 102),
     ]
     const result = breakoutRule.evaluate(candles, { lookback: 20 })
@@ -26,7 +28,9 @@ describe('breakout', () => {
 
   it('should return null when close does not break out', () => {
     const candles: Candle[] = [
-      ...Array.from({ length: 20 }, (_, i) => makeCandle(90 + (i % 10), 85 + (i % 10), 88 + (i % 10))),
+      ...Array.from({ length: 20 }, (_, i) =>
+        makeCandle(90 + (i % 10), 85 + (i % 10), 88 + (i % 10)),
+      ),
       makeCandle(99, 90, 95),
     ]
     const result = breakoutRule.evaluate(candles, { lookback: 20 })
@@ -43,7 +47,9 @@ describe('breakout', () => {
 
   it('should use default lookback of 20 when not specified', () => {
     const candles: Candle[] = [
-      ...Array.from({ length: 20 }, (_, i) => makeCandle(90 + (i % 10), 85 + (i % 10), 88 + (i % 10))),
+      ...Array.from({ length: 20 }, (_, i) =>
+        makeCandle(90 + (i % 10), 85 + (i % 10), 88 + (i % 10)),
+      ),
       makeCandle(105, 95, 102),
     ]
     const result = breakoutRule.evaluate(candles, { params: {} } as any)

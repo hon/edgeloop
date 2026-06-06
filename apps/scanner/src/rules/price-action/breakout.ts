@@ -16,7 +16,7 @@ export const breakoutRule: ScanRule = {
 
     const latest = candles[candles.length - 1]
     const prevCandles = candles.slice(candles.length - 1 - lookback, candles.length - 1)
-    const highest = Math.max(...prevCandles.map(c => c.high))
+    const highest = Math.max(...prevCandles.map((c) => c.high))
 
     if (latest.close > highest) {
       return `收盘价 ${latest.close} 突破过去 ${lookback} 根 K 线最高点 ${highest}`

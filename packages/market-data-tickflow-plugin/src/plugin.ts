@@ -1,10 +1,29 @@
-import { Observable } from 'rxjs'
 import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
-import type { MarketDataEvent, HistoricalQuery, SymbolDescriptor } from '@hon/trading-agents-types'
+import type { HistoricalQuery, MarketDataEvent, SymbolDescriptor } from '@hon/trading-agents-types'
+import type { Observable } from 'rxjs'
 import { TickFlowClient } from './client'
-import type { TickFlowClientConfig } from './types'
 import { compactKlineToCandles, instrumentToSymbol } from './mappers'
+import type { TickFlowClientConfig } from './types'
 
+/**
+ * TickFlow 市场数据源插件。
+ *
+ * 实现 `DataSourcePlugin` 接口，通过 TickFlow API 提供
+ * A 股市场（上海/深圳）的历史 K 线数据查询。
+ *
+ * @example
+ * ```ts
+ * const plugin = new TickFlowPlugin({ apiKey: '...' })
+ * await plugin.connect({})
+ * const candles = await plugin.fetchHistorical({
+ *   type: 'candle',
+ *   symbol: 'SH:600519',
+ *   interval: interval('1d'),
+ *   from: 1700000000000,
+ *   to: 1700086400000,
+ * })
+ * ```
+ */
 export class TickFlowPlugin implements DataSourcePlugin {
   id = 'tickflow'
   private client: TickFlowClient | undefined
@@ -67,6 +86,5 @@ export class TickFlowPlugin implements DataSourcePlugin {
     throw new Error('需配置 apiKey 开启完整服务')
   }
 
-  unsubscribe(_symbol: string): void {
-  }
+  unsubscribe(_symbol: string): void {}
 }

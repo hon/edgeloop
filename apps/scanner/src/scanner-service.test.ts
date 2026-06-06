@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
-import type { MarketDataEvent, Candle, Interval } from '@hon/trading-agents-types'
+import type { Interval, MarketDataEvent } from '@hon/trading-agents-types'
+import { describe, expect, it, vi } from 'vitest'
 import { performScan } from './scanner-service'
 import './rules'
 
@@ -18,7 +18,14 @@ describe('performScan', () => {
   const mockCandle = (close: number, volume: number): MarketDataEvent => ({
     type: 'candle',
     meta: { source: 'test', symbol: 'TEST:BTC', timestamp: 1000, receivedAt: 1000 },
-    payload: { interval: '1h' as Interval, open: close - 1, high: close + 1, low: close - 2, close, volume },
+    payload: {
+      interval: '1h' as Interval,
+      open: close - 1,
+      high: close + 1,
+      low: close - 2,
+      close,
+      volume,
+    },
   })
 
   it('should return matched symbols that pass all rules', async () => {
@@ -58,17 +65,17 @@ describe('performScan', () => {
   })
 
   it('should throw on unknown rule type', async () => {
-    vi.mocked(mockPlugin.fetchHistorical).mockResolvedValue([
-      mockCandle(100, 100),
-    ])
+    vi.mocked(mockPlugin.fetchHistorical).mockResolvedValue([mockCandle(100, 100)])
 
-    await expect(performScan(mockPlugin, {
-      symbols: ['TEST:BTC'],
-      interval: '1h',
-      from: 1000,
-      to: 2000,
-      rules: [{ type: 'nonexistent_rule', params: {} }],
-    })).rejects.toThrow('Unknown rule type')
+    await expect(
+      performScan(mockPlugin, {
+        symbols: ['TEST:BTC'],
+        interval: '1h',
+        from: 1000,
+        to: 2000,
+        rules: [{ type: 'nonexistent_rule', params: {} }],
+      }),
+    ).rejects.toThrow('Unknown rule type')
   })
 
   it('should handle multiple symbols', async () => {

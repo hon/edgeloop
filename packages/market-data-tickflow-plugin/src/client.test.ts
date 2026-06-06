@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TickFlowClient } from './client'
 
 const mockFetch = vi.fn()
@@ -115,7 +115,14 @@ describe('TickFlowClient', () => {
       ok: true,
       json: async () => ({
         data: [
-          { symbol: '600000.SH', name: '浦发银行', exchange: 'SH', code: '600000', region: 'CN', type: 'stock' },
+          {
+            symbol: '600000.SH',
+            name: '浦发银行',
+            exchange: 'SH',
+            code: '600000',
+            region: 'CN',
+            type: 'stock',
+          },
         ],
       }),
     })
@@ -134,7 +141,14 @@ describe('TickFlowClient', () => {
       ok: true,
       json: async () => ({
         data: [
-          { symbol: '600000.SH', name: '浦发银行', exchange: 'SH', code: '600000', region: 'CN', type: 'stock' },
+          {
+            symbol: '600000.SH',
+            name: '浦发银行',
+            exchange: 'SH',
+            code: '600000',
+            region: 'CN',
+            type: 'stock',
+          },
         ],
       }),
     })

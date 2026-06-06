@@ -1,7 +1,7 @@
-import type { FastifyInstance } from 'fastify'
 import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
-import type { ScanRequest } from './types'
+import type { FastifyInstance } from 'fastify'
 import { performScan } from './scanner-service'
+import type { ScanRequest } from './types'
 
 /**
  * 注册扫描器路由到 Fastify 实例。

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { OkxClient } from './client'
 
 const mockFetch = vi.fn()
@@ -59,8 +59,28 @@ describe('OkxClient', () => {
 
   it('returns candle data on success', async () => {
     const mockData = [
-      ['1780732800000', '60971.5', '61476.8', '60841.7', '61330.5', '347585.44', '3475.8544', '212820783.40972', '0'],
-      ['1780729200000', '60757.7', '61206.2', '60700.1', '60971.6', '389860.86', '3898.6086', '237682079.02167', '1'],
+      [
+        '1780732800000',
+        '60971.5',
+        '61476.8',
+        '60841.7',
+        '61330.5',
+        '347585.44',
+        '3475.8544',
+        '212820783.40972',
+        '0',
+      ],
+      [
+        '1780729200000',
+        '60757.7',
+        '61206.2',
+        '60700.1',
+        '60971.6',
+        '389860.86',
+        '3898.6086',
+        '237682079.02167',
+        '1',
+      ],
     ]
     mockFetch.mockResolvedValue({
       ok: true,
@@ -78,7 +98,9 @@ describe('OkxClient', () => {
       json: async () => ({ code: '51000', msg: 'Invalid parameter' }),
     })
     const client = new OkxClient(config)
-    await expect(client.getCandles({ instId: 'INVALID' })).rejects.toThrow('OKX API error 51000: Invalid parameter')
+    await expect(client.getCandles({ instId: 'INVALID' })).rejects.toThrow(
+      'OKX API error 51000: Invalid parameter',
+    )
   })
 
   it('throws on HTTP error', async () => {

@@ -2,6 +2,7 @@ import { config } from 'dotenv'
 // .env 在项目根目录，从 CWD (apps/scanner/) 向上两级
 config({ path: '../../.env' })
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import Fastify from 'fastify'
 import fastifyStatic from '@fastify/static'
 import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
@@ -61,7 +62,11 @@ async function main() {
   await registerScannerAllRoutes(app, plugin)
 
   // 挂载前端静态文件（非阻塞，目录不存在则仅 API 模式运行）
-  const publicDir = path.join(process.cwd(), 'dist-public')
+  // 使用脚本所在目录计算路径，兼容 CJS (__dirname) 和 ESM (import.meta.url)
+  const scriptDir = typeof __dirname !== 'undefined'
+    ? __dirname
+    : path.dirname(fileURLToPath(import.meta.url))
+  const publicDir = path.resolve(scriptDir, '../dist-public')
   try {
     await app.register(fastifyStatic, {
       root: publicDir,

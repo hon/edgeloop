@@ -20,6 +20,7 @@ export class OkxPlugin implements DataSourcePlugin {
       secretKey: (_config.secretKey as string) ?? this.config.secretKey,
       passphrase: (_config.passphrase as string) ?? this.config.passphrase,
       baseUrl: (_config.baseUrl as string) ?? this.config.baseUrl,
+      fetchFn: this.config.fetchFn,
     })
   }
 

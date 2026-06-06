@@ -5,12 +5,14 @@ export class OkxClient {
   private apiKey: string
   private secretKey: string
   private passphrase: string
+  private fetchFn: typeof fetch
 
   constructor(config: OkxClientConfig) {
     this.baseUrl = config.baseUrl ?? 'https://www.okx.com'
     this.apiKey = config.apiKey
     this.secretKey = config.secretKey
     this.passphrase = config.passphrase
+    this.fetchFn = config.fetchFn ?? globalThis.fetch
   }
 
   private async sign(
@@ -59,7 +61,7 @@ export class OkxClient {
       'Content-Type': 'application/json',
     }
 
-    const res = await fetch(url, { method, headers })
+    const res = await this.fetchFn(url, { method, headers })
     const body = (await res.json()) as { code: string; msg: string; data: T }
 
     if (!res.ok) {

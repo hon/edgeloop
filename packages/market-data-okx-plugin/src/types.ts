@@ -3,6 +3,8 @@ export interface OkxClientConfig {
   secretKey: string
   passphrase: string
   baseUrl?: string
+  /** 自定义 fetch 函数，用于支持代理等场景。默认使用全局 fetch */
+  fetchFn?: typeof fetch
 }
 
 export interface GetCandlesParams {

@@ -1,1 +1,3 @@
-export const OKX_PLUGIN = 'market-data-okx-plugin' as const
+export { OkxClient } from './client'
+export { OkxPlugin } from './plugin'
+export type { OkxClientConfig } from './types'

@@ -2,6 +2,7 @@ node_modules/
 workspace-template/
 .worktrees/
 dist/
+dist-public/
 *.tsbuildinfo
 coverage/
 .turbo/

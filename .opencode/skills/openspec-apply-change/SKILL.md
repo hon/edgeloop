@@ -24,6 +24,15 @@ Implement tasks from an OpenSpec change.
 
    Always announce: "Using change: <name>" and how to override (e.g., `/opsx-apply <other>`).
 
+1.b **Create isolated worktree (superpowers:using-git-worktrees)**
+
+   Load the `using-git-worktrees` skill to set up an isolated workspace:
+   - Run step 0 detection: if already in a linked worktree, skip creation
+   - If not isolated, create worktree at `.worktrees/opsx-<change-name>/` on branch `opsx/<change-name>`
+   - Verify `.worktrees/` is gitignored; add if not
+   - Run `pnpm install` and baseline tests in worktree
+   - Announce worktree path and continue execution in the worktree directory
+
 2. **Check status to understand the schema**
    ```bash
    openspec status --change "<name>" --json
@@ -100,7 +109,11 @@ Implement tasks from an OpenSpec change.
    Display:
    - Tasks completed this session
    - Overall progress: "N/M tasks complete"
-   - If all done: load `verification-before-completion` once more for a full project-wide build/test, then suggest archive
+   - If all done:
+     1. Load `verification-before-completion` once more for a full project-wide build/test
+     2. Ask user: merge `opsx/<change-name>` → `main` and delete worktree, or keep worktree for review
+     3. If merge confirmed: `git checkout main && git merge opsx/<change-name> && git push origin main && git worktree remove .worktrees/opsx-<change-name>/`
+     4. Then suggest archive with `/opsx-archive`
    - If paused: explain why and wait for guidance
 
 **Output During Implementation**

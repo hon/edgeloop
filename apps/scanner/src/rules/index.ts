@@ -1,5 +1,6 @@
 import type { ScanRule } from './types'
 import { volumeSpikeRule } from './ta/volume-spike'
+import { maCrossRule } from './ta/ma-cross'
 
 /**
  * 规则注册表。
@@ -35,3 +36,4 @@ export function getRule(id: string): ScanRule {
 
 // 注册内置规则
 registerRule(volumeSpikeRule)
+registerRule(maCrossRule)

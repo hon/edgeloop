@@ -2,7 +2,7 @@ import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
 import type { HistoricalQuery, MarketDataEvent, SymbolDescriptor } from '@hon/trading-agents-types'
 import type { Observable } from 'rxjs'
 import { TickFlowClient } from './client'
-import { compactKlineToCandles, instrumentToSymbol } from './mappers'
+import { compactKlineToCandles, instrumentToSymbol, toTickflowSymbol } from './mappers'
 import type { TickFlowClientConfig } from './types'
 
 /**
@@ -61,7 +61,7 @@ export class TickFlowPlugin implements DataSourcePlugin {
     }
 
     const data = await this.client.getKlines({
-      symbol: query.symbol,
+      symbol: toTickflowSymbol(query.symbol),
       period: query.interval,
       from: query.from,
       to: query.to,

@@ -29,16 +29,28 @@ importers:
       '@hon/trading-agents/market-data':
         specifier: workspace:*
         version: link:../../packages/market-data
-      fastify:
-        specifier: ^5.3.2
-        version: 5.8.5
-      rxjs:
-        specifier: ^7.8.0
-        version: 7.8.2
-    devDependencies:
+      '@hon/trading-agents/market-data-okx-plugin':
+        specifier: workspace:*
+        version: link:../../packages/market-data-okx-plugin
       '@hon/trading-agents/market-data-tickflow-plugin':
         specifier: workspace:*
         version: link:../../packages/market-data-tickflow-plugin
+      dotenv:
+        specifier: ^17.4.2
+        version: 17.4.2
+      fastify:
+        specifier: ^5.3.2
+        version: 5.8.5
+      market-data-okx-plugin:
+        specifier: link:@hon/trading-agents/market-data-okx-plugin
+        version: link:@hon/trading-agents/market-data-okx-plugin
+      rxjs:
+        specifier: ^7.8.0
+        version: 7.8.2
+      wickra:
+        specifier: ^0.5.8
+        version: 0.5.8
+    devDependencies:
       '@types/node':
         specifier: ^22.19.20
         version: 22.19.20
@@ -772,6 +784,10 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
+  dotenv@17.4.2:
+    resolution: {integrity: sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw==}
+    engines: {node: '>=12'}
+
   es-module-lexer@2.1.0:
     resolution: {integrity: sha512-n27zTYMjYu1aj4MjCWzSP7G9r75utsaoc8m61weK+W8JMBGGQybd43GstCXZ3WNmSFtGT9wi59qQTW6mhTR5LQ==}
 
@@ -1275,6 +1291,48 @@ packages:
     engines: {node: '>=8'}
     hasBin: true
 
+  wickra-darwin-arm64@0.5.8:
+    resolution: {integrity: sha512-dL0Hc0RxlKw5VIhGsXChstvt1KZTreN3rodfm1kOBNPGIsp2p/GO04yguLsJm5kaPfeQRe0rPIQ2jpd4Rln5CQ==}
+    engines: {node: '>= 18'}
+    cpu: [arm64]
+    os: [darwin]
+
+  wickra-darwin-x64@0.5.8:
+    resolution: {integrity: sha512-SrKXLGxKmY43UFXfDrA+vgmXu2PjnSnQ2Dl/9rbWaOlTx57HvNSWmJN+qstQw0CYiCk7KtEWK8oo0FIA2ra0qQ==}
+    engines: {node: '>= 18'}
+    cpu: [x64]
+    os: [darwin]
+
+  wickra-linux-arm64-gnu@0.5.8:
+    resolution: {integrity: sha512-QZUFF4pyOI86wrZM8Jla/h4EdW9tOeokfL5BjnOH/OpT8na5MgMWTAu9jZaWFki9EV/mPO92+q8x+o4y1VTBSA==}
+    engines: {node: '>= 18'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  wickra-linux-x64-gnu@0.5.8:
+    resolution: {integrity: sha512-awpkfLnHIFuJ1SjbF0StMiKxM+8RM4L5uO8Lvt3myLBthVy+gbOvO1GwNHN6vLFJ9RAiByUa47iQc8svl/Gnfw==}
+    engines: {node: '>= 18'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  wickra-win32-arm64-msvc@0.5.8:
+    resolution: {integrity: sha512-ZZb6WFVjvdt2poobPWFbSZMgLL+N1Us5fHWDB4CJ2s/CYx1Ihbd4IrE0M5SGDiyS828TfpfTmxfaI3fAspDzkA==}
+    engines: {node: '>= 18'}
+    cpu: [arm64]
+    os: [win32]
+
+  wickra-win32-x64-msvc@0.5.8:
+    resolution: {integrity: sha512-8T4cUZKHkQD/MBWAaqJVYzpeSGCkzx0/V52HBOfPP2IPocX+r8hhsAe6TBaWA66RGjjmaad/mhvFpA3jEX0tBg==}
+    engines: {node: '>= 18'}
+    cpu: [x64]
+    os: [win32]
+
+  wickra@0.5.8:
+    resolution: {integrity: sha512-9WF9E+Th34eN3qnF7ES/cB0tLq/aFmuBRsbj9OgE/582FQSJgJUwFOX/wrE+gCkluBLBHeHPImG1PhUNgUtQCw==}
+    engines: {node: '>= 18'}
+
 snapshots:
 
   '@biomejs/biome@2.4.16':
@@ -1697,6 +1755,8 @@ snapshots:
   dequal@2.0.3: {}
 
   detect-libc@2.1.2: {}
+
+  dotenv@17.4.2: {}
 
   es-module-lexer@2.1.0: {}
 
@@ -2167,3 +2227,30 @@ snapshots:
     dependencies:
       siginfo: 2.0.0
       stackback: 0.0.2
+
+  wickra-darwin-arm64@0.5.8:
+    optional: true
+
+  wickra-darwin-x64@0.5.8:
+    optional: true
+
+  wickra-linux-arm64-gnu@0.5.8:
+    optional: true
+
+  wickra-linux-x64-gnu@0.5.8:
+    optional: true
+
+  wickra-win32-arm64-msvc@0.5.8:
+    optional: true
+
+  wickra-win32-x64-msvc@0.5.8:
+    optional: true
+
+  wickra@0.5.8:
+    optionalDependencies:
+      wickra-darwin-arm64: 0.5.8
+      wickra-darwin-x64: 0.5.8
+      wickra-linux-arm64-gnu: 0.5.8
+      wickra-linux-x64-gnu: 0.5.8
+      wickra-win32-arm64-msvc: 0.5.8
+      wickra-win32-x64-msvc: 0.5.8

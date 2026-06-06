@@ -110,4 +110,27 @@ describe('POST /scan', () => {
 
     await app.close()
   })
+
+  it('should return 503 when no plugin is provided', async () => {
+    const app = Fastify()
+    await registerScannerRoutes(app) // 不传 plugin
+    await app.ready()
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/scan',
+      payload: {
+        source: 'test',
+        symbols: ['TEST:BTC'],
+        interval: '1h',
+        from: 1000,
+        to: 2000,
+        rules: [{ type: 'volume_spike', params: { threshold: 2.0 } }],
+      },
+    })
+
+    expect(response.statusCode).toBe(503)
+
+    await app.close()
+  })
 })

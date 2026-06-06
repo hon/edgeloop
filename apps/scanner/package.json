@@ -19,16 +19,21 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "start": "node dist/index.js",
+    "start": "node dist/index.cjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "fastify": "^5.3.2",
-    "rxjs": "^7.8.0",
+    "@hon/trading-agents-types": "workspace:*",
     "@hon/trading-agents/market-data": "workspace:*",
-    "@hon/trading-agents-types": "workspace:*"
+    "@hon/trading-agents/market-data-okx-plugin": "workspace:*",
+    "@hon/trading-agents/market-data-tickflow-plugin": "workspace:*",
+    "dotenv": "^17.4.2",
+    "fastify": "^5.3.2",
+    "market-data-okx-plugin": "link:@hon/trading-agents/market-data-okx-plugin",
+    "rxjs": "^7.8.0",
+    "wickra": "^0.5.8"
   },
   "devDependencies": {
     "@hon/trading-agents/market-data-tickflow-plugin": "workspace:*",

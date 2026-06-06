@@ -1,5 +1,26 @@
 import type { Candle, Interval, SymbolDescriptor } from '@hon/trading-agents-types'
+import { parseSymbol } from '@hon/trading-agents-types'
 import type { CompactKlineData, Instrument } from './types'
+
+/**
+ * 将统一交易对格式转换为 TickFlow API 的符号格式。
+ *
+ * 统一格式: `EXCHANGE:BASE`（如 `SH:600519`）
+ * TickFlow 格式: `BASE.EXCHANGE`（如 `600519.SH`）
+ *
+ * @param symbol - 统一交易对格式
+ * @returns TickFlow API 符号格式
+ *
+ * @example
+ * ```ts
+ * toTickflowSymbol('SH:600519')   // => '600519.SH'
+ * toTickflowSymbol('SZ:000001')   // => '000001.SZ'
+ * ```
+ */
+export function toTickflowSymbol(symbol: string): string {
+  const desc = parseSymbol(symbol)
+  return `${desc.base}.${desc.exchange}`
+}
 
 /**
  * 将 TickFlow 紧凑 K 线数据转换为统一 Candle 数组。

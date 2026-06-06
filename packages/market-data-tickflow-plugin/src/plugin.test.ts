@@ -116,7 +116,7 @@ describe('TickFlowPlugin', () => {
     await plugin.connect({})
     const result = await plugin.fetchHistorical({
       type: 'candle',
-      symbol: '600000.SH',
+      symbol: 'SH:600000',
       from: 1000,
       to: 2000,
       interval: interval('1d'),
@@ -124,7 +124,7 @@ describe('TickFlowPlugin', () => {
     expect(result).toHaveLength(2)
     expect(result[0].type).toBe('candle')
     if (result[0].type === 'candle') {
-      expect(result[0].meta.symbol).toBe('600000.SH')
+      expect(result[0].meta.symbol).toBe('SH:600000')
       expect(result[0].meta.source).toBe('tickflow')
     }
   })
@@ -133,7 +133,7 @@ describe('TickFlowPlugin', () => {
     const plugin = new TickFlowPlugin({})
     await plugin.connect({})
     await expect(
-      plugin.fetchHistorical({ type: 'trade', symbol: '600000.SH', from: 1000, to: 2000 }),
+      plugin.fetchHistorical({ type: 'trade', symbol: 'SH:600000', from: 1000, to: 2000 }),
     ).rejects.toThrow('不支持的数据类型')
   })
 

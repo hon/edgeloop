@@ -1,6 +1,6 @@
 import { interval } from '@hon/trading-agents-types'
 import { describe, expect, it } from 'vitest'
-import { compactKlineToCandles, instrumentToSymbol } from './mappers'
+import { compactKlineToCandles, instrumentToSymbol, toTickflowSymbol } from './mappers'
 
 describe('compactKlineToCandles', () => {
   it('converts compact kline data to Candle array', () => {
@@ -41,6 +41,16 @@ describe('compactKlineToCandles', () => {
       interval('1d'),
     )
     expect(result).toEqual([])
+  })
+})
+
+describe('toTickflowSymbol', () => {
+  it('converts unified format to TickFlow symbol', () => {
+    expect(toTickflowSymbol('SH:600519')).toBe('600519.SH')
+  })
+
+  it('converts Shenzhen stock symbol', () => {
+    expect(toTickflowSymbol('SZ:000001')).toBe('000001.SZ')
   })
 })
 

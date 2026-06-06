@@ -1,6 +1,10 @@
 import { breakoutRule } from './price-action/breakout'
 import { maCrossRule } from './ta/ma-cross'
 import { volumeSpikeRule } from './ta/volume-spike'
+import { rsiRule } from './ta/rsi'
+import { macdRule } from './ta/macd'
+import { bollingerRule } from './ta/bollinger'
+import { stochasticRule } from './ta/stochastic'
 import type { ScanRule } from './types'
 
 /**
@@ -39,3 +43,7 @@ export function getRule(id: string): ScanRule {
 registerRule(volumeSpikeRule)
 registerRule(maCrossRule)
 registerRule(breakoutRule)
+registerRule(rsiRule)
+registerRule(macdRule)
+registerRule(bollingerRule)
+registerRule(stochasticRule)

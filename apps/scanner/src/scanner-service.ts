@@ -3,6 +3,41 @@ import type { Candle, Interval } from '@hon/trading-agents-types'
 import { getRule } from './rules'
 import type { MatchedSymbol, ScanRequest, ScanResponse } from './types'
 
+/** 429 重试间隔（毫秒） */
+const RETRY_DELAY = 1000
+
+/** 最大重试次数 */
+const MAX_RETRIES = 3
+
+/** API 调用间隔（毫秒），避免触发限流 */
+const API_DELAY = 100
+
+/**
+ * 使用指数退避执行 fetchHistorical，自动处理 429 限流错误。
+ */
+async function fetchWithRetry(
+  plugin: DataSourcePlugin,
+  query: Parameters<DataSourcePlugin['fetchHistorical']>[0],
+  retries = MAX_RETRIES,
+): Promise<import('@hon/trading-agents-types').MarketDataEvent[]> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await plugin.fetchHistorical(query)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : ''
+      const isRateLimited = message.includes('429') || /rate.?limit/i.test(message)
+
+      if (isRateLimited && attempt < retries) {
+        const delay = RETRY_DELAY * Math.pow(2, attempt)
+        await new Promise((resolve) => setTimeout(resolve, delay))
+        continue
+      }
+      throw error
+    }
+  }
+  throw new Error('fetchHistorical 重试耗尽')
+}
+
 /**
  * 执行扫描。
  *
@@ -20,13 +55,18 @@ export async function performScan(
   const matched: MatchedSymbol[] = []
 
   for (const symbol of request.symbols) {
-    const events = await plugin.fetchHistorical({
+    const events = await fetchWithRetry(plugin, {
       type: 'candle',
       symbol,
       interval: request.interval as Interval,
       from: request.from,
       to: request.to,
     })
+
+    // 请求间隔，避免触发限流
+    if (request.symbols.length > 10) {
+      await new Promise((resolve) => setTimeout(resolve, API_DELAY))
+    }
 
     const candles = events.map((e) => e.payload as Candle)
 

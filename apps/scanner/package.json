@@ -29,6 +29,7 @@
     "@hon/trading-agents-types": "workspace:*"
   },
   "devDependencies": {
+    "@hon/trading-agents/market-data-tickflow-plugin": "workspace:*",
     "@types/node": "^22.19.20",
     "tsup": "^8.4.0",
     "typescript": "^6.0.0",

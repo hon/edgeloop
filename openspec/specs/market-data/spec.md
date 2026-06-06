@@ -84,3 +84,21 @@ const source = registry.create('alpaca', { apiKey: '...' })
 （待定）
 - 通过环境变量传入凭证
 - 插件特定配置在 `create()` 时合并传入
+
+## 新增需求
+
+### 需求: 包导出结构
+
+包 `@hon/trading-agents/market-data` SHALL 通过单一入口 `index.ts` 导出以下内容：
+
+- `DataSourcePlugin` 接口
+- `registry` 实例（单例）
+- `createSource()` 便捷函数（封装 `registry.create()` 调用）
+
+### 需求: RxJS 依赖
+
+`rxjs` SHALL 声明为 `peerDependency`，避免 consumer 项目中多份 RxJS 实例冲突。
+
+#### 场景: consumer 编译通过
+- **WHEN** consumer 项目依赖 `@hon/trading-agents/market-data` 并导入
+- **THEN** consumer 项目中已有的 `rxjs` 实例被复用

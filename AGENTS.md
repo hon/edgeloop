@@ -2,6 +2,10 @@
 
 **语言: AI 输出默认使用中文，除非用户明确要求英文。**
 
+## 项目状态
+纯设计阶段，无代码脚手架。所有包结构和技术栈是已定的设计决策，尚未初始化。
+设计文档位于 `openspec/specs/`。
+
 ## 技术栈
 - 运行环境: Node.js
 - 包管理: pnpm (workspaces)
@@ -19,8 +23,6 @@
 - 交易对格式: `EXCHANGE:BASE/QUOTE` (如 `ALPACA:BTC/USD`)
 - K线周期格式: Branded string 类型 — `'1m'`, `'5m'`, `'1h'`, `'1d'`
 
-## 常用命令
-- `pnpm dev` — 启动开发
-- `pnpm build` — 构建所有包
-- `pnpm test` — 运行测试
-- `pnpm lint` — 代码检查
+## 工作流
+- `openspec/specs/` — 设计规范
+- `.opencode/` — OpenSpec 技能和命令

@@ -104,6 +104,31 @@ type MarketDataEvent =
 
 扩展方式：向 union 添加新条目，无需修改已有接口。
 
+## 新增需求
+
+### 需求: 包导出结构
+
+包 `@hon/trading-agents-types` SHALL 通过单一入口 `index.ts` 导出所有公开类型。
+
+- SHALL 导出 `MarketDataEvent` union 及其所有子类型
+- SHALL 导出 `EventMeta`、`Candle`、`Trade`、`Quote`、`OrderBook`、`OrderBookEntry`
+- SHALL 导出 `HistoricalQuery` union 及其所有子类型
+- SHALL 导出 `SymbolDescriptor` 接口
+- SHALL 导出 `Interval` 类型及 `interval()` 工厂函数
+- SHOULD 导出 `parseSymbol()` 工具函数（string → SymbolDescriptor）
+
+### 需求: Interval 校验
+
+`interval()` 函数 SHALL 在运行时校验输入格式。
+
+#### 场景: 合法 Interval 创建
+- **WHEN** 传入 `'1m'`、`'5h'`、`'1d'`、`'1w'` 等合法值
+- **THEN** 返回对应的 `Interval` 类型值
+
+#### 场景: 非法 Interval 拒绝
+- **WHEN** 传入 `'abc'`、`'1'`、`'1x'`、`''` 等非法值
+- **THEN** 抛出 `Error('无效的周期格式')`
+
 ## 历史数据查询
 与 MarketDataEvent 对称 — discriminated union，每种 type 携带自己的参数。
 

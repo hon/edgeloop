@@ -57,14 +57,30 @@ Implement tasks from an OpenSpec change.
    - Remaining tasks overview
    - Dynamic instruction from CLI
 
-6. **Implement tasks (loop until done or blocked)**
+6. **Apply implementation guidance (superpowers)**
+
+   Before entering the implementation loop, invoke superpowers skills to guide the approach:
+
+   - If remaining tasks span multiple packages or involve non-trivial logic chains, load the `writing-plans` skill to generate a detailed execution roadmap with dependency ordering and sub-steps for each task
+   - The `writing-plans` output breaks down coarse tasks (e.g., "Implement Registry class") into concrete sub-tasks (e.g., "define interface", "implement register()", "implement create()", "write tests")
+
+7. **Implement tasks (loop until done or blocked)**
 
    For each pending task:
-   - Show which task is being worked on
-   - Make the code changes required
-   - Keep changes minimal and focused
-   - Mark task complete in the tasks file: `- [ ]` → `- [x]`
-   - Continue to next task
+
+   a. **Classify the task:**
+      - **Configuration/setup** (e.g., create `package.json`, config files) → implement directly
+      - **Code implementation** (e.g., implement a class, function, type) → load the `test-driven-development` skill before writing any code, then follow red-green-refactor cycle
+
+   b. **Execute:**
+      - Show which task is being worked on
+      - Make the code changes required following the skill guidance
+      - Keep changes minimal and focused
+      - Mark task complete in the tasks file: `- [ ]` → `- [x]`
+
+   c. **After each task, load `verification-before-completion`** to run relevant checks (`pnpm build`, `pnpm test`, `pnpm lint`) and confirm the task is genuinely complete before proceeding
+
+   d. Continue to next task
 
    **Pause if:**
    - Task is unclear → ask for clarification
@@ -72,12 +88,12 @@ Implement tasks from an OpenSpec change.
    - Error or blocker encountered → report and wait for guidance
    - User interrupts
 
-7. **On completion or pause, show status**
+8. **On completion or pause, show status**
 
    Display:
    - Tasks completed this session
    - Overall progress: "N/M tasks complete"
-   - If all done: suggest archive
+   - If all done: load `verification-before-completion` once more for a full project-wide build/test, then suggest archive
    - If paused: explain why and wait for guidance
 
 **Output During Implementation**

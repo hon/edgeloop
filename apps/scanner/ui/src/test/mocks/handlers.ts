@@ -37,4 +37,8 @@ export const errorHandlers = {
   emptyScan: [
     http.post('/api/scan-all', () => HttpResponse.json({ matched: [] })),
   ],
+  networkError: [
+    http.get('/api/rules', () => HttpResponse.error()),
+    http.post('/api/scan-all', () => HttpResponse.error()),
+  ],
 }

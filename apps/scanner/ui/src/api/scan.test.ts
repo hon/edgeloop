@@ -16,6 +16,11 @@ describe('fetchRules', () => {
     server.use(...errorHandlers.rules500)
     await expect(fetchRules()).rejects.toThrow('获取规则列表失败')
   })
+
+  it('网络故障时抛出异常', async () => {
+    server.use(...errorHandlers.networkError)
+    await expect(fetchRules()).rejects.toThrow()
+  })
 })
 
 describe('scanAll', () => {
@@ -25,8 +30,19 @@ describe('scanAll', () => {
     expect(result.matched[0].symbol).toBe('ALPACA:BTC/USD')
   })
 
+  it('扫描结果为空时返回空列表', async () => {
+    server.use(...errorHandlers.emptyScan)
+    const result = await scanAll({ source: 'tickflow', ruleType: 'rsi' })
+    expect(result.matched).toHaveLength(0)
+  })
+
   it('API 错误时抛出异常', async () => {
     server.use(...errorHandlers.scan500)
+    await expect(scanAll({ source: 'tickflow', ruleType: 'rsi' })).rejects.toThrow('Internal Server Error')
+  })
+
+  it('网络故障时抛出异常', async () => {
+    server.use(...errorHandlers.networkError)
     await expect(scanAll({ source: 'tickflow', ruleType: 'rsi' })).rejects.toThrow()
   })
 })

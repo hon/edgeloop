@@ -1,0 +1,332 @@
+{
+  "schema": "1.0",
+  "lastUpdated": "2026-06-07T02:53:16.258Z",
+  "summary": {
+    "implemented": 9,
+    "partial": 5,
+    "planned": 8,
+    "testFiles": 37,
+    "testCases": 171
+  },
+  "features": [
+    {
+      "id": "monorepo-scaffold",
+      "name": "Monorepo 脚手架",
+      "status": "implemented",
+      "category": "infrastructure",
+      "spec": "openspec/specs/infrastructure/spec.md",
+      "location": "根目录",
+      "description": "pnpm workspaces, TypeScript 6, tsup, Biome, Vitest 测试框架",
+      "testFiles": 0,
+      "testCases": 0
+    },
+    {
+      "id": "core-types",
+      "name": "core-types 共享类型包",
+      "status": "implemented",
+      "category": "infrastructure",
+      "spec": "openspec/specs/data-types/spec.md",
+      "location": "packages/core-types/",
+      "description": "Interval, SymbolDescriptor, Candle, Trade, Quote, MarketDataEvent 等共享类型定义",
+      "testFiles": 2,
+      "testCases": 11
+    },
+    {
+      "id": "market-data",
+      "name": "market-data 数据源抽象层",
+      "status": "implemented",
+      "category": "infrastructure",
+      "spec": "openspec/specs/market-data/spec.md",
+      "location": "packages/market-data/",
+      "description": "DataSourcePlugin 接口, Registry 注册表单例, createSource() 便捷函数",
+      "testFiles": 1,
+      "testCases": 5
+    },
+    {
+      "id": "tickflow-plugin",
+      "name": "TickFlow 数据源插件",
+      "status": "implemented",
+      "category": "plugin",
+      "spec": "openspec/specs/tickflow-plugin/spec.md",
+      "location": "packages/market-data-tickflow-plugin/",
+      "dependencies": [
+        "market-data"
+      ],
+      "description": "A 股市场数据, REST API 客户端, 品种/K 线查询",
+      "testFiles": 3,
+      "testCases": 25
+    },
+    {
+      "id": "okx-plugin",
+      "name": "OKX 数据源插件",
+      "status": "implemented",
+      "category": "plugin",
+      "spec": "openspec/specs/okx-plugin/spec.md",
+      "location": "packages/market-data-okx-plugin/",
+      "dependencies": [
+        "market-data"
+      ],
+      "description": "加密货币永续合约, HMAC-SHA256 认证, 预留 WebSocket 扩展点",
+      "testFiles": 4,
+      "testCases": 22
+    },
+    {
+      "id": "scanner-backend",
+      "name": "Scanner 后端服务",
+      "status": "implemented",
+      "category": "backend",
+      "spec": "openspec/specs/scanner/spec.md",
+      "location": "apps/scanner/",
+      "dependencies": [
+        "market-data",
+        "core-types"
+      ],
+      "description": "Fastify 服务 (端口 3000), POST /scan, POST /api/scan-all, GET /api/rules, 扫描编排 performScan(), 规则注册表",
+      "testFiles": 13,
+      "testCases": 53
+    },
+    {
+      "id": "ta-rules",
+      "name": "7 条交易扫描规则",
+      "status": "implemented",
+      "category": "backend",
+      "spec": "openspec/specs/scanner/spec.md",
+      "location": "apps/scanner/src/rules/",
+      "dependencies": [
+        "scanner-backend"
+      ],
+      "description": "RSI, MACD, 布林带, 随机指标, 均线交叉, 放量, 突破",
+      "testFiles": 7,
+      "testCases": 30
+    },
+    {
+      "id": "scanner-ui",
+      "name": "Scanner UI 前端",
+      "status": "implemented",
+      "category": "frontend",
+      "spec": "openspec/specs/scanner-ui/spec.md",
+      "location": "apps/scanner/ui/",
+      "dependencies": [
+        "scanner-backend"
+      ],
+      "description": "Vite + React 19 SPA, 4 个组件 (MarketSelector/RulePicker/ScanButton/ScanResult), 深色主题",
+      "testFiles": 0,
+      "testCases": 0
+    },
+    {
+      "id": "frontend-testing",
+      "name": "前端测试基础设施",
+      "status": "implemented",
+      "category": "testing",
+      "spec": "openspec/specs/frontend-testing-strategy.md",
+      "location": "apps/scanner/ui/",
+      "dependencies": [
+        "scanner-ui"
+      ],
+      "description": "Vitest + jsdom + MSW, API 层测试 (7), 组件测试 (14), App 集成测试 (4)",
+      "testFiles": 7,
+      "testCases": 25
+    },
+    {
+      "id": "error-handling",
+      "name": "错误处理与重试",
+      "status": "partial",
+      "category": "infrastructure",
+      "spec": "openspec/specs/market-data/spec.md",
+      "location": "packages/market-data/",
+      "dependencies": [
+        "market-data"
+      ],
+      "description": "scanner-service 有 429 退避重试, OKX/TickFlow 客户端传播 HTTP 错误; 通用重连/降级策略待实现",
+      "testFiles": 0,
+      "testCases": 0
+    },
+    {
+      "id": "websocket-subscription",
+      "name": "WebSocket 实时订阅",
+      "status": "partial",
+      "category": "plugin",
+      "spec": "openspec/specs/okx-plugin/spec.md",
+      "location": "packages/market-data-okx-plugin/",
+      "dependencies": [
+        "okx-plugin",
+        "tickflow-plugin"
+      ],
+      "description": "两个插件的 subscribe() 接口已定义但抛出暂不支持; OKX 预留了 WebSocket 扩展点",
+      "testFiles": 0,
+      "testCases": 0
+    },
+    {
+      "id": "request-validation",
+      "name": "请求参数校验",
+      "status": "partial",
+      "category": "backend",
+      "spec": "openspec/specs/scanner/spec.md",
+      "location": "apps/scanner/",
+      "dependencies": [
+        "scanner-backend"
+      ],
+      "description": "手动基础类型检查; JSON Schema 校验待添加",
+      "testFiles": 0,
+      "testCases": 0
+    },
+    {
+      "id": "smc-rules",
+      "name": "SMC 聪明钱概念规则",
+      "status": "partial",
+      "category": "backend",
+      "spec": "openspec/specs/scanner/spec.md",
+      "location": "apps/scanner/src/rules/smc/",
+      "dependencies": [
+        "scanner-backend"
+      ],
+      "description": "目录已预留但不存在; 订单块/流动性/FVG 检测待实现",
+      "testFiles": 0,
+      "testCases": 0
+    },
+    {
+      "id": "multi-rule-combination",
+      "name": "多条规则 AND/OR 组合",
+      "status": "partial",
+      "category": "frontend",
+      "spec": "openspec/specs/scanner-ui/spec.md",
+      "location": "apps/scanner/ui/",
+      "dependencies": [
+        "scanner-ui"
+      ],
+      "description": "后端支持多条规则 AND, 但前端 UI 仅单选 radio; OR 条件和嵌套未实现",
+      "testFiles": 0,
+      "testCases": 0
+    },
+    {
+      "id": "rule-persistence",
+      "name": "规则持久化存储",
+      "status": "planned",
+      "category": "backend",
+      "spec": "openspec/specs/scanner/spec.md",
+      "location": "apps/scanner/",
+      "dependencies": [
+        "scanner-backend"
+      ],
+      "description": "规则在代码中硬编码注册, 无数据库/文件持久化"
+    },
+    {
+      "id": "cli-entry",
+      "name": "CLI 命令行入口",
+      "status": "planned",
+      "category": "backend",
+      "spec": "openspec/specs/scanner/spec.md",
+      "location": "apps/scanner/src/cli.ts",
+      "dependencies": [
+        "scanner-backend"
+      ],
+      "description": "仅实现了 Fastify HTTP 服务, CLI 模式待添加"
+    },
+    {
+      "id": "agent-package",
+      "name": "Agent 交易代理包",
+      "status": "planned",
+      "category": "package",
+      "spec": "AGENTS.md",
+      "location": "packages/agents/",
+      "dependencies": [
+        "market-data",
+        "core-types"
+      ],
+      "description": "基于规则的交易代理, 目录不存在"
+    },
+    {
+      "id": "broker-package",
+      "name": "Broker 下单执行包",
+      "status": "planned",
+      "category": "package",
+      "spec": "AGENTS.md",
+      "location": "packages/broker/",
+      "dependencies": [
+        "agent-package"
+      ],
+      "description": "下单执行层, 目录不存在"
+    },
+    {
+      "id": "risk-package",
+      "name": "Risk 风控管理包",
+      "status": "planned",
+      "category": "package",
+      "spec": "AGENTS.md",
+      "location": "packages/risk/",
+      "dependencies": [
+        "broker-package"
+      ],
+      "description": "风险与投资组合管理, 目录不存在"
+    },
+    {
+      "id": "e2e-testing",
+      "name": "E2E 端到端测试",
+      "status": "planned",
+      "category": "testing",
+      "spec": "openspec/specs/frontend-testing-strategy.md",
+      "location": "e2e/",
+      "dependencies": [
+        "frontend-testing"
+      ],
+      "description": "Playwright; 明确标注当项目有 2+ app 时启用"
+    },
+    {
+      "id": "advanced-ui-features",
+      "name": "高级 UI 功能",
+      "status": "planned",
+      "category": "frontend",
+      "spec": "openspec/specs/scanner-ui/spec.md",
+      "location": "apps/scanner/ui/",
+      "dependencies": [
+        "scanner-ui"
+      ],
+      "description": "多规则选择, 时间范围自定义, 规则参数自定义, 结果排序/搜索"
+    },
+    {
+      "id": "scheduled-scan",
+      "name": "定时自动扫描与实时推送",
+      "status": "planned",
+      "category": "frontend",
+      "spec": "openspec/specs/scanner-ui/spec.md",
+      "location": "apps/scanner/",
+      "dependencies": [
+        "scanner-ui",
+        "websocket-subscription"
+      ],
+      "description": "定时扫描任务 + WebSocket/SSE 实时推送"
+    }
+  ],
+  "categories": [
+    {
+      "id": "infrastructure",
+      "name": "基础设施",
+      "order": 1
+    },
+    {
+      "id": "plugin",
+      "name": "数据源插件",
+      "order": 2
+    },
+    {
+      "id": "backend",
+      "name": "后端服务",
+      "order": 3
+    },
+    {
+      "id": "frontend",
+      "name": "前端界面",
+      "order": 4
+    },
+    {
+      "id": "testing",
+      "name": "测试",
+      "order": 5
+    },
+    {
+      "id": "package",
+      "name": "核心包",
+      "order": 6
+    }
+  ]
+}

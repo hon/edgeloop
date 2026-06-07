@@ -1,7 +1,7 @@
 import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
 import type { Interval, MarketDataEvent } from '@hon/trading-agents-types'
 import { describe, expect, it, vi } from 'vitest'
-import { performScan } from './scanner-service'
+import { performScan, performScanStreamed } from './scanner-service'
 import './rules'
 
 describe('performScan', () => {
@@ -93,5 +93,96 @@ describe('performScan', () => {
     })
 
     expect(result.matched).toHaveLength(2)
+  })
+})
+
+class MockPlugin implements DataSourcePlugin {
+  id = 'mock'
+  availableSymbols = vi.fn()
+  connect = vi.fn()
+  disconnect = vi.fn()
+  subscribe = vi.fn()
+  unsubscribe = vi.fn()
+  fetchHistorical = vi.fn()
+
+  constructor(config: { candles: MarketDataEvent[] }) {
+    vi.mocked(this.fetchHistorical).mockResolvedValue(config.candles)
+  }
+}
+
+function makeCandles(
+  count: number,
+  opts: { close: number; volume?: number },
+): MarketDataEvent[] {
+  const volume = opts.volume ?? 1000
+  const startClose = opts.close - 20
+  return Array.from({ length: count }, (_, i) => {
+    const close = startClose + (opts.close - startClose) * ((i + 1) / count)
+    return {
+      type: 'candle',
+      meta: { source: 'mock', symbol: 'TEST:A', timestamp: 1000 + i, receivedAt: 1000 + i },
+      payload: {
+        interval: '1d' as Interval,
+        open: close - 1,
+        high: close + 1,
+        low: close - 2,
+        close,
+        volume,
+      },
+    }
+  })
+}
+
+describe('performScanStreamed', () => {
+  it('每个 symbol 扫描后都调用 onProgress', async () => {
+    const plugin = new MockPlugin({
+      candles: makeCandles(200, { close: 55 }),
+    })
+
+    const onProgress = vi.fn()
+    const onMatched = vi.fn()
+    const emitter = { onProgress, onMatched }
+
+    await performScanStreamed(plugin, {
+      symbols: ['TEST:A', 'TEST:B', 'TEST:C'],
+      interval: '1d',
+      from: 100,
+      to: 200,
+      rules: [{ type: 'rsi', params: {} }],
+    }, emitter)
+
+    expect(onProgress).toHaveBeenCalledTimes(3)
+    expect(onProgress).toHaveBeenNthCalledWith(1, {
+      scanned: 1, total: 3, matched: 0, percent: 33,
+    })
+    expect(onProgress).toHaveBeenNthCalledWith(2, {
+      scanned: 2, total: 3, matched: 0, percent: 67,
+    })
+    expect(onProgress).toHaveBeenNthCalledWith(3, {
+      scanned: 3, total: 3, matched: 0, percent: 100,
+    })
+  })
+
+  it('匹配时调用 onMatched', async () => {
+    const plugin = new MockPlugin({
+      candles: makeCandles(200, { close: 75 }),
+    })
+
+    const onProgress = vi.fn()
+    const onMatched = vi.fn()
+    const emitter = { onProgress, onMatched }
+
+    await performScanStreamed(plugin, {
+      symbols: ['TEST:A'],
+      interval: '1d',
+      from: 100,
+      to: 200,
+      rules: [{ type: 'rsi', params: { max: 30 } }],
+    }, emitter)
+
+    expect(onMatched).toHaveBeenCalledTimes(1)
+    expect(onMatched).toHaveBeenCalledWith(
+      expect.objectContaining({ symbol: 'TEST:A' }),
+    )
   })
 })

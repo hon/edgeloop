@@ -97,3 +97,77 @@ export async function performScan(
 
   return { matched }
 }
+
+/** SSE 进度数据 */
+export interface ScanProgress {
+  scanned: number
+  total: number
+  matched: number
+  percent: number
+}
+
+/** SSE 发射器回调接口 */
+export interface SSEEmitter {
+  onProgress(progress: ScanProgress): void
+  onMatched(symbol: MatchedSymbol): void
+}
+
+/**
+ * 使用 SSE 发射器执行扫描，每处理完一个 symbol 推送一次进度。
+ *
+ * @param plugin - 已连接的数据源插件
+ * @param request - 扫描请求（不含 source 字段）
+ * @param emitter - SSE 事件发射器回调
+ */
+export async function performScanStreamed(
+  plugin: DataSourcePlugin,
+  request: Pick<ScanRequest, 'symbols' | 'interval' | 'from' | 'to' | 'rules'>,
+  emitter: SSEEmitter,
+): Promise<void> {
+  const matched: MatchedSymbol[] = []
+  const total = request.symbols.length
+
+  for (let i = 0; i < total; i++) {
+    const symbol = request.symbols[i]
+    const events = await fetchWithRetry(plugin, {
+      type: 'candle',
+      symbol,
+      interval: request.interval as Interval,
+      from: request.from,
+      to: request.to,
+    })
+
+    if (total > 10) {
+      await new Promise((resolve) => setTimeout(resolve, API_DELAY))
+    }
+
+    const candles = events.map((e) => e.payload as Candle)
+
+    const evidence: Record<string, string> = {}
+    let allPassed = true
+
+    for (const ruleConfig of request.rules) {
+      const rule = getRule(ruleConfig.type)
+      const result = rule.evaluate(candles, ruleConfig.params)
+
+      if (result === null) {
+        allPassed = false
+        break
+      }
+
+      evidence[ruleConfig.type] = result
+    }
+
+    if (allPassed) {
+      matched.push({ symbol, name: symbol, interval: request.interval, evidence })
+      emitter.onMatched({ symbol, name: symbol, interval: request.interval, evidence })
+    }
+
+    emitter.onProgress({
+      scanned: i + 1,
+      total,
+      matched: matched.length,
+      percent: Math.round(((i + 1) / total) * 100),
+    })
+  }
+}

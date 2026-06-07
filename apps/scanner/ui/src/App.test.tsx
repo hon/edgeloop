@@ -35,7 +35,7 @@ describe('App 集成测试', () => {
     server.use(...errorHandlers.rules500)
     render(<App />)
     await waitFor(() => {
-      expect(screen.getByText(/获取规则列表失败/)).toBeInTheDocument()
+      expect(screen.getByText(/请求失败/)).toBeInTheDocument()
     })
   })
 

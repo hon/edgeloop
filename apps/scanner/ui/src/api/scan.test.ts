@@ -14,12 +14,12 @@ describe('fetchRules', () => {
 
   it('API 错误时抛出异常', async () => {
     server.use(...errorHandlers.rules500)
-    await expect(fetchRules()).rejects.toThrow('获取规则列表失败')
+    await expect(fetchRules()).rejects.toThrow('请求失败: 500')
   })
 
   it('网络故障时抛出异常', async () => {
     server.use(...errorHandlers.networkError)
-    await expect(fetchRules()).rejects.toThrow()
+    await expect(fetchRules()).rejects.toThrow('网络错误')
   })
 })
 
@@ -38,11 +38,11 @@ describe('scanAll', () => {
 
   it('API 错误时抛出异常', async () => {
     server.use(...errorHandlers.scan500)
-    await expect(scanAll({ source: 'tickflow', ruleType: 'rsi' })).rejects.toThrow('Internal Server Error')
+    await expect(scanAll({ source: 'tickflow', ruleType: 'rsi' })).rejects.toThrow('请求失败: 500')
   })
 
   it('网络故障时抛出异常', async () => {
     server.use(...errorHandlers.networkError)
-    await expect(scanAll({ source: 'tickflow', ruleType: 'rsi' })).rejects.toThrow()
+    await expect(scanAll({ source: 'tickflow', ruleType: 'rsi' })).rejects.toThrow('网络错误')
   })
 })

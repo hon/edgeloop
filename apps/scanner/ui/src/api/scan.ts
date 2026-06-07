@@ -2,11 +2,23 @@ import type { RuleMeta, ScanResponse } from '../types'
 
 const API_BASE = '/api'
 
+async function handleFetch<T>(url: string, options?: RequestInit): Promise<T> {
+  try {
+    const res = await fetch(url, options)
+    if (!res.ok) {
+      const text = await res.text().catch(() => '')
+      throw new Error(text || `请求失败: ${res.status}`)
+    }
+    return res.json()
+  } catch (e) {
+    if (e instanceof TypeError) throw new Error('网络错误')
+    throw e
+  }
+}
+
 /** 获取规则列表 */
 export async function fetchRules(): Promise<RuleMeta[]> {
-  const res = await fetch(`${API_BASE}/rules`)
-  if (!res.ok) throw new Error(`获取规则列表失败: ${res.statusText}`)
-  return res.json()
+  return handleFetch<RuleMeta[]>(`${API_BASE}/rules`)
 }
 
 /** 执行全市场扫描 */
@@ -14,7 +26,7 @@ export async function scanAll(options: {
   source: string
   ruleType: string
 }): Promise<ScanResponse> {
-  const res = await fetch(`${API_BASE}/scan-all`, {
+  return handleFetch<ScanResponse>(`${API_BASE}/scan-all`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -22,9 +34,4 @@ export async function scanAll(options: {
       rules: [{ type: options.ruleType, params: {} }],
     }),
   })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }))
-    throw new Error(err.error || `扫描失败: ${res.statusText}`)
-  }
-  return res.json()
 }

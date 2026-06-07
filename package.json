@@ -9,9 +9,9 @@
     "lint": "biome check --write .",
     "format": "biome format --write .",
     "typecheck": "tsc --noEmit",
-    "inventory:status": "npx tsx scripts/sync-inventory.ts status",
-    "inventory:update": "npx tsx scripts/sync-inventory.ts update",
-    "inventory:list": "npx tsx scripts/sync-inventory.ts list"
+    "inventory:status": "npx tsx .opencode/skills/cto-progress/scripts/sync-inventory.ts status",
+    "inventory:update": "npx tsx .opencode/skills/cto-progress/scripts/sync-inventory.ts update",
+    "inventory:list": "npx tsx .opencode/skills/cto-progress/scripts/sync-inventory.ts list"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.16",

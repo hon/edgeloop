@@ -1,0 +1,32 @@
+import { describe, it, expect } from 'vitest'
+import { fetchRules, scanAll } from './scan'
+import { server } from '../test/mocks/server'
+import { errorHandlers } from '../test/mocks/handlers'
+
+describe('fetchRules', () => {
+  it('成功时返回规则列表', async () => {
+    const rules = await fetchRules()
+    expect(rules).toHaveLength(3)
+    expect(rules[0]).toHaveProperty('id')
+    expect(rules[0]).toHaveProperty('name')
+    expect(rules[0]).toHaveProperty('description')
+  })
+
+  it('API 错误时抛出异常', async () => {
+    server.use(...errorHandlers.rules500)
+    await expect(fetchRules()).rejects.toThrow('获取规则列表失败')
+  })
+})
+
+describe('scanAll', () => {
+  it('发送正确请求体并返回结果', async () => {
+    const result = await scanAll({ source: 'tickflow', ruleType: 'rsi' })
+    expect(result.matched).toHaveLength(1)
+    expect(result.matched[0].symbol).toBe('ALPACA:BTC/USD')
+  })
+
+  it('API 错误时抛出异常', async () => {
+    server.use(...errorHandlers.scan500)
+    await expect(scanAll({ source: 'tickflow', ruleType: 'rsi' })).rejects.toThrow()
+  })
+})

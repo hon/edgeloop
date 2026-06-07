@@ -3,7 +3,7 @@ import MarketSelector from './components/MarketSelector'
 import RulePicker from './components/RulePicker'
 import ScanButton from './components/ScanButton'
 import ScanResult from './components/ScanResult'
-import { fetchRules, scanAll } from './api/scan'
+import { fetchRules, scanAllStream } from './api/scan'
 import type { RuleMeta, MatchedSymbol } from './types'
 
 const App: FC = () => {
@@ -14,6 +14,9 @@ const App: FC = () => {
   const [matched, setMatched] = useState<MatchedSymbol[]>([])
   const [error, setError] = useState<string | null>(null)
   const [rulesLoading, setRulesLoading] = useState(true)
+  const [total, setTotal] = useState(0)
+  const [scanned, setScanned] = useState(0)
+  const [matchedCount, setMatchedCount] = useState(0)
 
   useEffect(() => {
     fetchRules()
@@ -30,14 +33,27 @@ const App: FC = () => {
     setScanning(true)
     setError(null)
     setMatched([])
-    try {
-      const result = await scanAll({ source, ruleType: selectedRule })
-      setMatched(result.matched)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '扫描失败')
-    } finally {
-      setScanning(false)
-    }
+    setTotal(0)
+    setScanned(0)
+    setMatchedCount(0)
+
+    await scanAllStream({ source, ruleType: selectedRule }, {
+      onProgress: ({ scanned, total, matched }) => {
+        setScanned(scanned)
+        setTotal(total)
+        setMatchedCount(matched)
+      },
+      onMatched: (symbol) => {
+        setMatched((prev) => [...prev, symbol])
+      },
+      onComplete: () => {
+        setScanning(false)
+      },
+      onError: (message) => {
+        setError(message)
+        setScanning(false)
+      },
+    })
   }
 
   return (
@@ -59,7 +75,14 @@ const App: FC = () => {
           scanning={scanning}
           onClick={handleScan}
         />
-        <ScanResult matched={matched} scanning={scanning} error={error} />
+        <ScanResult
+          matched={matched}
+          scanning={scanning}
+          error={error}
+          total={total}
+          scanned={scanned}
+          matchedCount={matchedCount}
+        />
       </main>
     </div>
   )

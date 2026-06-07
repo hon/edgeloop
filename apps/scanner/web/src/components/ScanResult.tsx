@@ -5,10 +5,24 @@ interface Props {
   matched: MatchedSymbol[]
   scanning: boolean
   error: string | null
+  total?: number
+  scanned?: number
+  matchedCount?: number
 }
 
-const ScanResult: FC<Props> = ({ matched, scanning, error }) => {
-  if (scanning) return null
+const ScanResult: FC<Props> = ({ matched, scanning, error, total = 0, scanned = 0, matchedCount = 0 }) => {
+  if (scanning) {
+    return (
+      <div className="scan-result">
+        <div className="progress-bar" role="progressbar">
+          <div className="progress-fill" style={{ width: `${total > 0 ? (scanned / total) * 100 : 0}%` }} />
+        </div>
+        <div className="progress-info">
+          已扫描 {scanned}/{total}，匹配 {matchedCount} 个
+        </div>
+      </div>
+    )
+  }
   if (error) {
     return (
       <div className="scan-result">

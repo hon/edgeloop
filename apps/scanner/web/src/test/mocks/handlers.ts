@@ -27,6 +27,23 @@ export const handlers = [
       ],
     })
   }),
+
+  http.post('/api/scan-all/stream', async () => {
+    const encoder = new TextEncoder()
+    const stream = new ReadableStream({
+      async start(controller) {
+        controller.enqueue(encoder.encode('event: progress\ndata: {"scanned":1,"total":1,"matched":1,"percent":100}\n\n'))
+        await new Promise((r) => setTimeout(r, 0))
+        controller.enqueue(encoder.encode('event: matched\ndata: {"symbol":"ALPACA:BTC/USD","name":"BTC/USD","interval":"1d","evidence":{"rsi":"触发信号"}}\n\n'))
+        await new Promise((r) => setTimeout(r, 0))
+        controller.enqueue(encoder.encode('event: complete\ndata: {"matched":1}\n\n'))
+        controller.close()
+      },
+    })
+    return new HttpResponse(stream, {
+      headers: { 'Content-Type': 'text/event-stream' },
+    })
+  }),
 ]
 
 export const errorHandlers = {
@@ -40,5 +57,21 @@ export const errorHandlers = {
   networkError: [
     http.get('/api/rules', () => HttpResponse.error()),
     http.post('/api/scan-all', () => HttpResponse.error()),
+  ],
+  scanStream500: [
+    http.post('/api/scan-all/stream', () => new HttpResponse(null, { status: 500 })),
+  ],
+  emptyScanStream: [
+    http.post('/api/scan-all/stream', () => {
+      const body = [
+        'event: progress',
+        'data: {"scanned":1,"total":1,"matched":0,"percent":100}',
+        '',
+        'event: complete',
+        'data: {"matched":0}',
+        '',
+      ].join('\n')
+      return new HttpResponse(body, { headers: { 'Content-Type': 'text/event-stream' } })
+    }),
   ],
 }

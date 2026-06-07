@@ -2,8 +2,6 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, waitFor, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
-import { server } from './test/mocks/server'
-import { errorHandlers } from './test/mocks/handlers'
 
 afterEach(() => cleanup())
 
@@ -25,6 +23,12 @@ describe('App 集成测试', () => {
     await userEvent.click(screen.getByText('MACD'))
     await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
 
+    // 应该先看到进度条
+    await waitFor(() => {
+      expect(screen.getByRole('progressbar')).toBeInTheDocument()
+    })
+
+    // 扫描完成后看到结果
     await waitFor(() => {
       expect(screen.getByText('ALPACA:BTC/USD')).toBeInTheDocument()
     })
@@ -32,6 +36,8 @@ describe('App 集成测试', () => {
   })
 
   it('API 报错时显示错误信息', async () => {
+    const { server } = await import('./test/mocks/server')
+    const { errorHandlers } = await import('./test/mocks/handlers')
     server.use(...errorHandlers.rules500)
     render(<App />)
     await waitFor(() => {
@@ -40,10 +46,12 @@ describe('App 集成测试', () => {
   })
 
   it('扫描结果为空时不显示结果', async () => {
+    const { server } = await import('./test/mocks/server')
+    const { errorHandlers } = await import('./test/mocks/handlers')
     render(<App />)
     await screen.findByText('RSI')
 
-    server.use(...errorHandlers.emptyScan)
+    server.use(...errorHandlers.emptyScanStream)
     await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
 
     await waitFor(() => {

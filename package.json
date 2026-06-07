@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "inventory:status": "npx tsx .opencode/skills/cto-progress/scripts/sync-inventory.ts status",
     "inventory:update": "npx tsx .opencode/skills/cto-progress/scripts/sync-inventory.ts update",
-    "inventory:list": "npx tsx .opencode/skills/cto-progress/scripts/sync-inventory.ts list"
+    "inventory:list": "npx tsx .opencode/skills/cto-progress/scripts/sync-inventory.ts list",
+    "dashboard": "npx serve . -l 4000"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.16",

@@ -1,6 +1,7 @@
 node_modules/
 workspace-template/
 .worktrees/
+.superpowers/
 dist/
 dist-public/
 *.tsbuildinfo
@@ -14,4 +15,3 @@ coverage/
 *.log
 build/
 .next/
-.worktrees/

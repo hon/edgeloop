@@ -9,6 +9,7 @@ module.exports = {
       script: 'dist/index.cjs',
       env: {
         PORT: '3000',
+        HOST: '0.0.0.0',
       },
       watch: false,
       max_restarts: 10,
@@ -17,6 +18,7 @@ module.exports = {
       error_file: './logs/scanner-error.log',
       out_file: './logs/scanner-out.log',
       log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+      autorestart: true,
     },
     // 后续 app 在此追加，如：
     // {

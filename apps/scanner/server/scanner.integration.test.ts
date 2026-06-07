@@ -1,3 +1,7 @@
+import { config } from 'dotenv'
+// .env 在项目根目录（与 apps/ 同级）
+config({ path: '../../.env' })
+
 import { registry } from '@hon/trading-agents/market-data'
 import { TickFlowPlugin } from '@hon/trading-agents/market-data-tickflow-plugin'
 import Fastify from 'fastify'
@@ -10,11 +14,11 @@ const skip = process.env.SKIP_INTEGRATION === '1'
 describe.runIf(!skip)('POST /scan integration', () => {
   it('should scan with tickflow plugin and return results', async () => {
     if (!registry.availablePlugins().includes('tickflow')) {
-      registry.register('tickflow', new TickFlowPlugin({}))
+      registry.register('tickflow', new TickFlowPlugin({ apiKey: process.env.TICKFLOW_API_KEY }))
     }
 
     const plugin = registry.create('tickflow', {})
-    await plugin.connect({})
+    await plugin.connect({ apiKey: process.env.TICKFLOW_API_KEY })
 
     const app = Fastify()
     await registerScannerRoutes(app, plugin)

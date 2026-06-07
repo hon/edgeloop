@@ -1,9 +1,14 @@
 import { config } from 'dotenv'
 // .env 在项目根目录，从 CWD (apps/scanner/) 向上两级
 config({ path: '../../.env' })
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import Fastify from 'fastify'
+import fastifyStatic from '@fastify/static'
 import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
 import { registerScannerRoutes } from './scanner-routes'
+import { registerScannerAllRoutes } from './scanner-all-routes'
+import { registerScannerMetadataRoutes } from './scanner-metadata-routes'
 import './rules'
 import { TickFlowPlugin } from '@hon/trading-agents/market-data-tickflow-plugin'
 import { OkxPlugin } from '@hon/trading-agents/market-data-okx-plugin'
@@ -16,6 +21,9 @@ async function main() {
 
   // 健康检查
   app.get('/health', async () => ({ status: 'ok', timestamp: Date.now() }))
+
+  // 元数据路由无需数据源，优先注册
+  await registerScannerMetadataRoutes(app)
 
   // 尝试自动连接数据源（优先 TickFlow，失败则尝试 OKX）
   let plugin: DataSourcePlugin | undefined
@@ -51,6 +59,24 @@ async function main() {
 
   // 路由始终注册，无数据源时返回 503
   await registerScannerRoutes(app, plugin)
+  await registerScannerAllRoutes(app, plugin)
+
+  // 挂载前端静态文件（非阻塞，目录不存在则仅 API 模式运行）
+  // 使用脚本所在目录计算路径，兼容 CJS (__dirname) 和 ESM (import.meta.url)
+  const scriptDir = typeof __dirname !== 'undefined'
+    ? __dirname
+    : path.dirname(fileURLToPath(import.meta.url))
+  const publicDir = path.resolve(scriptDir, '../dist-public')
+  try {
+    await app.register(fastifyStatic, {
+      root: publicDir,
+      prefix: '/',
+      wildcard: false,
+    })
+    app.log.info(`✓ 前端静态文件已挂载: ${publicDir}`)
+  } catch {
+    app.log.info('前端静态文件目录不存在，仅 API 模式运行')
+  }
 
   try {
     await app.listen({ port: PORT, host: HOST })

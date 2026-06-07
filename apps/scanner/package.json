@@ -25,6 +25,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fastify/static": "^9.1.3",
     "@hon/trading-agents-types": "workspace:*",
     "@hon/trading-agents/market-data": "workspace:*",
     "@hon/trading-agents/market-data-okx-plugin": "workspace:*",

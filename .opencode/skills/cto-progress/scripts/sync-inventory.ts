@@ -14,7 +14,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const INVENTORY_PATH = resolve(import.meta.dirname, '../openspec/inventory.json')
+const INVENTORY_PATH = resolve(import.meta.dirname, '../../../../openspec/dashboard/inventory.json')
 
 interface Feature {
   id: string

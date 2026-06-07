@@ -7,7 +7,7 @@ description: 项目进度统计与展示。当 CTO agent 需要展示项目整�
 
 ## 数据源
 
-项目进度数据存储在 `openspec/inventory.json`，按以下结构组织：
+项目进度数据存储在 `openspec/dashboard/inventory.json`，按以下结构组织：
 
 ```jsonc
 {
@@ -31,7 +31,7 @@ description: 项目进度统计与展示。当 CTO agent 需要展示项目整�
 
 ```bash
 # 完成率
-cat openspec/inventory.json | node -e "
+cat openspec/dashboard/inventory.json | node -e "
 const d = require('fs').readFileSync('/dev/stdin','utf-8');
 const j = JSON.parse(d);
 const s = j.summary;

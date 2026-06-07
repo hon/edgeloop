@@ -1,4 +1,5 @@
-import type { RuleMeta, ScanResponse } from '../types'
+import type { RuleMeta, ScanResponse, ScanProgressEvent, ScanCompleteEvent, ScanErrorEvent } from '../types'
+import type { MatchedSymbol } from '../types'
 
 const API_BASE = '/api'
 
@@ -34,4 +35,97 @@ export async function scanAll(options: {
       rules: [{ type: options.ruleType, params: {} }],
     }),
   })
+}
+
+/** SSE 流回调接口 */
+export interface StreamCallbacks {
+  onProgress?: (progress: ScanProgressEvent) => void
+  onMatched?: (symbol: MatchedSymbol) => void
+  onComplete?: (result: ScanCompleteEvent) => void
+  onError?: (error: string) => void
+}
+
+/**
+ * 使用 SSE 流式执行扫描，通过回调实时获取进度和匹配结果。
+ *
+ * @param options - 扫描参数
+ * @param callbacks - 事件回调
+ */
+export async function scanAllStream(
+  options: { source: string; ruleType: string },
+  callbacks: StreamCallbacks,
+): Promise<void> {
+  const { onProgress, onMatched, onComplete, onError } = callbacks
+
+  try {
+    const res = await fetch(`${API_BASE}/scan-all/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        source: options.source,
+        rules: [{ type: options.ruleType, params: {} }],
+      }),
+    })
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => '')
+      onError?.(text || `请求失败: ${res.status}`)
+      return
+    }
+
+    if (!res.body) {
+      onError?.('浏览器不支持流式响应')
+      return
+    }
+
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    let currentEvent = ''
+
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+
+      buffer += decoder.decode(value, { stream: true })
+
+      const lines = buffer.split('\n')
+      buffer = lines.pop() ?? ''
+
+      for (const line of lines) {
+        if (line.startsWith('event: ')) {
+          currentEvent = line.slice(7).trim()
+        } else if (line.startsWith('data: ')) {
+          const data = line.slice(6)
+
+          try {
+            const parsed = JSON.parse(data)
+
+            switch (currentEvent) {
+              case 'progress':
+                onProgress?.(parsed as ScanProgressEvent)
+                break
+              case 'matched':
+                onMatched?.(parsed as MatchedSymbol)
+                break
+              case 'complete':
+                onComplete?.(parsed as ScanCompleteEvent)
+                break
+              case 'error':
+                onError?.(parsed.message ?? JSON.stringify(parsed))
+                break
+            }
+          } catch {
+            // 跳过格式错误的事件
+          }
+        }
+        if (line === '') {
+          currentEvent = ''
+        }
+      }
+    }
+  } catch (e) {
+    const message = e instanceof TypeError ? '网络错误' : (e instanceof Error ? e.message : '扫描失败')
+    onError?.(message)
+  }
 }

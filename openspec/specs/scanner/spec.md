@@ -10,7 +10,7 @@
 
 ```
 apps/scanner/
-  src/
+  server/               ← 后端（Fastify 服务）
     index.ts              ← Fastify 服务入口
     scanner-routes.ts     ← POST /scan 路由
     scanner-service.ts    ← 核心编排：获取数据 → 执行规则 → 收集匹配
@@ -24,6 +24,11 @@ apps/scanner/
         breakout.ts
       smc/                ← SMC/机构订单流类规则（预留）
     types.ts              ← 请求/响应类型
+  web/                  ← 前端（React + Vite）
+    package.json
+    vite.config.ts
+    index.html
+    src/
   package.json
   tsconfig.json
 ```

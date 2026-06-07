@@ -40,7 +40,7 @@
 测试文件与源码**同目录存放**（co-located），与项目已有后端测试规范一致。
 
 ```
-apps/scanner/ui/src/
+apps/scanner/web/src/
   components/
     MarketSelector.tsx
     MarketSelector.test.tsx       ← 新增
@@ -120,7 +120,7 @@ handlers 分层设计：
 
 ## Vitest 配置
 
-`apps/scanner/ui/vitest.config.ts`（新增）：
+`apps/scanner/web/vitest.config.ts`（新增）：
 
 ```typescript
 import { defineConfig } from 'vitest/config'
@@ -136,7 +136,7 @@ export default defineConfig({
 })
 ```
 
-`apps/scanner/ui/src/test/mocks/handlers.ts`（新增）：
+`apps/scanner/web/src/test/mocks/handlers.ts`（新增）：
 
 ```typescript
 import { http, HttpResponse } from 'msw'
@@ -174,7 +174,7 @@ export const errorHandlers = {
 }
 ```
 
-`apps/scanner/ui/src/test/mocks/server.ts`（新增）：
+`apps/scanner/web/src/test/mocks/server.ts`（新增）：
 
 ```typescript
 import { setupServer } from 'msw/node'
@@ -183,7 +183,7 @@ import { handlers } from './handlers'
 export const server = setupServer(...handlers)
 ```
 
-`apps/scanner/ui/src/test/setup.ts`（新增）：
+`apps/scanner/web/src/test/setup.ts`（新增）：
 
 ```typescript
 import '@testing-library/jest-dom/vitest'
@@ -212,7 +212,7 @@ it('API 报错时显示错误信息', async () => {
 根目录 `pnpm test` 已通过 `pnpm -r test` 递归执行所有子包 test 脚本。ui 目录添加 test 脚本后自动纳入：
 
 ```json
-// apps/scanner/ui/package.json
+// apps/scanner/web/package.json
 {
   "scripts": {
     "test": "vitest run",

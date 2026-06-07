@@ -113,8 +113,8 @@ export async function registerScannerAllRoutes(
 
 ```
 apps/scanner/
-  src/                          ← 后端源码（已有）
-  ui/                           ← 前端源码（新增）
+  server/                       ← 后端（Fastify 服务）
+  web/                          ← 前端（React + Vite）
     index.html
     vite.config.ts
     src/
@@ -159,7 +159,7 @@ const [error, setError] = useState<string | null>(null)
 前端需要知道规则的名称、描述和 ID。当前规则信息存储在 `rules/*.ts` 中，有两种方案：
 
 **方案 A：前端硬编码规则列表**
-- 在 `ui/src/` 中维护一份规则元数据数组
+- 在 `web/src/` 中维护一份规则元数据数组
 - 优点：简单，不依赖后端接口
 - 缺点：新增规则时需同步更新
 
@@ -196,7 +196,7 @@ app.register(fastifyStatic, {
 }
 ```
 
-### 前端（`apps/scanner/ui/package.json`）
+### 前端（`apps/scanner/web/package.json`）
 
 ```json
 {

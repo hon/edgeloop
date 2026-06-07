@@ -1,6 +1,8 @@
+import { PassThrough } from 'node:stream'
 import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
 import type { FastifyInstance } from 'fastify'
-import { performScan } from './scanner-service'
+import { performScan, performScanStreamed } from './scanner-service'
+import type { SSEEmitter } from './scanner-service'
 import type { SymbolDescriptor } from '@hon/trading-agents-types'
 import type { ScanRuleConfig } from './types'
 
@@ -67,5 +69,64 @@ export async function registerScannerAllRoutes(
       const message = error instanceof Error ? error.message : '全市场扫描执行失败'
       return reply.status(500).send({ error: message })
     }
+  })
+
+  /**
+   * 使用 SSE 流式执行全市场扫描。
+   *
+   * POST /api/scan-all/stream
+   * 返回 text/event-stream，每个 symbol 扫描完后推送 progress 事件，
+   * 发现匹配时推送 matched 事件。
+   */
+  app.post<{ Body: ScanAllRequest }>('/api/scan-all/stream', async (request, reply) => {
+    if (!plugin) {
+      return reply.status(503).send({ error: '无可用数据源，请先连接插件' })
+    }
+
+    const {
+      interval = '1d',
+      from = Date.now() - 90 * 86_400_000,
+      to = Date.now(),
+      rules,
+    } = request.body
+
+    if (!rules?.length) {
+      return reply.status(400).send({ error: '缺少必要字段: rules' })
+    }
+
+    if (typeof interval !== 'string' || typeof from !== 'number' || typeof to !== 'number') {
+      return reply.status(400).send({ error: '参数类型错误' })
+    }
+
+    reply.code(200)
+      .header('Content-Type', 'text/event-stream')
+      .header('Cache-Control', 'no-cache')
+      .header('Connection', 'keep-alive')
+
+    const descriptors: SymbolDescriptor[] = await plugin.availableSymbols()
+    const symbols = descriptors.map(descriptorToSymbol)
+
+    const stream = new PassThrough()
+
+    const emitter: SSEEmitter = {
+      onProgress: (progress) => {
+        stream.push(`event: progress\ndata: ${JSON.stringify(progress)}\n\n`)
+      },
+      onMatched: (symbol) => {
+        stream.push(`event: matched\ndata: ${JSON.stringify(symbol)}\n\n`)
+      },
+    }
+
+    performScanStreamed(plugin, { symbols, interval, from, to, rules }, emitter)
+      .then(() => {
+        stream.push(`event: complete\ndata: {"matched":0}\n\n`)
+        stream.push(null)
+      })
+      .catch((err: Error) => {
+        stream.push(`event: error\ndata: ${JSON.stringify({ message: err.message })}\n\n`)
+        stream.push(null)
+      })
+
+    return reply.send(stream)
   })
 }

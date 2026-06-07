@@ -119,3 +119,83 @@ describe('POST /api/scan-all', () => {
     await app.close()
   })
 })
+
+describe('POST /api/scan-all/stream', () => {
+  const mockPlugin: DataSourcePlugin = {
+    id: 'test',
+    availableSymbols: vi.fn().mockResolvedValue([
+      { exchange: 'TEST', base: 'SYM1' },
+      { exchange: 'TEST', base: 'SYM2' },
+    ]),
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    subscribe: vi.fn(),
+    unsubscribe: vi.fn(),
+    fetchHistorical: vi.fn().mockResolvedValue([]),
+  }
+
+  async function buildApp(plugin: DataSourcePlugin = mockPlugin) {
+    const app = Fastify()
+    await registerScannerAllRoutes(app, plugin)
+    await app.ready()
+    return app
+  }
+
+  it('POST /api/scan-all/stream 返回 SSE 事件流', async () => {
+    const app = await buildApp()
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/scan-all/stream',
+      payload: {
+        source: 'test',
+        rules: [{ type: 'rsi', params: {} }],
+      },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['content-type']).toContain('text/event-stream')
+
+    const body = res.body
+    expect(body).toContain('event: progress')
+    expect(body).toContain('event: complete')
+    expect(body).toContain('"scanned"')
+    expect(body).toContain('"total"')
+    expect(body).toContain('"percent"')
+
+    await app.close()
+  })
+
+  it('POST /api/scan-all/stream 无 rules 时返回 400', async () => {
+    const app = await buildApp()
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/scan-all/stream',
+      payload: { source: 'test' },
+    })
+
+    expect(res.statusCode).toBe(400)
+
+    await app.close()
+  })
+
+  it('POST /api/scan-all/stream 无数据源时返回 503', async () => {
+    const app2 = Fastify()
+    await registerScannerAllRoutes(app2)
+    await app2.ready()
+
+    const res = await app2.inject({
+      method: 'POST',
+      url: '/api/scan-all/stream',
+      payload: {
+        source: 'test',
+        rules: [{ type: 'rsi', params: {} }],
+      },
+    })
+
+    expect(res.statusCode).toBe(503)
+
+    await app2.close()
+  })
+})

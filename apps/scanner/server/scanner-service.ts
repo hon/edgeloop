@@ -118,12 +118,13 @@ export interface SSEEmitter {
  * @param plugin - 已连接的数据源插件
  * @param request - 扫描请求（不含 source 字段）
  * @param emitter - SSE 事件发射器回调
+ * @returns 匹配的标的总数
  */
 export async function performScanStreamed(
   plugin: DataSourcePlugin,
   request: Pick<ScanRequest, 'symbols' | 'interval' | 'from' | 'to' | 'rules'>,
   emitter: SSEEmitter,
-): Promise<void> {
+): Promise<number> {
   const matched: MatchedSymbol[] = []
   const total = request.symbols.length
 
@@ -170,4 +171,6 @@ export async function performScanStreamed(
       percent: Math.round(((i + 1) / total) * 100),
     })
   }
+
+  return matched.length
 }

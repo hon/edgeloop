@@ -117,9 +117,19 @@ export async function registerScannerAllRoutes(
       },
     }
 
+    // 客户端断开时静默关闭流，避免写入已关闭的流触发错误
+    reply.raw.on('close', () => {
+      stream.destroy()
+    })
+
+    // 流自身出错时静默处理（如客户端已断开但还有写入）
+    stream.on('error', () => {
+      stream.destroy()
+    })
+
     performScanStreamed(plugin, { symbols, interval, from, to, rules }, emitter)
-      .then(() => {
-        stream.push(`event: complete\ndata: {"matched":0}\n\n`)
+      .then((matchedCount) => {
+        stream.push(`event: complete\ndata: ${JSON.stringify({ matched: matchedCount })}\n\n`)
         stream.push(null)
       })
       .catch((err: Error) => {

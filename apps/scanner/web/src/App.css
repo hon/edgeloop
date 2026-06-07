@@ -169,6 +169,29 @@ body {
   cursor: not-allowed;
 }
 
+/* Scan Progress */
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #6366f1);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.progress-info {
+  font-size: 13px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Scan Result */
 .scan-result {
   margin-top: 4px;

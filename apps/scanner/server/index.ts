@@ -71,7 +71,7 @@ async function main() {
     await app.register(fastifyStatic, {
       root: publicDir,
       prefix: '/',
-      wildcard: false,
+      wildcard: true,
     })
     app.log.info(`✓ 前端静态文件已挂载: ${publicDir}`)
   } catch {

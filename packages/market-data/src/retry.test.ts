@@ -1,6 +1,6 @@
 import { Observable } from 'rxjs'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { withRetryFn } from './retry'
+import { describe, expect, it, vi } from 'vitest'
+import { withRetry, withRetryFn } from './retry'
 import type { DataSourcePlugin } from './plugin'
 import type { RetryOptions } from './retry'
 
@@ -61,5 +61,87 @@ describe('withRetryFn', () => {
       withRetryFn(fn, { maxRetries: 3, isRetryable: customIsRetryable }),
     ).rejects.toThrow('OTHER_ERROR')
     expect(fn).toHaveBeenCalledTimes(2) // initial + 1 retry
+  })
+})
+
+// Mock 插件工厂
+function createMockPlugin(overrides?: Partial<DataSourcePlugin>): DataSourcePlugin {
+  return {
+    id: 'mock',
+    availableSymbols: async () => [],
+    connect: async () => {},
+    disconnect: async () => {},
+    subscribe: () => new Observable(),
+    unsubscribe: () => {},
+    fetchHistorical: async () => [],
+    ...overrides,
+  }
+}
+
+describe('withRetry', () => {
+  it('returns an object with same id', () => {
+    const plugin = createMockPlugin()
+    const wrapped = withRetry(plugin)
+    expect(wrapped.id).toBe('mock')
+  })
+
+  it('delegates connect() to original plugin', async () => {
+    const connect = vi.fn().mockResolvedValue(undefined)
+    const plugin = createMockPlugin({ connect })
+    const wrapped = withRetry(plugin)
+    await wrapped.connect({})
+    expect(connect).toHaveBeenCalledTimes(1)
+  })
+
+  it('delegates disconnect() to original plugin', async () => {
+    const disconnect = vi.fn().mockResolvedValue(undefined)
+    const plugin = createMockPlugin({ disconnect })
+    const wrapped = withRetry(plugin)
+    await wrapped.disconnect()
+    expect(disconnect).toHaveBeenCalledTimes(1)
+  })
+
+  it('delegates subscribe() to original plugin', () => {
+    const subscribe = vi.fn().mockReturnValue(new Observable())
+    const plugin = createMockPlugin({ subscribe })
+    const wrapped = withRetry(plugin)
+    wrapped.subscribe('TEST:SYM')
+    expect(subscribe).toHaveBeenCalledWith('TEST:SYM')
+  })
+
+  it('delegates unsubscribe() to original plugin', () => {
+    const unsubscribe = vi.fn()
+    const plugin = createMockPlugin({ unsubscribe })
+    const wrapped = withRetry(plugin)
+    wrapped.unsubscribe('TEST:SYM')
+    expect(unsubscribe).toHaveBeenCalledWith('TEST:SYM')
+  })
+
+  it('wraps fetchHistorical() with retry', async () => {
+    const fetchHistorical = vi.fn()
+      .mockRejectedValueOnce(new Error('HTTP 500'))
+      .mockResolvedValue([])
+    const plugin = createMockPlugin({ fetchHistorical })
+    const wrapped = withRetry(plugin, { maxRetries: 2, baseDelay: 10 })
+    const result = await wrapped.fetchHistorical({
+      type: 'candle',
+      symbol: 'TEST:SYM',
+      interval: '1h' as any,
+      from: 0,
+      to: 1000,
+    })
+    expect(result).toEqual([])
+    expect(fetchHistorical).toHaveBeenCalledTimes(2)
+  })
+
+  it('wraps availableSymbols() with retry', async () => {
+    const availableSymbols = vi.fn()
+      .mockRejectedValueOnce(new Error('fetch failed'))
+      .mockResolvedValue([{ exchange: 'TEST', base: 'SYM' }])
+    const plugin = createMockPlugin({ availableSymbols })
+    const wrapped = withRetry(plugin, { maxRetries: 2, baseDelay: 10 })
+    const result = await wrapped.availableSymbols()
+    expect(result).toEqual([{ exchange: 'TEST', base: 'SYM' }])
+    expect(availableSymbols).toHaveBeenCalledTimes(2)
   })
 })

@@ -51,3 +51,45 @@ export async function withRetryFn<T>(
     }
   }
 }
+
+/**
+ * 为 DataSourcePlugin 的 REST 方法包裹重试能力。
+ *
+ * 重试的方法：
+ * - `fetchHistorical()` — 幂等的历史数据查询
+ * - `availableSymbols()` — 幂等的标的查询
+ *
+ * 不重试的方法（透传原调用）：
+ * - `connect()`, `disconnect()` — 配置错误不应静默重试
+ * - `subscribe()`, `unsubscribe()` — 由 ReconnectionConfig 蓝图处理
+ *
+ * @param plugin - 被包装的插件实例
+ * @param options - 重试配置
+ * @returns 具有重试能力的 DataSourcePlugin 包装对象
+ */
+export function withRetry(
+  plugin: DataSourcePlugin,
+  options?: RetryOptions,
+): DataSourcePlugin {
+  return {
+    get id() { return plugin.id },
+
+    connect: (config) => plugin.connect(config),
+
+    disconnect: () => plugin.disconnect(),
+
+    availableSymbols: () => withRetryFn(
+      () => plugin.availableSymbols(),
+      options,
+    ),
+
+    fetchHistorical: (query) => withRetryFn(
+      () => plugin.fetchHistorical(query),
+      options,
+    ),
+
+    subscribe: (symbol) => plugin.subscribe(symbol),
+
+    unsubscribe: (symbol) => plugin.unsubscribe(symbol),
+  }
+}

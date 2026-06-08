@@ -1,60 +1,79 @@
-import { useState, useEffect, type FC } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import MarketSelector from './components/MarketSelector'
 import RulePicker from './components/RulePicker'
 import ScanButton from './components/ScanButton'
 import ScanResult from './components/ScanResult'
 import { fetchRules, scanAllStream } from './api/scan'
+import { useApiCall } from './hooks/useApiCall'
 import type { RuleMeta, MatchedSymbol } from './types'
 
-const App: FC = () => {
+const App = () => {
   const [source, setSource] = useState('tickflow')
   const [rules, setRules] = useState<RuleMeta[]>([])
   const [selectedRule, setSelectedRule] = useState('')
-  const [scanning, setScanning] = useState(false)
-  const [matched, setMatched] = useState<MatchedSymbol[]>([])
-  const [error, setError] = useState<string | null>(null)
   const [rulesLoading, setRulesLoading] = useState(true)
+  const [localError, setLocalError] = useState<string | null>(null)
+
+  // Real-time scan progress state (updated via scanAllStream callbacks)
   const [total, setTotal] = useState(0)
   const [scanned, setScanned] = useState(0)
   const [matchedCount, setMatchedCount] = useState(0)
+  const [liveMatched, setLiveMatched] = useState<MatchedSymbol[]>([])
 
+  // Ref to track accumulative matched array inside fetcher closure
+  const matchedRef = useRef<MatchedSymbol[]>([])
+
+  // Fetcher: wraps scanAllStream callbacks into a Promise
+  const fetcher = useCallback(async () => {
+    matchedRef.current = []
+    setLiveMatched([])
+    setTotal(0)
+    setScanned(0)
+    setMatchedCount(0)
+    setLocalError(null)
+
+    await new Promise<void>((resolve, reject) => {
+      scanAllStream({ source, ruleType: selectedRule }, {
+        onProgress: (p) => {
+          setScanned(p.scanned)
+          setTotal(p.total)
+          setMatchedCount(p.matched)
+        },
+        onMatched: (symbol) => {
+          matchedRef.current.push(symbol)
+          setLiveMatched([...matchedRef.current])
+        },
+        onComplete: () => resolve(),
+        onError: (message) => reject(new Error(message)),
+      })
+    })
+
+    return [...matchedRef.current]
+  }, [source, selectedRule])
+
+  // useApiCall manages loading / autoRetrying / error / needsManualRetry for the scan lifecycle
+  const { state, execute, reset } = useApiCall(fetcher, {
+    retry: { maxRetries: 2, baseDelay: 200 },
+  })
+
+  // Load rules on mount
   useEffect(() => {
     fetchRules()
       .then((data) => {
         setRules(data)
         if (data.length > 0) setSelectedRule(data[0].id)
       })
-      .catch((e) => setError(e.message))
+      .catch((e) => setLocalError(e.message))
       .finally(() => setRulesLoading(false))
   }, [])
 
-  const handleScan = async () => {
-    if (!selectedRule) return
-    setScanning(true)
-    setError(null)
-    setMatched([])
-    setTotal(0)
-    setScanned(0)
-    setMatchedCount(0)
+  const handleScan = useCallback(() => {
+    reset()
+    setLiveMatched([])
+    execute()
+  }, [reset, execute])
 
-    await scanAllStream({ source, ruleType: selectedRule }, {
-      onProgress: ({ scanned, total, matched }) => {
-        setScanned(scanned)
-        setTotal(total)
-        setMatchedCount(matched)
-      },
-      onMatched: (symbol) => {
-        setMatched((prev) => [...prev, symbol])
-      },
-      onComplete: () => {
-        setScanning(false)
-      },
-      onError: (message) => {
-        setError(message)
-        setScanning(false)
-      },
-    })
-  }
+  const displayError = state.error ?? localError
 
   return (
     <div className="app">
@@ -72,16 +91,24 @@ const App: FC = () => {
         />
         <ScanButton
           disabled={!selectedRule}
-          scanning={scanning}
+          scanning={state.loading}
           onClick={handleScan}
+          autoRetrying={state.autoRetrying}
+          retryAttempt={state.retryAttempt}
+          maxRetries={2}
         />
         <ScanResult
-          matched={matched}
-          scanning={scanning}
-          error={error}
+          matched={liveMatched}
+          scanning={state.loading}
+          error={displayError}
           total={total}
           scanned={scanned}
           matchedCount={matchedCount}
+          onRetry={handleScan}
+          autoRetrying={state.autoRetrying}
+          retryAttempt={state.retryAttempt}
+          maxRetries={2}
+          needsManualRetry={state.needsManualRetry}
         />
       </main>
     </div>

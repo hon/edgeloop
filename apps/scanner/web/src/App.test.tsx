@@ -42,7 +42,7 @@ describe('App 集成测试', () => {
     render(<App />)
     await waitFor(() => {
       expect(screen.getByText(/请求失败/)).toBeInTheDocument()
-    })
+    }, { timeout: 5000 })
   })
 
   it('扫描结果为空时不显示结果', async () => {

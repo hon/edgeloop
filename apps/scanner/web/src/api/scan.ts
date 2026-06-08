@@ -1,5 +1,4 @@
-import type { RuleMeta, ScanResponse, ScanProgressEvent, ScanCompleteEvent, ScanErrorEvent } from '../types'
-import type { MatchedSymbol } from '../types'
+import type { RuleMeta, ScanResponse, ScanProgressEvent, ScanCompleteEvent, ScanErrorEvent, MatchedSymbol, RetryOptions } from '../types'
 
 const API_BASE = '/api'
 
@@ -13,6 +12,49 @@ function extractErrorMessage(text: string): string {
     return parsed.error ?? parsed.message ?? text
   } catch {
     return text
+  }
+}
+
+/** 延迟工具（ms） */
+export function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/** 判断错误是否可重试（TypeError=网络错、5xx 可重试；4xx 不可重试） */
+export function isRetryable(error: Error): boolean {
+  if (error instanceof TypeError) return true
+  const status = (error as any).status
+  return typeof status === 'number' && status >= 500 && status < 600
+}
+
+/** withRetry 默认值 */
+const DEFAULT_RETRY: RetryOptions = { maxRetries: 2, baseDelay: 1000 }
+
+/**
+ * 自动重试包装器：对可重试错误进行指数退避重试。
+ *
+ * @param fn - 要执行的异步函数
+ * @param options - 重试配置
+ * @throws 当所有重试耗尽或遇到不可重试错误时抛出
+ */
+export async function withRetry<T>(
+  fn: () => Promise<T>,
+  options?: RetryOptions,
+): Promise<T> {
+  const maxRetries = options?.maxRetries ?? 2
+  const baseDelay = options?.baseDelay ?? 1000
+
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn()
+    } catch (error) {
+      if (attempt < maxRetries && isRetryable(error as Error)) {
+        const delay = baseDelay * Math.pow(2, attempt)
+        await sleep(delay)
+      } else {
+        throw error
+      }
+    }
   }
 }
 

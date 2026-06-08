@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { fetchRules, scanAll, scanAllStream } from './scan'
+import { fetchRules, scanAll, scanAllStream, withRetry, isRetryable, sleep } from './scan'
 import type { MatchedSymbol } from '../types'
 import { server } from '../test/mocks/server'
 import { errorHandlers } from '../test/mocks/handlers'
@@ -184,5 +184,70 @@ describe('scanAllStream', () => {
     })
 
     expect(onError).toHaveBeenCalledWith('服务器错误')
+  })
+})
+
+describe('withRetry', () => {
+  it('首次调用成功时返回结果', async () => {
+    const fn = vi.fn().mockResolvedValue('ok')
+    const result = await withRetry(fn)
+    expect(result).toBe('ok')
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it('可重试错误后重试成功', async () => {
+    const fn = vi.fn()
+      .mockRejectedValueOnce(Object.assign(new Error('网络错误'), { status: 502 }))
+      .mockResolvedValueOnce('ok')
+    const result = await withRetry(fn)
+    expect(result).toBe('ok')
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('不可重试错误（4xx）不重试，直接抛出', async () => {
+    const fn = vi.fn().mockRejectedValue(Object.assign(new Error('请求失败'), { status: 400 }))
+    await expect(withRetry(fn)).rejects.toThrow('请求失败')
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it('TypeError 可重试耗尽后抛出', async () => {
+    const fn = vi.fn().mockRejectedValue(new TypeError('fetch failed'))
+    await expect(withRetry(fn, { maxRetries: 1 })).rejects.toThrow()
+    expect(fn).toHaveBeenCalledTimes(2) // 首次 + 1 次重试
+  })
+
+  it('可配置 maxRetries', async () => {
+    const fn = vi.fn().mockRejectedValue(Object.assign(new Error('错'), { status: 500 }))
+    await expect(withRetry(fn, { maxRetries: 3, baseDelay: 50 })).rejects.toThrow()
+    expect(fn).toHaveBeenCalledTimes(4) // 首次 + 3 次重试
+  })
+
+  it('延迟时间随重试次数递增', async () => {
+    const fn = vi.fn().mockRejectedValue(Object.assign(new Error('错'), { status: 500 }))
+    const start = Date.now()
+    await expect(withRetry(fn, { maxRetries: 2, baseDelay: 50 })).rejects.toThrow()
+    const elapsed = Date.now() - start
+    // 50 + 100 = 150ms 最少延迟
+    expect(elapsed).toBeGreaterThanOrEqual(140)
+  })
+})
+
+describe('isRetryable', () => {
+  it('TypeError 可重试', () => {
+    expect(isRetryable(new TypeError('网络错误'))).toBe(true)
+  })
+
+  it('HTTP 5xx 可重试', () => {
+    expect(isRetryable(Object.assign(new Error('服务器错误'), { status: 502 }))).toBe(true)
+    expect(isRetryable(Object.assign(new Error('服务器错误'), { status: 503 }))).toBe(true)
+  })
+
+  it('HTTP 4xx 不可重试', () => {
+    expect(isRetryable(Object.assign(new Error('客户端错误'), { status: 400 }))).toBe(false)
+    expect(isRetryable(Object.assign(new Error('未找到'), { status: 404 }))).toBe(false)
+  })
+
+  it('普通 Error 不可重试', () => {
+    expect(isRetryable(new Error('unknown'))).toBe(false)
   })
 })

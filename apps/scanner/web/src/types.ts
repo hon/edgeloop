@@ -35,3 +35,11 @@ export interface ScanCompleteEvent {
 export interface ScanErrorEvent {
   message: string
 }
+
+/** 重试配置 */
+export interface RetryOptions {
+  /** 最大自动重试次数（不含首次调用），默认 2 */
+  maxRetries?: number
+  /** 基础延迟（ms），默认 1000 */
+  baseDelay?: number
+}

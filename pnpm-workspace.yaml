@@ -1,4 +1,4 @@
 packages:
   - 'apps/*'
-  - 'apps/scanner/ui'
+  - 'apps/scanner/web'
   - 'packages/*'

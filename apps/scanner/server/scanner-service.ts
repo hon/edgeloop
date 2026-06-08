@@ -3,7 +3,7 @@ import type { Candle, Interval } from '@hon/trading-agents-types'
 import { getRule } from './rules'
 import type { MatchedSymbol, ScanRequest, ScanResponse } from './types'
 
-/** 429 重试间隔（毫秒） */
+/** 重试间隔基数（毫秒） */
 const RETRY_DELAY = 1000
 
 /** 最大重试次数 */
@@ -13,7 +13,29 @@ const MAX_RETRIES = 3
 const API_DELAY = 100
 
 /**
- * 使用指数退避执行 fetchHistorical，自动处理 429 限流错误。
+ * 判断错误消息是否为可重试的瞬态网络错误。
+ *
+ * 覆盖场景：
+ * - 代理路径的 TLS 握手失败（TLS 握手失败: read ECONNRESET）
+ * - 代理连接失败（代理连接失败: connect ECONNREFUSED）
+ * - Node.js fetch 网络错误（fetch failed）
+ * - 常见的套接字错误码（ECONNRESET、ECONNREFUSED、ETIMEDOUT 等）
+ */
+function isNetworkError(message: string): boolean {
+  return /TLS 握手失败|代理连接失败|fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|ENETUNREACH|EAI_AGAIN|network error/i.test(message)
+}
+
+/**
+ * 使用指数退避执行 fetchHistorical，自动处理可重试的错误（限流 + 瞬态网络错误）。
+ *
+ * 可重试的错误类型：
+ * - HTTP 429 (rate limiting) — 已有逻辑
+ * - TLS 握手失败、代理连接失败、fetch 网络错误等瞬态错误 — 增强
+ *
+ * @param plugin - 数据源插件
+ * @param query - 历史数据查询参数
+ * @param retries - 最多重试次数（默认 3）
+ * @returns 市场数据事件数组
  */
 async function fetchWithRetry(
   plugin: DataSourcePlugin,
@@ -26,8 +48,9 @@ async function fetchWithRetry(
     } catch (error) {
       const message = error instanceof Error ? error.message : ''
       const isRateLimited = message.includes('429') || /rate.?limit/i.test(message)
+      const isTransientNetwork = isNetworkError(message)
 
-      if (isRateLimited && attempt < retries) {
+      if ((isRateLimited || isTransientNetwork) && attempt < retries) {
         const delay = RETRY_DELAY * Math.pow(2, attempt)
         await new Promise((resolve) => setTimeout(resolve, delay))
         continue

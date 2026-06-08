@@ -92,3 +92,6 @@ importance: high
 - [Node.js 原生 fetch 不支持 https_proxy 环境变量](./2026-06-08-node-fetch-proxy-env.md)
   - `tags: [network, proxy, fetch, nodejs, dns, okx]`
   - 教训：Node 内置 fetch 不走系统代理，需手动实现 CONNECT 隧道；测试中需通过 `ORIGINAL_FETCH` 区分原生 fetch 和 mock
+- [扫描过程中瞬态网络错误应重试而非直接失败](./2026-06-08-network-retry-in-scanner.md)
+  - `tags: [scanner, network, retry, TLS, proxy, okx]`
+  - 教训：`fetchWithRetry` 不仅应重试 429 限流，还应重试 TLS 握手失败等瞬态网络错误，确保扫描不因单次网络波动中断

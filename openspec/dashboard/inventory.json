@@ -1,12 +1,12 @@
 {
   "schema": "1.0",
-  "lastUpdated": "2026-06-07T02:53:16.258Z",
+  "lastUpdated": "2026-06-08T23:42:00.000Z",
   "summary": {
-    "implemented": 9,
-    "partial": 5,
+    "implemented": 10,
+    "partial": 4,
     "planned": 8,
-    "testFiles": 37,
-    "testCases": 171
+    "testFiles": 39,
+    "testCases": 189
   },
   "features": [
     {
@@ -130,16 +130,16 @@
     {
       "id": "error-handling",
       "name": "错误处理与重试",
-      "status": "partial",
+      "status": "implemented",
       "category": "infrastructure",
-      "spec": "openspec/specs/market-data/spec.md",
+      "spec": "openspec/specs/error-handling/spec.md",
       "location": "packages/market-data/",
       "dependencies": [
         "market-data"
       ],
-      "description": "scanner-service 有 429 退避重试, OKX/TickFlow 客户端传播 HTTP 错误; 通用重连/降级策略待实现",
-      "testFiles": 0,
-      "testCases": 0
+      "description": "withRetry 装饰器 (REST 方法自动指数退避), ReconnectionConfig 蓝图 (WebSocket 重连接口定义)",
+      "testFiles": 2,
+      "testCases": 18
     },
     {
       "id": "websocket-subscription",

@@ -10,6 +10,12 @@ export interface OkxClientConfig {
   baseUrl?: string
   /** 自定义 fetch 函数，用于支持代理等场景。默认使用全局 fetch */
   fetchFn?: typeof fetch
+  /**
+   * HTTP 代理 URL，如 `http://127.0.0.1:50889`。
+   * 默认从 `https_proxy` 或 `http_proxy` 环境变量自动读取。
+   * 设置为空字符串可强制不使用代理。
+   */
+  proxyUrl?: string
 }
 
 /** OKX K 线查询参数 */

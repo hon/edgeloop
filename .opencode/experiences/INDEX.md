@@ -86,3 +86,9 @@ importance: high
 - [worktree 合并到主分支后，构建产物和未提交修改容易丢失](./2026-06-08-worktree-merge-lost-changes.md)
   - `tags: [worktree, git, merge, build, frontend]`
   - 教训：合并前检查未提交修改；合并后重建前端
+
+### network / proxy
+
+- [Node.js 原生 fetch 不支持 https_proxy 环境变量](./2026-06-08-node-fetch-proxy-env.md)
+  - `tags: [network, proxy, fetch, nodejs, dns, okx]`
+  - 教训：Node 内置 fetch 不走系统代理，需手动实现 CONNECT 隧道；测试中需通过 `ORIGINAL_FETCH` 区分原生 fetch 和 mock

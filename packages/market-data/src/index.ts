@@ -1,2 +1,6 @@
 export type { DataSourcePlugin } from './plugin'
 export { createSource, Registry, registry } from './registry'
+export { withRetry, withRetryFn } from './retry'
+export type { RetryOptions } from './retry'
+export { DEFAULT_RECONNECTION_CONFIG } from './reconnection'
+export type { ReconnectionConfig } from './reconnection'

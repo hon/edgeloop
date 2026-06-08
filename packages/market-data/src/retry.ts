@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises'
 import type { DataSourcePlugin } from './plugin'
 
 /** 重试配置 */
@@ -43,8 +44,8 @@ export async function withRetryFn<T>(
       return await fn()
     } catch (error) {
       if (attempt < maxRetries && isRetryable(error as Error)) {
-        const delay = baseDelay * Math.pow(2, attempt)
-        await new Promise((resolve) => setTimeout(resolve, delay))
+        const delayMs = baseDelay * Math.pow(2, attempt)
+        await sleep(delayMs)
       } else {
         throw error
       }

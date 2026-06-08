@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@hon/trading-agents-types": "workspace:*",
+    "@types/node": "^22.19.20",
     "tsup": "^8.4.0",
     "typescript": "^6.0.0",
     "vitest": "^4.0.0"

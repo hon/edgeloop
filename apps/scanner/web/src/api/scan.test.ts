@@ -232,6 +232,15 @@ describe('withRetry', () => {
   })
 })
 
+describe('sleep', () => {
+  it('至少等待指定毫秒数', async () => {
+    const start = Date.now()
+    await sleep(50)
+    const elapsed = Date.now() - start
+    expect(elapsed).toBeGreaterThanOrEqual(45)
+  })
+})
+
 describe('isRetryable', () => {
   it('TypeError 可重试', () => {
     expect(isRetryable(new TypeError('网络错误'))).toBe(true)

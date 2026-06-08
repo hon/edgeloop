@@ -15,7 +15,7 @@ const ORIGINAL_FETCH = globalThis.fetch
  * 支持自定义 fetch 以实现代理等网络配置。
  *
  * 当系统配置了 `https_proxy` 或 `http_proxy` 环境变量时，自动使用 HTTP CONNECT 隧道，
- * 无需额外配置。
+ * 且复用同一连接发送所有请求（HTTP keep-alive），避免扫描数百个合约时反复建连导致 ECONNRESET。
  *
  * @see {@link https://www.okx.com/docs-v5/en/#rest-api | OKX REST API 文档}
  */
@@ -26,6 +26,11 @@ export class OkxClient {
   private passphrase: string
   private fetchFn: typeof fetch
   private proxyUrl?: string
+
+  /** 持久化的代理 TLS 连接（HTTP keep-alive），多个请求复用同一隧道 */
+  private proxyTlsSocket: tls.TLSSocket | null = null
+  /** 当前是否正在从 socket 读取响应，防止并发读取 */
+  private proxyReading: boolean = false
 
   /**
    * 创建 OKX 客户端实例。
@@ -148,8 +153,302 @@ export class OkxClient {
     return parsed.data
   }
 
+  // ──────────────────────────────────────────────
+  //  持久代理隧道（HTTP keep-alive）
+  // ──────────────────────────────────────────────
+
   /**
-   * 通过 HTTP CONNECT 代理隧道发送 HTTPS 请求。
+   * 获取或创建到 OKX 的持久化代理 TLS 连接。
+   *
+   * 如果已有可用连接则直接复用，否则新建一条 TCP → CONNECT → TLS 链路。
+   * TLS 握手失败时自动指数退避重试（1s→2s→4s），应对间歇性代理/VPN 不稳定。
+   * 连接建立后长期保留，供多次 HTTP 请求复用，避免扫描数百合约时反复建连。
+   */
+  private async getOrCreateProxySocket(): Promise<tls.TLSSocket> {
+    // 已有连接且未损坏 → 复用
+    if (this.proxyTlsSocket && !this.proxyTlsSocket.destroyed) {
+      return this.proxyTlsSocket
+    }
+
+    const targetHost = new URL(this.baseUrl).hostname
+    const proxy = new URL(this.proxyUrl!)
+    const proxyHost = proxy.hostname
+    const proxyPort = Number(proxy.port) || 8080
+
+    // TLS 握手失败/超时时指数退避重试（最多 2 次重试 = 共 3 次尝试）
+    const MAX_RETRIES = 2
+    const RETRY_DELAY = 1000
+    const attemptLog: string[] = []
+
+    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+      try {
+        const tlsSocket = await this.establishProxyTunnel(
+          proxyHost, proxyPort, targetHost,
+        )
+
+        // 持久连接上发生错误或关闭时自动清空引用，下次调用自动重连
+        tlsSocket.on('error', () => {
+          this.proxyTlsSocket = null
+        })
+        tlsSocket.on('close', () => {
+          this.proxyTlsSocket = null
+        })
+
+        this.proxyTlsSocket = tlsSocket
+        return tlsSocket
+      } catch (error) {
+        const errMsg = error instanceof Error ? error.message : String(error)
+        attemptLog.push(`第${attempt + 1}次尝试: ${errMsg}`)
+        console.error(`[OkxClient] 代理连接第${attempt + 1}次尝试失败: ${errMsg}`)
+
+        // 判断是否为可重试的网络错误（TLS 握手/代理连接失败）
+        const isRetryable = error instanceof Error
+          && (/TLS 握手(失败|超时)/.test(error.message) || /代理连接失败/.test(error.message))
+
+        if (isRetryable && attempt < MAX_RETRIES) {
+          const delay = RETRY_DELAY * Math.pow(2, attempt)
+          await new Promise((r) => setTimeout(r, delay))
+          continue
+        }
+
+        // 非可重试错误（如 CONNECT 被代理拒绝）→ 立即抛出，不重试
+        if (!isRetryable) {
+          throw error
+        }
+        // 可重试错误但已达最大重试次数 → 跳出循环，走下面的详细汇总
+      }
+    }
+
+    throw new Error(`代理 TLS 连接重试耗尽（${attemptLog.join('; ')}）`)
+  }
+
+  /**
+   * TLS 握手超时（毫秒）。代理隧道场景下 TLS 握手通常应在 1-3 秒内完成，
+   * 超过 5 秒大概率是代理/VPN 连接出了问题，不再继续等待。
+   */
+  private static readonly TLS_HANDSHAKE_TIMEOUT = 5_000
+
+  /**
+   * 建立一条完整的代理隧道：TCP → CONNECT → TLS。
+   *
+   * 带 TLS 握手超时保护，避免代理/VPN 不稳定时连接挂起过久。
+   */
+  private establishProxyTunnel(
+    proxyHost: string,
+    proxyPort: number,
+    targetHost: string,
+  ): Promise<tls.TLSSocket> {
+    return new Promise<tls.TLSSocket>((resolve, reject) => {
+      const proxySocket = net.connect(proxyPort, proxyHost)
+      let settled = false
+
+      const cleanup = () => {
+        settled = true
+        proxySocket.removeAllListeners()
+        proxySocket.destroy()
+      }
+
+      proxySocket.on('error', (err) => {
+        if (settled) return
+        clearTimeout(connectTimeout)
+        cleanup()
+        reject(new Error(`代理连接失败: ${err.message}`))
+      })
+
+      proxySocket.on('connect', () => {
+        proxySocket.write(
+          `CONNECT ${targetHost}:443 HTTP/1.1\r\nHost: ${targetHost}:443\r\n\r\n`,
+        )
+      })
+
+      let connectBuf = ''
+
+      // CONNECT 响应超时：代理连接成功但代理不响应 CONNECT 请求
+      const connectTimeout = setTimeout(() => {
+        if (settled) return
+        cleanup()
+        reject(new Error('代理 CONNECT 请求超时'))
+      }, OkxClient.TLS_HANDSHAKE_TIMEOUT)
+
+      const onConnectData = (data: Buffer) => {
+        connectBuf += data.toString()
+        if (!connectBuf.includes('\r\n\r\n')) return
+        clearTimeout(connectTimeout)
+        proxySocket.removeListener('data', onConnectData)
+
+        if (settled) return
+
+        const { statusCode } = this.parseRawHttpResponse(connectBuf)
+        if (statusCode !== 200) {
+          cleanup()
+          reject(new Error(`代理 CONNECT 失败: HTTP ${statusCode}`))
+          return
+        }
+
+        const tlsSock = tls.connect({
+          socket: proxySocket,
+          host: targetHost,
+          servername: targetHost,
+        })
+        let tlsSettled = false
+
+        // TLS 握手超时保护
+        const tlsTimeout = setTimeout(() => {
+          if (tlsSettled) return
+          tlsSettled = true
+          cleanup()
+          reject(new Error('TLS 握手超时'))
+        }, OkxClient.TLS_HANDSHAKE_TIMEOUT)
+
+        tlsSock.on('error', (err) => {
+          if (tlsSettled) return
+          tlsSettled = true
+          clearTimeout(tlsTimeout)
+          cleanup()
+          reject(new Error(`TLS 握手失败: ${err.message}`))
+        })
+
+        tlsSock.on('secureConnect', () => {
+          if (tlsSettled) return
+          tlsSettled = true
+          clearTimeout(tlsTimeout)
+          resolve(tlsSock)
+        })
+      }
+      proxySocket.on('data', onConnectData)
+    })
+  }
+
+  /**
+   * 从持久 TLS socket 中读取一条完整的 HTTP 响应（通过 Content-Length 判定边界）。
+   *
+   * 不会触发 `close` 或 `end` 事件，socket 保持打开以供下一条请求复用。
+   *
+   * @param socket - 持久 TLS socket
+   * @returns 解析后的状态码和响应体
+   */
+  private readNextResponse(
+    socket: tls.TLSSocket,
+    timeoutMs = 15_000,
+  ): Promise<{ statusCode: number; body: string }> {
+    if (this.proxyReading) {
+      return Promise.reject(new Error('上一个请求尚未读取完成'))
+    }
+    this.proxyReading = true
+
+    return new Promise((resolve, reject) => {
+      let buffer = ''
+
+      const readTimeout = setTimeout(() => {
+        cleanup()
+        this.proxyReading = false
+        this.proxyTlsSocket = null // 超时 = 连接可能损坏
+        reject(new Error('读取响应超时'))
+      }, timeoutMs)
+
+      const onData = (chunk: Buffer) => {
+        buffer += chunk.toString()
+
+        // 尝试从 buffer 中提取一条完整响应
+        const result = this.tryExtractOneResponse(buffer)
+        if (result === null) return // 数据还不够，继续等待
+
+        clearTimeout(readTimeout)
+        cleanup()
+        this.proxyReading = false
+        resolve(result)
+      }
+
+      const onError = (err: Error) => {
+        clearTimeout(readTimeout)
+        cleanup()
+        this.proxyReading = false
+        this.proxyTlsSocket = null // 连接损坏，下次自动重连
+        reject(new Error(`TLS 连接错误: ${err.message}`))
+      }
+
+      const onClose = () => {
+        clearTimeout(readTimeout)
+        cleanup()
+        this.proxyReading = false
+        this.proxyTlsSocket = null
+        reject(new Error('TLS 连接已关闭'))
+      }
+
+      const cleanup = () => {
+        socket.removeListener('data', onData)
+        socket.removeListener('error', onError)
+        socket.removeListener('close', onClose)
+      }
+
+      socket.on('data', onData)
+      socket.on('error', onError)
+      socket.on('close', onClose)
+    })
+  }
+
+  /**
+   * 尝试从累积的 buffer 中提取一条完整 HTTP 响应。
+   *
+   * 通过 `Content-Length` 头部确定响应体边界，确保不会将下一条响应切进来。
+   *
+   * @returns 解析后的响应，或 `null`（数据尚不完整）
+   */
+  private tryExtractOneResponse(
+    buffer: string,
+  ): { statusCode: number; body: string } | null {
+    const headerEnd = buffer.indexOf('\r\n\r\n')
+    if (headerEnd === -1) return null // 头还没收全
+
+    const rawHeaders = buffer.substring(0, headerEnd)
+    const statusLine = rawHeaders.split('\r\n')[0]
+    const statusCode = Number.parseInt(statusLine.split(' ')[1] ?? '0', 10)
+
+    const bodyStart = headerEnd + 4
+
+    // 优先用 Content-Length（OKX API 响应该字段齐全）
+    const clMatch = rawHeaders.match(/content-length:\s*(\d+)/i)
+    if (clMatch) {
+      const contentLength = Number.parseInt(clMatch[1], 10)
+      const totalLength = bodyStart + contentLength
+      if (buffer.length < totalLength) return null // 主体还没收全
+
+      return {
+        statusCode,
+        body: buffer.substring(bodyStart, totalLength),
+      }
+    }
+
+    // 兜底：Transfer-Encoding: chunked
+    if (/transfer-encoding:\s*chunked/i.test(rawHeaders)) {
+      const body = buffer.substring(bodyStart)
+      const bodyEnd = body.indexOf('0\r\n\r\n')
+      if (bodyEnd === -1) return null
+
+      return {
+        statusCode,
+        body: this.decodeChunkedBody(body.substring(0, bodyEnd + 5)),
+      }
+    }
+
+    throw new Error('响应缺少 Content-Length 和 Transfer-Encoding，无法确定消息边界')
+  }
+
+  /**
+   * 关闭持久化代理连接（如有）。
+   */
+  close(): void {
+    if (this.proxyTlsSocket && !this.proxyTlsSocket.destroyed) {
+      this.proxyTlsSocket.destroy()
+    }
+    this.proxyTlsSocket = null
+  }
+
+  /**
+   * 通过 HTTP CONNECT 代理隧道发送 HTTPS 请求（复用持久连接）。
+   *
+   * 首次调用时建立代理隧道 + TLS 连接，后续调用复用同一连接，
+   * 使用 HTTP keep-alive 避免反复建连。
    */
   private async requestWithProxy<T>(
     method: string,
@@ -157,91 +456,27 @@ export class OkxClient {
     headers: Record<string, string>,
   ): Promise<T> {
     const targetHost = new URL(this.baseUrl).hostname
-    const proxy = new URL(this.proxyUrl!)
-    const proxyHost = proxy.hostname
-    const proxyPort = Number(proxy.port) || 8080
+    const socket = await this.getOrCreateProxySocket()
 
-    return new Promise<T>((resolve, reject) => {
-      const proxySocket = net.connect(proxyPort, proxyHost)
+    // 构造 HTTP 请求（使用 keep-alive）
+    let rawReq = `${method} ${requestPath} HTTP/1.1\r\n`
+    for (const [key, value] of Object.entries(headers)) {
+      rawReq += `${key}: ${value}\r\n`
+    }
+    rawReq += `Host: ${targetHost}\r\n`
+    rawReq += 'Connection: keep-alive\r\n'
+    rawReq += '\r\n'
 
-      const cleanup = () => {
-        proxySocket.destroy()
-      }
+    socket.write(rawReq)
 
-      proxySocket.on('error', (err) => {
-        reject(new Error(`代理连接失败: ${err.message}`))
-      })
+    // 读取一条完整响应（socket 保持打开）
+    const { statusCode, body } = await this.readNextResponse(socket)
 
-      proxySocket.on('connect', () => {
-        // 发送 CONNECT 请求建立隧道
-        proxySocket.write(
-          `CONNECT ${targetHost}:443 HTTP/1.1\r\nHost: ${targetHost}:443\r\n\r\n`,
-        )
-      })
+    if (statusCode !== 200) {
+      throw new Error(`OKX HTTP error: ${statusCode}`)
+    }
 
-      // 收集 CONNECT 响应直到头部结束
-      let connectBuf = ''
-      const onConnectData = (data: Buffer) => {
-        connectBuf += data.toString()
-        if (!connectBuf.includes('\r\n\r\n')) return
-
-        proxySocket.removeListener('data', onConnectData)
-
-        const { statusCode } = this.parseRawHttpResponse(connectBuf)
-        if (statusCode !== 200) {
-          reject(new Error(`代理 CONNECT 失败: HTTP ${statusCode}`))
-          cleanup()
-          return
-        }
-
-        // 隧道建立成功，升级为 TLS
-        const tlsSocket = tls.connect({
-          socket: proxySocket,
-          host: targetHost,
-          servername: targetHost,
-        })
-
-        tlsSocket.on('error', (err) => {
-          reject(new Error(`TLS 握手失败: ${err.message}`))
-          cleanup()
-        })
-
-        tlsSocket.on('secureConnect', () => {
-          // 构造请求
-          let rawReq = `${method} ${requestPath} HTTP/1.1\r\n`
-          for (const [key, value] of Object.entries(headers)) {
-            rawReq += `${key}: ${value}\r\n`
-          }
-          rawReq += `Host: ${targetHost}\r\n`
-          rawReq += 'Connection: close\r\n'
-          rawReq += '\r\n'
-
-          tlsSocket.write(rawReq)
-
-          // 累积响应数据
-          let responseBuf = ''
-          tlsSocket.on('data', (chunk: Buffer) => {
-            responseBuf += chunk.toString()
-          })
-
-          tlsSocket.on('end', () => {
-            try {
-              const { statusCode, body } = this.parseRawHttpResponse(responseBuf)
-              if (statusCode !== 200) {
-                throw new Error(`OKX HTTP error: ${statusCode}`)
-              }
-              resolve(this.parseOkxResponse<T>(body))
-            } catch (err) {
-              reject(err)
-            } finally {
-              cleanup()
-            }
-          })
-        })
-      }
-
-      proxySocket.on('data', onConnectData)
-    })
+    return this.parseOkxResponse<T>(body)
   }
 
   /**

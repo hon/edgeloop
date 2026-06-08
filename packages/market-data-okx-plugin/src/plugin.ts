@@ -48,6 +48,7 @@ export class OkxPlugin implements DataSourcePlugin {
   }
 
   async disconnect(): Promise<void> {
+    this.client?.close()
     this.client = undefined
   }
 

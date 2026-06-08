@@ -3,12 +3,25 @@ import type { MatchedSymbol } from '../types'
 
 const API_BASE = '/api'
 
+/**
+ * 尝试将错误响应体解析为 JSON 并提取可读的消息字段，
+ * 避免原始 JSON 字符串直接暴露给用户。
+ */
+function extractErrorMessage(text: string): string {
+  try {
+    const parsed = JSON.parse(text)
+    return parsed.error ?? parsed.message ?? text
+  } catch {
+    return text
+  }
+}
+
 async function handleFetch<T>(url: string, options?: RequestInit): Promise<T> {
   try {
     const res = await fetch(url, options)
     if (!res.ok) {
       const text = await res.text().catch(() => '')
-      throw new Error(text || `请求失败: ${res.status}`)
+      throw new Error(extractErrorMessage(text) || `请求失败: ${res.status}`)
     }
     return res.json()
   } catch (e) {
@@ -69,7 +82,7 @@ export async function scanAllStream(
 
     if (!res.ok) {
       const text = await res.text().catch(() => '')
-      onError?.(text || `请求失败: ${res.status}`)
+      onError?.(extractErrorMessage(text) || `请求失败: ${res.status}`)
       return
     }
 

@@ -198,4 +198,33 @@ describe('POST /api/scan-all/stream', () => {
 
     await app2.close()
   })
+
+  it('POST /api/scan-all/stream availableSymbols 失败时返回 503', async () => {
+    const brokenPlugin: DataSourcePlugin = {
+      id: 'test',
+      availableSymbols: vi.fn().mockRejectedValue(new Error('TLS 握手失败: read ECONNRESET')),
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      subscribe: vi.fn(),
+      unsubscribe: vi.fn(),
+      fetchHistorical: vi.fn(),
+    }
+    const app = await buildApp(brokenPlugin)
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/scan-all/stream',
+      payload: {
+        source: 'test',
+        rules: [{ type: 'volume_spike', params: { threshold: 2.0, window: 5 } }],
+      },
+    })
+
+    expect(res.statusCode).toBe(503)
+    const body = JSON.parse(res.body)
+    expect(body.error).toContain('数据源不可用')
+    expect(body.error).toContain('TLS 握手失败')
+
+    await app.close()
+  })
 })

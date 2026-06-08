@@ -95,3 +95,6 @@ importance: high
 - [扫描过程中瞬态网络错误应重试而非直接失败](./2026-06-08-network-retry-in-scanner.md)
   - `tags: [scanner, network, retry, TLS, proxy, okx]`
   - 教训：`fetchWithRetry` 不仅应重试 429 限流，还应重试 TLS 握手失败等瞬态网络错误，确保扫描不因单次网络波动中断
+- [HTTP CONNECT 代理隧道应复用连接而非每次新建](./2026-06-08-proxy-connection-reuse.md)
+  - `tags: [network, proxy, keep-alive, okx, scanner, TLS, performance]`
+  - 教训：手动实现 CONNECT 隧道时务必复用连接，否则扫描 200+ 合约产生数百条独立 TCP+TLS 连接，触发 ECONNRESET

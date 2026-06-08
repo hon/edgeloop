@@ -114,13 +114,20 @@ export async function registerScannerAllRoutes(
       return reply.status(400).send({ error: '参数类型错误' })
     }
 
+    // 先获取可用标的，避免在 SSE 流建立后因获取失败导致 Fastify 默认 500 JSON
+    let descriptors: SymbolDescriptor[]
+    try {
+      descriptors = await plugin.availableSymbols()
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '获取标的信息失败'
+      return reply.status(503).send({ error: `数据源不可用: ${message}` })
+    }
+    const symbols = descriptors.map(descriptorToSymbol)
+
     reply.code(200)
       .header('Content-Type', 'text/event-stream')
       .header('Cache-Control', 'no-cache')
       .header('Connection', 'keep-alive')
-
-    const descriptors: SymbolDescriptor[] = await plugin.availableSymbols()
-    const symbols = descriptors.map(descriptorToSymbol)
 
     const stream = new PassThrough()
 

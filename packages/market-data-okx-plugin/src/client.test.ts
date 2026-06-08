@@ -113,4 +113,25 @@ describe('OkxClient', () => {
     const client = new OkxClient(config)
     await expect(client.getCandles({ instId: 'BTC-USDT-SWAP' })).rejects.toThrow('429')
   })
+
+  it('close() 无连接时不抛异常', () => {
+    const client = new OkxClient(config)
+    expect(() => client.close()).not.toThrow()
+  })
+
+  it('close() 正常使用后关闭不抛异常', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ code: '0', data: [] }),
+    })
+    const client = new OkxClient(config)
+    await client.getCandles({ instId: 'BTC-USDT-SWAP' })
+    expect(() => client.close()).not.toThrow()
+  })
+
+  it('close() 重复调用不抛异常', () => {
+    const client = new OkxClient(config)
+    client.close()
+    expect(() => client.close()).not.toThrow()
+  })
 })

@@ -129,20 +129,23 @@ export async function scanAllStream(
   const { onProgress, onMatched, onComplete, onError } = callbacks
 
   try {
-    const res = await fetch(`${API_BASE}/scan-all/stream`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        source: options.source,
-        rules: [{ type: options.ruleType, params: {} }],
-      }),
+    const res = await withRetry(async () => {
+      const r = await fetch(`${API_BASE}/scan-all/stream`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          source: options.source,
+          rules: [{ type: options.ruleType, params: {} }],
+        }),
+      })
+      if (!r.ok) {
+        const text = await r.text().catch(() => '')
+        const err = new Error(extractErrorMessage(text) || `请求失败: ${r.status}`)
+        ;(err as any).status = r.status
+        throw err
+      }
+      return r
     })
-
-    if (!res.ok) {
-      const text = await res.text().catch(() => '')
-      onError?.(extractErrorMessage(text) || `请求失败: ${res.status}`)
-      return
-    }
 
     if (!res.body) {
       onError?.('浏览器不支持流式响应')

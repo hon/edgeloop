@@ -170,6 +170,36 @@ describe('scanAllStream', () => {
     expect(onError).toHaveBeenCalledOnce()
   })
 
+  it('HTTP 连接阶段 5xx 自动重试后成功', async () => {
+    const onProgress = vi.fn()
+    const onComplete = vi.fn()
+    const onError = vi.fn()
+
+    const fn = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 502 }))
+      .mockResolvedValueOnce({
+        ok: true,
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode(
+              'event: complete\ndata: {"matched":0}\n\n'
+            ))
+            controller.close()
+          },
+        }),
+      })
+    vi.stubGlobal('fetch', fn)
+
+    await scanAllStream({ source: 'test', ruleType: 'rsi' }, {
+      onProgress, onMatched: vi.fn(), onComplete, onError,
+    })
+
+    expect(fn).toHaveBeenCalledTimes(2)
+    expect(onComplete).toHaveBeenCalledOnce()
+    expect(onError).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
   it('HTTP 错误时调用 onError', async () => {
     const onError = vi.fn()
 

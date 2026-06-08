@@ -27,29 +27,42 @@ function descriptorToSymbol(desc: SymbolDescriptor): string {
 }
 
 /**
+ * 根据 source 选择对应插件。
+ */
+function resolvePlugin(
+  plugins: Record<string, DataSourcePlugin>,
+  source: string,
+): DataSourcePlugin | undefined {
+  return plugins[source]
+}
+
+/**
  * 注册全市场扫描路由到 Fastify 实例。
  *
- * 从数据源插件的 `availableSymbols()` 获取全部可用标的，然后依次执行扫描规则。
- * 如果 plugin 为 undefined，POST /api/scan-all 返回 503。
+ * 通过 POST 请求的 `source` 字段选择对应的数据源插件，
+ * 从该插件的 `availableSymbols()` 获取全部可用标的，然后依次执行扫描规则。
  *
  * @param app - Fastify 实例
- * @param plugin - 可选，已连接的数据源插件
+ * @param plugins - 数据源插件映射表，key 为 source 值
  */
 export async function registerScannerAllRoutes(
   app: FastifyInstance,
-  plugin?: DataSourcePlugin,
+  plugins: Record<string, DataSourcePlugin>,
 ): Promise<void> {
   app.post<{ Body: ScanAllRequest }>('/api/scan-all', async (request, reply) => {
-    if (!plugin) {
-      return reply.status(503).send({ error: '无可用数据源，请先连接插件' })
-    }
-
     const {
+      source,
       interval = '1d',
       from = Date.now() - 90 * 86_400_000,
       to = Date.now(),
       rules,
-    } = request.body as ScanAllRequest
+    } = request.body
+
+    const plugin = resolvePlugin(plugins, source)
+
+    if (!plugin) {
+      return reply.status(503).send({ error: `无可用数据源: ${source ?? '(未指定)'}` })
+    }
 
     if (!rules?.length) {
       return reply.status(400).send({ error: '缺少必要字段: rules' })
@@ -79,16 +92,19 @@ export async function registerScannerAllRoutes(
    * 发现匹配时推送 matched 事件。
    */
   app.post<{ Body: ScanAllRequest }>('/api/scan-all/stream', async (request, reply) => {
-    if (!plugin) {
-      return reply.status(503).send({ error: '无可用数据源，请先连接插件' })
-    }
-
     const {
+      source,
       interval = '1d',
       from = Date.now() - 90 * 86_400_000,
       to = Date.now(),
       rules,
     } = request.body
+
+    const plugin = resolvePlugin(plugins, source)
+
+    if (!plugin) {
+      return reply.status(503).send({ error: `无可用数据源: ${source ?? '(未指定)'}` })
+    }
 
     if (!rules?.length) {
       return reply.status(400).send({ error: '缺少必要字段: rules' })

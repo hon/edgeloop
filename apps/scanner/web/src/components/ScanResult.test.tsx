@@ -14,12 +14,13 @@ const mockMatched = [
 ]
 
 describe('ScanResult', () => {
-  it('扫描中显示进度条', () => {
+  it('扫描中显示进度条和扫描计数', () => {
     render(
-      <ScanResult matched={[]} scanning={true} error={null} total={5} scanned={2} matchedCount={1} />,
+      <ScanResult matched={[]} scanning={true} error={null} total={100} scanned={30} matchedCount={5} />,
     )
     expect(screen.getByRole('progressbar')).toBeInTheDocument()
-    expect(screen.getByText('已扫描 2/5，匹配 1 个')).toBeInTheDocument()
+    expect(screen.getByText(/已扫描 30\/100/)).toBeInTheDocument()
+    expect(screen.getByText(/匹配 5 个/)).toBeInTheDocument()
   })
 
   it('错误时显示错误信息', () => {

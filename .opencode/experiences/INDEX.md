@@ -81,4 +81,8 @@ importance: high
 
 ## 标签索引
 
-*暂无经验记录。*
+### git / worktree
+
+- [worktree 合并到主分支后，构建产物和未提交修改容易丢失](./2026-06-08-worktree-merge-lost-changes.md)
+  - `tags: [worktree, git, merge, build, frontend]`
+  - 教训：合并前检查未提交修改；合并后重建前端

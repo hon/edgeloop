@@ -12,14 +12,13 @@ interface Props {
 
 const ScanResult: FC<Props> = ({ matched, scanning, error, total = 0, scanned = 0, matchedCount = 0 }) => {
   if (scanning) {
+    const percent = total > 0 ? Math.round((scanned / total) * 100) : 0
     return (
-      <div className="scan-result">
-        <div className="progress-bar" role="progressbar">
-          <div className="progress-fill" style={{ width: `${total > 0 ? (scanned / total) * 100 : 0}%` }} />
+      <div className="scan-progress" role="progressbar" aria-label="扫描进度" aria-valuenow={scanned} aria-valuemin={0} aria-valuemax={total}>
+        <div className="progress-track">
+          <div className="progress-fill" style={{ width: `${percent}%` }} />
         </div>
-        <div className="progress-info">
-          已扫描 {scanned}/{total}，匹配 {matchedCount} 个
-        </div>
+        <span className="progress-text">已扫描 {scanned}/{total}，匹配 {matchedCount} 个</span>
       </div>
     )
   }

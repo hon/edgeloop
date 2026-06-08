@@ -20,7 +20,7 @@ describe('POST /api/scan-all', () => {
 
   async function buildApp(plugin: DataSourcePlugin = mockPlugin) {
     const app = Fastify()
-    await registerScannerAllRoutes(app, plugin)
+    await registerScannerAllRoutes(app, { test: plugin })
     await app.ready()
     return app
   }
@@ -48,16 +48,16 @@ describe('POST /api/scan-all', () => {
     await app.close()
   })
 
-  it('should return 503 when no plugin is provided', async () => {
+  it('should return 503 when source not found in plugins', async () => {
     const app = Fastify()
-    await registerScannerAllRoutes(app)
+    await registerScannerAllRoutes(app, {})
     await app.ready()
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/scan-all',
       payload: {
-        source: 'test',
+        source: 'nonexistent',
         rules: [{ type: 'volume_spike', params: {} }],
       },
     })
@@ -136,7 +136,7 @@ describe('POST /api/scan-all/stream', () => {
 
   async function buildApp(plugin: DataSourcePlugin = mockPlugin) {
     const app = Fastify()
-    await registerScannerAllRoutes(app, plugin)
+    await registerScannerAllRoutes(app, { test: plugin })
     await app.ready()
     return app
   }
@@ -182,14 +182,14 @@ describe('POST /api/scan-all/stream', () => {
 
   it('POST /api/scan-all/stream 无数据源时返回 503', async () => {
     const app2 = Fastify()
-    await registerScannerAllRoutes(app2)
+    await registerScannerAllRoutes(app2, {})
     await app2.ready()
 
     const res = await app2.inject({
       method: 'POST',
       url: '/api/scan-all/stream',
       payload: {
-        source: 'test',
+        source: 'nonexistent',
         rules: [{ type: 'rsi', params: {} }],
       },
     })

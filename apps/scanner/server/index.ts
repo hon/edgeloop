@@ -25,41 +25,42 @@ async function main() {
   // 元数据路由无需数据源，优先注册
   await registerScannerMetadataRoutes(app)
 
-  // 尝试自动连接数据源（优先 TickFlow，失败则尝试 OKX）
-  let plugin: DataSourcePlugin | undefined
+  // 连接所有可用数据源，构建 source → plugin 映射表
+  const plugins: Record<string, DataSourcePlugin> = {}
 
   if (process.env.TICKFLOW_API_KEY) {
     try {
-      plugin = new TickFlowPlugin({ apiKey: process.env.TICKFLOW_API_KEY })
-      await plugin.connect({})
+      const p = new TickFlowPlugin({ apiKey: process.env.TICKFLOW_API_KEY })
+      await p.connect({})
+      plugins[p.id] = p
       app.log.info('✓ tickflow 数据源已连接')
     } catch (e) {
       app.log.warn({ err: (e as Error).message }, '✗ tickflow 数据源连接失败')
     }
   }
 
-  if (!plugin && process.env.OKX_API_KEY) {
+  if (process.env.OKX_API_KEY) {
     try {
-      const okxPlugin = new OkxPlugin({
+      const p = new OkxPlugin({
         apiKey: process.env.OKX_API_KEY,
         secretKey: process.env.OKX_SECRET_KEY ?? '',
         passphrase: process.env.OKX_PASSPHRASE ?? '',
       })
-      await okxPlugin.connect({})
-      plugin = okxPlugin
+      await p.connect({})
+      plugins[p.id] = p
       app.log.info('✓ okx 数据源已连接')
     } catch (e) {
       app.log.warn({ err: (e as Error).message }, '✗ okx 数据源连接失败')
     }
   }
 
-  if (!plugin) {
+  if (Object.keys(plugins).length === 0) {
     app.log.warn('所有数据源均未连接，POST /scan 将返回 503')
   }
 
   // 路由始终注册，无数据源时返回 503
-  await registerScannerRoutes(app, plugin)
-  await registerScannerAllRoutes(app, plugin)
+  await registerScannerRoutes(app, plugins['tickflow'])
+  await registerScannerAllRoutes(app, plugins)
 
   // 挂载前端静态文件（非阻塞，目录不存在则仅 API 模式运行）
   // 使用脚本所在目录计算路径，兼容 CJS (__dirname) 和 ESM (import.meta.url)
@@ -81,7 +82,8 @@ async function main() {
   try {
     await app.listen({ port: PORT, host: HOST })
     app.log.info(`Scanner service listening on ${HOST}:${PORT}`)
-    app.log.info(plugin ? 'POST /scan → TickFlow A 股数据' : 'POST /scan → 503 (无数据源)')
+    const sources = Object.keys(plugins)
+    app.log.info(sources.length > 0 ? `POST /scan-all → 可用数据源: ${sources.join(', ')}` : 'POST /scan-all → 503 (无数据源)')
   } catch (err) {
     app.log.error(err)
     process.exit(1)

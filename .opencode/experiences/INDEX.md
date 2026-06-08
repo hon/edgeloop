@@ -81,6 +81,24 @@ importance: high
 
 ## 标签索引
 
+### callback / promise
+
+- [Callback → Promise 桥接时错误状态码信息丢失](./2026-06-08-callback-to-promise-status-loss.md)
+  - `tags: [callback, promise, error-handling, status-code, bridge]`
+  - 教训：设计回调接口时，应传递结构化错误对象而非纯字符串，以便下游 Promise 桥接时保留元数据
+
+### react / hooks
+
+- [useRef + useCallback 避免 stale closure 的模式](./2026-06-08-useref-staleness-pattern.md)
+  - `tags: [react, hooks, useRef, closure, stale-closure, useCallback]`
+  - 教训：`useRef` + 空依赖 `useCallback` 是保持引用稳定同时避免 stale closure 的标准模式
+
+### react / testing
+
+- [React 19 中 act() 不 flush setTimeout 的 macrotask 状态更新](./2026-06-08-react19-act-settimeout-test.md)
+  - `tags: [react, testing, act, setTimeout, vitest, react-19, test]`
+  - 教训：React 19 的 `act()` 不再自动 flush `setTimeout` 的 macrotask 更新，测试需显式 `await async` 操作
+
 ### git / worktree
 
 - [worktree 合并到主分支后，构建产物和未提交修改容易丢失](./2026-06-08-worktree-merge-lost-changes.md)

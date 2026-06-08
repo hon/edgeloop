@@ -67,18 +67,25 @@ export async function withRetry<T>(
   }
 }
 
-async function handleFetch<T>(url: string, options?: RequestInit): Promise<T> {
-  try {
+/**
+ * 带自动重试的 fetch 封装。
+ * 可重试错误（网络错误、5xx）自动重试，4xx 直接抛出。
+ */
+async function handleFetch<T>(
+  url: string,
+  options?: RequestInit,
+  retryOptions?: RetryOptions,
+): Promise<T> {
+  return withRetry(async () => {
     const res = await fetch(url, options)
     if (!res.ok) {
       const text = await res.text().catch(() => '')
-      throw new Error(extractErrorMessage(text) || `请求失败: ${res.status}`)
+      const err = new Error(extractErrorMessage(text) || `请求失败: ${res.status}`)
+      ;(err as any).status = res.status
+      throw err
     }
-    return res.json()
-  } catch (e) {
-    if (e instanceof TypeError) throw new Error('网络错误')
-    throw e
-  }
+    return res.json() as Promise<T>
+  }, retryOptions)
 }
 
 /** 获取规则列表 */

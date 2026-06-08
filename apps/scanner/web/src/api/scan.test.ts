@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { fetchRules, scanAll, scanAllStream, withRetry, isRetryable, sleep } from './scan'
 import type { MatchedSymbol } from '../types'
 import { server } from '../test/mocks/server'
@@ -18,9 +18,9 @@ describe('fetchRules', () => {
     await expect(fetchRules()).rejects.toThrow('请求失败: 500')
   })
 
-  it('网络故障时抛出异常', async () => {
+  it('网络故障时重试耗尽后抛出异常', async () => {
     server.use(...errorHandlers.networkError)
-    await expect(fetchRules()).rejects.toThrow('网络错误')
+    await expect(fetchRules()).rejects.toThrow()
   })
 })
 
@@ -42,9 +42,9 @@ describe('scanAll', () => {
     await expect(scanAll({ source: 'tickflow', ruleType: 'rsi' })).rejects.toThrow('请求失败: 500')
   })
 
-  it('网络故障时抛出异常', async () => {
+  it('网络故障时重试耗尽后抛出异常', async () => {
     server.use(...errorHandlers.networkError)
-    await expect(scanAll({ source: 'tickflow', ruleType: 'rsi' })).rejects.toThrow('网络错误')
+    await expect(scanAll({ source: 'tickflow', ruleType: 'rsi' })).rejects.toThrow()
   })
 })
 
@@ -258,5 +258,41 @@ describe('isRetryable', () => {
 
   it('普通 Error 不可重试', () => {
     expect(isRetryable(new Error('unknown'))).toBe(false)
+  })
+})
+
+describe('handleFetch retry integration', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('网络错误自动重试后成功', async () => {
+    const fn = vi.fn()
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ id: 'a', name: 'A', description: 'desc' }]), { status: 200 }))
+    vi.stubGlobal('fetch', fn)
+
+    const rules = await fetchRules()
+    expect(rules).toHaveLength(1)
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('5xx 自动重试后成功', async () => {
+    const fn = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 502 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ id: 'a', name: 'A', description: 'desc' }]), { status: 200 }))
+    vi.stubGlobal('fetch', fn)
+
+    const rules = await fetchRules()
+    expect(rules).toHaveLength(1)
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('4xx 不自动重试', async () => {
+    const fn = vi.fn().mockResolvedValue(new Response(null, { status: 400 }))
+    vi.stubGlobal('fetch', fn)
+
+    await expect(fetchRules()).rejects.toThrow()
+    expect(fn).toHaveBeenCalledTimes(1)
   })
 })

@@ -258,3 +258,34 @@ body {
   color: var(--error);
   font-size: 14px;
 }
+
+/* Retry Button */
+.retry-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px 20px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.retry-button:hover {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* Auto-retry pulse animation */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.progress-text {
+  animation: pulse 1.5s ease-in-out infinite;
+}

@@ -26,3 +26,18 @@ describe('ScanButton', () => {
     expect(onClick).toHaveBeenCalledOnce()
   })
 })
+
+describe('ScanButton retry state', () => {
+  it('autoRetrying 时显示重试进度', () => {
+    render(
+      <ScanButton
+        disabled={false} scanning={true}
+        autoRetrying={true} retryAttempt={2} maxRetries={3}
+        onClick={() => {}}
+      />,
+    )
+    const btn = screen.getByRole('button')
+    expect(btn).toBeDisabled()
+    expect(btn).toHaveTextContent(/重试中.*\(2\/3\)/)
+  })
+})

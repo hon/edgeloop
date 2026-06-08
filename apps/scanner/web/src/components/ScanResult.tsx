@@ -8,9 +8,26 @@ interface Props {
   total?: number
   scanned?: number
   matchedCount?: number
+  onRetry?: () => void
+  autoRetrying?: boolean
+  retryAttempt?: number
+  maxRetries?: number
+  needsManualRetry?: boolean
 }
 
-const ScanResult: FC<Props> = ({ matched, scanning, error, total = 0, scanned = 0, matchedCount = 0 }) => {
+const ScanResult: FC<Props> = ({ matched, scanning, error, total = 0, scanned = 0, matchedCount = 0, onRetry, autoRetrying, retryAttempt = 0, maxRetries = 0, needsManualRetry }) => {
+  if (error) {
+    return (
+      <div className="scan-result">
+        <div className="error-message">❌ {error}</div>
+        {needsManualRetry && onRetry && (
+          <button className="retry-button" onClick={onRetry}>
+            🔄 重试
+          </button>
+        )}
+      </div>
+    )
+  }
   if (scanning) {
     const percent = total > 0 ? Math.round((scanned / total) * 100) : 0
     return (
@@ -18,14 +35,12 @@ const ScanResult: FC<Props> = ({ matched, scanning, error, total = 0, scanned = 
         <div className="progress-track">
           <div className="progress-fill" style={{ width: `${percent}%` }} />
         </div>
-        <span className="progress-text">已扫描 {scanned}/{total}，匹配 {matchedCount} 个</span>
-      </div>
-    )
-  }
-  if (error) {
-    return (
-      <div className="scan-result">
-        <div className="error-message">❌ {error}</div>
+        <span className="progress-text">
+          {autoRetrying
+            ? `⏳ 重试中 (${retryAttempt}/${maxRetries})...`
+            : `已扫描 ${scanned}/${total}，匹配 ${matchedCount} 个`
+          }
+        </span>
       </div>
     )
   }

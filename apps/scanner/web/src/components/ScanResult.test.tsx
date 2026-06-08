@@ -1,5 +1,6 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import ScanResult from './ScanResult'
 
 afterEach(() => cleanup())
@@ -44,5 +45,42 @@ describe('ScanResult', () => {
       <ScanResult matched={[]} scanning={false} error={null} />,
     )
     expect(container.innerHTML).toBe('')
+  })
+})
+
+describe('ScanResult retry', () => {
+  it('autoRetrying=true 时显示重试进度', () => {
+    render(
+      <ScanResult
+        matched={[]} scanning={true} error={null}
+        total={100} scanned={30} matchedCount={5}
+        autoRetrying={true} retryAttempt={1} maxRetries={2}
+      />,
+    )
+    expect(screen.getByText(/重试中.*\(1\/2\)/)).toBeInTheDocument()
+  })
+
+  it('needsManualRetry=true 时显示错误和重试按钮', () => {
+    const onRetry = vi.fn()
+    render(
+      <ScanResult
+        matched={[]} scanning={false} error="网络连接失败"
+        needsManualRetry={true} onRetry={onRetry}
+      />,
+    )
+    expect(screen.getByText(/网络连接失败/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /重试/ })).toBeInTheDocument()
+  })
+
+  it('点击重试按钮触发 onRetry', async () => {
+    const onRetry = vi.fn()
+    render(
+      <ScanResult
+        matched={[]} scanning={false} error="超时"
+        needsManualRetry={true} onRetry={onRetry}
+      />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: /重试/ }))
+    expect(onRetry).toHaveBeenCalledOnce()
   })
 })

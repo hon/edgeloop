@@ -81,6 +81,18 @@ importance: high
 
 ## 标签索引
 
+### architecture / design-pattern
+
+- [装饰器模式用于基础设施层错误处理](./2026-06-08-decorator-retry-pattern.md)
+  - `tags: [error-handling, decorator, retry, pattern, infrastructure, design]`
+  - 教训：不改已有接口，用 `withRetry(plugin)` 装饰器为 DataSourcePlugin 增加重试能力
+
+### build / tsup
+
+- [tsup DTS 构建需要 tsconfig 中显式配置 types: ["node"]](./2026-06-08-tsup-dts-types-node.md)
+  - `tags: [tsup, dts, build, typescript, node, types]`
+  - 教训：即使安装了 @types/node，tsup DTS worker 也不会自动加载，需在 tsconfig 中显式声明
+
 ### callback / promise
 
 - [Callback → Promise 桥接时错误状态码信息丢失](./2026-06-08-callback-to-promise-status-loss.md)

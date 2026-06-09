@@ -1,1 +1,106 @@
-export class SyncStateManager {}
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
+import { dirname } from 'node:path'
+
+/** 单个交换会话的同步进度 */
+export interface SyncSession {
+  /** 最后同步的数据时间戳（Unix 毫秒） */
+  lastTimestamp: number
+  /** 最后同步时间的 ISO 字符串 */
+  lastFetched: string
+  /** 该会话累计写入的数据行数 */
+  totalRows: number
+}
+
+/** 持久化的同步状态文件结构 */
+export interface SyncState {
+  /** 状态文件版本，当前为 1 */
+  version: 1
+  /** 状态最后更新时间 */
+  lastUpdated: string
+  /** 按 exchange -> symbol -> interval 组织的会话状态 */
+  sessions: Record<string, Record<string, Record<string, SyncSession>>>
+}
+
+/**
+ * 同步状态管理器，追踪每个 (exchange, symbol, interval) 组合的同步进度。
+ * 状态以 JSON 文件持久化到磁盘。
+ */
+export class SyncStateManager {
+  private state: SyncState
+
+  /**
+   * @param path - 状态文件的存储路径
+   */
+  constructor(private path: string) {
+    this.state = this.load()
+  }
+
+  /**
+   * 获取某个 (exchange, symbol, interval) 的最后同步时间戳。
+   *
+   * @param exchange - 交易所名称
+   * @param symbol - 交易对
+   * @param interval - K 线周期
+   * @returns 最后同步时间戳（Unix 毫秒），未同步过返回 0
+   */
+  getLastTimestamp(exchange: string, symbol: string, interval: string): number {
+    return this.state.sessions[exchange]?.[symbol]?.[interval]?.lastTimestamp ?? 0
+  }
+
+  /**
+   * 更新某个会话的同步进度。
+   *
+   * @param exchange - 交易所名称
+   * @param symbol - 交易对
+   * @param interval - K 线周期
+   * @param lastTimestamp - 本次同步到的最后数据时间戳
+   * @param rowsAdded - 本次新增的行数
+   */
+  updateSession(
+    exchange: string,
+    symbol: string,
+    interval: string,
+    lastTimestamp: number,
+    rowsAdded: number,
+  ): void {
+    if (!this.state.sessions[exchange]) this.state.sessions[exchange] = {}
+    if (!this.state.sessions[exchange][symbol]) this.state.sessions[exchange][symbol] = {}
+    const session = this.state.sessions[exchange][symbol][interval] ?? {
+      lastTimestamp: 0,
+      lastFetched: '',
+      totalRows: 0,
+    }
+    session.lastTimestamp = lastTimestamp
+    session.lastFetched = new Date().toISOString()
+    session.totalRows += rowsAdded
+    this.state.sessions[exchange][symbol][interval] = session
+    this.state.lastUpdated = new Date().toISOString()
+  }
+
+  /** 将当前状态保存到文件 */
+  save(): void {
+    const dir = dirname(this.path)
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+    writeFileSync(this.path, JSON.stringify(this.state, null, 2), 'utf-8')
+  }
+
+  private load(): SyncState {
+    if (!existsSync(this.path)) {
+      return { version: 1, lastUpdated: new Date().toISOString(), sessions: {} }
+    }
+    return JSON.parse(readFileSync(this.path, 'utf-8'))
+  }
+
+  /**
+   * 重置某个会话（用于重新回填）。
+   *
+   * @param exchange - 交易所名称
+   * @param symbol - 交易对
+   * @param interval - K 线周期
+   */
+  resetSession(exchange: string, symbol: string, interval: string): void {
+    if (this.state.sessions[exchange]?.[symbol]?.[interval]) {
+      delete this.state.sessions[exchange][symbol][interval]
+    }
+  }
+}

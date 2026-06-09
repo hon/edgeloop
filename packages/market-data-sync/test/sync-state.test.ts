@@ -1,0 +1,51 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { SyncStateManager } from '../src/sync-state'
+
+describe('SyncStateManager', () => {
+  let tmpDir: string
+  let statePath: string
+  let manager: SyncStateManager
+
+  beforeEach(() => {
+    tmpDir = mkdtempSync(join(tmpdir(), 'sync-state-'))
+    statePath = join(tmpDir, 'sync.state')
+    manager = new SyncStateManager(statePath)
+  })
+
+  afterEach(() => {
+    rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  it('对新状态返回 lastTimestamp=0', () => {
+    expect(manager.getLastTimestamp('OKX', 'BTC-USDT-SWAP', '1h')).toBe(0)
+  })
+
+  it('更新后能正确读取', () => {
+    manager.updateSession('OKX', 'BTC-USDT-SWAP', '1h', 1700000000000, 100)
+    expect(manager.getLastTimestamp('OKX', 'BTC-USDT-SWAP', '1h')).toBe(1700000000000)
+  })
+
+  it('save 后重新加载能保留状态', () => {
+    manager.updateSession('OKX', 'BTC-USDT-SWAP', '1h', 1700000000000, 100)
+    manager.save()
+
+    const manager2 = new SyncStateManager(statePath)
+    expect(manager2.getLastTimestamp('OKX', 'BTC-USDT-SWAP', '1h')).toBe(1700000000000)
+  })
+
+  it('多次更新累积 totalRows', () => {
+    manager.updateSession('OKX', 'BTC-USDT', '1d', 1000, 50)
+    manager.updateSession('OKX', 'BTC-USDT', '1d', 2000, 30)
+    const state = (manager as any).state
+    expect(state.sessions['OKX']['BTC-USDT']['1d'].totalRows).toBe(80)
+  })
+
+  it('resetSession 清除会话', () => {
+    manager.updateSession('OKX', 'BTC-USDT', '1d', 1000, 50)
+    manager.resetSession('OKX', 'BTC-USDT', '1d')
+    expect(manager.getLastTimestamp('OKX', 'BTC-USDT', '1d')).toBe(0)
+  })
+})

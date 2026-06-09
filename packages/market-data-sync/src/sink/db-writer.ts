@@ -169,14 +169,14 @@ export class DuckDBWriter {
   async query<T = Record<string, unknown>>(sql: string, ...params: unknown[]): Promise<T[]> {
     return new Promise((resolve, reject) => {
       if (params.length > 0) {
-        this.conn.prepare(sql).all(...params, (err: Error | null, rows: T[]) => {
+        this.conn.prepare(sql).all(...params, (err: Error | null, rows: unknown) => {
           if (err) reject(err)
-          else resolve(rows)
+          else resolve(rows as T[])
         })
       } else {
-        this.conn.all(sql, (err: Error | null, rows: T[]) => {
+        this.conn.all(sql, (err: Error | null, rows: unknown) => {
           if (err) reject(err)
-          else resolve(rows)
+          else resolve(rows as T[])
         })
       }
     })
@@ -185,16 +185,14 @@ export class DuckDBWriter {
   /** 内部：执行 SQL 语句 */
   private async runRaw(sql: string, ...params: unknown[]): Promise<void> {
     return new Promise((resolve, reject) => {
+      const cb = (err: Error | null) => {
+        if (err) reject(err)
+        else resolve()
+      }
       if (params.length > 0) {
-        this.conn.run(sql, ...params, (err: Error | null) => {
-          if (err) reject(err)
-          else resolve()
-        })
+        (this.conn.run as any)(sql, ...params, cb)
       } else {
-        this.conn.run(sql, (err: Error | null) => {
-          if (err) reject(err)
-          else resolve()
-        })
+        (this.conn.run as any)(sql, cb)
       }
     })
   }

@@ -21,6 +21,7 @@
   "devDependencies": {
     "@hon/trading-agents-types": "workspace:*",
     "@hon/trading-agents/market-data": "workspace:*",
+    "@hon/trading-agents/market-data-okx-plugin": "workspace:*",
     "@types/node": "^22.19.20",
     "tsup": "^8.4.0",
     "typescript": "^6.0.0",

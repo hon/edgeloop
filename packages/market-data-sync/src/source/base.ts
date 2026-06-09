@@ -1,4 +1,87 @@
-export interface SyncSource {}
-export interface SyncReport {}
-export interface CryptoRawRow {}
-export interface ARawRow {}
+/**
+ * 数据源返回的原始 K 线数据（不含 exchange/symbol/interval 身份字段，
+ * 由 SyncManager 在写入时补充）。
+ */
+export interface RawKlineRow {
+  /** K 线起始时间戳（Unix 毫秒） */
+  timestampStart: number
+  /** 开盘价 */
+  open: number
+  /** 最高价 */
+  high: number
+  /** 最低价 */
+  low: number
+  /** 收盘价 */
+  close: number
+  /** 成交量 */
+  volume: number
+}
+
+/** Crypto 扩展字段 */
+export interface CryptoRawRow extends RawKlineRow {
+  /** quote 成交量 */
+  quoteVolume: number
+  /** 成交笔数 */
+  tradesCount: number
+  /** Taker 主动买入量 */
+  takerBuyVolume: number
+  /** Taker 主动买入额 */
+  takerBuyQuote: number
+  /** 持仓量 */
+  openInterest: number
+  /** K 线是否完整（已结束） */
+  isComplete: boolean
+}
+
+/** A 股扩展字段 */
+export interface ARawRow extends RawKlineRow {
+  /** 成交额（元） */
+  amount: number
+  /** 复权标记 */
+  adjustFlag: string
+  /** 涨跌幅 */
+  changeRatio: number | null
+  /** 换手率 */
+  turnoverRate: number | null
+  /** 交易天数 */
+  tradeDays: number | null
+}
+
+/** 同步报告 */
+export interface SyncReport {
+  /** 交易所标识 */
+  exchange: string
+  /** 同步的标的数量 */
+  symbolCount: number
+  /** 总插入行数 */
+  totalRowsInserted: number
+  /** 总耗时（毫秒） */
+  totalDurationMs: number
+  /** 同步过程中的错误 */
+  errors: { symbol: string; interval: string; error: string }[]
+}
+
+/** 数据源同步适配器接口 */
+export interface SyncSource {
+  /** 交易所标识 */
+  readonly exchange: string
+
+  /** 获取所有可同步的标的 ID 列表 */
+  fetchSymbols(): Promise<string[]>
+
+  /**
+   * 拉取指定标的、周期、时间范围的 K 线。
+   *
+   * @param symbol - 标的 ID（不含交易所前缀）
+   * @param interval - K 线周期
+   * @param from - 起始时间戳 (Unix ms)
+   * @param to - 结束时间戳 (Unix ms)
+   * @returns K 线行记录数组（按时间升序）
+   */
+  fetchKlines(
+    symbol: string,
+    interval: string,
+    from: number,
+    to: number,
+  ): Promise<RawKlineRow[]>
+}

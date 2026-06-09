@@ -12,6 +12,7 @@ import { registerScannerMetadataRoutes } from './scanner-metadata-routes'
 import './rules'
 import { TickFlowPlugin } from '@hon/trading-agents/market-data-tickflow-plugin'
 import { OkxPlugin } from '@hon/trading-agents/market-data-okx-plugin'
+import { LocalDataSourcePlugin } from '@hon/trading-agents/market-data-local'
 
 const PORT = Number(process.env.PORT) || 3000
 const HOST = process.env.HOST || '0.0.0.0'
@@ -51,6 +52,20 @@ async function main() {
       app.log.info('✓ okx 数据源已连接')
     } catch (e) {
       app.log.warn({ err: (e as Error).message }, '✗ okx 数据源连接失败')
+    }
+  }
+
+  // 本地数据源（DuckDB），通过环境变量启用
+  if (process.env.USE_LOCAL_DATA) {
+    try {
+      const p = new LocalDataSourcePlugin(
+        process.env.LOCAL_DB_PATH || 'sync-data/kline.db',
+      )
+      await p.connect({})
+      plugins[p.id] = p
+      app.log.info('✓ local 数据源已连接 (DuckDB)')
+    } catch (e) {
+      app.log.warn({ err: (e as Error).message }, '✗ local 数据源连接失败')
     }
   }
 

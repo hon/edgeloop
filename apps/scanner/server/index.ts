@@ -74,7 +74,8 @@ async function main() {
   }
 
   // 路由始终注册，无数据源时返回 503
-  await registerScannerRoutes(app, plugins['tickflow'])
+  // 优先使用本地数据源（USE_LOCAL_DATA=true 时），否则用 tickflow
+  await registerScannerRoutes(app, plugins['local'] ?? plugins['tickflow'])
   await registerScannerAllRoutes(app, plugins)
 
   // 挂载前端静态文件（非阻塞，目录不存在则仅 API 模式运行）

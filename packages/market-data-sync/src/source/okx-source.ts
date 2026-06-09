@@ -11,9 +11,15 @@ import { interval } from '@hon/trading-agents-types'
 export class OkxSource implements SyncSource {
   readonly exchange = 'OKX'
   private plugin: OkxPlugin
+  private config: Record<string, unknown>
 
   constructor(config: Record<string, unknown>) {
     this.plugin = new OkxPlugin(config as any)
+    this.config = config
+  }
+
+  async connect(_config: Record<string, unknown>): Promise<void> {
+    await this.plugin.connect({ ...this.config, ..._config } as any)
   }
 
   async fetchSymbols(): Promise<string[]> {

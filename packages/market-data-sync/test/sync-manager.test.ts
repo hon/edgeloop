@@ -18,6 +18,7 @@ describe('SyncManager', () => {
 
   const mockSource: SyncSource = {
     exchange: 'MOCK',
+    connect: vi.fn().mockResolvedValue(undefined),
     fetchSymbols: vi.fn().mockResolvedValue(['SYM1', 'SYM2']),
     fetchKlines: vi.fn().mockResolvedValue([
       {

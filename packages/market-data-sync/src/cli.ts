@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { config as dotenv } from 'dotenv'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { existsSync } from 'node:fs'
@@ -17,9 +18,18 @@ const DB_PATH = resolve(SYNC_DATA_DIR, 'kline.db')
 const STATE_PATH = resolve(SYNC_DATA_DIR, 'sync.state')
 const CONFIG_PATH = resolve(SYNC_DATA_DIR, 'sync.config.json')
 
-// 注册内置 Source
-SyncManager.registerSource('OKX', () => new OkxSource({}))
-SyncManager.registerSource('TICKFLOW', () => new TickFlowSource({}))
+// 加载 .env（项目根目录）
+dotenv({ path: resolve(PROJECT_ROOT, '.env') })
+
+// 注册内置 Source，从环境变量读取 API 凭证
+SyncManager.registerSource('OKX', () => new OkxSource({
+  apiKey: process.env.OKX_API_KEY,
+  secretKey: process.env.OKX_SECRET_KEY,
+  passphrase: process.env.OKX_PASSPHRASE,
+}))
+SyncManager.registerSource('TICKFLOW', () => new TickFlowSource({
+  apiKey: process.env.TICKFLOW_API_KEY,
+}))
 
 interface CliArgs {
   command: 'sync' | 'status'

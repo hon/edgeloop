@@ -3,6 +3,7 @@ import { TickFlowSource } from '../src/source/tickflow-source'
 
 vi.mock('@hon/trading-agents/market-data-tickflow-plugin', () => ({
   TickFlowPlugin: class MockTickFlowPlugin {
+    async connect() {}
     async availableSymbols() {
       return [
         { exchange: 'TICKFLOW', base: '600000.SH' },

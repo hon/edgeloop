@@ -66,6 +66,14 @@ export interface SyncSource {
   /** 交易所标识 */
   readonly exchange: string
 
+  /**
+   * 建立数据源连接。
+   * 在 fetchSymbols / fetchKlines 前必须先调用。
+   *
+   * @param config - 连接配置
+   */
+  connect(config: Record<string, unknown>): Promise<void>
+
   /** 获取所有可同步的标的 ID 列表 */
   fetchSymbols(): Promise<string[]>
 

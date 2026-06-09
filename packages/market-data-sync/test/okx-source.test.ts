@@ -3,6 +3,7 @@ import { OkxSource } from '../src/source/okx-source'
 
 vi.mock('@hon/trading-agents/market-data-okx-plugin', () => ({
   OkxPlugin: class MockOkxPlugin {
+    async connect() {}
     async availableSymbols() {
       return [
         { exchange: 'OKX', base: 'BTC-USDT-SWAP' },

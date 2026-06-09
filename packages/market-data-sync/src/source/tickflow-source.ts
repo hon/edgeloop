@@ -11,9 +11,15 @@ import { interval } from '@hon/trading-agents-types'
 export class TickFlowSource implements SyncSource {
   readonly exchange = 'TICKFLOW'
   private plugin: TickFlowPlugin
+  private config: Record<string, unknown>
 
   constructor(config: Record<string, unknown>) {
     this.plugin = new TickFlowPlugin(config as any)
+    this.config = config
+  }
+
+  async connect(_config: Record<string, unknown>): Promise<void> {
+    await this.plugin.connect({ ...this.config, ..._config } as any)
   }
 
   async fetchSymbols(): Promise<string[]> {

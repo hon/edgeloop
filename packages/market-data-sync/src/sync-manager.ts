@@ -68,6 +68,7 @@ export class SyncManager {
     }
 
     const source = factory({})
+    await source.connect({})
     const intervals = exCfg.intervals.filter(i => !intervalFilter || i === intervalFilter)
 
     try {

@@ -120,25 +120,25 @@ export class SyncManager {
       const rawRows = await source.fetchKlines(symbol, interval, from, to)
       if (rawRows.length === 0) return
 
-      if (exchange === 'TICKFLOW') {
-        const aRows: AKlineRow[] = (rawRows as unknown as Record<string, unknown>[]).map(r => ({
+      if (source.kind === 'a-stock') {
+        const aRows: AKlineRow[] = (rawRows as ARawRow[]).map(r => ({
           instrumentId: symbol,
           interval,
-          dateClosed: (r.dateClosed as string) ?? new Date(r.timestampStart as number).toISOString().slice(0, 10),
-          open: r.open as number,
-          high: r.high as number,
-          low: r.low as number,
-          close: r.close as number,
-          volume: r.volume as number,
-          amount: (r.amount as number) ?? 0,
-          adjustFlag: (r.adjustFlag as string) ?? 'none',
-          changeRatio: (r.changeRatio as number | null) ?? null,
-          turnoverRate: (r.turnoverRate as number | null) ?? null,
-          tradeDays: (r.tradeDays as number | null) ?? null,
+          dateClosed: r.dateClosed,
+          open: r.open,
+          high: r.high,
+          low: r.low,
+          close: r.close,
+          volume: r.volume,
+          amount: r.amount ?? 0,
+          adjustFlag: r.adjustFlag ?? 'none',
+          changeRatio: r.changeRatio ?? null,
+          turnoverRate: r.turnoverRate ?? null,
+          tradeDays: r.tradeDays ?? null,
         }))
         await this.db.insertAStock(aRows)
       } else {
-        const cRows: CryptoKlineRow[] = (rawRows as unknown as CryptoRawRow[]).map(r => ({
+        const cRows: CryptoKlineRow[] = (rawRows as CryptoRawRow[]).map(r => ({
           exchange,
           symbol,
           interval,

@@ -10,6 +10,7 @@ import { interval } from '@hon/trading-agents-types'
  */
 export class OkxSource implements SyncSource {
   readonly exchange = 'OKX'
+  readonly kind = 'crypto' as const
   private plugin: OkxPlugin
   private config: Record<string, unknown>
 

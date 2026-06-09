@@ -35,6 +35,8 @@ export interface CryptoRawRow extends RawKlineRow {
 
 /** A 股扩展字段 */
 export interface ARawRow extends RawKlineRow {
+  /** 日期（YYYY-MM-DD），A 股 K 线按日期而非时间戳索引 */
+  dateClosed: string
   /** 成交额（元） */
   amount: number
   /** 复权标记 */
@@ -65,6 +67,8 @@ export interface SyncReport {
 export interface SyncSource {
   /** 交易所标识 */
   readonly exchange: string
+  /** 数据类型，用于路由到正确的 DuckDB 表 */
+  readonly kind: 'crypto' | 'a-stock'
 
   /**
    * 建立数据源连接。

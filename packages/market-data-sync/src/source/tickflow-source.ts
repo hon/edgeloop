@@ -10,6 +10,7 @@ import { interval } from '@hon/trading-agents-types'
  */
 export class TickFlowSource implements SyncSource {
   readonly exchange = 'TICKFLOW'
+  readonly kind = 'a-stock' as const
   private plugin: TickFlowPlugin
   private config: Record<string, unknown>
 
@@ -45,6 +46,7 @@ export class TickFlowSource implements SyncSource {
       const p = evt.payload as any
       return {
         timestampStart: evt.meta.timestamp,
+        dateClosed: new Date(evt.meta.timestamp).toISOString().slice(0, 10),
         open: p.open,
         high: p.high,
         low: p.low,

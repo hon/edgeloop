@@ -32,8 +32,8 @@ describe('LocalDataSourcePlugin', () => {
     await plugin.connect()
   })
 
-  afterEach(() => {
-    plugin.disconnect()
+  afterEach(async () => {
+    await plugin.disconnect()
     writer.close()
     rmSync(tmpDir, { recursive: true, force: true })
   })

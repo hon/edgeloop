@@ -9,6 +9,28 @@ import type {
 import { Observable } from 'rxjs'
 import { LocalDb } from './db'
 
+/** kline_crypto 表的行类型 */
+interface CryptoRow {
+  timestamp_start: number
+  interval: string
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+}
+
+/** kline_a 表的行类型 */
+interface AStockRow {
+  date_closed: string
+  interval: string
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+}
+
 /**
  * 本地数据源插件。
  *
@@ -115,8 +137,9 @@ export class LocalDataSourcePlugin implements DataSourcePlugin {
     from: number,
     to: number,
   ): Promise<MarketDataEvent[]> {
-    const rows = await this.db!.query<Record<string, unknown>>(
-      `SELECT * FROM kline_crypto
+    const rows = await this.db!.query<CryptoRow>(
+      `SELECT timestamp_start, "interval", open, high, low, close, volume
+       FROM kline_crypto
        WHERE exchange = $1 AND symbol = $2 AND "interval" = $3
          AND timestamp_start >= $4 AND timestamp_start < $5
        ORDER BY timestamp_start`,
@@ -128,16 +151,16 @@ export class LocalDataSourcePlugin implements DataSourcePlugin {
       meta: {
         source: this.id,
         symbol: `${exchange}:${symbol}`,
-        timestamp: r.timestamp_start as number,
+        timestamp: r.timestamp_start,
         receivedAt: Date.now(),
       },
       payload: {
         interval: r.interval as Interval,
-        open: r.open as number,
-        high: r.high as number,
-        low: r.low as number,
-        close: r.close as number,
-        volume: r.volume as number,
+        open: r.open,
+        high: r.high,
+        low: r.low,
+        close: r.close,
+        volume: r.volume,
       } as Candle,
     }))
   }
@@ -155,8 +178,9 @@ export class LocalDataSourcePlugin implements DataSourcePlugin {
     const fromDate = new Date(from).toISOString().slice(0, 10)
     const toDate = new Date(to).toISOString().slice(0, 10)
 
-    const rows = await this.db!.query<Record<string, unknown>>(
-      `SELECT * FROM kline_a
+    const rows = await this.db!.query<AStockRow>(
+      `SELECT date_closed, "interval", open, high, low, close, volume
+       FROM kline_a
        WHERE instrument_id = $1 AND "interval" = $2
          AND date_closed >= $3 AND date_closed < $4
        ORDER BY date_closed`,
@@ -168,16 +192,16 @@ export class LocalDataSourcePlugin implements DataSourcePlugin {
       meta: {
         source: this.id,
         symbol: `${exchange}:${symbol}`,
-        timestamp: new Date(r.date_closed as string).getTime(),
+        timestamp: new Date(r.date_closed).getTime(),
         receivedAt: Date.now(),
       },
       payload: {
         interval: r.interval as Interval,
-        open: Number(r.open),
-        high: Number(r.high),
-        low: Number(r.low),
-        close: Number(r.close),
-        volume: Number(r.volume),
+        open: r.open,
+        high: r.high,
+        low: r.low,
+        close: r.close,
+        volume: r.volume,
       } as Candle,
     }))
   }

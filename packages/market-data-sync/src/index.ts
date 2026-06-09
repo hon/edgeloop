@@ -1,6 +1,6 @@
 export { SyncManager } from './sync-manager'
 export { SyncStateManager } from './sync-state'
-export { type SyncConfig, type ExchangeConfig, loadConfig } from './config'
+export { type SyncConfig, type ExchangeConfig, loadConfig, loadConfigFromString } from './config'
 export { DuckDBWriter } from './sink/db-writer'
 export { OkxSource } from './source/okx-source'
 export { TickFlowSource } from './source/tickflow-source'

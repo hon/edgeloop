@@ -1,0 +1,22 @@
+{
+  "exchanges": {
+    "OKX": {
+      "enabled": true,
+      "intervals": ["3m", "15m", "1h", "4h", "1d"],
+      "symbols": "all",
+      "backfill": {
+        "batchSize": 300,
+        "maxConcurrent": 3
+      }
+    },
+    "TICKFLOW": {
+      "enabled": true,
+      "intervals": ["1d"],
+      "symbols": "all",
+      "backfill": {
+        "batchSize": 500,
+        "maxConcurrent": 5
+      }
+    }
+  }
+}

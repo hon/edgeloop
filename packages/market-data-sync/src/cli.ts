@@ -35,6 +35,8 @@ interface CliArgs {
   command: 'sync' | 'status'
   exchange?: string
   interval?: string
+  symbols?: string[]
+  full?: boolean
 }
 
 function parseArgs(): CliArgs {
@@ -49,6 +51,13 @@ function parseArgs(): CliArgs {
         break
       case '--interval':
         args.interval = process.argv[++i]
+        break
+      case '--symbol':
+        if (!args.symbols) args.symbols = []
+        args.symbols.push(process.argv[++i])
+        break
+      case '--full':
+        args.full = true
         break
     }
   }
@@ -83,7 +92,7 @@ async function main(): Promise<void> {
   try {
     await db.initialize()
     const manager = new SyncManager(config, state, db)
-    const reports = await manager.run(args.exchange, args.interval)
+    const reports = await manager.run(args.exchange, args.interval, args.symbols, args.full)
 
     for (const report of reports) {
       console.log(`[${report.exchange}] 同步完成:`)

@@ -20,12 +20,14 @@ module.exports = {
       log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
       autorestart: true,
     },
-    // 后续 app 在此追加，如：
-    // {
-    //   name: 'dashboard',
-    //   cwd: './apps/dashboard',
-    //   script: 'dist/index.cjs',
-    //   env: { PORT: '3001' },
-    // },
+    {
+      name: 'market-data-sync',
+      script: 'packages/market-data-sync/dist/cli.js',
+      args: '--auto',
+      cron_restart: '*/15 * * * *',
+      autorestart: false,
+      watch: false,
+      log_file: 'data/market-data-sync/sync.log',
+    },
   ],
 }

@@ -112,6 +112,9 @@ export class SyncManager {
   /**
    * 同步单个标的的单个周期数据。
    *
+   * 自动分页：当历史数据超过单次 API 请求上限时，以当前页最早蜡烛时间戳
+   * 作为下一页的上界，逐页拉取直到 API 返回空。
+   *
    * @param source - 数据源适配器
    * @param exchange - 数据源名称
    * @param symbol - 标的 ID
@@ -133,55 +136,68 @@ export class SyncManager {
         this.state.resetSession(exchange, symbol, interval)
       }
       const lastTs = this.state.getLastTimestamp(exchange, symbol, interval)
-      const from = lastTs > 0 ? lastTs + 1 : 0
-      const to = Date.now()
+      let from = lastTs > 0 ? lastTs + 1 : 0
+      let to = Date.now()
 
       if (from >= to) return
 
-      const rawRows = await source.fetchKlines(symbol, interval, from, to)
-      if (rawRows.length === 0) return
+      let totalFetched = 0
+      let latestTs = 0
 
-      if (source.kind === 'a-stock') {
-        const aRows: AKlineRow[] = (rawRows as ARawRow[]).map(r => ({
-          instrumentId: symbol,
-          interval,
-          dateClosed: r.dateClosed,
-          open: r.open,
-          high: r.high,
-          low: r.low,
-          close: r.close,
-          volume: r.volume,
-          amount: r.amount ?? 0,
-          adjustFlag: r.adjustFlag ?? 'none',
-          changeRatio: r.changeRatio ?? null,
-          turnoverRate: r.turnoverRate ?? null,
-          tradeDays: r.tradeDays ?? null,
-        }))
-        await this.db.insertAStock(aRows)
-      } else {
-        const cRows: CryptoKlineRow[] = (rawRows as CryptoRawRow[]).map(r => ({
-          exchange,
-          symbol,
-          interval,
-          timestampStart: r.timestampStart,
-          open: r.open,
-          high: r.high,
-          low: r.low,
-          close: r.close,
-          volume: r.volume,
-          quoteVolume: r.quoteVolume,
-          tradesCount: r.tradesCount,
-          takerBuyVolume: r.takerBuyVolume,
-          takerBuyQuote: r.takerBuyQuote,
-          openInterest: r.openInterest,
-          isComplete: r.isComplete,
-        }))
-        await this.db.insertCrypto(cRows)
+      while (from < to) {
+        const rawRows = await source.fetchKlines(symbol, interval, from, to)
+        if (rawRows.length === 0) break
+
+        if (source.kind === 'a-stock') {
+          const aRows: AKlineRow[] = (rawRows as ARawRow[]).map(r => ({
+            instrumentId: symbol,
+            interval,
+            dateClosed: r.dateClosed,
+            open: r.open,
+            high: r.high,
+            low: r.low,
+            close: r.close,
+            volume: r.volume,
+            amount: r.amount ?? 0,
+            adjustFlag: r.adjustFlag ?? 'none',
+            changeRatio: r.changeRatio ?? null,
+            turnoverRate: r.turnoverRate ?? null,
+            tradeDays: r.tradeDays ?? null,
+          }))
+          await this.db.insertAStock(aRows)
+        } else {
+          const cRows: CryptoKlineRow[] = (rawRows as CryptoRawRow[]).map(r => ({
+            exchange,
+            symbol,
+            interval,
+            timestampStart: r.timestampStart,
+            open: r.open,
+            high: r.high,
+            low: r.low,
+            close: r.close,
+            volume: r.volume,
+            quoteVolume: r.quoteVolume,
+            tradesCount: r.tradesCount,
+            takerBuyVolume: r.takerBuyVolume,
+            takerBuyQuote: r.takerBuyQuote,
+            openInterest: r.openInterest,
+            isComplete: r.isComplete,
+          }))
+          await this.db.insertCrypto(cRows)
+        }
+
+        const oldestInBatch = Math.min(...rawRows.map(r => r.timestampStart))
+        const newestInBatch = Math.max(...rawRows.map(r => r.timestampStart))
+
+        totalFetched += rawRows.length
+        latestTs = Math.max(latestTs, newestInBatch)
+        to = oldestInBatch // 向前缩小时间窗口，请求更早的数据
       }
 
-      const lastRowTs = Math.max(...rawRows.map(r => r.timestampStart))
-      this.state.updateSession(exchange, symbol, interval, lastRowTs, rawRows.length)
-      report.totalRowsInserted += rawRows.length
+      if (totalFetched > 0) {
+        this.state.updateSession(exchange, symbol, interval, latestTs, totalFetched)
+        report.totalRowsInserted += totalFetched
+      }
     } catch (err) {
       report.errors.push({ symbol, interval, error: String(err) })
     }

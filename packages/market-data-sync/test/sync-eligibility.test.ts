@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseIntervalToMs, getWeeklyBoundary, getMonthlyBoundary, isSyncEligible } from '../src/sync-eligibility'
+import { parseIntervalToMs, getWeeklyBoundary, getMonthlyBoundary, isSyncEligible, getEligibleIntervals } from '../src/sync-eligibility'
 import type { SyncEligibilityOptions } from '../src/sync-eligibility'
 
 describe('parseIntervalToMs', () => {
@@ -142,5 +142,36 @@ describe('isSyncEligible', () => {
       const lastSync = new Date('2026-06-28T10:00:00Z').getTime()
       expect(isSyncEligible('1M', lastSync, now)).toBe(true)
     })
+  })
+})
+
+describe('getEligibleIntervals', () => {
+  const now = new Date('2026-06-10T14:35:00Z').getTime()
+
+  it('返回按周期升序排列的合格周期', () => {
+    const stateGetter = (inv: string) => {
+      if (inv === '15m') return new Date('2026-06-10T14:20:00Z').getTime()
+      if (inv === '1h') return new Date('2026-06-10T13:00:00Z').getTime()
+      return now - 10_000
+    }
+    expect(getEligibleIntervals(['1D', '1h', '15m', '4h', '3m'], stateGetter, now))
+      .toEqual(['15m', '1h'])
+  })
+
+  it('全部不合格 → 空数组', () => {
+    expect(getEligibleIntervals(['3m', '15m'], () => now - 10_000, now)).toEqual([])
+  })
+
+  it('全部从未同步 → 全部返回升序', () => {
+    expect(getEligibleIntervals(['1D', '3m', '1h'], () => undefined, now))
+      .toEqual(['3m', '1h', '1D'])
+  })
+
+  it('支持 minIntervalMs 透传', () => {
+    const stateGetter = () => new Date('2026-06-10T14:30:00Z').getTime()
+    const testNow = new Date('2026-06-10T14:45:01Z').getTime()
+    const optionsMap = { '1h': { minIntervalMs: 600_000 } }
+    const eligible = getEligibleIntervals(['1h', '15m'], stateGetter, testNow, optionsMap)
+    expect(eligible).toEqual(['15m'])
   })
 })

@@ -129,3 +129,27 @@ function getPeriodBoundary(
   const periodMs = parseIntervalToMs(interval)
   return Math.floor(now / periodMs) * periodMs
 }
+
+/**
+ * 获取当前所有需要同步的周期（按周期从小到大排序）。
+ *
+ * @param intervals - 可用周期列表
+ * @param stateGetter - 给定周期返回 lastSyncTime，undefined 表示从未同步
+ * @param now - 当前时间戳
+ * @param optionsMap - 可选，interval → 配置项
+ * @returns 排好序的合格周期数组
+ */
+export function getEligibleIntervals(
+  intervals: string[],
+  stateGetter: (interval: string) => number | undefined,
+  now: number,
+  optionsMap?: Record<string, { minIntervalMs?: number }>,
+): string[] {
+  return intervals
+    .filter(inv => {
+      const lastSync = stateGetter(inv)
+      const opts = optionsMap?.[inv]
+      return isSyncEligible(inv, lastSync, now, opts ? { minIntervalMs: opts.minIntervalMs } : undefined)
+    })
+    .sort((a, b) => parseIntervalToMs(a) - parseIntervalToMs(b))
+}

@@ -48,4 +48,21 @@ describe('SyncStateManager', () => {
     manager.resetSession('OKX', 'BTC-USDT', '1d')
     expect(manager.getLastTimestamp('OKX', 'BTC-USDT', '1d')).toBe(0)
   })
+
+  describe('getEarliestIntervalSync', () => {
+    it('多个 symbol 返回最早时间戳', () => {
+      manager.updateSession('OKX', 'BTC-USDT', '1h', 1000, 10)
+      manager.updateSession('OKX', 'ETH-USDT', '1h', 500, 10)
+      expect(manager.getEarliestIntervalSync('OKX', '1h')).toBe(500)
+    })
+
+    it('无记录返回 undefined', () => {
+      expect(manager.getEarliestIntervalSync('BINANCE', '1h')).toBeUndefined()
+    })
+
+    it('部分 symbol 有记录时返回有效值', () => {
+      manager.updateSession('OKX', 'BTC-USDT', '1h', 1000, 10)
+      expect(manager.getEarliestIntervalSync('OKX', '1h')).toBe(1000)
+    })
+  })
 })

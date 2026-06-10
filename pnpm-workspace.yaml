@@ -1,7 +1,7 @@
 packages:
-  - 'apps/dashboard/web'
-  - 'strategy-signal/*'
-  - 'market-interface/*'
-  - 'market-interface/plugins/*'
-  - 'data-storage/*'
-  - 'shared/*'
+  - 'src/apps/dashboard/web'
+  - 'src/strategy-signal/*'
+  - 'src/market-interface/*'
+  - 'src/market-interface/plugins/*'
+  - 'src/data-storage/*'
+  - 'src/shared/*'

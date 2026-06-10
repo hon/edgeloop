@@ -24,7 +24,7 @@ importers:
         specifier: ^4.1.8
         version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
 
-  apps/dashboard/web:
+  src/apps/dashboard/web:
     dependencies:
       react:
         specifier: ^19.1.0
@@ -67,7 +67,7 @@ importers:
         specifier: ^4.1.8
         version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@6.4.3(@types/node@22.19.20)(lightningcss@1.32.0))
 
-  data-storage/local-db:
+  src/data-storage/local-db:
     dependencies:
       duckdb:
         specifier: ^1.2.0
@@ -98,7 +98,7 @@ importers:
         specifier: ^4.0.0
         version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
 
-  data-storage/sync-engine:
+  src/data-storage/sync-engine:
     dependencies:
       dotenv:
         specifier: ^17.4.2
@@ -135,7 +135,7 @@ importers:
         specifier: ^4.0.0
         version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
 
-  market-interface/data:
+  src/market-interface/data:
     dependencies:
       rxjs:
         specifier: ^7.8.0
@@ -157,7 +157,7 @@ importers:
         specifier: ^4.0.0
         version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
 
-  market-interface/plugins/okx:
+  src/market-interface/plugins/okx:
     dependencies:
       rxjs:
         specifier: ^7.8.0
@@ -185,7 +185,7 @@ importers:
         specifier: ^4.0.0
         version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
 
-  market-interface/plugins/tickflow:
+  src/market-interface/plugins/tickflow:
     dependencies:
       rxjs:
         specifier: ^7.8.0
@@ -210,7 +210,7 @@ importers:
         specifier: ^4.0.0
         version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
 
-  shared/core-types:
+  src/shared/core-types:
     devDependencies:
       tsup:
         specifier: ^8.4.0
@@ -222,7 +222,7 @@ importers:
         specifier: ^4.0.0
         version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
 
-  strategy-signal/scanner:
+  src/strategy-signal/scanner:
     dependencies:
       '@fastify/static':
         specifier: ^9.1.3

@@ -1,0 +1,1 @@
+../../docs/superpowers/specs/2026-06-09-local-market-data-sync-design.md

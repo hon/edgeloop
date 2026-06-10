@@ -63,48 +63,58 @@ shared (跨层共享): TypeScript 类型 + gRPC protobuf 定义，所有层的�
 
 ```
 trading-agents/
-├── apps/                             # 应用层 (面向用户的应用)
-│   ├── dashboard/                    # Scanner 仪表盘 (现有 scanner-ui)
-│   ├── chart/                        # 交易图表终端
-│   ├── notebook/                     # 未来: Python Jupyter
-│   └── alerting/                     # 未来: 告警系统
+├── src/                              # 所有源代码
+│   ├── apps/                         # 应用层 (面向用户的应用)
+│   │   ├── dashboard/web/            # Scanner 仪表盘 (现有)
+│   │   ├── chart/                    # 未来: 交易图表终端
+│   │   ├── notebook/                 # 未来: Python Jupyter
+│   │   └── alerting/                 # 未来: 告警系统
+│   │
+│   ├── ai-orchestrator/              # AI 编排层
+│   │   ├── llm-gateway/              # LLM 连接管理
+│   │   ├── agent-runtime/            # Agent 思考→规划→执行循环
+│   │   ├── tool-registry/            # 工具注册表
+│   │   ├── strategy-router/          # 确定性路径编译器
+│   │   ├── memory-store/             # 记忆管理
+│   │   ├── auth/                     # 权限控制
+│   │   └── audit/                    # 审计日志
+│   │
+│   ├── strategy-signal/              # 策略与信号层
+│   │   ├── scanner/                  # Scanner 后端服务 (现有)
+│   │   ├── rules/                    # 7 条内置扫描规则 (现有)
+│   │   ├── agent-engine/             # Rust napi-rs 决策引擎
+│   │   └── backtester/               # 未来: 回测引擎
+│   │
+│   ├── trading-engine/               # 核心交易引擎
+│   │   ├── agents/                   # TS 编排层 (薄壳)
+│   │   ├── broker-gateway/           # Rust 独立进程
+│   │   ├── risk-core/                # Rust napi-rs 风控
+│   │   └── process-manager/          # 进程看护
+│   │
+│   ├── market-interface/             # 接口与市场层
+│   │   ├── data/                     # 市场数据抽象层 (现有)
+│   │   ├── plugins/                  # 数据源插件 (现有)
+│   │   ├── ws-subscription/          # Rust 独立进程
+│   │   └── simulator/                # 未来: 仿真撮合
+│   │
+│   ├── data-storage/                 # 数据同步与存储层
+│   │   ├── sync-engine/              # 历史数据同步引擎 (现有)
+│   │   ├── local-db/                 # 本地数据库封装 (现有)
+│   │   └── data-api/                 # 未来: 历史数据 API
+│   │
+│   └── shared/                       # 跨层共享
+│       ├── core-types/               # TS 共享类型 (现有)
+│       ├── proto/                    # gRPC .proto 定义
+│       └── utils/                    # 工具函数
 │
-├── ai-orchestrator/                  # AI 编排层
-│   ├── llm-gateway/                  # LLM 连接管理 (OpenAI/Claude/本地)
-│   ├── agent-runtime/                # Agent 思考→规划→执行循环
-│   ├── tool-registry/                # 工具注册表 (各层暴露的能力)
-│   │   ├── registry.ts               #   注册中心
-│   │   └── schema/                   #   工具 Schema 定义 (JSON Schema)
-│   ├── strategy-router/              # 确定性路径编译器 (不走 LLM 的场景)
-│   ├── memory-store/                 # 对话记忆 + 总结式长期记忆
-│   ├── auth/                         # 工具调用权限控制 (JWT/mTLS)
-│   ├── audit/                        # 工具调用审计日志
-│   └── proto/                        # AI 编排层 gRPC 定义
-│
-├── strategy-signal/                  # 策略与信号层
-│   ├── scanner/                      # Scanner 后端服务 (现有)
-│   ├── rules/                        # 7 条内置扫描规则 (现有)
-│   ├── agent-engine/                 # Rust napi-rs 决策引擎
-│   └── backtester/                   # 未来: 回测引擎
-│
-├── trading-engine/                   # 核心交易引擎
-│   ├── agents/                       # TS 编排层 (薄壳)
-│   ├── broker-gateway/               # Rust 独立进程 (OMS + 执行)
-│   ├── risk-core/                    # Rust napi-rs 风控计算
-│   └── process-manager/              # Rust 独立进程的看护与重启
-│
-├── market-interface/                 # 接口与市场层
-│   ├── data/                         # 市场数据抽象层 (现有)
-│   ├── plugins/                      # 数据源插件 (tickflow, okx)
-│   ├── ws-subscription/              # Rust 独立进程 (实时行情)
-│   └── simulator/                    # 未来: Rust 仿真撮合
-│
-├── data-storage/                     # 数据同步与存储层
-│   ├── sync-engine/                  # 历史数据同步引擎 (现有)
-│   ├── local-db/                     # 本地数据库封装 (现有)
-│   └── data-api/                     # 未来: 历史数据查询 API
-│
-└── shared/                           # 跨层共享
+├── openspec/                         # 设计规范
+├── docs/                             # 文档
+├── data/                             # 运行时数据
+├── .opencode/                        # opencode 配置
+├── package.json                      # 项目配置
+├── pnpm-workspace.yaml
+├── tsconfig.json
+└── .gitignore
     ├── core-types/                   # TS 共享类型 (现有)
     ├── proto/                        # 通用 gRPC .proto 定义
     │   ├── common/                   #   公共消息类型

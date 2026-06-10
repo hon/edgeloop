@@ -205,6 +205,36 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
    - 如果发现已有相关经验且再次遇到 → 询问是否升格为 skill
      - 升格必须加载 `writing-skills` skill 执行
 
+4. **输出标准化完工报告**（归档后）
+   向用户展示以下格式的变更总结：
+
+   ```markdown
+   ## ✅ 全部完成！变更已合入 main 并归档
+
+   ### 完成清单
+
+   | 阶段 | 状态 |
+   |------|------|
+   | 📋 **Proposal** — 为什么做 | ✅ |
+   | 📐 **Design** — 怎么做 | ✅ |
+   | 📝 **Specs** — 具体要求 (N requirements, N scenarios) | ✅ |
+   | 📑 **Tasks** — N 个 step 的实施计划 | ✅ |
+   | 💻 **Implementation** — N 个文件修改，N 行新增 | ✅ |
+   | 🧪 **Tests** — N tests, N passed | ✅ |
+   | 🔍 **Code Review** — N Critical + N Important + N Minor | 全部修复/无需修复 |
+   | 🔀 **Merge** — `opsx/<name>` → `main` | ✅ |
+   | 📦 **Archive** — 已归档到 `openspec/changes/archive/YYYY-MM-DD-<name>/` | ✅ |
+
+   ### 核心交付
+
+   <!-- 用代码块或列表展示本次变更最关键的交付物：CLI 用法、新增 API、配置示例等 -->
+   ```
+
+   **说明：**
+   - 完成清单的每一项应反映实际完成状态（如 review 无问题则写"无需修复"）
+   - 核心交付要抓"用户最关心的东西"——CLI 新增了什么参数、API 新增了什么方法、配置怎么用
+   - 如果经验捕获（第 3 步）产生了 skill 升格，也要在报告中注明
+
 ---
 
 # 决策演练示例

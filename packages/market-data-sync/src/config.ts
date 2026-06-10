@@ -1,5 +1,21 @@
 import { readFileSync, existsSync } from 'node:fs'
 
+/** 自动同步配置 */
+export interface AutoSyncConfig {
+  /** 是否启用自动同步 */
+  enabled: boolean
+  /** 各周期的最小同步间隔（ms），不设置使用全局行为 */
+  minIntervalMs?: Record<string, number>
+  /** 市场类型，影响资格判断逻辑 */
+  marketType?: 'crypto' | 'a-stock'
+  /** 时区名称（仅 a-stock） */
+  timezone?: string
+  /** 收盘小时（本地时间，仅 a-stock） */
+  closeHour?: number
+  /** 收盘分钟（本地时间，仅 a-stock） */
+  closeMinute?: number
+}
+
 export interface ExchangeConfig {
   enabled: boolean
   intervals: string[]
@@ -11,6 +27,8 @@ export interface ExchangeConfig {
   incremental?: {
     intervalMinutes: number
   }
+  /** 自动同步配置（可选） */
+  autoSync?: AutoSyncConfig
 }
 
 export interface SyncConfig {

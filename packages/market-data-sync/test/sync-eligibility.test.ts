@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { parseIntervalToMs, getWeeklyBoundary, getMonthlyBoundary } from '../src/sync-eligibility'
+import { parseIntervalToMs, getWeeklyBoundary, getMonthlyBoundary, isSyncEligible } from '../src/sync-eligibility'
+import type { SyncEligibilityOptions } from '../src/sync-eligibility'
 
 describe('parseIntervalToMs', () => {
   it('3m → 180000', () => {
@@ -55,5 +56,91 @@ describe('getMonthlyBoundary', () => {
   it('跨年 → 回退到 1 月 1 日', () => {
     const d = new Date('2027-01-05T10:00:00Z').getTime()
     expect(getMonthlyBoundary(d)).toBe(new Date('2027-01-01T00:00:00Z').getTime())
+  })
+})
+
+describe('isSyncEligible', () => {
+  describe('Crypto 标准周期', () => {
+    const baseTime = new Date('2026-06-10T14:35:20Z').getTime()
+
+    it('从未同步过 → true', () => {
+      expect(isSyncEligible('1h', undefined, baseTime)).toBe(true)
+    })
+
+    it('上次同步在最新 K 线之后 → false', () => {
+      const lastSync = new Date('2026-06-10T14:01:00Z').getTime()
+      expect(isSyncEligible('1h', lastSync, baseTime)).toBe(false)
+    })
+
+    it('上次同步在最新 K 线之前 → true', () => {
+      const lastSync = new Date('2026-06-10T13:30:00Z').getTime()
+      expect(isSyncEligible('1h', lastSync, baseTime)).toBe(true)
+    })
+
+    it('上次同步正好是边界值 → false', () => {
+      const lastSync = new Date('2026-06-10T14:00:00Z').getTime()
+      expect(isSyncEligible('1h', lastSync, baseTime)).toBe(false)
+    })
+  })
+
+  describe('minIntervalMs 过滤', () => {
+    const now = new Date('2026-06-10T14:35:00Z').getTime()
+    const recentSync = new Date('2026-06-10T14:30:00Z').getTime()
+
+    it('距上次同步不足 minInterval → false', () => {
+      expect(isSyncEligible('1h', recentSync, now, { minIntervalMs: 600_000 })).toBe(false)
+    })
+
+    it('距上次同步超过 minInterval → 按正常逻辑判断', () => {
+      expect(isSyncEligible('15m', recentSync, now, { minIntervalMs: 180_000 })).toBe(false)
+    })
+  })
+
+  describe('A 股 1D 收盘判断', () => {
+    const aStockOpts: SyncEligibilityOptions = {
+      marketType: 'a-stock',
+      closeHour: 15,
+      closeMinute: 0,
+      timezoneOffsetMin: 480,
+    }
+
+    it('收盘前（13:00 CST）→ false', () => {
+      const now = new Date('2026-06-10T05:00:00Z').getTime()
+      const lastSync = new Date('2026-06-09T07:00:00Z').getTime()
+      expect(isSyncEligible('1D', lastSync, now, aStockOpts)).toBe(false)
+    })
+
+    it('收盘后（16:00 CST）→ 有昨日之后的新数据 → true', () => {
+      const now = new Date('2026-06-10T08:00:00Z').getTime()
+      const lastSync = new Date('2026-06-09T07:01:00Z').getTime()
+      expect(isSyncEligible('1D', lastSync, now, aStockOpts)).toBe(true)
+    })
+  })
+
+  describe('1W/1M 日历感知', () => {
+    it('1W 周四，本周一已同步 → false', () => {
+      const now = new Date('2026-06-11T12:00:00Z').getTime()
+      const monday = new Date('2026-06-08T00:00:00Z').getTime()
+      const lastSync = monday + 1
+      expect(isSyncEligible('1W', lastSync, now)).toBe(false)
+    })
+
+    it('1W 周四，上周同步过 → true', () => {
+      const now = new Date('2026-06-11T12:00:00Z').getTime()
+      const lastSync = new Date('2026-06-05T10:00:00Z').getTime()
+      expect(isSyncEligible('1W', lastSync, now)).toBe(true)
+    })
+
+    it('1M 月中，本月 2 日已同步 → false', () => {
+      const now = new Date('2026-06-15T12:00:00Z').getTime()
+      const lastSync = new Date('2026-06-02T10:00:00Z').getTime()
+      expect(isSyncEligible('1M', lastSync, now)).toBe(false)
+    })
+
+    it('1M 跨月，上月同步过 → true', () => {
+      const now = new Date('2026-07-05T12:00:00Z').getTime()
+      const lastSync = new Date('2026-06-28T10:00:00Z').getTime()
+      expect(isSyncEligible('1M', lastSync, now)).toBe(true)
+    })
   })
 })

@@ -47,3 +47,85 @@ export function getMonthlyBoundary(now: number): number {
   d.setUTCHours(0, 0, 0, 0)
   return d.getTime()
 }
+
+export interface SyncEligibilityOptions {
+  /** 最小同步间隔（ms），距上次同步不足此值则跳过 */
+  minIntervalMs?: number
+  /** 市场类型 */
+  marketType?: 'crypto' | 'a-stock'
+  /** A 股专用：本地收盘小时 */
+  closeHour?: number
+  /** A 股专用：本地收盘分钟 */
+  closeMinute?: number
+  /** A 股专用：本地时区偏移（分钟），如 Asia/Shanghai = 480 */
+  timezoneOffsetMin?: number
+}
+
+/**
+ * 判断指定周期当前是否需要同步。
+ *
+ * @param interval - K 线周期
+ * @param lastSyncTime - 上次同步时间戳，undefined 表示从未同步
+ * @param now - 当前时间戳
+ * @param options - 可选配置
+ * @returns true 表示需要同步
+ */
+export function isSyncEligible(
+  interval: string,
+  lastSyncTime: number | undefined,
+  now: number,
+  options?: SyncEligibilityOptions,
+): boolean {
+  // 1. 从未同步 → 需要
+  if (lastSyncTime === undefined) return true
+
+  // 2. 最小间隔检查
+  if (options?.minIntervalMs !== undefined) {
+    if (now - lastSyncTime < options.minIntervalMs) return false
+  }
+
+  // 3. A 股收盘检查（仅对 1D）
+  if (options?.marketType === 'a-stock' && interval === '1D') {
+    const offset = options.timezoneOffsetMin ?? 480
+    const localNowMs = now + offset * 60_000
+    const closeMs = (options.closeHour ?? 15) * 3_600_000 + (options.closeMinute ?? 0) * 60_000
+    const todayClose = Math.floor(localNowMs / 86_400_000) * 86_400_000 + closeMs
+    if (localNowMs < todayClose) return false
+  }
+
+  // 4. 获取最新完整周期的边界
+  const boundary = getPeriodBoundary(interval, now, options)
+
+  // 5. lastSync < boundary → 有新 K 线
+  return lastSyncTime < boundary
+}
+
+/**
+ * 返回指定周期最新一个已完成周期的起始时间戳（毫秒）。
+ */
+function getPeriodBoundary(
+  interval: string,
+  now: number,
+  options?: SyncEligibilityOptions,
+): number {
+  if (interval === '1W') {
+    const b = getWeeklyBoundary(now)
+    if (options?.marketType === 'a-stock') {
+      const offset = options.timezoneOffsetMin ?? 480
+      return b + (options.closeHour ?? 15) * 3_600_000 + (options.closeMinute ?? 0) * 60_000 - offset * 60_000
+    }
+    return b
+  }
+
+  if (interval === '1M') {
+    const b = getMonthlyBoundary(now)
+    if (options?.marketType === 'a-stock') {
+      const offset = options.timezoneOffsetMin ?? 480
+      return b + (options.closeHour ?? 15) * 3_600_000 + (options.closeMinute ?? 0) * 60_000 - offset * 60_000
+    }
+    return b
+  }
+
+  const periodMs = parseIntervalToMs(interval)
+  return Math.floor(now / periodMs) * periodMs
+}

@@ -35,6 +35,9 @@ importers:
       '@hon/trading-agents/market-data':
         specifier: workspace:*
         version: link:../../packages/market-data
+      '@hon/trading-agents/market-data-local':
+        specifier: workspace:*
+        version: link:../../packages/market-data-local
       '@hon/trading-agents/market-data-okx-plugin':
         specifier: workspace:*
         version: link:../../packages/market-data-okx-plugin
@@ -162,6 +165,9 @@ importers:
       '@hon/trading-agents/market-data':
         specifier: workspace:*
         version: link:../market-data
+      '@hon/trading-agents/market-data-sync':
+        specifier: workspace:*
+        version: link:../market-data-sync
       '@types/node':
         specifier: ^22.19.20
         version: 22.19.20
@@ -205,6 +211,9 @@ importers:
 
   packages/market-data-sync:
     dependencies:
+      dotenv:
+        specifier: ^17.4.2
+        version: 17.4.2
       duckdb:
         specifier: ^1.2.0
         version: 1.4.4(encoding@0.1.13)

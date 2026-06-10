@@ -736,9 +736,9 @@ packages:
 
 ## 11. 自检清单
 
-- [ ] **Spec 覆盖率**：对照 specs/tracing/spec.md、specs/metrics/spec.md、specs/grpc-interceptor/spec.md、specs/http-middleware/spec.md 逐条确认已实现
-- [ ] **无占位符**：全局搜索 `TODO`、`FIXME`、`placeholder` 确认无遗留
-- [ ] **类型一致性**：`tsc --noEmit` 全量通过
-- [ ] **测试全覆盖**：每项 Requirement 至少对应一个 Scenario 测试
-- [ ] **构建通过**：`pnpm build` 全量构建通过
-- [ ] **全量测试**：`pnpm test` 全部通过
+- [x] **Spec 覆盖率**：对照 specs/tracing/spec.md、specs/metrics/spec.md、specs/grpc-interceptor/spec.md、specs/http-middleware/spec.md 逐条确认已实现
+- [x] **无占位符**：全局搜索 `TODO`、`FIXME`、`placeholder` 确认无遗留
+- [x] **类型一致性**：`tsc --noEmit` 全量通过
+- [x] **测试全覆盖**：每项 Requirement 至少对应一个 Scenario 测试（29 条测试）
+- [x] **构建通过**：`pnpm build` 全量构建通过
+- [x] **全量测试**：`pnpm test` telemetry 全部通过（已知 pre-existing local-plugin 测试不在 telemetry 范围内）

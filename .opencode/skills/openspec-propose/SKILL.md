@@ -67,6 +67,11 @@ When ready to implement, run /opsx-apply
         - `dependencies`: Completed artifacts to read for context
       - Read any completed dependency files for context
       - Create the artifact file using `template` as the structure
+      - **Special case - `tasks` artifact**: override the generic template.
+        Generate `tasks.md` using the **writing-plans** format instead:
+        - 咬碎粒度：每步 2-5 分钟，每步包含完整实现代码和测试命令（无 \u201c// TODO\u201d 留空）
+        - 每步格式：`## N. 步骤名` → 上下文描述 → 完整代码 → 验证方法
+        - 包含自检清单：spec coverage、placeholder scan、type consistency
       - Apply `context` and `rules` as constraints - but do NOT copy them into the file
       - Show brief progress: "Created <artifact-id>"
 
@@ -98,6 +103,7 @@ After completing all artifacts, summarize:
 - The schema defines what each artifact should contain - follow it
 - Read dependency artifacts for context before creating new ones
 - Use `template` as the structure for your output file - fill in its sections
+- **Special case - `tasks` artifact**: see step 4a for the writing-plans format override
 - **IMPORTANT**: `context` and `rules` are constraints for YOU, not content for the file
   - Do NOT copy `<context>`, `<rules>`, `<project_context>` blocks into the artifact
   - These guide what you write, but should never appear in the output

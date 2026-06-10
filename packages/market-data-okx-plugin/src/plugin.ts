@@ -44,6 +44,7 @@ export class OkxPlugin implements DataSourcePlugin {
       passphrase: (_config.passphrase as string) ?? this.config.passphrase,
       baseUrl: (_config.baseUrl as string) ?? this.config.baseUrl,
       fetchFn: this.config.fetchFn,
+      proxyUrl: this.config.proxyUrl,
     })
   }
 

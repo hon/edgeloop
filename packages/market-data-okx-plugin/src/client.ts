@@ -175,9 +175,9 @@ export class OkxClient {
     const proxyHost = proxy.hostname
     const proxyPort = Number(proxy.port) || 8080
 
-    // TLS 握手失败/超时时指数退避重试（最多 2 次重试 = 共 3 次尝试）
-    const MAX_RETRIES = 2
-    const RETRY_DELAY = 1000
+    // TLS 握手失败/超时时指数退避重试
+    const MAX_RETRIES = 3
+    const RETRY_DELAY = 2000
     const attemptLog: string[] = []
 
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -223,10 +223,9 @@ export class OkxClient {
   }
 
   /**
-   * TLS 握手超时（毫秒）。代理隧道场景下 TLS 握手通常应在 1-3 秒内完成，
-   * 超过 5 秒大概率是代理/VPN 连接出了问题，不再继续等待。
+   * TLS 握手超时（毫秒）。代理隧道场景下 TLS 握手可能需要 5-15 秒。
    */
-  private static readonly TLS_HANDSHAKE_TIMEOUT = 5_000
+  private static readonly TLS_HANDSHAKE_TIMEOUT = 15_000
 
   /**
    * 建立一条完整的代理隧道：TCP → CONNECT → TLS。

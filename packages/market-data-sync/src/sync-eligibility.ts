@@ -8,11 +8,17 @@
 export function parseIntervalToMs(interval: string): number {
   const map: Record<string, number> = {
     '3m': 180_000,
+    '3M': 180_000,
     '15m': 900_000,
+    '15M': 900_000,
     '1h': 3_600_000,
+    '1H': 3_600_000,
     '4h': 14_400_000,
+    '4H': 14_400_000,
     '1D': 86_400_000,
+    '1d': 86_400_000,
     '1W': 604_800_000,
+    '1w': 604_800_000,
     '1M': 2_592_000_000,
   }
   const ms = map[interval]
@@ -76,6 +82,9 @@ export function isSyncEligible(
   now: number,
   options?: SyncEligibilityOptions,
 ): boolean {
+  // 标准化周期标识（兼容 '1d' 和 '1D' 等写法）
+  const normalized = interval.replace(/[a-zA-Z]/g, c => c.toUpperCase())
+
   // 1. 从未同步 → 需要
   if (lastSyncTime === undefined) return true
 
@@ -85,7 +94,7 @@ export function isSyncEligible(
   }
 
   // 3. A 股收盘检查（仅对 1D）
-  if (options?.marketType === 'a-stock' && interval === '1D') {
+  if (options?.marketType === 'a-stock' && normalized === '1D') {
     const offset = options.timezoneOffsetMin ?? 480
     const localNowMs = now + offset * 60_000
     const closeMs = (options.closeHour ?? 15) * 3_600_000 + (options.closeMinute ?? 0) * 60_000
@@ -94,7 +103,7 @@ export function isSyncEligible(
   }
 
   // 4. 获取最新完整周期的边界
-  const boundary = getPeriodBoundary(interval, now, options)
+  const boundary = getPeriodBoundary(normalized, now, options)
 
   // 5. lastSync < boundary → 有新 K 线
   return lastSyncTime < boundary

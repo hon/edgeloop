@@ -1,6 +1,6 @@
 ---
 description: 项目架构守护者 - 跨技术栈检查 Monorepo 依赖边界合规性，延缓架构熵增
-mode: request
+mode: subagent
 ---
 
 # 项目架构守护者

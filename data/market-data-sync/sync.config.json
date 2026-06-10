@@ -7,6 +7,17 @@
       "backfill": {
         "batchSize": 300,
         "maxConcurrent": 3
+      },
+      "autoSync": {
+        "enabled": true,
+        "marketType": "crypto",
+        "minIntervalMs": {
+          "3m": 900000,
+          "15m": 900000,
+          "1h": 900000,
+          "4h": 900000,
+          "1d": 900000
+        }
       }
     },
     "TICKFLOW": {
@@ -16,6 +27,10 @@
       "backfill": {
         "batchSize": 500,
         "maxConcurrent": 5
+      },
+      "autoSync": {
+        "enabled": false,
+        "marketType": "crypto"
       }
     }
   }

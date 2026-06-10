@@ -56,3 +56,54 @@ describe('loadConfig', () => {
     }))).toThrow('缺少 intervals')
   })
 })
+
+describe('autoSync 配置', () => {
+  it('合法 autoSync（Crypto）通过验证', () => {
+    const cfg = loadConfigFromString(JSON.stringify({
+      exchanges: {
+        OKX: {
+          enabled: true,
+          intervals: ['3m', '15m', '1h'],
+          symbols: 'all',
+          backfill: { batchSize: 300, maxConcurrent: 3 },
+          autoSync: {
+            enabled: true,
+            minIntervalMs: { '3m': 1_800_000, '1h': 900_000 },
+          },
+        },
+      },
+    }))
+    expect(cfg.exchanges.OKX.autoSync?.enabled).toBe(true)
+    expect(cfg.exchanges.OKX.autoSync?.minIntervalMs?.['3m']).toBe(1_800_000)
+  })
+
+  it('合法 autoSync（A 股）通过验证', () => {
+    const cfg = loadConfigFromString(JSON.stringify({
+      exchanges: {
+        TICKFLOW: {
+          enabled: true,
+          intervals: ['1D'],
+          symbols: 'all',
+          backfill: { batchSize: 500, maxConcurrent: 5 },
+          autoSync: {
+            enabled: true,
+            marketType: 'a-stock',
+            timezone: 'Asia/Shanghai',
+            closeHour: 15,
+            closeMinute: 0,
+          },
+        },
+      },
+    }))
+    expect(cfg.exchanges.TICKFLOW.autoSync?.marketType).toBe('a-stock')
+  })
+
+  it('不传 autoSync 也合法（向后兼容）', () => {
+    const cfg = loadConfigFromString(JSON.stringify({
+      exchanges: {
+        OKX: { enabled: true, intervals: ['1h'], symbols: 'all', backfill: { batchSize: 100, maxConcurrent: 1 } },
+      },
+    }))
+    expect(cfg.exchanges.OKX.autoSync).toBeUndefined()
+  })
+})

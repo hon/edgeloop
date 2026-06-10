@@ -2,6 +2,7 @@ import type { SyncSource, SyncReport, CryptoRawRow, ARawRow } from './source/bas
 import type { SyncConfig, ExchangeConfig } from './config'
 import { SyncStateManager } from './sync-state'
 import { DuckDBWriter, type CryptoKlineRow, type AKlineRow } from './sink/db-writer'
+import { getEligibleIntervals } from './sync-eligibility'
 
 /**
  * 同步管理器。
@@ -43,6 +44,64 @@ export class SyncManager {
       const report = await this.syncExchange(exName, exCfg, interval, symbols, full)
       reports.push(report)
     }
+    return reports
+  }
+
+  /**
+   * 自动同步模式：按周期顺序逐一同步。
+   *
+   * 流程：
+   * 1. 筛选启用了 autoSync 的交易所
+   * 2. 对每个交易所，通过 getEligibleIntervals 判断需要同步的周期
+   * 3. 按周期从小到大的顺序逐个调用 syncExchange
+   *
+   * @param exchange - 可选，只同步指定交易所
+   * @param symbols - 可选，只同步指定标的
+   * @returns 各数据源的同步报告
+   */
+  async runAuto(
+    exchange?: string,
+    symbols?: string[],
+  ): Promise<SyncReport[]> {
+    const reports: SyncReport[] = []
+    const entries = Object.entries(this.config.exchanges)
+      .filter(([key]) => !exchange || key === exchange)
+      .filter(([, val]) => val.enabled && val.autoSync?.enabled)
+
+    for (const [exName, exCfg] of entries) {
+      const autoCfg = exCfg.autoSync!
+      const now = Date.now()
+
+      const optionsMap = autoCfg.minIntervalMs
+        ? Object.fromEntries(
+            Object.entries(autoCfg.minIntervalMs).map(([k, v]) => [k, { minIntervalMs: v }]),
+          )
+        : undefined
+
+      const eligible = getEligibleIntervals(
+        exCfg.intervals,
+        (inv) => this.state.getEarliestIntervalSync(exName, inv),
+        now,
+        optionsMap,
+      )
+
+      if (eligible.length === 0) {
+        console.log(`[${exName}] 所有周期均无需同步`)
+        continue
+      }
+
+      for (const inv of eligible) {
+        console.log(`[${exName}] ${inv} → 开始同步`)
+        const report = await this.syncExchange(exName, exCfg, inv, symbols, false)
+        reports.push(report)
+        if (report.totalRowsInserted > 0) {
+          console.log(`[${exName}] ${inv} → ✅ 新增 ${report.totalRowsInserted} 行`)
+        } else {
+          console.log(`[${exName}] ${inv} → 跳过（无新数据）`)
+        }
+      }
+    }
+
     return reports
   }
 

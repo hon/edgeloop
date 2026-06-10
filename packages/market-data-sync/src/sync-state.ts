@@ -92,6 +92,30 @@ export class SyncStateManager {
   }
 
   /**
+   * 获取某交易所下某周期所有标的中最早的 lastTimestamp。
+   * 用于 runAuto 判断该周期是否整体需要同步。
+   *
+   * @param exchange - 交易所名称
+   * @param interval - K 线周期
+   * @returns 最早的时间戳，无任何记录时返回 undefined
+   */
+  getEarliestIntervalSync(exchange: string, interval: string): number | undefined {
+    const exSessions = this.state.sessions[exchange]
+    if (!exSessions) return undefined
+
+    let earliest: number | undefined
+    for (const symbol of Object.keys(exSessions)) {
+      const lastTs = exSessions[symbol]?.[interval]?.lastTimestamp
+      if (lastTs !== undefined) {
+        if (earliest === undefined || lastTs < earliest) {
+          earliest = lastTs
+        }
+      }
+    }
+    return earliest
+  }
+
+  /**
    * 重置某个会话（用于重新回填）。
    *
    * 删除对应 interval 的会话记录后，若上级容器为空则递归清理，

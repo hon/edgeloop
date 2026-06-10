@@ -1,4 +1,7 @@
 packages:
-  - 'apps/*'
-  - 'apps/scanner/web'
-  - 'packages/*'
+  - 'apps/dashboard/web'
+  - 'strategy-signal/*'
+  - 'market-interface/*'
+  - 'market-interface/plugins/*'
+  - 'data-storage/*'
+  - 'shared/*'

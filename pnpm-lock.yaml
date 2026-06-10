@@ -67,37 +67,6 @@ importers:
         specifier: ^4.1.8
         version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@6.4.3(@types/node@22.19.20)(lightningcss@1.32.0))
 
-  src/data-storage/local-db:
-    dependencies:
-      duckdb:
-        specifier: ^1.2.0
-        version: 1.4.4(encoding@0.1.13)
-      rxjs:
-        specifier: ^7.8.0
-        version: 7.8.2
-    devDependencies:
-      '@hon/trading-agents-types':
-        specifier: workspace:*
-        version: link:../../shared/core-types
-      '@hon/trading-agents/market-data':
-        specifier: workspace:*
-        version: link:../../market-interface/data
-      '@hon/trading-agents/market-data-sync':
-        specifier: workspace:*
-        version: link:../sync-engine
-      '@types/node':
-        specifier: ^22.19.20
-        version: 22.19.20
-      tsup:
-        specifier: ^8.4.0
-        version: 8.5.1(postcss@8.5.15)(typescript@6.0.3)
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-      vitest:
-        specifier: ^4.0.0
-        version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
-
   src/data-storage/sync-engine:
     dependencies:
       dotenv:
@@ -144,6 +113,37 @@ importers:
       '@hon/trading-agents-types':
         specifier: workspace:*
         version: link:../../shared/core-types
+      '@types/node':
+        specifier: ^22.19.20
+        version: 22.19.20
+      tsup:
+        specifier: ^8.4.0
+        version: 8.5.1(postcss@8.5.15)(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.0
+        version: 6.0.3
+      vitest:
+        specifier: ^4.0.0
+        version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
+
+  src/market-interface/plugins/local:
+    dependencies:
+      duckdb:
+        specifier: ^1.2.0
+        version: 1.4.4(encoding@0.1.13)
+      rxjs:
+        specifier: ^7.8.0
+        version: 7.8.2
+    devDependencies:
+      '@hon/trading-agents-types':
+        specifier: workspace:*
+        version: link:../../../shared/core-types
+      '@hon/trading-agents/market-data':
+        specifier: workspace:*
+        version: link:../../data
+      '@hon/trading-agents/market-data-sync':
+        specifier: workspace:*
+        version: link:../../../data-storage/sync-engine
       '@types/node':
         specifier: ^22.19.20
         version: 22.19.20
@@ -235,7 +235,7 @@ importers:
         version: link:../../market-interface/data
       '@hon/trading-agents/market-data-local':
         specifier: workspace:*
-        version: link:../../data-storage/local-db
+        version: link:../../market-interface/plugins/local
       '@hon/trading-agents/market-data-okx-plugin':
         specifier: workspace:*
         version: link:../../market-interface/plugins/okx

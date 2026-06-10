@@ -1,81 +1,142 @@
 {
   "$schema": "https://opencode.ai/arch-guardian/v1.json",
-  "description": "项目架构边界规则配置 — 语言无关，按目录层声明",
+  "description": "项目架构边界规则配置 — 6 层单向依赖架构",
   "layers": [
     {
-      "id": "core-types",
-      "name": "核心类型",
-      "paths": ["packages/core-types/**"],
-      "description": "最底层的类型定义，不允许依赖任何业务包"
+      "id": "apps",
+      "name": "应用层",
+      "paths": ["src/apps/**"],
+      "description": "面向用户的交互应用 (Dashboard, Chart 等)"
     },
     {
-      "id": "shared-libs",
-      "name": "共享库",
-      "paths": ["packages/market-data/**"],
-      "description": "市场数据框架，供上层插件和应用使用"
+      "id": "ai-orchestrator",
+      "name": "AI 编排层",
+      "paths": ["src/ai-orchestrator/**"],
+      "description": "LLM 网关、Agent 运行时、工具注册表"
     },
     {
-      "id": "plugins",
-      "name": "数据源插件",
-      "paths": ["packages/market-data-*-plugin/**"],
-      "description": "数据源适配器，不能互依赖，只能依赖 shared-libs 和 core-types"
+      "id": "strategy-signal",
+      "name": "策略与信号层",
+      "paths": ["src/strategy-signal/**"],
+      "description": "策略编排、信号生成、扫描规则、决策引擎"
     },
     {
-      "id": "apps-server",
-      "name": "应用后端",
-      "paths": ["apps/*/server/**"],
-      "description": "Fastify 后端服务"
+      "id": "trading-engine",
+      "name": "核心交易引擎",
+      "paths": ["src/trading-engine/**"],
+      "description": "OMS、下单执行、风控计算 (Rust 主战场)"
     },
     {
-      "id": "apps-web",
-      "name": "应用前端",
-      "paths": ["apps/*/web/**"],
-      "description": "React 前端应用"
+      "id": "market-interface",
+      "name": "接口与市场层",
+      "paths": ["src/market-interface/**"],
+      "description": "市场数据抽象层、数据源插件、实时行情"
+    },
+    {
+      "id": "data-storage",
+      "name": "数据存储层",
+      "paths": ["src/data-storage/**"],
+      "description": "历史数据同步、本地数据库、数据 API"
+    },
+    {
+      "id": "shared",
+      "name": "跨层共享",
+      "paths": ["src/shared/**"],
+      "description": "纯净的基础类型和工具，不依赖任何业务层"
     }
   ],
   "rules": [
     {
-      "id": "no-upward-dependency",
-      "description": "下层包不能引用上层包（核心是磐石，不能感知业务层）",
-      "from": ["core-types"],
-      "forbiddenLayers": ["shared-libs", "plugins", "apps-server", "apps-web"],
+      "id": "shared-no-business-deps",
+      "description": "shared 层是所有层的基石，不能依赖任何业务层",
+      "from": ["shared"],
+      "forbiddenLayers": ["apps", "ai-orchestrator", "strategy-signal", "trading-engine", "market-interface", "data-storage"],
       "severity": "error"
     },
     {
-      "id": "plugins-scope",
-      "description": "数据源插件只能依赖核心类型和市场数据框架",
-      "from": ["plugins"],
-      "allowedLayers": ["core-types", "shared-libs"],
+      "id": "data-storage-scope",
+      "description": "data-storage 可依赖 market-interface（通过插件拉取数据）和 shared",
+      "from": ["data-storage"],
+      "allowedLayers": ["market-interface", "shared"],
+      "severity": "error"
+    },
+    {
+      "id": "market-interface-scope",
+      "description": "market-interface 只能依赖 data-storage 和 shared",
+      "from": ["market-interface"],
+      "allowedLayers": ["data-storage", "shared"],
+      "severity": "error"
+    },
+    {
+      "id": "trading-engine-scope",
+      "description": "trading-engine 只能依赖 market-interface、data-storage 和 shared",
+      "from": ["trading-engine"],
+      "allowedLayers": ["market-interface", "data-storage", "shared"],
+      "severity": "error"
+    },
+    {
+      "id": "strategy-signal-scope",
+      "description": "strategy-signal 只能依赖 trading-engine、market-interface、data-storage、shared",
+      "from": ["strategy-signal"],
+      "allowedLayers": ["trading-engine", "market-interface", "data-storage", "shared"],
+      "severity": "error"
+    },
+    {
+      "id": "ai-orchestrator-scope",
+      "description": "AI 编排层可调用所有下层暴露的工具",
+      "from": ["ai-orchestrator"],
+      "allowedLayers": ["strategy-signal", "trading-engine", "market-interface", "data-storage", "shared"],
+      "severity": "error"
+    },
+    {
+      "id": "apps-scope",
+      "description": "应用层只能依赖 AI 编排层和共享层，不能直接调用下层",
+      "from": ["apps"],
+      "allowedLayers": ["ai-orchestrator", "shared"],
+      "severity": "error"
+    },
+    {
+      "id": "no-upward-dependency",
+      "description": "下层不能引用上层代码——打破单向依赖原则",
+      "from": ["shared"],
+      "forbiddenLayers": ["data-storage", "market-interface", "trading-engine", "strategy-signal", "ai-orchestrator", "apps"],
+      "severity": "error"
+    },
+    {
+      "id": "no-upward-dependency-data-storage",
+      "description": "data-storage 不能引用 upper 层",
+      "from": ["data-storage"],
+      "forbiddenLayers": ["market-interface", "trading-engine", "strategy-signal", "ai-orchestrator", "apps"],
+      "severity": "error"
+    },
+    {
+      "id": "no-upward-dependency-market",
+      "description": "market-interface 不能引用 upper 层",
+      "from": ["market-interface"],
+      "forbiddenLayers": ["trading-engine", "strategy-signal", "ai-orchestrator", "apps"],
       "severity": "error"
     },
     {
       "id": "no-cross-plugin",
       "description": "数据源插件之间不能互相依赖",
-      "from": ["plugins"],
-      "forbiddenPaths": ["packages/market-data-*-plugin/**"],
+      "from": ["market-interface"],
+      "forbiddenPaths": ["src/market-interface/plugins/okx/**"],
       "allowSelf": false,
       "severity": "error"
     },
     {
       "id": "server-no-web",
       "description": "后端不能引用前端代码",
-      "from": ["apps-server"],
-      "forbiddenLayers": ["apps-web"],
+      "from": ["strategy-signal"],
+      "forbiddenLayers": ["apps"],
       "severity": "error"
     },
     {
       "id": "web-no-server",
       "description": "前端不能引用后端代码",
-      "from": ["apps-web"],
-      "forbiddenLayers": ["apps-server"],
+      "from": ["apps"],
+      "forbiddenPaths": ["src/strategy-signal/**", "src/trading-engine/**", "src/market-interface/**", "src/data-storage/**"],
       "severity": "error"
-    },
-    {
-      "id": "apps-public-exports-only",
-      "description": "应用层引用 packages 必须走公开 exports（package.json exports 字段），不能直接引用 src/ 内部路径",
-      "from": ["apps-server", "apps-web"],
-      "forbiddenPatterns": ["packages/[^/]+/src/"],
-      "severity": "warn"
     }
   ],
   "techStacks": {

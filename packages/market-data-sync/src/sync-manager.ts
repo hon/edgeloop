@@ -24,16 +24,23 @@ export class SyncManager {
    *
    * @param exchange - 可选，指定只同步某个数据源
    * @param interval - 可选，指定只同步某个周期
+   * @param symbols - 可选，指定只同步某些标的（空数组或不传 = 全部）
+   * @param full - 可选，true 时忽略增量状态，全量回填
    * @returns 各数据源的同步报告
    */
-  async run(exchange?: string, interval?: string): Promise<SyncReport[]> {
+  async run(
+    exchange?: string,
+    interval?: string,
+    symbols?: string[],
+    full?: boolean,
+  ): Promise<SyncReport[]> {
     const reports: SyncReport[] = []
     const entries = Object.entries(this.config.exchanges)
       .filter(([key]) => !exchange || key === exchange)
       .filter(([, val]) => val.enabled)
 
     for (const [exName, exCfg] of entries) {
-      const report = await this.syncExchange(exName, exCfg, interval)
+      const report = await this.syncExchange(exName, exCfg, interval, symbols, full)
       reports.push(report)
     }
     return reports
@@ -45,11 +52,15 @@ export class SyncManager {
    * @param exName - 数据源名称
    * @param exCfg - 数据源配置
    * @param intervalFilter - 可选，只同步指定周期
+   * @param symbolsFilter - 可选，标的白名单列表
+   * @param full - 可选，true 时全量回填而非增量
    */
   private async syncExchange(
     exName: string,
     exCfg: ExchangeConfig,
     intervalFilter?: string,
+    symbolsFilter?: string[],
+    full?: boolean,
   ): Promise<SyncReport> {
     const startTime = Date.now()
     const report: SyncReport = {
@@ -72,7 +83,11 @@ export class SyncManager {
     const intervals = exCfg.intervals.filter(i => !intervalFilter || i === intervalFilter)
 
     try {
-      const symbols = await source.fetchSymbols()
+      let symbols = await source.fetchSymbols()
+      // 如果传了 symbolsFilter，取交集
+      if (symbolsFilter && symbolsFilter.length > 0) {
+        symbols = symbols.filter(s => symbolsFilter.includes(s))
+      }
       report.symbolCount = symbols.length
 
       const maxConcurrent = exCfg.backfill.maxConcurrent
@@ -81,7 +96,7 @@ export class SyncManager {
         await Promise.all(
           batch.map(async symbol => {
             for (const inv of intervals) {
-              await this.syncSymbol(source, exName, symbol, inv, report)
+              await this.syncSymbol(source, exName, symbol, inv, report, full)
             }
           }),
         )
@@ -102,6 +117,7 @@ export class SyncManager {
    * @param symbol - 标的 ID
    * @param interval - K 线周期
    * @param report - 同步报告（副作用写入）
+   * @param full - 可选，true 时忽略已同步状态，全量回填
    */
   private async syncSymbol(
     source: SyncSource,
@@ -109,8 +125,13 @@ export class SyncManager {
     symbol: string,
     interval: string,
     report: SyncReport,
+    full?: boolean,
   ): Promise<void> {
     try {
+      // full 模式下重置已同步状态，强制从最早时间拉取
+      if (full) {
+        this.state.resetSession(exchange, symbol, interval)
+      }
       const lastTs = this.state.getLastTimestamp(exchange, symbol, interval)
       const from = lastTs > 0 ? lastTs + 1 : 0
       const to = Date.now()

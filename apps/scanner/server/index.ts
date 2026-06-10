@@ -59,7 +59,7 @@ async function main() {
   if (process.env.USE_LOCAL_DATA) {
     try {
       const p = new LocalDataSourcePlugin(
-        process.env.LOCAL_DB_PATH || 'sync-data/kline.db',
+        process.env.LOCAL_DB_PATH || 'data/market-data-sync/kline.db',
       )
       await p.connect({})
       plugins[p.id] = p

@@ -7,7 +7,7 @@ import Database from 'duckdb'
  *
  * @example
  * ```ts
- * const db = new LocalDb('sync-data/kline.db')
+ * const db = new LocalDb('data/market-data-sync/kline.db')
  * await db.query('SELECT * FROM kline_crypto LIMIT 10')
  * db.close()
  * ```

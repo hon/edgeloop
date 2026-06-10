@@ -44,7 +44,7 @@ packages/market-data-local/
   package.json
   tsconfig.json
 
-sync-data/
+data/market-data-sync/
   sync.config.yaml            # 同步配置
   sync.state                  # 同步进度（自动生成）
   kline.db                    # DuckDB 数据库文件（自动生成）
@@ -361,7 +361,7 @@ git commit -m "feat: add sync state management module"
 **Files:**
 - Create: `packages/market-data-sync/src/config.ts`
 - Create: `packages/market-data-sync/test/config.test.ts`
-- Create: `sync-data/sync.config.yaml`
+- Create: `data/market-data-sync/sync.config.yaml`
 
 - [ ] **Step 1: 编写配置类型和加载函数**
 
@@ -481,7 +481,7 @@ Run: `pnpm --filter @hon/trading-agents/market-data-sync add yaml`
 - [ ] **Step 4: 创建默认配置文件**
 
 ```yaml
-# sync-data/sync.config.yaml
+# data/market-data-sync/sync.config.yaml
 exchanges:
   OKX:
     enabled: true
@@ -508,7 +508,7 @@ Expected: 3 tests PASS
 - [ ] **Step 6: Commit**
 
 ```bash
-git add packages/market-data-sync/src/config.ts packages/market-data-sync/test/config.test.ts sync-data/sync.config.yaml
+git add packages/market-data-sync/src/config.ts packages/market-data-sync/test/config.test.ts data/market-data-sync/sync.config.yaml
 git commit -m "feat: add sync config module with YAML support"
 ```
 
@@ -1409,7 +1409,7 @@ import { TickFlowSource } from './source/tickflow-source'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = resolve(__dirname, '../../..')
-const SYNC_DATA_DIR = resolve(PROJECT_ROOT, 'sync-data')
+const SYNC_DATA_DIR = resolve(PROJECT_ROOT, 'data/market-data-sync')
 const DB_PATH = resolve(SYNC_DATA_DIR, 'kline.db')
 const STATE_PATH = resolve(SYNC_DATA_DIR, 'sync.state')
 const CONFIG_PATH = resolve(SYNC_DATA_DIR, 'sync.config.yaml')
@@ -1557,7 +1557,7 @@ export class LocalDataSourcePlugin implements DataSourcePlugin {
   id = 'local'
   private db: LocalDb | null = null
 
-  constructor(private dbPath: string = 'sync-data/kline.db') {}
+  constructor(private dbPath: string = 'data/market-data-sync/kline.db') {}
 
   async connect(): Promise<void> {
     this.db = new LocalDb(this.dbPath)
@@ -1813,14 +1813,14 @@ git commit -m "feat: switch scanner to local data source"
 
 **Files:**
 - Modify: `.gitignore`
-- Create: `sync-data/.gitkeep`
+- Create: `data/market-data-sync/.gitkeep`
 
 - [ ] **Step 1: 更新 `.gitignore`**
 
 ```
 # 本地市场数据同步 — DuckDB 数据库和状态文件
-sync-data/kline.db
-sync-data/sync.state
+data/market-data-sync/kline.db
+data/market-data-sync/sync.state
 ```
 
 - [ ] **Step 2: 创建占位文件**
@@ -1830,7 +1830,7 @@ sync-data/sync.state
 - [ ] **Step 3: Commit**
 
 ```bash
-git add .gitignore sync-data/.gitkeep
+git add .gitignore data/market-data-sync/.gitkeep
 git commit -m "chore: add sync-data to gitignore"
 ```
 

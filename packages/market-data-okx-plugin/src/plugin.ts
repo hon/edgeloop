@@ -74,6 +74,7 @@ export class OkxPlugin implements DataSourcePlugin {
       bar: intervalToOkxBar(query.interval),
       after: query.to,
       before: query.from,
+      limit: 300,
     })
 
     const candles = okxCandlesToCandles(rawRows, query.interval)

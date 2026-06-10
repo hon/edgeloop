@@ -1,0 +1,94 @@
+{
+  "$schema": "https://opencode.ai/arch-guardian/v1.json",
+  "description": "项目架构边界规则配置 — 语言无关，按目录层声明",
+  "layers": [
+    {
+      "id": "core-types",
+      "name": "核心类型",
+      "paths": ["packages/core-types/**"],
+      "description": "最底层的类型定义，不允许依赖任何业务包"
+    },
+    {
+      "id": "shared-libs",
+      "name": "共享库",
+      "paths": ["packages/market-data/**"],
+      "description": "市场数据框架，供上层插件和应用使用"
+    },
+    {
+      "id": "plugins",
+      "name": "数据源插件",
+      "paths": ["packages/market-data-*-plugin/**"],
+      "description": "数据源适配器，不能互依赖，只能依赖 shared-libs 和 core-types"
+    },
+    {
+      "id": "apps-server",
+      "name": "应用后端",
+      "paths": ["apps/*/server/**"],
+      "description": "Fastify 后端服务"
+    },
+    {
+      "id": "apps-web",
+      "name": "应用前端",
+      "paths": ["apps/*/web/**"],
+      "description": "React 前端应用"
+    }
+  ],
+  "rules": [
+    {
+      "id": "no-upward-dependency",
+      "description": "下层包不能引用上层包（核心是磐石，不能感知业务层）",
+      "from": ["core-types"],
+      "forbiddenLayers": ["shared-libs", "plugins", "apps-server", "apps-web"],
+      "severity": "error"
+    },
+    {
+      "id": "plugins-scope",
+      "description": "数据源插件只能依赖核心类型和市场数据框架",
+      "from": ["plugins"],
+      "allowedLayers": ["core-types", "shared-libs"],
+      "severity": "error"
+    },
+    {
+      "id": "no-cross-plugin",
+      "description": "数据源插件之间不能互相依赖",
+      "from": ["plugins"],
+      "forbiddenPaths": ["packages/market-data-*-plugin/**"],
+      "allowSelf": false,
+      "severity": "error"
+    },
+    {
+      "id": "server-no-web",
+      "description": "后端不能引用前端代码",
+      "from": ["apps-server"],
+      "forbiddenLayers": ["apps-web"],
+      "severity": "error"
+    },
+    {
+      "id": "web-no-server",
+      "description": "前端不能引用后端代码",
+      "from": ["apps-web"],
+      "forbiddenLayers": ["apps-server"],
+      "severity": "error"
+    },
+    {
+      "id": "apps-public-exports-only",
+      "description": "应用层引用 packages 必须走公开 exports（package.json exports 字段），不能直接引用 src/ 内部路径",
+      "from": ["apps-server", "apps-web"],
+      "forbiddenPatterns": ["packages/[^/]+/src/"],
+      "severity": "warn"
+    }
+  ],
+  "techStacks": {
+    "nodejs": {
+      "extensions": [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"],
+      "importPatterns": ["from\\s+['\"]([^'\"]+)['\"]", "require\\(['\"]([^'\"]+)['\"]\\)"],
+      "tools": [
+        {
+          "name": "dependency-cruiser",
+          "command": "pnpm exec depcruise --config .dependency-cruiser.js . --output-type err",
+          "optional": true
+        }
+      ]
+    }
+  }
+}

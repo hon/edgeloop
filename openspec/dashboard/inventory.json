@@ -1,12 +1,12 @@
 {
   "schema": "1.0",
-  "lastUpdated": "2026-06-08T23:42:00.000Z",
+  "lastUpdated": "2026-06-10T18:22:00.000Z",
   "summary": {
-    "implemented": 10,
+    "implemented": 11,
     "partial": 4,
     "planned": 8,
-    "testFiles": 39,
-    "testCases": 189
+    "testFiles": 47,
+    "testCases": 257
   },
   "features": [
     {
@@ -140,6 +140,22 @@
       "description": "withRetry 装饰器 (REST 方法自动指数退避), ReconnectionConfig 蓝图 (WebSocket 重连接口定义)",
       "testFiles": 2,
       "testCases": 18
+    },
+    {
+      "id": "market-data-sync",
+      "name": "market-data-sync 数据同步引擎",
+      "status": "implemented",
+      "category": "infrastructure",
+      "spec": "openspec/specs/local-market-data-sync.md",
+      "location": "packages/market-data-sync/",
+      "dependencies": [
+        "market-data",
+        "okx-plugin",
+        "tickflow-plugin"
+      ],
+      "description": "多数据源历史K线同步框架, SyncManager 任务编排, CLI 命令行, DuckDB 存储, 增量/全量同步, 品种过滤, 分页拉取",
+      "testFiles": 8,
+      "testCases": 68
     },
     {
       "id": "websocket-subscription",

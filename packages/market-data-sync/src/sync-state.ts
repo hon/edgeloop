@@ -94,6 +94,9 @@ export class SyncStateManager {
   /**
    * 重置某个会话（用于重新回填）。
    *
+   * 删除对应 interval 的会话记录后，若上级容器为空则递归清理，
+   * 避免长期运行产生空嵌套对象。
+   *
    * @param exchange - 交易所名称
    * @param symbol - 交易对
    * @param interval - K 线周期
@@ -101,6 +104,13 @@ export class SyncStateManager {
   resetSession(exchange: string, symbol: string, interval: string): void {
     if (this.state.sessions[exchange]?.[symbol]?.[interval]) {
       delete this.state.sessions[exchange][symbol][interval]
+    }
+    // 清理空嵌套对象
+    if (Object.keys(this.state.sessions[exchange][symbol]).length === 0) {
+      delete this.state.sessions[exchange][symbol]
+    }
+    if (Object.keys(this.state.sessions[exchange]).length === 0) {
+      delete this.state.sessions[exchange]
     }
   }
 }

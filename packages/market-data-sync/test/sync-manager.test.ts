@@ -136,6 +136,7 @@ describe('SyncManager', () => {
     const manager = new SyncManager(config, state, writer)
     const reports = await manager.run(undefined, undefined, ['SYM1'])
     expect(reports).toHaveLength(1)
+    expect(reports[0].symbolCount).toBe(1)
     const calls = vi.mocked(mockSource.fetchKlines).mock.calls
     const calledSymbols = [...new Set(calls.map(c => c[0]))]
     expect(calledSymbols).toEqual(['SYM1'])
@@ -152,6 +153,15 @@ describe('SyncManager', () => {
     expect(calledSymbols).toContain('SYM2')
   })
 
+  it('指定不存在的 symbol 时静默忽略（symbolCount=0）', async () => {
+    SyncManager.registerSource('MOCK', () => mockSource)
+    const manager = new SyncManager(config, state, writer)
+    const reports = await manager.run(undefined, undefined, ['NONEXISTENT'])
+    expect(reports).toHaveLength(1)
+    expect(reports[0].symbolCount).toBe(0)
+    expect(reports[0].totalRowsInserted).toBe(0)
+  })
+
   it('full=true 时忽略已同步状态', async () => {
     SyncManager.registerSource('MOCK', () => mockSource)
     const manager = new SyncManager(config, state, writer)
@@ -162,10 +172,12 @@ describe('SyncManager', () => {
     vi.mocked(mockSource.fetchKlines).mockClear()
 
     // full 模式再次同步
-    await manager.run(undefined, undefined, undefined, true)
+    const reports = await manager.run(undefined, undefined, undefined, true)
 
     // fetchKlines 的 from 应是 0（重置了状态），而非 2001
     const callFrom = vi.mocked(mockSource.fetchKlines).mock.calls[0][2]
     expect(callFrom).toBe(0)
+    // 确保数据实际写入数据库
+    expect(reports[0].totalRowsInserted).toBeGreaterThan(0)
   })
 })

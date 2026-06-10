@@ -13,7 +13,7 @@ import { TickFlowSource } from './source/tickflow-source'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = resolve(__dirname, '../../..')
-const SYNC_DATA_DIR = resolve(PROJECT_ROOT, 'sync-data')
+const SYNC_DATA_DIR = resolve(PROJECT_ROOT, 'data/market-data-sync')
 const DB_PATH = resolve(SYNC_DATA_DIR, 'kline.db')
 const STATE_PATH = resolve(SYNC_DATA_DIR, 'sync.state')
 const CONFIG_PATH = resolve(SYNC_DATA_DIR, 'sync.config.json')
@@ -71,7 +71,7 @@ async function main(): Promise<void> {
 
   if (!existsSync(CONFIG_PATH)) {
     console.error(`配置文件不存在: ${CONFIG_PATH}`)
-    console.error('请先创建 sync-data/sync.config.json')
+    console.error('请先创建 data/market-data-sync/sync.config.json')
     process.exit(1)
   }
 

@@ -45,7 +45,7 @@ interface AStockRow {
  *
  * @example
  * ```ts
- * const plugin = new LocalDataSourcePlugin('sync-data/kline.db')
+ * const plugin = new LocalDataSourcePlugin('data/market-data-sync/kline.db')
  * await plugin.connect()
  * const data = await plugin.fetchHistorical({
  *   type: 'candle',
@@ -64,7 +64,7 @@ export class LocalDataSourcePlugin implements DataSourcePlugin {
   /**
    * @param dbPath - DuckDB 数据库文件路径
    */
-  constructor(private dbPath: string = 'sync-data/kline.db') {}
+  constructor(private dbPath: string = 'data/market-data-sync/kline.db') {}
 
   /**
    * 建立数据库连接。

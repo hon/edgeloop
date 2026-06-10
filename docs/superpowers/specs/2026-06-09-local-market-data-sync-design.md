@@ -45,7 +45,7 @@
             │                           │
             ▼                           ▼
     ┌──────────────────────────────────────┐
-    │          DuckDB (sync-data/kline.db)  │
+    │          DuckDB (data/market-data-sync/kline.db)  │
     │                                       │
     │  ┌──────────────┐  ┌──────────────┐  │
     │  │ kline_crypto  │  │ kline_a      │  │
@@ -165,7 +165,7 @@ CREATE TABLE stock_info (
 
 ## 同步状态管理
 
-文件 `sync-data/sync.state`（JSON）：
+文件 `data/market-data-sync/sync.state`（JSON）：
 
 ```typescript
 interface SyncState {
@@ -270,7 +270,7 @@ Scanner 只需在注册时切换数据源：
 ## 配置模型
 
 ```yaml
-# sync-data/sync.config.yaml
+# data/market-data-sync/sync.config.yaml
 exchanges:
   TICKFLOW:
     enabled: true
@@ -323,7 +323,7 @@ packages/market-data-local/
 
 ```
 trading-agents/
-  sync-data/                  ← 数据目录（gitignore）
+  data/market-data-sync/                  ← 数据目录（gitignore）
     kline.db                  ← DuckDB 数据库
     sync.state                ← 同步进度跟踪
     sync.config.yaml          ← 同步配置

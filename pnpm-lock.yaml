@@ -24,56 +24,7 @@ importers:
         specifier: ^4.1.8
         version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
 
-  apps/scanner:
-    dependencies:
-      '@fastify/static':
-        specifier: ^9.1.3
-        version: 9.1.3
-      '@hon/trading-agents-types':
-        specifier: workspace:*
-        version: link:../../packages/core-types
-      '@hon/trading-agents/market-data':
-        specifier: workspace:*
-        version: link:../../packages/market-data
-      '@hon/trading-agents/market-data-local':
-        specifier: workspace:*
-        version: link:../../packages/market-data-local
-      '@hon/trading-agents/market-data-okx-plugin':
-        specifier: workspace:*
-        version: link:../../packages/market-data-okx-plugin
-      '@hon/trading-agents/market-data-tickflow-plugin':
-        specifier: workspace:*
-        version: link:../../packages/market-data-tickflow-plugin
-      dotenv:
-        specifier: ^17.4.2
-        version: 17.4.2
-      fastify:
-        specifier: ^5.3.2
-        version: 5.8.5
-      market-data-okx-plugin:
-        specifier: link:@hon/trading-agents/market-data-okx-plugin
-        version: link:@hon/trading-agents/market-data-okx-plugin
-      rxjs:
-        specifier: ^7.8.0
-        version: 7.8.2
-      wickra:
-        specifier: ^0.5.8
-        version: 0.5.8
-    devDependencies:
-      '@types/node':
-        specifier: ^22.19.20
-        version: 22.19.20
-      tsup:
-        specifier: ^8.4.0
-        version: 8.5.1(postcss@8.5.15)(typescript@6.0.3)
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-      vitest:
-        specifier: ^4.0.0
-        version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
-
-  apps/scanner/web:
+  apps/dashboard/web:
     dependencies:
       react:
         specifier: ^19.1.0
@@ -116,41 +67,7 @@ importers:
         specifier: ^4.1.8
         version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@6.4.3(@types/node@22.19.20)(lightningcss@1.32.0))
 
-  packages/core-types:
-    devDependencies:
-      tsup:
-        specifier: ^8.4.0
-        version: 8.5.1(postcss@8.5.15)(typescript@6.0.3)
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-      vitest:
-        specifier: ^4.0.0
-        version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
-
-  packages/market-data:
-    dependencies:
-      rxjs:
-        specifier: ^7.8.0
-        version: 7.8.2
-    devDependencies:
-      '@hon/trading-agents-types':
-        specifier: workspace:*
-        version: link:../core-types
-      '@types/node':
-        specifier: ^22.19.20
-        version: 22.19.20
-      tsup:
-        specifier: ^8.4.0
-        version: 8.5.1(postcss@8.5.15)(typescript@6.0.3)
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-      vitest:
-        specifier: ^4.0.0
-        version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
-
-  packages/market-data-local:
+  data-storage/local-db:
     dependencies:
       duckdb:
         specifier: ^1.2.0
@@ -161,13 +78,13 @@ importers:
     devDependencies:
       '@hon/trading-agents-types':
         specifier: workspace:*
-        version: link:../core-types
+        version: link:../../shared/core-types
       '@hon/trading-agents/market-data':
         specifier: workspace:*
-        version: link:../market-data
+        version: link:../../market-interface/data
       '@hon/trading-agents/market-data-sync':
         specifier: workspace:*
-        version: link:../market-data-sync
+        version: link:../sync-engine
       '@types/node':
         specifier: ^22.19.20
         version: 22.19.20
@@ -181,7 +98,44 @@ importers:
         specifier: ^4.0.0
         version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
 
-  packages/market-data-okx-plugin:
+  data-storage/sync-engine:
+    dependencies:
+      dotenv:
+        specifier: ^17.4.2
+        version: 17.4.2
+      duckdb:
+        specifier: ^1.2.0
+        version: 1.4.4(encoding@0.1.13)
+      rxjs:
+        specifier: ^7.8.0
+        version: 7.8.2
+    devDependencies:
+      '@hon/trading-agents-types':
+        specifier: workspace:*
+        version: link:../../shared/core-types
+      '@hon/trading-agents/market-data':
+        specifier: workspace:*
+        version: link:../../market-interface/data
+      '@hon/trading-agents/market-data-okx-plugin':
+        specifier: workspace:*
+        version: link:../../market-interface/plugins/okx
+      '@hon/trading-agents/market-data-tickflow-plugin':
+        specifier: workspace:*
+        version: link:../../market-interface/plugins/tickflow
+      '@types/node':
+        specifier: ^22.19.20
+        version: 22.19.20
+      tsup:
+        specifier: ^8.4.0
+        version: 8.5.1(postcss@8.5.15)(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.0
+        version: 6.0.3
+      vitest:
+        specifier: ^4.0.0
+        version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
+
+  market-interface/data:
     dependencies:
       rxjs:
         specifier: ^7.8.0
@@ -189,10 +143,32 @@ importers:
     devDependencies:
       '@hon/trading-agents-types':
         specifier: workspace:*
-        version: link:../core-types
+        version: link:../../shared/core-types
+      '@types/node':
+        specifier: ^22.19.20
+        version: 22.19.20
+      tsup:
+        specifier: ^8.4.0
+        version: 8.5.1(postcss@8.5.15)(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.0
+        version: 6.0.3
+      vitest:
+        specifier: ^4.0.0
+        version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
+
+  market-interface/plugins/okx:
+    dependencies:
+      rxjs:
+        specifier: ^7.8.0
+        version: 7.8.2
+    devDependencies:
+      '@hon/trading-agents-types':
+        specifier: workspace:*
+        version: link:../../../shared/core-types
       '@hon/trading-agents/market-data':
         specifier: workspace:*
-        version: link:../market-data
+        version: link:../../data
       '@types/node':
         specifier: ^22.19.20
         version: 22.19.20
@@ -209,30 +185,18 @@ importers:
         specifier: ^4.0.0
         version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
 
-  packages/market-data-sync:
+  market-interface/plugins/tickflow:
     dependencies:
-      dotenv:
-        specifier: ^17.4.2
-        version: 17.4.2
-      duckdb:
-        specifier: ^1.2.0
-        version: 1.4.4(encoding@0.1.13)
       rxjs:
         specifier: ^7.8.0
         version: 7.8.2
     devDependencies:
       '@hon/trading-agents-types':
         specifier: workspace:*
-        version: link:../core-types
+        version: link:../../../shared/core-types
       '@hon/trading-agents/market-data':
         specifier: workspace:*
-        version: link:../market-data
-      '@hon/trading-agents/market-data-okx-plugin':
-        specifier: workspace:*
-        version: link:../market-data-okx-plugin
-      '@hon/trading-agents/market-data-tickflow-plugin':
-        specifier: workspace:*
-        version: link:../market-data-tickflow-plugin
+        version: link:../../data
       '@types/node':
         specifier: ^22.19.20
         version: 22.19.20
@@ -246,18 +210,54 @@ importers:
         specifier: ^4.0.0
         version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
 
-  packages/market-data-tickflow-plugin:
+  shared/core-types:
+    devDependencies:
+      tsup:
+        specifier: ^8.4.0
+        version: 8.5.1(postcss@8.5.15)(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.0
+        version: 6.0.3
+      vitest:
+        specifier: ^4.0.0
+        version: 4.1.8(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7))
+
+  strategy-signal/scanner:
     dependencies:
+      '@fastify/static':
+        specifier: ^9.1.3
+        version: 9.1.3
+      '@hon/trading-agents-types':
+        specifier: workspace:*
+        version: link:../../shared/core-types
+      '@hon/trading-agents/market-data':
+        specifier: workspace:*
+        version: link:../../market-interface/data
+      '@hon/trading-agents/market-data-local':
+        specifier: workspace:*
+        version: link:../../data-storage/local-db
+      '@hon/trading-agents/market-data-okx-plugin':
+        specifier: workspace:*
+        version: link:../../market-interface/plugins/okx
+      '@hon/trading-agents/market-data-tickflow-plugin':
+        specifier: workspace:*
+        version: link:../../market-interface/plugins/tickflow
+      dotenv:
+        specifier: ^17.4.2
+        version: 17.4.2
+      fastify:
+        specifier: ^5.3.2
+        version: 5.8.5
+      market-data-okx-plugin:
+        specifier: link:@hon/trading-agents/market-data-okx-plugin
+        version: link:@hon/trading-agents/market-data-okx-plugin
       rxjs:
         specifier: ^7.8.0
         version: 7.8.2
+      wickra:
+        specifier: ^0.5.8
+        version: 0.5.8
     devDependencies:
-      '@hon/trading-agents-types':
-        specifier: workspace:*
-        version: link:../core-types
-      '@hon/trading-agents/market-data':
-        specifier: workspace:*
-        version: link:../market-data
       '@types/node':
         specifier: ^22.19.20
         version: 22.19.20

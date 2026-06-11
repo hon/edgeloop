@@ -31,6 +31,7 @@
     "@hon/trading-agents/market-data-local": "workspace:*",
     "@hon/trading-agents/market-data-okx-plugin": "workspace:*",
     "@hon/trading-agents/market-data-tickflow-plugin": "workspace:*",
+    "@hon/trading-agents/telemetry": "workspace:*",
     "dotenv": "^17.4.2",
     "fastify": "^5.3.2",
     "market-data-okx-plugin": "link:@hon/trading-agents/market-data-okx-plugin",

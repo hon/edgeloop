@@ -1,6 +1,6 @@
 # 系统架构总览
 
-> 最后更新: 2026-06-10 | 版本: v2
+> 最后更新: 2026-06-11 | 版本: v3
 
 ## 核心理念
 
@@ -494,38 +494,61 @@ AI Agent 生成指令
 | market-interface | market-data 抽象 + 插件 | ✅ 已实现 |
 | market-interface | ws-subscription (实时行情) | 🟡 接口预留 |
 | data-storage | sync-engine + local-db | ✅ 已实现 |
+| shared | core-types (类型定义) | ✅ 已实现 |
+| shared | telemetry (可观测性基础设施) | ✅ 已实现 |
 
 ---
 
 ## 迁移路线
 
-### Phase 1 — 目录重构 (主分支: `refactor/architecture`)
+### Phase 1 — 目录重构 + 基础设施 ✅ 完成
 
-- 新建分层目录结构（`apps/`、`ai-orchestrator/`、`strategy-signal/` 等）
-- 将现有包 `git mv` 到对应层级
-- 更新 `pnpm-workspace.yaml`、tsconfig paths、import 路径
-- 集成 OpenTelemetry 基础设施（`shared/telemetry/`）
-- 全量测试通过后合入主分支
+- ✅ 新建分层目录结构（`apps/`、`ai-orchestrator/`、`strategy-signal/` 等）
+- ✅ 将现有包 `git mv` 到对应层级，保留文件历史
+- ✅ 更新 `pnpm-workspace.yaml`、tsconfig paths、import 路径
+- ✅ 构建 OpenTelemetry 基础设施（`src/shared/telemetry/`），含追踪、指标、Fastify 插件
+- ✅ 将 telemetry 集成到 Scanner 服务（启动初始化 + Fastify 钩子 + `/metrics` 端点）
+- ✅ 全量测试通过后合入 `main` 分支
 
-> ⚠️ 必须使用 `git mv` 并立即提交，保留文件历史记录，避免后续 rebase 冲突
+> 实际开发主分支为 `main`，不再使用 `refactor/architecture` 分支。
 
-### Phase 2 — Rust 引入
+### Phase 2 — 核心交易链路 (TS 优先)
 
-**推荐起点：**
+先跑通最小端到端链路，再用真实热点数据指导 Rust 化。
 
-| 优先 | 模块 | 模式 | 理由 |
-|------|------|------|------|
-| 🥇 | `ws-subscription` | 独立进程 | 行情吞吐收益最明显，隔离性高 |
-| 🥇 | `risk-core` | napi 模块 | 风控安全要求高，计算密集 |
-| 🥈 | `agent-engine` | napi 模块 | 先用 TS，等性能瓶颈暴露后 Rust 重写 |
-| 🥉 | `broker-gateway` | 独立进程 | 依赖风控和订单流就绪 |
+| 步骤 | 内容 | 交付物 | 前置条件 |
+|------|------|--------|---------|
+| 1 | **Agent Engine TS 原型** — 策略注册、决策执行、信号转指令 | `strategy-signal/agent-engine/` | scanner rules 就绪 |
+| 2 | **trading-engine 骨架** — TS agents 编排 + paper broker + 基础风控检查 | `trading-engine/agents/` + `trading-engine/broker-gateway/` (TS) | Phase 2.1 |
+| 3 | **端到端集成** — Scanner → Agent Engine → Paper Broker，带 telemetry 全链路追踪 | 集成测试 + 指标验证 | Phase 2.1 + 2.2 |
+| 4 | **热点识别** — 基于 tracing 数据分析瓶颈，决定 Rust 化候选 | 性能报告 | Phase 2.3 |
+
+**设计原则：**
+- Agent Engine 先用纯 TS 实现，接口预留 napi-rs 替换空间
+- broker-gateway 先做 paper trading 版本，实盘接口与 paper 同契约
+- 风控先做 TS 基础检查（金额阈值、频率限制），复杂模型后续 Rust 化
+
+### Phase 3 — Rust 性能优化
+
+根据 Phase 2 识别的热点进行 Rust 化，**不预先 Rust 化尚未运行的模块**。
+
+| 优先 | 模块 | 模式 | 触发条件 |
+|------|------|------|---------|
+| 🥇 | `agent-engine` 热点路径 | napi-rs | Phase 2.4 确认计算密集 |
+| 🥇 | `ws-subscription` | 独立进程 | 实盘行情吞吐需求 |
+| 🥈 | `risk-core` | napi-rs | 风控规则复杂度超出 TS 性能预算 |
+| 🥉 | `broker-gateway` | 独立进程 | 订单频率 + 延迟要求 |
 
 此阶段需完成：
 - 创建 Cargo workspace
-- 引入 `arch-guardian` 跨层/跨语言边界规则
-- Rust 代码硬性规范：`catch_unwind`、错误码、trace_id 传递
+- `arch-guardian` 跨层/跨语言边界规则（已就绪）
+- Rust 代码硬性规范：`catch_unwind`、统一错误码、trace_id 传递
 
-### Phase 3 — AI 编排层 (分 4 个 Sprint)
+> ⚠️ 不要提前 Rust 化。先让 TS 版本跑起来，用 `pprof` 或 telemetry 追踪数据识别真实热点。
+
+### Phase 4 — AI 编排层
+
+各层工具化接口就绪后，AI 编排层才有真实的调度目标。
 
 | Sprint | 交付 | 关键决策 |
 |--------|------|---------|
@@ -536,7 +559,7 @@ AI Agent 生成指令
 
 > ⚠️ 避免过度抽象：初期工具注册表用配置文件 + 代码生成，不用运行时动态发现；记忆用内存 + 关键事件持久化，不上向量数据库。
 
-### Phase 4 — Python 集成
+### Phase 5 — Python 集成
 
 - Python 服务放入对应层级（`strategy-signal/factor-lab/`、`apps/notebook/`）
 - Python 训练模型 → 导出 ONNX → Rust/TS 推理

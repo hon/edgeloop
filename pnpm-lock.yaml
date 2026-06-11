@@ -279,6 +279,9 @@ importers:
       '@hon/trading-agents/market-data-tickflow-plugin':
         specifier: workspace:*
         version: link:../../market-interface/plugins/tickflow
+      '@hon/trading-agents/telemetry':
+        specifier: workspace:*
+        version: link:../../shared/telemetry
       dotenv:
         specifier: ^17.4.2
         version: 17.4.2

@@ -58,6 +58,16 @@
 - 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/trading-agents/market-data-tickflow-plugin`，目录 `src/market-interface/plugins/tickflow/`
 - **app 内部目录命名：** 后端用 `server/`，前端用 `web/`。如 `src/strategy-signal/scanner/server/` + `src/apps/dashboard/web/`
 
+### Spec 命名规约
+`openspec/specs/` 下的 spec 名称使用 `{module}--{submodule}--{name}` 前缀规约与 `src/` 模块层级对齐：
+- `market-interface--{name}` — 对应 `src/market-interface/`
+- `strategy-signal--scanner--{name}` — 对应 `src/strategy-signal/scanner/`
+- `data-storage--sync-engine--{name}` — 对应 `src/data-storage/sync-engine/`
+- `apps--dashboard--{name}` — 对应 `src/apps/dashboard/`
+- `shared--{name}` — 对应 `src/shared/`
+- 跨模块/全局性 spec 不使用前缀（如 `architecture-overview.md`）
+- 分隔符 `--`（双横线），最多 3 段
+
 ### 文档规范
 - **所有导出的类型、接口、函数、类及其 public 方法必须写 TSDoc 注释**，格式与项目中现有注释保持一致（`@param name - 描述`、`@returns`、`@throws`、`@example`、`@see {@link}`）
 - **每个核心功能包目录必须有 `README.md`**（占位目录除外），内容包含：

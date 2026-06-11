@@ -1,6 +1,16 @@
 schema: spec-driven
 
 # Project context (optional)
+context: |
+  Spec naming convention: openspec/specs/ uses {module}--{submodule}--{name} prefixes
+  to align with src/ hierarchy. Examples:
+    market-interface--tickflow-plugin   → src/market-interface/plugins/tickflow-plugin/
+    strategy-signal--scanner--bollinger → src/strategy-signal/scanner/indicators/bollinger/
+    data-storage--sync-engine--auto-sync → src/data-storage/sync-engine/auto-sync/
+    apps--dashboard--scanner-ui         → src/apps/dashboard/scanner-ui/
+    shared--core-types                   → src/shared/core-types/
+  Cross-cutting specs (architecture-overview.md, infrastructure/, etc.) keep no prefix.
+  Separator: -- (double dash), max 3 segments.
 # This is shown to AI when creating artifacts.
 # Add your tech stack, conventions, style guides, domain knowledge, etc.
 # Example:

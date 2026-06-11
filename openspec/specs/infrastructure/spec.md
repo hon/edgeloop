@@ -40,7 +40,7 @@
 
 `packages/core-types` SHALL 发布为 `@hon/trading-agents-types`。
 
-- SHALL 导出 `openspec/specs/data-types/spec.md` 中定义的所有类型
+- SHALL 导出 `openspec/specs/shared--core-types/spec.md` 中定义的所有类型
 - SHALL 是纯类型包，无运行时 JavaScript 逻辑
 
 ### 需求: market-data 包发布

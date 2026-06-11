@@ -103,10 +103,10 @@ Phase 1 包含以下 3 条规则（按类别分组），作为最小可用集：
 |----|------|------|------|
 | `volume_spike` | 放量 | `threshold: number` | 最新 K 线成交量超过前 N 根均值的倍数 |
 | `ma_cross` | 均线金叉 | `fast: number`, `slow: number` | 快线上穿慢线 |
-| `rsi` | RSI 超买超卖 | `period: number`, `overbought: number`, `oversold: number`, `signal: string` | RSI 指标进入超买或超卖区域（详见 `specs/rsi/spec.md`） |
-| `macd` | MACD 交叉/柱线 | `fastPeriod: number`, `slowPeriod: number`, `signalPeriod: number`, `signal: string` | MACD 金叉/死叉或柱线方向变化（详见 `specs/macd/spec.md`） |
-| `bollinger` | 布林带突破 | `period: number`, `stdDev: number`, `signal: string` | 价格突破布林带上下轨或带宽收窄（详见 `specs/bollinger/spec.md`） |
-| `stochastic` | 随机指标 | `kPeriod: number`, `dPeriod: number`, `overbought: number`, `oversold: number`, `signal: string` | %K 超买超卖或 K/D 交叉（详见 `specs/stochastic/spec.md`） |
+| `rsi` | RSI 超买超卖 | `period: number`, `overbought: number`, `oversold: number`, `signal: string` | RSI 指标进入超买或超卖区域（详见 `specs/strategy-signal--scanner--rsi/spec.md`） |
+| `macd` | MACD 交叉/柱线 | `fastPeriod: number`, `slowPeriod: number`, `signalPeriod: number`, `signal: string` | MACD 金叉/死叉或柱线方向变化（详见 `specs/strategy-signal--scanner--macd/spec.md`） |
+| `bollinger` | 布林带突破 | `period: number`, `stdDev: number`, `signal: string` | 价格突破布林带上下轨或带宽收窄（详见 `specs/strategy-signal--scanner--bollinger/spec.md`） |
+| `stochastic` | 随机指标 | `kPeriod: number`, `dPeriod: number`, `overbought: number`, `oversold: number`, `signal: string` | %K 超买超卖或 K/D 交叉（详见 `specs/strategy-signal--scanner--stochastic/spec.md`） |
 
 **Price Action（价格行为）类：**
 

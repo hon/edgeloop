@@ -1,6 +1,6 @@
 ---
 name: arch-guardian
-description: 项目架构守护者 - 跨技术栈检查 Monorepo 依赖边界合规性
+description: 项目架构守护者 - 跨技术栈检查 Monorepo 依赖边界合规性、文档-代码结构同步、README 完整性
 ---
 
 # 架构守护者 Skill
@@ -13,6 +13,7 @@ description: 项目架构守护者 - 跨技术栈检查 Monorepo 依赖边界合
 {
   "layers": [...],    // 项目分层结构
   "rules": [...],     // 边界规则
+  "docSync": {...},   // 文档-代码同步规则
   "techStacks": {...} // 各技术栈检测配置
 }
 ```
@@ -23,7 +24,7 @@ description: 项目架构守护者 - 跨技术栈检查 Monorepo 依赖边界合
 - 如果用户说"检查当前改动"，用 `git diff --name-only` 获取变更文件列表
 - 如果没指定，检查整个项目（但聚焦于 src/ 和 packages/ 等有效代码目录）
 
-## 3. 执行检查（三层递进）
+## 3. 执行检查（四层递进）
 
 ### 第一层：通用导入扫描（语言无关）
 
@@ -55,6 +56,50 @@ dependency-cruiser: pnpm exec depcruise --config .dependency-cruiser.js . --outp
 - 检查是否有循环依赖链
 - 标记长期"不该存在"的历史包袱依赖为 `LEGACY_WARN`
 
+### 第四层：文档-代码结构同步
+
+检查文档（openspec/specs/、README.md、inventory.json）与实际 src/ 代码目录结构是否同步。
+
+按 `docSync.checks` 逐项执行：
+
+**4a. spec→code（spec-has-code）**：
+1. 列出 `openspec/specs/*/spec.md` 下的所有 spec
+2. 从 spec 名称推导应存在的代码位置（如 `scanner` → `src/strategy-signal/scanner/`、`okx-plugin` → `src/market-interface/plugins/okx/`）
+3. 检查该代码目录是否存在
+4. 不存在 → **WARN**: `spec 'X' 无对应代码目录，可能已过时`
+
+**4b. code→spec（code-has-spec-or-readme）**：
+1. 列出 `src/` 下所有子包目录（如 `src/strategy-signal/scanner/`）
+2. 检查是否至少满足一项：有对应 spec 或有 README.md
+3. 排除占位目录（`docSync.placeholderDirs`）
+4. 都不满足 → **WARN**: `目录 'X' 缺少 openspec spec 和 README.md`
+
+**4c. README 完整性（readme-required）**：
+1. 遍历所有非占位 `src/` 子包目录
+2. 检查 README.md 是否存在
+3. 检查内容是否包含必要元素：
+   - 一句话描述
+   - 快速开始示例
+   - API 概览
+   - 关联文档链接
+4. 缺失任一必要元素 → **ERROR** / **WARN**
+
+**4d. 孤立 spec（orphan-specs）**：
+1. 列出 `openspec/specs/` 下所有 spec
+2. 逐一核实是否有对应活跃代码
+3. 无对应代码且无活跃 change 引用 → **ERROR**: `孤立的 spec 'X' — 建议归档或删除`
+
+**4e. 孤儿代码（orphan-code）**：
+1. 列出所有非占位 `src/` 子包
+2. 检查是否有 spec 或 README
+3. 两者都无 → **WARN**: `孤儿代码目录 'X' — 建议添加 spec 或 README`
+
+**4f. inventory 同步（inventory-sync）**：
+1. 读取 `openspec/dashboard/inventory.json`（如存在）
+2. 将 `features[].name` 与实际 `src/` 代码包交叉比对
+3. inventory 中有但代码中无 → **WARN**: `inventory 中的 'X' 无对应代码`
+4. 代码中有但 inventory 中无 → **WARN**: `代码包 'X' 未在 inventory 中记录`
+
 ## 4. 输出报告
 
 ```
@@ -68,12 +113,18 @@ dependency-cruiser: pnpm exec depcruise --config .dependency-cruiser.js . --outp
 | 文件 | 行 | 违规规则 | 说明 |
 |---|---|---|---|
 
+### DOC_SYNC (N 项) — 文档-代码同步问题
+| 类型 | 目标 | 规则 | 说明 |
+|------|------|------|------|
+| orphan-spec | openspec/specs/xxx/ | orphan-specs | spec 无对应代码 |
+
 ### LEGACY_WARN (N 项)
 来自知识图谱发现的已存在的架构债务，不阻塞但建议逐步清理。
 
 ### 通过检查
 - 扫描 N 个文件
 - 各层的引用统计
+- 文档-代码同步：N 个 spec / N 个包 / N 个 README
 ```
 
 ## 5. 规则维护

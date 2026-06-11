@@ -139,6 +139,64 @@
       "severity": "error"
     }
   ],
+  "docSync": {
+    "description": "文档-代码结构同步检查 — 确保 openspec/specs/、README、inventory.json 与实际 src/ 代码结构同步",
+    "specDirectories": [
+      "openspec/specs/**/spec.md"
+    ],
+    "codeDirectories": [
+      "src/apps/**",
+      "src/ai-orchestrator/**",
+      "src/strategy-signal/**",
+      "src/trading-engine/**",
+      "src/market-interface/**",
+      "src/data-storage/**",
+      "src/shared/**"
+    ],
+    "checks": [
+      {
+        "id": "spec-has-code",
+        "description": "每个 openspec/specs/<capability>/spec.md 应对应存在的 src/ 代码包或目录",
+        "check": "spec→code",
+        "severity": "warn"
+      },
+      {
+        "id": "code-has-spec-or-readme",
+        "description": "每个 src/ 核心包目录应有对应的 openspec/specs/ 规范 或 README.md",
+        "check": "code→spec",
+        "severity": "warn"
+      },
+      {
+        "id": "readme-required",
+        "description": "每个核心功能包目录必须有 README.md（占位目录除外），内容含：一句话描述、快速开始、API 概览、关联文档链接",
+        "check": "readme",
+        "severity": "error"
+      },
+      {
+        "id": "orphan-specs",
+        "description": "检测孤立的 spec — openspec/specs/ 中有规范但 src/ 中无对应代码",
+        "check": "orphan-spec",
+        "severity": "error"
+      },
+      {
+        "id": "orphan-code",
+        "description": "检测孤儿代码 — src/ 中有模块目录但无 openspec/specs/ 规范且无 README.md",
+        "check": "orphan-code",
+        "severity": "warn"
+      },
+      {
+        "id": "inventory-sync",
+        "description": "inventory.json 中 feature 的 name 与 src/ 代码包、openspec/specs/ 规范相对应",
+        "check": "inventory",
+        "severity": "warn",
+        "inventoryPath": "openspec/dashboard/inventory.json"
+      }
+    ],
+    "placeholderDirs": [
+      "src/ai-orchestrator",
+      "src/trading-engine"
+    ]
+  },
   "techStacks": {
     "nodejs": {
       "extensions": [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"],

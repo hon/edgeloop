@@ -1,10 +1,22 @@
 # 系统架构总览
 
-> 最后更新: 2026-06-11 | 版本: v3
+> 最后更新: 2026-06-11 | 版本: v4
 
-## 核心理念
+---
 
-**用正确的技术栈解决特定的问题，AI 是系统的一等公民。**
+## 1. 核心原则
+
+系统设计围绕五个维度展开，每个架构决策都需回答这五个问题：
+
+| 维度 | 一句话定义 | 量化场景下的含义 |
+|------|-----------|-----------------|
+| **安全** | 不发生不该发生的事 | 风控拦截、权限校验、人机环确认、资金保护 |
+| **可恢复** | 出事后能回到正确状态 | 进程崩溃后订单状态重建、断线行情回补、事件幂等 |
+| **可扩展** | 新能力不破坏旧能力 | 新交易所、新策略、新数据源、新模型可插拔接入 |
+| **性能** | 快在正确的地方 | 行情管道吞吐、信号扫描向量化、订单执行低延迟 |
+| **可验证** | 正确性可被证明 | 回测与实盘一致、风控规则可测试、数据精度可追溯 |
+
+**技术选型原则：用正确的语言解决特定的问题，AI 是系统的一等公民。**
 
 | 语言 | 适用场景 |
 |------|---------|
@@ -12,121 +24,373 @@
 | **Rust** | 性能关键、安全关键、高吞吐实时路径 |
 | **Python** (未来) | 数据科学、回测研究、因子实验室、AI/ML 模型 |
 
-## AI 原生设计原则
+---
 
-1. **AI 编排层** — 统一的 LLM 网关、Agent 运行时、工具注册表，所有 AI 交互集中管控
-2. **工具化 (Toolification)** — 每一层将自身能力暴露为结构化的工具/函数，供 AI Agent 调用
-3. **嵌入推理** — 各层可嵌入轻量 AI/ML 模型（如分类、异常检测），不依赖编排层
-4. **策略路由器** — 确定性路径（如"RSI<30 买入"）编译为固定执行计划，不走 LLM，控制 token 消耗
-5. **人机环 (Human-in-the-loop)** — 敏感操作（大额交易、风控修改）由 AI 生成待确认请求，人工确认后执行
-6. **事件驱动** — 系统事件（成交、信号触发、风险告警）通过消息总线广播，AI Agent 可订阅
-
-## 架构分层
+## 2. 架构分层
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│  apps / 应用层                                                      │
-│  面向用户的交互应用，AI 驱动对话式操作入口                           │
-│  Tech: TypeScript / Python                                          │
-│  AI: 对话 Agent (Chat UI → AI Orchestrator)                        │
-│  每个 app 有独立的 server/ (BFF) + ai/ (工具定义 + Prompt 模板)      │
-├─────────────────────────────────────────────────────────────────────┤
-│  ai-orchestrator / AI 编排层                                        │
-│  系统智能中枢，理解意图、分解任务、跨层调度                          │
-│  Tech: TypeScript / Python                                          │
-│  核心: LLM 网关 · Agent 运行时 · 工具注册表 · 策略路由器 · 记忆管理 │
-├─────────────────────────────────────────────────────────────────────┤
-│  strategy-signal / 策略与信号层                                     │
-│  策略编排与信号生成，计算热点下沉为 Rust napi 模块                   │
-│  Tech: TypeScript + Rust (napi-rs)                                  │
-│  AI: 策略优化 Agent · 模式识别 (嵌入推理)                          │
-├─────────────────────────────────────────────────────────────────────┤
-│  trading-engine / 核心交易引擎                                      │
-│  性能 + 安全双重要求，Rust 主战场                                   │
-│  Tech: Rust (napi-rs + 独立进程)                                    │
-│  AI: 风控 Agent · 执行优化 (嵌入推理)                              │
-├─────────────────────────────────────────────────────────────────────┤
-│  market-interface / 接口与市场层                                    │
-│  抽象层 TS 灵活，高吞吐实时行情走 Rust 独立进程                      │
-│  Tech: TypeScript + Rust (独立进程)                                 │
-│  AI: 异常检测 · 行情模式识别 (嵌入推理)                            │
-├─────────────────────────────────────────────────────────────────────┤
-│  data-storage / 数据同步与存储层                                    │
-│  I/O 密集型，少量 CPU 计算                                          │
-│  Tech: TypeScript                                                   │
-└─────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│  apps / 应用层                                                        │
+│  面向用户的交互应用，对话式 AI 入口                                    │
+│  Tech: TypeScript / Python                                            │
+├──────────────────────────────────────────────────────────────────────┤
+│  ai-orchestrator / 编排层                                              │
+│  阶段一 (Phase 2)：跨层调度的普通 Fastify 服务，硬编码路由               │
+│  阶段二 (Phase 4)：渐进引入 AI——LLM 网关 → 工具路由 → Agent 循环         │
+│  Tech: TypeScript                                                     │
+├──────────────────────────────────────────────────────────────────────┤
+│  strategy-signal / 策略与信号层                                       │
+│  策略注册、信号计算、技术形态识别。计算热点可下沉 Rust napi             │
+│  Tech: TypeScript + Rust (napi-rs)                                    │
+├──────────────────────────────────────────────────────────────────────┤
+│  trading-engine / 核心交易引擎                                        │
+│  订单管理、风控检查、执行路由。安全 + 性能双重要求                     │
+│  Tech: Rust (napi-rs + 独立进程)                                      │
+├──────────────────────────────────────────────────────────────────────┤
+│  market-interface / 市场接口层                                        │
+│  多源行情抽象、实时订阅、历史数据查询                                  │
+│  Tech: TypeScript + Rust (独立进程)                                   │
+├──────────────────────────────────────────────────────────────────────┤
+│  data-storage / 数据存储层                                            │
+│  历史数据同步、本地持久化、数据 API                                    │
+│  Tech: TypeScript                                                     │
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
-shared (跨层共享): TypeScript 类型 + gRPC protobuf 定义，所有层的基石
+`shared/`（跨层共享）：TypeScript 类型 + gRPC protobuf + 统一错误码 + OpenTelemetry 配置。
 
-## 目录结构
+---
+
+## 3. 目录结构
+
+已实现的模块用 `✅` 标注，计划中的用 `📋`，未展开的用 `🔲` 占位。
 
 ```
 trading-agents/
-├── src/                              # 所有源代码
-│   ├── apps/                         # 应用层 (面向用户的应用)
-│   │   ├── dashboard/web/            # Scanner 仪表盘 (现有)
-│   │   ├── chart/                    # 未来: 交易图表终端
-│   │   ├── notebook/                 # 未来: Python Jupyter
-│   │   └── alerting/                 # 未来: 告警系统
+├── src/
+│   ├── apps/
+│   │   ├── dashboard/             ✅ Scanner 仪表盘
+│   │   ├── chart/                 🔲 交易图表终端 (占位)
+│   │   ├── notebook/              🔲 Python Jupyter (占位)
+│   │   └── alerting/              🔲 告警系统 (占位)
 │   │
-│   ├── ai-orchestrator/              # AI 编排层
-│   │   ├── llm-gateway/              # LLM 连接管理
-│   │   ├── agent-runtime/            # Agent 思考→规划→执行循环
-│   │   ├── tool-registry/            # 工具注册表
-│   │   ├── strategy-router/          # 确定性路径编译器
-│   │   ├── memory-store/             # 记忆管理
-│   │   ├── auth/                     # 权限控制
-│   │   └── audit/                    # 审计日志
+│   ├── ai-orchestrator/
+│   │   ├── server/                 📋 Phase 2.2 建设 (Fastify + 硬编码路由)
+│   │   └── README.md              ← 描述演化策略：Phase 2 普通编排 → Phase 4 AI 编排
 │   │
-│   ├── strategy-signal/              # 策略与信号层
-│   │   ├── scanner/                  # Scanner 后端服务 (现有)
-│   │   ├── rules/                    # 7 条内置扫描规则 (现有)
-│   │   ├── agent-engine/             # Rust napi-rs 决策引擎
-│   │   └── backtester/               # 未来: 回测引擎
+│   ├── strategy-signal/
+│   │   ├── scanner/               ✅ Scanner 后端服务
+│   │   ├── rules/                 ✅ 7 条内置扫描规则
+│   │   ├── agent-engine/          📋 Phase 2.1 建设 (TS 原型)
+│   │   └── backtester/            🔲 回测引擎 (占位)
 │   │
-│   ├── trading-engine/               # 核心交易引擎
-│   │   ├── agents/                   # TS 编排层 (薄壳)
-│   │   ├── broker-gateway/           # Rust 独立进程
-│   │   ├── risk-core/                # Rust napi-rs 风控
-│   │   └── process-manager/          # 进程看护
+│   ├── trading-engine/            🔲 Phase 2.2 建设
+│   │   └── README.md              ← 当前仅占位
 │   │
-│   ├── market-interface/             # 接口与市场层
-│   │   ├── data/                     # 市场数据抽象层 (现有)
-│   │   ├── plugins/                  # 数据源插件 (现有)
-│   │   ├── ws-subscription/          # Rust 独立进程
-│   │   └── simulator/                # 未来: 仿真撮合
+│   ├── market-interface/
+│   │   ├── data/                  ✅ 市场数据抽象层
+│   │   ├── plugins/               ✅ 数据源插件 (okx, tickflow, local)
+│   │   ├── ws-subscription/       📋 实时行情订阅 (Rust 独立进程)
+│   │   └── simulator/             🔲 仿真撮合 (占位)
 │   │
-│   ├── data-storage/                 # 数据同步与存储层
-│   │   ├── sync-engine/              # 历史数据同步引擎 (现有)
-│   │   ├── local-db/                 # 本地数据库封装 (现有)
-│   │   └── data-api/                 # 未来: 历史数据 API
+│   ├── data-storage/
+│   │   ├── sync-engine/           ✅ 历史数据同步引擎
+│   │   ├── local-db/              ✅ 本地数据库封装
+│   │   └── data-api/              🔲 历史数据 API (占位)
 │   │
-│   └── shared/                       # 跨层共享
-│       ├── core-types/               # TS 共享类型 (现有)
-│       ├── proto/                    # gRPC .proto 定义
-│       └── utils/                    # 工具函数
+│   └── shared/
+│       ├── core-types/            ✅ TS 共享类型
+│       ├── telemetry/             ✅ OpenTelemetry 基础设施
+│       ├── proto/                 📋 gRPC .proto 定义 (buf 管理)
+│       ├── errors/                📋 统一错误码体系
+│       └── utils/                 📋 工具函数
 │
-├── openspec/                         # 设计规范
-├── docs/                             # 文档
-├── data/                             # 运行时数据
-├── .opencode/                        # opencode 配置
-├── package.json                      # 项目配置
+├── openspec/                      # 设计规范
+├── docs/                          # 文档
+├── data/                          # 运行时数据
+├── .opencode/                     # opencode 配置与经验仓库
+├── package.json
 ├── pnpm-workspace.yaml
-├── tsconfig.json
-└── .gitignore
-    ├── core-types/                   # TS 共享类型 (现有)
-    ├── proto/                        # 通用 gRPC .proto 定义
-    │   ├── common/                   #   公共消息类型
-    │   ├── market/                   #   行情服务
-    │   ├── engine/                   #   交易引擎
-    │   └── ai/                       #   AI 编排层
-    ├── errors/                       # 统一错误码体系
-    ├── telemetry/                    # OpenTelemetry 配置 (trace_id 传递)
-    └── utils/                        # 工具函数
+└── tsconfig.json
 ```
 
-## 依赖规则
+> **目录纪律**：未实现的层用单文件 `README.md` 占位，描述职责和建设前置条件。子模块目录仅在进入对应 Phase 的 Sprint 时才创建，不与当前状态脱节。
+
+---
+
+## 4. 关键设计纵深
+
+### 4.1 订单生命周期
+
+订单是交易系统的第一公民。所有订单必须经过显式的状态机流转，禁止隐式状态跳变。
+
+```
+                    ┌─────────┐
+                    │ PENDING │  ← 风控预检中
+                    └────┬────┘
+                         │ 风控通过
+                    ┌────▼────┐
+                    │SUBMITTED│  ← 已发送至 Broker
+                    └────┬────┘
+                         │
+              ┌──────────┼──────────┐
+              │          │          │
+         ┌────▼───┐ ┌───▼────┐ ┌───▼────┐
+         │ PARTIAL│ │ FILLED │ │REJECTED│
+         │ _FILL  │ │        │ │        │
+         └───┬────┘ └────────┘ └────────┘
+             │  可再次部分成交
+         ┌───▼────┐
+         │ FILLED │
+         └────────┘
+
+  终态: FILLED | REJECTED | CANCELLED | EXPIRED
+```
+
+**状态转换规则：**
+
+| 从 | 到 | 触发条件 | 约束 |
+|----|----|---------|------|
+| PENDING | SUBMITTED | 风控检查全部通过 | 不可跳过 |
+| PENDING | REJECTED | 任一风控规则拒绝 | 记录拒绝原因 + 规则 ID |
+| SUBMITTED | PARTIAL_FILL | Broker 返回部分成交 | 累计成交数量 ≤ 订单数量 |
+| SUBMITTED | FILLED | Broker 返回全部成交 | — |
+| SUBMITTED | REJECTED | Broker 拒绝（余额不足、市场关闭等） | 记录 Broker 原始错误码 |
+| SUBMITTED | CANCELLED | 用户/AI 主动撤单成功 | 已部分成交的先转为 PARTIAL_FILL |
+| SUBMITTED | EXPIRED | 订单有效期超时 | GTC 单不触发此转换 |
+| PARTIAL_FILL | FILLED | 剩余部分全部成交 | — |
+| PARTIAL_FILL | CANCELLED | 撤单成功 | 已成交部分保留 |
+| PARTIAL_FILL | EXPIRED | 有效期超时 | 已成交部分保留 |
+
+**幂等键设计：**
+
+- 每笔订单生成全局唯一 `order_id`（格式：`{engine_id}-{timestamp}-{random}`）
+- Broker 网关以 `order_id` 为幂等键去重
+- 状态变更事件携带 `order_id` + `version`（单调递增），消费端检查版本号防乱序
+
+**可恢复性设计：**
+
+- 进程重启后，从持久化的订单表加载所有非终态订单（PENDING / SUBMITTED / PARTIAL_FILL）
+- 对 SUBMITTED / PARTIAL_FILL 订单，主动向 Broker 查询最新状态并同步
+- 状态同步完成前，该 symbol 的新订单进入排队等待
+
+---
+
+### 4.2 风控规则框架
+
+风控不是一层，而是**每个执行点前的同步检查链**。规则分为三级：
+
+#### 预交易检查（下单前，阻塞式）
+
+| 检查类别 | 规则示例 | 拒绝动作 | 可配置 |
+|---------|---------|---------|--------|
+| 金额限制 | 单笔金额 > `max_order_amount` → 拒绝 | 拒绝下单 + 告警 | ✅ 按 symbol/用户 |
+| 价格偏离 | 下单价格偏离最新成交价 > `max_slippage%` → 拒绝 | 拒绝下单 + 告警 | ✅ 按 symbol |
+| 频率限制 | 同一 symbol 1 分钟内下单 > `max_freq` → 拒绝 | 拒绝下单 + 冷却 | ✅ 按 symbol/用户 |
+| 持仓上限 | 下单后持仓量 > `max_position` → 拒绝 | 拒绝下单 + 告警 | ✅ 按 symbol |
+| 最小交易量 | `qty < min_trade_qty` → 拒绝 | 拒绝下单 | ✅ 按 symbol/交易所 |
+| 交易时段 | 非交易时段下单 → 拒绝 | 拒绝下单 | ✅ 按交易所日历 |
+
+#### 盘中监控（下单后，异步检查）
+
+| 检查类别 | 规则示例 | 触发动作 | 可配置 |
+|---------|---------|---------|--------|
+| 回撤限制 | 策略浮亏 > `max_drawdown%` | 平仓 + 暂停策略 | ✅ 按策略 |
+| 波动率熔断 | symbol 瞬时波动 > `volatility_threshold` | 取消该 symbol 所有挂单 | ✅ 按 symbol |
+| 保证金充足率 | 保证金占用 > `margin_limit%` | 拒绝新开仓 + 告警 | ✅ 按账户 |
+
+#### 事后审计（交易后，异步分析）
+
+| 检查类别 | 规则示例 | 触发动作 |
+|---------|---------|---------|
+| 异常交易 | 成交价偏离市场均价超阈值 | 记录 + 告警 |
+| 合规检查 | 自成交 / 市场操纵嫌疑 | 记录 + 告警 + 人工审核 |
+
+**风控执行流程：**
+
+```
+execute_order 请求
+       │
+       ▼
+┌──────────────┐
+│ 预交易检查链  │  ← 全部通过才放行
+│ (顺序执行)    │     任一失败 → 返回 30001 + 失败规则 ID
+└──────┬───────┘
+       │ 通过
+       ▼
+┌──────────────┐
+│ 发送至 Broker │
+└──────┬───────┘
+       │
+       ▼
+┌──────────────┐     ┌──────────────┐
+│ 盘中监控      │────→│ 超出阈值     │──→ 平仓 / 撤单 / 暂停策略
+│ (异步事件)    │     │ 发布告警事件  │
+└──────────────┘     └──────────────┘
+```
+
+**风控规则的可验证性：**
+
+- 每条规则必须有对应的测试用例（规则定义 + 边界条件 + 预期结果）
+- 定期对历史数据进行"风控回放"，验证规则不会因市场变化而失效
+- 风控参数变更走人机环确认流程
+
+---
+
+### 4.3 状态恢复与容错
+
+#### 进程恢复矩阵
+
+| 组件 | 崩溃影响 | 恢复策略 | 恢复时间目标 |
+|------|---------|---------|------------|
+| `ws-subscription` (Rust) | 实时行情中断 | PM2 自动重启 → 恢复 WS 订阅 → 回补缺失 K 线 | < 10s |
+| `broker-gateway` (Rust) | 订单通道中断 | 重启 → 重建 gRPC → 查询未决订单状态 → 同步 | < 15s |
+| `agent-engine` (napi) | 信号计算中断 | 同进程重启（Node 重启）→ 状态从数据层重建 | < 30s |
+| `risk-core` (napi) | 风控检查失败闭路（拒绝所有） | Node 重启 → 重新加载风控参数 | < 30s |
+| `ai-orchestrator` (TS) | 编排中断 | 进程重启（PM2），无状态路由无需额外恢复 | < 10s |
+
+#### 行情数据回补
+
+```
+ws-subscription 断连
+       │
+       ▼
+记录断连时间戳 t_disconnect
+       │
+       ▼
+重连成功，记录 t_reconnect
+       │
+       ▼
+通过 REST API 拉取 [t_disconnect - buffer, t_reconnect] 的 K 线数据
+       │
+       ▼
+以 (symbol, interval, timestamp) 为唯一键去重合并到实时流
+       │
+       ▼
+恢复正常推送
+```
+
+#### 事件幂等消费
+
+所有消息总线事件必须包含：
+
+```typescript
+interface EventEnvelope {
+  event_id: string       // 全局唯一事件 ID
+  event_type: string     // 事件类型
+  aggregate_id: string   // 聚合根 ID (如 order_id)
+  aggregate_version: number  // 聚合根版本号，单调递增
+  payload: unknown       // 业务数据
+  timestamp: number      // 事件发生时间 (Unix ms)
+}
+```
+
+消费端通过 `(aggregate_id, aggregate_version)` 去重并检测乱序：
+- `version == last_version + 1` → 正常消费
+- `version <= last_version` → 重复事件，丢弃
+- `version > last_version + 1` → 丢失中间事件，触发补偿查询
+
+#### 关键状态持久化
+
+以下状态必须在每次变更后立即落盘（DuckDB / SQLite）：
+
+| 状态 | 存储键 | 用途 |
+|------|-------|------|
+| 订单 | `order_id` | 崩溃后恢复未决订单 |
+| 持仓 | `symbol + strategy_id` | 恢复持仓视图 |
+| 策略参数 | `strategy_id` | 恢复运行中策略 |
+| 风控参数 | `rule_id` | 恢复风控规则配置 |
+| AI 关键事件 | `trace_id` | 审计回溯 |
+
+---
+
+### 4.4 跨语言调用策略
+
+#### 方案选择
+
+| 方式 | 适用场景 | 延迟 | 隔离性 | 实现成本 |
+|------|---------|------|--------|---------|
+| **napi-rs 内嵌** | 频繁调用 + 计算密集热路径 | 纳秒级 | 差 (同进程) | 中 |
+| **独立进程 (gRPC)** | 长连接 + 隔离需求 | 毫秒级 | 好 | 中高 |
+
+#### napi-rs 硬性规范
+
+Rust 通过 napi 被 TS 调用时，Rust 内部 `panic` 会导致**整个 Node 进程崩溃**。
+
+**规范：**
+
+1. 所有导出函数必须 `catch_unwind`，将 panic 转换为 `Result<T, Error>`
+2. TS 侧调用 napi 函数时必须包裹 `try/catch`，收到错误后走降级逻辑
+3. 使用 `napi-rs` 的 `tokio_rt` 特性，耗时计算 `spawn` 到 tokio 线程池，返回 `Promise`
+
+```rust
+#[napi]
+fn compute_risk(params: RiskParams) -> Result<RiskResult> {
+    std::panic::catch_unwind(|| {
+        // 实际计算
+    })
+    .map_err(|_| napi::Error::from_reason("内部计算异常"))
+}
+```
+
+#### 独立进程健康管理
+
+| 阶段 | 方案 |
+|------|------|
+| 开发 / Phase 2 (TS 优先) | PM2 ecosystem.config.js，配置 `--restart-delay` + `max_restarts` |
+| 生产 / Phase 3 (Rust 独立进程) | K8s sidecar 模式，liveness probe + readiness probe |
+
+> Phase 2 期间不创建独立的 `process-manager/` 模块。PM2 覆盖进程看护需求；进入 Phase 3 后，K8s 接管进程管理，不再需要自定义进程看护。
+
+#### gRPC 连接管理
+
+- 连接池（每个目标进程 2-4 个 gRPC 长连接）
+- `deadline` 超时（默认 5s，批量操作可放宽）
+- 指数退避重试（复用 `market-data` 的 `withRetry` 模式）
+
+---
+
+### 4.5 通信协议职责边界
+
+#### gRPC vs 消息总线
+
+| 维度 | gRPC (请求-响应) | 消息总线 (异步事件) |
+|------|-----------------|-------------------|
+| 模式 | 同步/单向流 | 发布/订阅 |
+| 典型用途 | 工具调用、查询、指令执行 | 行情推送、成交确认、风控告警 |
+| 可靠性 | 超时 + 重试 | 按事件级别分级 |
+| 延迟 | 毫秒级 | 亚毫秒~毫秒 |
+
+**原则：** 需要返回值 → gRPC / 需要广播 → 消息总线 / AI 工具调用 → gRPC / 执行结果通知 → 消息总线
+
+#### 消息总线选型：NATS JetStream
+
+选择 NATS 而非 Kafka，理由：
+
+- Phase 2-3 以单机/小集群部署为主，NATS 无需 Zookeeper/KRaft 等额外组件
+- JetStream 提供持久化 + 重放能力，覆盖 L0-L3 所有可靠性级别
+- 低延迟（亚毫秒），适配行情推送场景
+- 后续可平滑升级到 Kafka（按 topic 粒度迁移）
+
+#### 消息可靠性分级
+
+| 级别 | 事件类型 | 保证 | 实现 |
+|------|---------|------|------|
+| L0 | 普通行情推送 | at-most-once | NATS core pub/sub |
+| L1 | 信号触发、UI 更新 | at-least-once | NATS JetStream，消费端幂等 |
+| L2 | 成交回报、订单状态变更 | at-least-once + 幂等 | JetStream + `(aggregate_id, version)` 去重 |
+| L3 | 风控告警、资金变动 | exactly-once | JetStream + DB version check + 两阶段确认 |
+
+#### Schema 管理
+
+- 所有跨进程消息使用 `shared/proto/` 中定义的 protobuf 格式
+- 禁止各层自行定义 JSON 格式的事件结构
+- 使用 `buf` 管理 protobuf 的向后兼容性检查
+- TypeScript 类型从 `.proto` 生成（`buf generate`），与 `shared/core-types/` 保持一致
+
+---
+
+## 5. 依赖规则
 
 ### 静态依赖（编译期）
 
@@ -135,7 +399,7 @@ apps → ai-orchestrator → strategy-signal → trading-engine → market-inter
                                                              ↘→ data-storage
 ```
 
-- 上层可以 import 下层的类型和接口
+- 上层可 import 下层的类型和接口
 - **下层不能 import 上层的任何代码**
 - `ai-orchestrator` 可调用所有层暴露的工具
 - `shared/` 被所有层引用，不能引用任何业务层
@@ -144,8 +408,8 @@ apps → ai-orchestrator → strategy-signal → trading-engine → market-inter
 
 ```
                                     ┌─ ── ── ── ── ─┐
-                                     异步事件 (消息总线)
- apps ──────────→ ai-orchestrator     Kafka / NATS
+                                     异步事件 (NATS)
+ apps ──────────→ ai-orchestrator     JetStream
       │               │   │          └─ ── ── ── ── ─┘
       │    工具调用    │   │                │
       │  (gRPC/napi)  │   └────────────────┼──────────────┐
@@ -157,175 +421,126 @@ apps → ai-orchestrator → strategy-signal → trading-engine → market-inter
  └──────────┘   └──────────┘        └──────────┘   └──────────┘
 ```
 
-引擎执行结果（成交回报、风控告警）需要回传给策略层时，**不走反向依赖**：
+引擎执行结果回传策略层，不走反向依赖：
 
 ```
-trading-engine ──(消息总线/Kafka/NATS)──→ strategy-signal
-                ↑ 异步事件，不破坏编译期方向
+trading-engine ──(NATS 事件)──→ strategy-signal
+               ↑ 异步事件，不破坏编译期方向
 ```
 
-AI Orchestrator 也可订阅这些事件，主动介入（如风控触发时 AI 评估是否需要人工确认）：
+AI Orchestrator 订阅风控事件，主动介入：
 
 ```
-trading-engine ──(风控告警事件)──→ ai-orchestrator ──→ apps
-                                                           (推送通知给用户)
+trading-engine ──(风控告警事件)──→ ai-orchestrator ──→ apps (推送通知)
 ```
 
 ---
 
-## 跨语言调用策略
+## 6. 编排层策略：从普通编排到 AI 原生
 
-### 方案选择
+编排层不是从零跳到 AI，而是**先用普通代码跑通链路，再渐进引入 AI 能力**。两个阶段共用同一套工具化接口契约，下游层感知不到调用者是硬编码路由还是 LLM。
 
-| 方式 | 适用场景 | 延迟 | 隔离性 | 实现成本 |
-|------|---------|------|--------|---------|
-| **napi-rs 内嵌** | 频繁调用 + 计算密集热路径 | 纳秒级 | 差 (同进程) | 中 |
-| **独立进程 (gRPC)** | 长连接 + 隔离需求 | 毫秒级 | 好 | 中高 |
+### 6.1 演化路线
 
-### napi-rs 边界条件（硬性规范）
+```
+Phase 2 (普通编排)                     Phase 4 (AI 原生编排)
+─────────────────────────              ─────────────────────────
+Fastify 服务 + 硬编码路由               LLM 网关 + Agent 运行时
+    │                                       │
+    ├─ POST /scan  → strategy.scan()        ├─ LLM 理解意图
+    ├─ POST /order → engine.execute()       ├─ 策略路由器分流
+    └─ GET  /positions → engine.get()       ├─ 工具注册表匹配
+                                             └─ Agent 循环执行
 
-Rust 通过 napi 被 TS 调用时，如果 Rust 内部 `panic` 会导致**整个 Node 进程崩溃**。这是不可接受的生产事故。
+         共用同一套工具定义 (ToolDefinition) 和 gRPC 接口
+         下游层不感知调用来源——对它们来说只是 gRPC 调用
+```
 
-**规范：**
+**Phase 2（先跑通）**：`ai-orchestrator/` 是一个普通的 Fastify 服务，`server/` 中按业务场景硬编码路由，每个路由内部通过 gRPC 调用下游层的工具接口。此时模板中的 `ToolDefinition.description` 主要用于文档和人工理解，`requiredRole` 用于权限校验，`requiresConfirmation` 用于人机环。**没有 LLM、没有 Agent 循环、没有策略路由器。**
 
-1. **所有导出函数必须 `catch_unwind`**，将 panic 转换为 `Result<T, Error>` 返回给 TS 层
-2. TS 侧调用 napi 函数时必须包裹 `try/catch`，收到错误后走降级逻辑
-3. 使用 `napi-rs` 的 `tokio_rt` 特性，将耗时计算 `spawn` 到 tokio 线程池，返回 `Promise`，避免阻塞 JS 主线程
+**Phase 4（引入 AI）**：在工具接口已稳定、链路已跑通的基础上，编排层逐步升级：
 
-```rust
-// ✅ 正确的做法
-#[napi]
-fn compute_risk(params: RiskParams) -> Result<RiskResult> {
-    std::panic::catch_unwind(|| {
-        // 实际计算
-    })
-    .map_err(|_| napi::Error::from_reason("内部计算异常"))
+| Sprint | 交付 | 关键决策 |
+|--------|------|---------|
+| S1 | LLM 网关 (封装 OpenAI API) | 复用已有 gRPC 链路，先做 echo Agent |
+| S2 | 工具注册表读取 `ToolDefinition` → 喂给 LLM function calling | 工具 Schema 契约测试（由 Phase 2 积累） |
+| S3 | 多轮对话 + 策略路由器（确定性路径短路） | AI 安全边界验证 |
+| S4 | Agent 订阅 NATS 事件（风控告警主动介入） | 事件驱动闭环 |
+
+**演化的关键不变项**：`ToolDefinition` 接口格式、gRPC 契约、统一错误码、审计日志——这四个从 Phase 2 起就按最终形态定义，Phase 4 不需要改动。
+
+### 6.2 核心原则
+
+1. **工具化** — 每一层将自身能力暴露为结构化工具（`ToolDefinition`），无论调用者是代码还是 LLM，走的都是同一个 gRPC 接口
+2. **策略路由器** — 确定性路径（"RSI<30 买入"）编译为固定执行计划，不走 LLM，控制 token 消耗（Phase 4 S3 引入）
+3. **人机环** — 敏感操作生成待确认请求，人工确认后执行。Phase 2 硬编码触发，Phase 4 由 AI 生成
+4. **嵌入推理** — 各层可嵌入轻量模型（异常检测、模式识别），不依赖编排层
+5. **事件驱动** — 系统事件通过 NATS 广播，编排层可订阅并主动介入
+6. **审计追溯** — 所有工具调用记录不可变日志，`trace_id` 全链路贯通
+
+### 6.3 工具定义规范（Phase 2 起生效）
+
+```typescript
+interface ToolDefinition {
+  name: string
+  description: string           // 自然语言描述。Phase 2 供人阅读，Phase 4 喂给 LLM
+  schema: JSONSchema            // 参数 Schema，标注精度、步长等边界条件
+  requiredRole: 'user' | 'analyst' | 'trader' | 'admin'
+  requiresConfirmation: boolean
 }
 ```
 
-### 独立进程的健康管理
-
-所有 Rust 独立进程（`ws-subscription`、`broker-gateway`、`simulator`）需要配套进程管理：
-
-| 阶段 | 方案 |
-|------|------|
-| 开发/小规模 | PM2 ecosystem.config.js 配置 `--restart-delay` + `max_restarts` |
-| 生产/容器化 | K8s sidecar 模式，liveness probe + readiness probe |
-
-**`trading-engine/process-manager/`** 负责：
-- 启动/停止/重启 Rust 子进程
-- 监控进程健康状态 (心跳检测)
-- 断线重连：进程重启后自动重建 gRPC 连接和 WebSocket 订阅
-
-### gRPC 连接管理
-
-- 使用连接池（每个目标进程维护 2-4 个 gRPC 长连接）
-- 设置 `deadline` 超时（默认 5s，批量操作可放宽）
-- 指数退避重试（同 `market-data` 的 `withRetry` 模式）
-
----
-
-## 通信协议职责边界
-
-### gRPC vs 消息总线
-
-| 维度 | gRPC (请求-响应) | 消息总线 (异步事件) |
-|------|-----------------|-------------------|
-| 模式 | 同步/单向流 | 发布/订阅 |
-| 典型用途 | 工具调用、查询、指令执行 | 行情推送、成交确认、风控告警 |
-| 可靠性 | 超时 + 重试 | 按事件级别分级 |
-| 延迟 | 毫秒级 | 亚毫秒~毫秒 |
-
-**原则：**
-
-- 需要**返回值**的 → gRPC
-- 需要**广播**的 → 消息总线
-- AI Agent 的工具调用 → gRPC
-- 工具执行结果的通知 → 消息总线
-
-### 消息可靠性分级
-
-| 级别 | 事件类型 | 保证 | 方案 |
-|------|---------|------|------|
-| L0 | 普通行情推送 | at-most-once | NATS 默认 / Kafka 低持久化 |
-| L1 | 信号触发、UI 更新 | at-least-once | NATS JetStream / Kafka，消费端幂等 |
-| L2 | 成交回报、订单状态变更 | at-least-once + 幂等 | NATS JetStream + 业务去重 ID |
-| L3 | 风控告警、资金变动 | exactly-once | 消息总线 + 数据库版本号 + 两阶段确认 |
-
-### Schema 管理
-
-- 所有跨进程消息必须使用 `shared/proto/` 中定义的 protobuf 格式
-- 各层不得自行定义 JSON 格式的事件结构
-- 引入 `buf` 工具管理 protobuf 的向后兼容性检查
-
----
-
-## 安全与权限控制
-
-### 最小权限原则
-
-AI Agent 运行在特定角色下，只能访问其角色允许的工具：
+**最小权限：**
 
 ```
 scanner_agent  →  strategy-signal 工具  ✅
 scanner_agent  →  trading-engine/execute_order  ❌
 ```
 
-工具注册表中的每个工具标注所需角色：
+**人机环确认清单：**
 
-```typescript
-interface ToolDefinition {
-  name: string
-  description: string
-  schema: JSONSchema
-  requiredRole: 'user' | 'analyst' | 'trader' | 'admin'
-  requiresConfirmation: boolean   // 是否需要人工确认
-}
-```
+| 操作 | 阈值 | 确认方式 |
+|------|------|---------|
+| 执行交易 | 金额 > 阈值 | Dashboard 弹窗确认 |
+| 修改风控参数 | 任意变更 | Dashboard 弹窗确认 |
+| 部署/启停策略 | 任意变更 | Dashboard 弹窗确认 |
+| 资金划转 | 任意变更 | 双因素确认 |
 
-权限 Token 通过 JWT 或 mTLS 在 gRPC metadata 中传递。
-
-### 人机环确认 (Human-in-the-loop)
-
-**敏感操作清单：**
-
-- 执行交易（超过阈值金额）
-- 修改风控参数
-- 部署/修改策略
-- 修改资金划转
-
-**流程：**
+**人机环流程：**
 
 ```
-AI Agent 生成指令
-       │
-       ▼
-   requiresConfirmation = true?
-       │           │
-      否          是
-       │           │
-       ▼           ▼
-   直接执行   推送待确认请求 → apps (Dashboard/Chart)
-                                   │
-                              用户点击"确认"或"拒绝"
-                                   │
-                              回调 ai-orchestrator
-                                   │
-                              执行 or 取消 + 记录原因
+指令生成 (Phase 2: 硬编码 / Phase 4: AI) → requiresConfirmation?
+    ├─ false → 直接执行
+    └─ true  → 推送待确认 → 用户确认/拒绝 → 执行/取消 + 记录原因
 ```
 
-### 审计日志
+> Phase 2 开启人机环校验；Phase 4 只是把指令生成端从硬编码换成了 AI，确认流程本身不变。
 
-- 所有工具调用（尤其是交易类）写入不可变审计日志
-- 审计日志存储到 `data-storage` 专用表（DuckDB 或 SQLite）
-- 记录字段：`trace_id`、`agent_id`、`工具名`、`请求参数`、`结果`、`时间戳`
-- 支持事后回溯："某个 AI Agent 在什么时间调用了什么工具"
+### 6.4 Agent 运行时流程（Phase 4 生效）
 
----
+**确定性路径（不走 LLM）：**
 
-## 各层工具化接口
+```
+用户: "监控 BTC RSI < 30 时买入 0.01 BTC"
 
-每一层需要暴露给 AI Orchestrator 的工具定义（示例）：
+策略路由器识别为确定性路径 →
+  ├─ market.subscribe("BTC/USD", "1m")
+  ├─ strategy.analyze_pattern("BTC/USD", "RSI")
+  └─ 条件触发 → engine.execute_order(...) [需人工确认]
+```
+
+**非确定性路径（走 LLM Agent 循环）：**
+
+```
+用户: "分析过去一周 BTC 的走势并给出建议"
+
+LLM 理解意图 → 规划工具调用 →
+  ├─ data.query_history("BTC/USD", "1d", "7d")
+  ├─ strategy.scan_market(["BTC/USD"], ["rsi", "macd"])
+  └─ LLM 综合数据生成分析报告
+```
+
+### 6.5 各层工具化接口总览
 
 | 层 | 工具 | 用途 | 批量 |
 |----|------|------|------|
@@ -333,111 +548,45 @@ AI Agent 生成指令
 | | `get_signals(symbol, interval)` | 查询当前信号 | ⬜ 单标的 |
 | | `analyze_pattern(symbol, pattern_type)` | 技术形态识别 | ⬜ 单标的 |
 | **trading-engine** | `execute_order(symbol, side, qty, params)` | 执行交易 | ⬜ 需校验 |
-| | `get_position(symbol)` | 查询持仓 | ✅ 批量 |
+| | `get_position(symbols[])` | 查询持仓 | ✅ 批量 |
 | | `get_risk_metrics(portfolio_id)` | 风控指标 | ✅ 批量 |
 | **market-interface** | `get_market_data(symbols[], interval)` | 获取行情数据 | ✅ 批量 |
-| | `subscribe(symbol, channel)` | 订阅实时行情 | ✅ 批量 |
+| | `subscribe(symbols[], channel)` | 订阅实时行情 | ✅ 批量 |
 | **data-storage** | `query_history(symbols[], interval, range)` | 查询历史数据 | ✅ 批量 |
 | **ai-orchestrator** | `agent_chat(message, context)` | LLM 对话 | — |
 | | `delegate_task(task_desc, tools)` | 子 Agent 委派 | — |
 
-**工具设计原则：**
-- 所有热点接口必须支持批量 symbol 输入，内部用 Rust 向量化计算
-- 工具返回统一错误码（见 `shared/errors/`），方便 AI Agent 理解并重试或降级
-- Schema 描述用自然语言写清楚边界条件（如 `qty` 的最小步长、精度要求），让 LLM 更准确生成参数
+**工具设计原则：** 热点接口支持批量 symbol 输入 / 返回统一错误码（见附录）/ Schema 描述写清精度和边界条件。
 
 ---
 
-## AI 编排层详细设计
-
-### LLM 网关 (llm-gateway)
-
-- 支持多模型后端：OpenAI、Claude、本地模型 (ollama/vLLM)
-- 统一的 Prompt 模板管理和上下文窗口管理
-- 模型切换/降级策略（主模型不可用时自动回退）
-
-### Agent 运行时 (agent-runtime)
-
-执行 `思考 → 规划 → 调用工具 → 观察结果 → 继续或结束` 循环：
-
-```
-用户: "监控 BTC RSI < 30 时买入 0.01 BTC"
-
-1. 策略路由器判断：这是确定性路径 → 不经过 LLM，直接编译为固定流程
-   ├─ market.subscribe("BTC/USD", "1m")
-   ├─ strategy.analyze_pattern("BTC/USD", "RSI")
-   └─ 条件触发 → engine.execute_order(...) [需人工确认]
-```
-
-```
-用户: "分析过去一周 BTC 的走势并给出建议"
-
-1. LLM 理解意图 → 需要深层分析 → 走完整 Agent 循环
-2. 调用 data.query_history("BTC/USD", "1d", "7d")
-3. 调用 strategy.scan_market(["BTC/USD"], ["rsi", "macd"])
-4. LLM 综合数据生成分析报告
-5. 返回给用户
-```
-
-### 策略路由器 (strategy-router)
-
-- 接收用户的意图，判断是否为确定性路径
-- 确定性路径示例：
-  - "当 RSI<30 时买入" → 参数化条件 + 执行动作
-  - "每日 9:30 扫描 A 股放量" → 定时任务 + 固定规则
-- 非确定性路径（需 LLM 理解上下文）：
-  - "分析最近的走势有什么异常"
-  - "对比 BTC 和 ETH 哪个更适合做波段"
-- 路由器本身可以是一个轻量分类模型或关键词匹配
-
-### 工具注册表 (tool-registry)
-
-- 每个工具包含：名称、描述、参数 Schema (JSON Schema)、返回类型、所需角色、是否需要确认
-- 初期采用 **声明式注册**（配置文件 + 代码生成），各层启动时加载工具定义文件
-- 后续可升级为运行时自动发现（各层通过 gRPC 向注册表注册）
-- 工具 Schema 的兼容性通过 **契约测试** 保证
-
-### 记忆管理 (memory-store)
-
-分层策略：
-
-| 类型 | 范围 | 存储 | 容量控制 |
-|------|------|------|---------|
-| 短期记忆 | 当前对话轮次 | 内存 | 保留最近 N 轮 |
-| 总结式记忆 | 已结束的对话 | LLM 压缩后的摘要 | 每隔 N 轮压缩一次 |
-| 关键事件 | 交易决策、风控事件 | 持久化 (DuckDB) | 按时间范围保留 |
-
-初期先实现短期 + 关键事件持久化，总结式记忆和向量检索后续按需添加。
-
----
-
-## 性能设计原则
+## 7. 性能设计
 
 ### 热点预测
 
 | 热点 | 位置 | 原因 |
 |------|------|------|
 | 行情处理管道 | `market-interface/ws-subscription` | 每秒数千条 tick |
-| 信号扫描 | `strategy-signal/agent-engine` | 数百个 symbol 全量扫描 |
+| 信号扫描 | `strategy-signal/agent-engine` | 数百 symbol 全量扫描 |
 | 风控计算 | `trading-engine/risk-core` | 每次下单前同步检查 |
 | 工具调用 | `ai-orchestrator` → 各层 | AI Agent 高频查询 |
 
 ### 优化方向
 
-1. **批量接口优先**：所有热点接口（`scan_market`、`get_market_data`、`query_history`）必须支持批量 symbol 输入，Rust 层向量化计算
-2. **异步非阻塞 napi**：使用 `napi-rs` 的 `tokio_rt` 特性，耗时计算抛到 tokio 线程池，返回 JS Promise
-3. **行情零拷贝**：Rust 独立进程 `ws-subscription` 收到二进制数据后，通过共享内存传递给 `market-interface`，避免多次序列化
-4. **避免过早优化**：`agent-engine` 决策逻辑可先保持 TS 实现，待性能瓶颈暴露后再用 Rust 重写
+1. **批量接口优先** — 热点接口支持批量 symbol，Rust 层向量化计算
+2. **异步非阻塞 napi** — `tokio_rt` 将耗时计算抛到线程池
+3. **行情零拷贝** — Rust 独立进程通过共享内存传递数据给 TS，避免多次序列化
+4. **避免过早优化** — `agent-engine` 决策逻辑先保持 TS，用 telemetry 追踪确认热点后再 Rust 化
 
 ---
 
-## 可观测性
+## 8. 可观测性
 
-### 分布式追踪 (OpenTelemetry)
+### 分布式追踪
 
 - 每个工具调用生成 `trace_id`
-- 通过 gRPC metadata 或消息头跨进程/跨语言传递
-- 使用 Jaeger 或 Grafana Tempo 串联 TS + Rust 的完整调用链
+- 通过 gRPC metadata 或 NATS 消息头跨进程/跨语言传递
+- Jaeger / Grafana Tempo 串联 TS + Rust 完整调用链
 
 ```
 [apps] ──trace_id──→ [ai-orchestrator] ──trace_id──→ [trading-engine]
@@ -451,124 +600,134 @@ AI Agent 生成指令
 | 组件 | 指标 | 工具 |
 |------|------|------|
 | TS 服务 | 请求延时、错误数、队列长度 | `prom-client` |
-| Rust 进程 | 内存、CPU、goroutine、调用延时 | `prometheus` crate |
+| Rust 进程 | 内存、CPU、调用延时 | `prometheus` crate |
 | gRPC 调用 | 延时分布、错误率、重试次数 | 拦截器自动采集 |
-| 消息总线 | 积压、消费速率 | NATS/Kafka 内置 metrics |
+| NATS | 积压、消费速率 | NATS 内置 metrics |
 
 统一聚合到 Prometheus + Grafana。
 
-### 审计日志
+### 审计日志（落实「可验证」原则）
 
-所有 AI 工具调用记录到 `data-storage` 的不可变审计表，字段：
-- `trace_id`: 全局追踪 ID
-- `agent_id`: 调用者身份
-- `tool`: 工具名
-- `params`: 请求参数 (JSON)
-- `result`: 执行结果 (JSON)
-- `timestamp`: 时间戳
+所有工具调用记录到 `data-storage` 不可变审计表：
 
----
+| 字段 | 说明 |
+|------|------|
+| `trace_id` | 全局追踪 ID |
+| `agent_id` | 调用者身份 |
+| `tool` | 工具名 |
+| `params` | 请求参数 (JSON) |
+| `result` | 执行结果 (JSON) |
+| `timestamp` | Unix 毫秒时间戳 |
 
-## 语言与工具链
-
-| 工具 | 管理范围 |
-|------|---------|
-| `pnpm` + `pnpm-workspace.yaml` | 所有 TypeScript/Node 包 |
-| `cargo` workspace | 所有 Rust crate |
-| `buf` | protobuf 管理和兼容性检查 |
-| `poetry` / `uv` (未来) | 所有 Python 包 |
-
-三种包管理器互不冲突，同一目录下可以存在 `package.json` + `Cargo.toml`。
+支持事后回溯："某个 AI Agent 在什么时间调用了什么工具，参数和结果是什么"。
 
 ---
 
-## 项目当前状态
+## 9. 可验证性保障
 
-| 层级 | 现有功能 | 状态 |
-|------|---------|------|
-| apps | Dashboard + Chart | ✅ 部分已实现 |
-| ai-orchestrator | — | ⬜ 待建设 |
-| strategy-signal | Scanner server + 7条规则 | ✅ 已实现 |
-| strategy-signal | Agent Engine (决策引擎) | ⬜ 计划中 |
-| trading-engine | agents / broker / risk 核心 | ⬜ 计划中 |
-| market-interface | market-data 抽象 + 插件 | ✅ 已实现 |
+量化系统与普通业务系统的本质区别：**错误不一定 crash，可能只是静默算错了 P&L**。
+
+| 保障措施 | 说明 | 实施阶段 |
+|---------|------|---------|
+| 风控规则测试 | 每条风控规则有对应测试用例（输入 + 预期输出） | Phase 2.2 |
+| 订单状态机测试 | 所有状态转换路径有覆盖测试 | Phase 2.2 |
+| 回测-实盘一致性 | 同一段策略代码，回测结果与 paper trading 结果可对比 | Phase 2.3 |
+| 数据精度校验 | 行情数据经多源融合/复权/时区转换后，采样比对原始值 | Phase 3 |
+| Proto-TS 类型一致性 | `buf breaking` 检测 proto 变更 + TS 类型生成自动化 | Phase 2+ |
+| 全链路集成测试 | Scanner → Agent Engine → Paper Broker 端到端验证 | Phase 2.3 |
+
+---
+
+## 10. 项目当前状态
+
+| 层级 | 功能 | 状态 |
+|------|------|------|
+| apps | Dashboard | ✅ 已实现 |
+| ai-orchestrator | 普通编排 (Fastify + 硬编码路由) | 📋 Phase 2.2 |
+| ai-orchestrator | AI 能力 (LLM / Agent / 策略路由器) | ⬜ Phase 4 |
+| strategy-signal | Scanner + 7 条规则 | ✅ 已实现 |
+| strategy-signal | Agent Engine (决策引擎) | 📋 Phase 2.1 |
+| trading-engine | 订单管理 + Paper Broker + 风控 | 📋 Phase 2.2 |
+| market-interface | 数据抽象 + 插件 (okx, tickflow, local) | ✅ 已实现 |
 | market-interface | ws-subscription (实时行情) | 🟡 接口预留 |
 | data-storage | sync-engine + local-db | ✅ 已实现 |
-| shared | core-types (类型定义) | ✅ 已实现 |
-| shared | telemetry (可观测性基础设施) | ✅ 已实现 |
+| shared | core-types + telemetry | ✅ 已实现 |
+| shared | proto / errors / utils | 📋 待建设 |
 
 ---
 
-## 迁移路线
+## 11. 迁移路线
 
-### Phase 1 — 目录重构 + 基础设施 ✅ 完成
+### Phase 1 — 目录重构 + 基础设施 ✅ 已完成
 
-- ✅ 新建分层目录结构（`apps/`、`ai-orchestrator/`、`strategy-signal/` 等）
-- ✅ 将现有包 `git mv` 到对应层级，保留文件历史
-- ✅ 更新 `pnpm-workspace.yaml`、tsconfig paths、import 路径
-- ✅ 构建 OpenTelemetry 基础设施（`src/shared/telemetry/`），含追踪、指标、Fastify 插件
-- ✅ 将 telemetry 集成到 Scanner 服务（启动初始化 + Fastify 钩子 + `/metrics` 端点）
-- ✅ 全量测试通过后合入 `main` 分支
+- ✅ 分层目录结构 + `git mv` 保留历史
+- ✅ `pnpm-workspace.yaml` 与 tsconfig paths 对齐
+- ✅ OpenTelemetry 基础设施（`src/shared/telemetry/`）：追踪、指标、Fastify 插件
+- ✅ Scanner 集成 telemetry（启动初始化 + `/metrics` 端点）
+- ✅ 全量测试通过，合入 `main`
 
-> 实际开发主分支为 `main`，不再使用 `refactor/architecture` 分支。
+### Phase 2 — 核心交易链路（TS 优先）
 
-### Phase 2 — 核心交易链路 (TS 优先)
-
-先跑通最小端到端链路，再用真实热点数据指导 Rust 化。
+> **原则**：先跑通最小端到端链路，用真实数据识别热点后再 Rust 化。不提前创建未使用的子模块目录。
 
 | 步骤 | 内容 | 交付物 | 前置条件 |
 |------|------|--------|---------|
-| 1 | **Agent Engine TS 原型** — 策略注册、决策执行、信号转指令 | `strategy-signal/agent-engine/` | scanner rules 就绪 |
-| 2 | **trading-engine 骨架** — TS agents 编排 + paper broker + 基础风控检查 | `trading-engine/agents/` + `trading-engine/broker-gateway/` (TS) | Phase 2.1 |
-| 3 | **端到端集成** — Scanner → Agent Engine → Paper Broker，带 telemetry 全链路追踪 | 集成测试 + 指标验证 | Phase 2.1 + 2.2 |
-| 4 | **热点识别** — 基于 tracing 数据分析瓶颈，决定 Rust 化候选 | 性能报告 | Phase 2.3 |
+| 2.1 | **Agent Engine TS 原型** — 策略注册、信号计算、信号→指令转换 | `strategy-signal/agent-engine/` | scanner rules 就绪 |
+| 2.2 | **编排层 (普通版)** — Fastify 服务 + 硬编码路由 + gRPC 调用下游工具 | `ai-orchestrator/server/` | 下游工具接口定义完成 |
+| 2.3 | **trading-engine 骨架** — TS 编排 + Paper Broker + 基础风控检查 | `trading-engine/` 单包（先不分子模块） | 2.1 完成 |
+| 2.4 | **端到端集成** — Dashboard → Orchestrator → Agent Engine → Paper Broker，telemetry 全链路追踪 | 集成测试 + 指标仪表盘 | 2.1 + 2.2 + 2.3 完成 |
+| 2.5 | **热点识别** — 基于 tracing 数据生成性能报告，决定 Rust 化优先级 | 性能报告 | 2.4 完成 |
 
-**设计原则：**
-- Agent Engine 先用纯 TS 实现，接口预留 napi-rs 替换空间
-- broker-gateway 先做 paper trading 版本，实盘接口与 paper 同契约
-- 风控先做 TS 基础检查（金额阈值、频率限制），复杂模型后续 Rust 化
+**Phase 2 设计约束：**
+
+- 编排层在 Phase 2 是一个**普通 Fastify 服务**，硬编码路由，不做 LLM / Agent / 策略路由器
+- 但工具定义（`ToolDefinition`）从 Day 1 就按最终形态编写，为 Phase 4 留下无损升级路径
+- Agent Engine 用纯 TS 实现，接口预留 napi-rs 替换空间
+- Broker Gateway 先做 paper trading，实盘接口与 paper 同契约
+- 风控先做 TS 基础检查（金额阈值、频率限制、持仓上限），复杂模型后续 Rust 化
+- `trading-engine/` 在 Phase 2 作为单包实现，不预先拆分子目录
+- 订单状态机、风控规则从 Day 1 就按本文档 4.1/4.2 设计实现
 
 ### Phase 3 — Rust 性能优化
 
-根据 Phase 2 识别的热点进行 Rust 化，**不预先 Rust 化尚未运行的模块**。
+根据 Phase 2.4 识别的热点进行 Rust 化。**不预先 Rust 化尚未运行的模块。**
 
-| 优先 | 模块 | 模式 | 触发条件 |
-|------|------|------|---------|
-| 🥇 | `agent-engine` 热点路径 | napi-rs | Phase 2.4 确认计算密集 |
+| 优先级 | 模块 | 模式 | 触发条件 |
+|--------|------|------|---------|
+| 🥇 | `agent-engine` 热点路径 | napi-rs | 2.4 确认计算密集 |
 | 🥇 | `ws-subscription` | 独立进程 | 实盘行情吞吐需求 |
-| 🥈 | `risk-core` | napi-rs | 风控规则复杂度超出 TS 性能预算 |
+| 🥈 | `risk-core` | napi-rs | 风控规则复杂度超 TS 性能预算 |
 | 🥉 | `broker-gateway` | 独立进程 | 订单频率 + 延迟要求 |
 
-此阶段需完成：
-- 创建 Cargo workspace
-- `arch-guardian` 跨层/跨语言边界规则（已就绪）
-- Rust 代码硬性规范：`catch_unwind`、统一错误码、trace_id 传递
+此阶段需完成：Cargo workspace / `arch-guardian` 跨层边界规则 / Rust `catch_unwind` 硬性规范 / `trace_id` 传递
 
-> ⚠️ 不要提前 Rust 化。先让 TS 版本跑起来，用 `pprof` 或 telemetry 追踪数据识别真实热点。
+### Phase 4 — AI 编排层（渐进升级，非推倒重来）
 
-### Phase 4 — AI 编排层
+Phase 2 的普通编排层已跑通全链路，Phase 4 在此基础上**替换调用端**：硬编码路由 → LLM 决策，下游层零改动。
 
-各层工具化接口就绪后，AI 编排层才有真实的调度目标。
-
-| Sprint | 交付 | 关键决策 |
-|--------|------|---------|
-| S1 | LLM 网关 (封装 OpenAI API) + 硬编码 `echo` Agent | 验证 gRPC 链路 |
-| S2 | 工具注册表 (声明式配置) + 单轮工具调用 | 工具 Schema 契约测试 |
-| S3 | 多轮对话 + 策略路由器 + 人机环确认 | AI 安全边界 |
-| S4 | 事件订阅 (AI Agent 订阅风控告警) | 消息总线集成 |
-
-> ⚠️ 避免过度抽象：初期工具注册表用配置文件 + 代码生成，不用运行时动态发现；记忆用内存 + 关键事件持久化，不上向量数据库。
+详见 §6.1 演化路线。
 
 ### Phase 5 — Python 集成
 
 - Python 服务放入对应层级（`strategy-signal/factor-lab/`、`apps/notebook/`）
-- Python 训练模型 → 导出 ONNX → Rust/TS 推理
-- Python 回测服务包装为独立 HTTP/gRPC 服务，由 `ai-orchestrator` 调用
-- 消息总线串联各语言服务
+- Python 回测/模型服务包装为独立 gRPC 服务，由 `ai-orchestrator` 调用
+- 通过 NATS 与其他语言服务串联
+- ONNX 导出路径仅作为性能优化选项，不作为默认方案
 
 ---
 
-## 附录：统一错误码体系草案
+## 12. 语言与工具链
+
+| 工具 | 管理范围 |
+|------|---------|
+| `pnpm` + `pnpm-workspace.yaml` | TypeScript/Node 包 |
+| `cargo` workspace | Rust crate（Phase 3 引入） |
+| `buf` | protobuf 管理、兼容性检查、TS 类型生成 |
+| `poetry` / `uv` (未来) | Python 包（Phase 5 引入） |
+
+---
+
+## 附录 A：统一错误码体系
 
 | 范围 | 层级 | 示例 |
 |------|------|------|
@@ -579,4 +738,14 @@ AI Agent 生成指令
 | `5xxxx` | data-storage | `50001` 数据查询失败 |
 | `9xxxx` | shared | `90001` 参数校验失败, `90002` 认证失败 |
 
-所有跨语言调用 (gRPC、napi) 返回统一错误码，方便 AI Agent 根据错误码执行重试或降级策略。
+所有跨语言调用（gRPC、napi）返回统一错误码，方便 AI Agent 根据错误码执行重试或降级策略。
+
+## 附录 B：LLM 记忆分层
+
+| 类型 | 范围 | 存储 | 容量控制 |
+|------|------|------|---------|
+| 短期记忆 | 当前对话轮次 | 内存 | 保留最近 N 轮 |
+| 总结式记忆 | 已结束的对话 | LLM 压缩摘要 | 每 N 轮压缩一次 |
+| 关键事件 | 交易决策、风控事件 | 持久化 (DuckDB) | 按时间范围保留 |
+
+初期实现短期 + 关键事件持久化。总结式记忆和向量检索后续按需添加。

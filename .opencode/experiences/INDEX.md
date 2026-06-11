@@ -79,6 +79,12 @@ importance: high
 
 升格后原经验文件保留，作为详细参考。
 
+### 已升格记录
+
+| 升格日期 | 原始经验 | 升格为 |
+|----------|---------|--------|
+| 2026-06-11 | `decorator-retry-pattern` + `callback-to-promise-status-loss` + `network-retry-in-scanner` | `skills/error-handling-guide/` |
+
 ## 标签索引
 
 ### architecture / design-pattern

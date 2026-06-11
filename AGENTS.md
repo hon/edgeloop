@@ -39,16 +39,33 @@
 - 前端框架: React
 
 ## 工作空间目录
-- `apps/` — 可运行应用 (server, dashboard)
-- `packages/` — 共享库 (core-types, market-data, agents, broker, risk)
+- `src/apps/` — 面向用户的应用 (如 `dashboard/`)
+- `src/ai-orchestrator/` — 编排层
+- `src/strategy-signal/` — 策略与信号层 (scanner, rules, agent-engine)
+- `src/trading-engine/` — 核心交易引擎
+- `src/market-interface/` — 市场接口层 (data, plugins, ws-subscription)
+- `src/data-storage/` — 数据存储层 (sync-engine, local-db)
+- `src/shared/` — 跨层共享 (core-types, telemetry, proto)
 
 ## 约定规范
+
+### 数据格式规范
 - 所有时间戳为 Unix 毫秒 (`number`)
 - 交易对格式: `EXCHANGE:BASE/QUOTE` (如 `ALPACA:BTC/USD`)
 - K线周期格式: Branded string 类型 — `'1m'`, `'5m'`, `'1h'`, `'1d'`
-- 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/trading-agents/market-data-tickflow-plugin`，目录 `packages/market-data-tickflow-plugin/`
+
+### 目录与命名规范
+- 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/trading-agents/market-data-tickflow-plugin`，目录 `src/market-interface/plugins/tickflow/`
+- **app 内部目录命名：** 后端用 `server/`，前端用 `web/`。如 `src/strategy-signal/scanner/server/` + `src/apps/dashboard/web/`
+
+### 文档规范
 - **所有导出的类型、接口、函数、类及其 public 方法必须写 TSDoc 注释**，格式与项目中现有注释保持一致（`@param name - 描述`、`@returns`、`@throws`、`@example`、`@see {@link}`）
-- **app 内部目录命名：** 后端用 `server/`，前端用 `web/`。如 `apps/scanner/server/` + `apps/scanner/web/`
+- **每个核心功能包目录必须有 `README.md`**（占位目录除外），内容包含：
+  - 一句话描述（这个包是做什么的）
+  - 快速开始示例（几行代码的用法演示）
+  - API 概览（导出的主要类/函数/接口）
+  - 关联文档链接（对应的 `openspec/specs/` 设计规范）
+  - README 不重复 spec 中的设计决策和接口契约，只聚焦"怎么用"
 
 ## 工作流
 - `openspec/specs/` — 设计规范

@@ -1,6 +1,6 @@
 {
   "schema": "1.0",
-  "lastUpdated": "2026-06-10T18:22:00.000Z",
+  "lastUpdated": "2026-06-10T23:55:00.000Z",
   "summary": {
     "implemented": 11,
     "partial": 4,
@@ -26,7 +26,7 @@
       "status": "implemented",
       "category": "infrastructure",
       "spec": "openspec/specs/data-types/spec.md",
-      "location": "packages/core-types/",
+      "location": "src/shared/core-types/",
       "description": "Interval, SymbolDescriptor, Candle, Trade, Quote, MarketDataEvent 等共享类型定义",
       "testFiles": 2,
       "testCases": 11
@@ -37,7 +37,7 @@
       "status": "implemented",
       "category": "infrastructure",
       "spec": "openspec/specs/market-data/spec.md",
-      "location": "packages/market-data/",
+      "location": "src/market-interface/data/",
       "description": "DataSourcePlugin 接口, Registry 注册表单例, createSource() 便捷函数",
       "testFiles": 1,
       "testCases": 5
@@ -48,7 +48,7 @@
       "status": "implemented",
       "category": "plugin",
       "spec": "openspec/specs/tickflow-plugin/spec.md",
-      "location": "packages/market-data-tickflow-plugin/",
+      "location": "src/market-interface/plugins/tickflow/",
       "dependencies": [
         "market-data"
       ],
@@ -62,7 +62,7 @@
       "status": "implemented",
       "category": "plugin",
       "spec": "openspec/specs/okx-plugin/spec.md",
-      "location": "packages/market-data-okx-plugin/",
+      "location": "src/market-interface/plugins/okx/",
       "dependencies": [
         "market-data"
       ],
@@ -76,7 +76,7 @@
       "status": "implemented",
       "category": "backend",
       "spec": "openspec/specs/scanner/spec.md",
-      "location": "apps/scanner/",
+      "location": "src/strategy-signal/scanner/",
       "dependencies": [
         "market-data",
         "core-types"
@@ -91,7 +91,7 @@
       "status": "implemented",
       "category": "backend",
       "spec": "openspec/specs/scanner/spec.md",
-      "location": "apps/scanner/src/rules/",
+      "location": "src/strategy-signal/scanner/server/rules/",
       "dependencies": [
         "scanner-backend"
       ],
@@ -105,7 +105,7 @@
       "status": "implemented",
       "category": "frontend",
       "spec": "openspec/specs/scanner-ui/spec.md",
-      "location": "apps/scanner/ui/",
+      "location": "src/apps/dashboard/web/",
       "dependencies": [
         "scanner-backend"
       ],
@@ -119,7 +119,7 @@
       "status": "implemented",
       "category": "testing",
       "spec": "openspec/specs/frontend-testing-strategy.md",
-      "location": "apps/scanner/ui/",
+      "location": "src/apps/dashboard/web/",
       "dependencies": [
         "scanner-ui"
       ],
@@ -133,7 +133,7 @@
       "status": "implemented",
       "category": "infrastructure",
       "spec": "openspec/specs/error-handling/spec.md",
-      "location": "packages/market-data/",
+      "location": "src/market-interface/data/",
       "dependencies": [
         "market-data"
       ],
@@ -147,7 +147,7 @@
       "status": "implemented",
       "category": "infrastructure",
       "spec": "openspec/specs/local-market-data-sync.md",
-      "location": "packages/market-data-sync/",
+      "location": "src/data-storage/sync-engine/",
       "dependencies": [
         "market-data",
         "okx-plugin",
@@ -163,7 +163,7 @@
       "status": "partial",
       "category": "plugin",
       "spec": "openspec/specs/okx-plugin/spec.md",
-      "location": "packages/market-data-okx-plugin/",
+      "location": "src/market-interface/plugins/okx/",
       "dependencies": [
         "okx-plugin",
         "tickflow-plugin"
@@ -178,7 +178,7 @@
       "status": "partial",
       "category": "backend",
       "spec": "openspec/specs/scanner/spec.md",
-      "location": "apps/scanner/",
+      "location": "src/strategy-signal/scanner/",
       "dependencies": [
         "scanner-backend"
       ],
@@ -192,7 +192,7 @@
       "status": "partial",
       "category": "backend",
       "spec": "openspec/specs/scanner/spec.md",
-      "location": "apps/scanner/src/rules/smc/",
+      "location": "src/strategy-signal/scanner/server/rules/smc/",
       "dependencies": [
         "scanner-backend"
       ],
@@ -206,7 +206,7 @@
       "status": "partial",
       "category": "frontend",
       "spec": "openspec/specs/scanner-ui/spec.md",
-      "location": "apps/scanner/ui/",
+      "location": "src/apps/dashboard/web/",
       "dependencies": [
         "scanner-ui"
       ],
@@ -220,7 +220,7 @@
       "status": "planned",
       "category": "backend",
       "spec": "openspec/specs/scanner/spec.md",
-      "location": "apps/scanner/",
+      "location": "src/strategy-signal/scanner/",
       "dependencies": [
         "scanner-backend"
       ],
@@ -232,7 +232,7 @@
       "status": "planned",
       "category": "backend",
       "spec": "openspec/specs/scanner/spec.md",
-      "location": "apps/scanner/src/cli.ts",
+      "location": "src/strategy-signal/scanner/",
       "dependencies": [
         "scanner-backend"
       ],
@@ -244,7 +244,7 @@
       "status": "planned",
       "category": "package",
       "spec": "AGENTS.md",
-      "location": "packages/agents/",
+      "location": "src/trading-engine/agents/",
       "dependencies": [
         "market-data",
         "core-types"
@@ -257,7 +257,7 @@
       "status": "planned",
       "category": "package",
       "spec": "AGENTS.md",
-      "location": "packages/broker/",
+      "location": "src/trading-engine/broker-gateway/",
       "dependencies": [
         "agent-package"
       ],
@@ -269,7 +269,7 @@
       "status": "planned",
       "category": "package",
       "spec": "AGENTS.md",
-      "location": "packages/risk/",
+      "location": "src/trading-engine/risk-core/",
       "dependencies": [
         "broker-package"
       ],
@@ -293,7 +293,7 @@
       "status": "planned",
       "category": "frontend",
       "spec": "openspec/specs/scanner-ui/spec.md",
-      "location": "apps/scanner/ui/",
+      "location": "src/apps/dashboard/web/",
       "dependencies": [
         "scanner-ui"
       ],
@@ -305,7 +305,7 @@
       "status": "planned",
       "category": "frontend",
       "spec": "openspec/specs/scanner-ui/spec.md",
-      "location": "apps/scanner/",
+      "location": "src/strategy-signal/scanner/, src/apps/dashboard/web/",
       "dependencies": [
         "scanner-ui",
         "websocket-subscription"

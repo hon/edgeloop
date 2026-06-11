@@ -1,0 +1,101 @@
+{
+  "schema": "1.0",
+  "lastUpdated": "2026-06-11",
+  "agents": [
+    {
+      "id": "cto",
+      "name": "CTO 智能体",
+      "mode": "primary",
+      "description": "负责项目架构治理、OpenSpec+Superpowers 工作流编排、项目进度统计。当用户需要项目初始化、新功能工作流引导、查看项目进度时使用。",
+      "responsibilities": [
+        "项目初始化 — 为新项目搭建 OpenSpec + Superpowers 工作流环境",
+        "工作流编排 — 引导用户完成 brainstorming → propose → apply → review → archive",
+        "进度统计 — 展示项目整体进度：变更状态、任务完成率、规范覆盖"
+      ],
+      "skills": ["cto-progress", "cto-orchestrate"],
+      "triggers": "用户主动对话"
+    },
+    {
+      "id": "arch-guardian",
+      "name": "项目架构守护者",
+      "mode": "subagent",
+      "description": "跨技术栈检查 Monorepo 依赖边界合规性，延缓架构熵增。在开发期检查代码变更是否违反项目架构边界规则，在问题进入 CI 之前提前拦截。",
+      "responsibilities": [
+        "检查各包 import 是否越过 allowedDependencies 边界",
+        "检查新增/修改是否遵循架构分层规范"
+      ],
+      "skills": ["arch-guardian"],
+      "triggers": "/opsx-apply 期间自动执行"
+    },
+    {
+      "id": "security-scanner",
+      "name": "安全扫描器",
+      "mode": "subagent",
+      "description": "检测代码变更中的硬编码凭证、敏感日志泄露、未认证路由、SQL注入等安全漏洞。在 /opsx-apply 每个任务完成后自动运行。",
+      "responsibilities": [
+        "检测硬编码凭证和 API Key",
+        "检测敏感信息日志泄露",
+        "检测未认证路由",
+        "检测 SQL/NoSQL 注入风险"
+      ],
+      "skills": ["security-scanner"],
+      "triggers": "/opsx-apply 每个任务完成后"
+    },
+    {
+      "id": "code-reviewer",
+      "name": "代码审查守门员",
+      "mode": "subagent",
+      "description": "聚合安全扫描和架构扫描结果，对代码变更执行 TSDoc、类型安全、错误处理、性能、代码风格多维度系统审查。在 /opsx-apply 全部任务完成后自动运行。",
+      "responsibilities": [
+        "TSDoc 注释完整性检查",
+        "类型安全和错误处理审查",
+        "性能和代码风格审查"
+      ],
+      "skills": ["code-reviewer"],
+      "triggers": "/opsx-apply 全部任务完成后"
+    },
+    {
+      "id": "test-quality",
+      "name": "测试质量守护者",
+      "mode": "subagent",
+      "description": "评估测试的边界条件覆盖、flaky 风险、mock 质量、断言强度和 RxJS 订阅管理。不只问测试过没过，而是问测试有多好。",
+      "responsibilities": [
+        "边界条件覆盖评估",
+        "Flaky 风险分析",
+        "Mock 质量评估",
+        "断言质量评估",
+        "RxJS 订阅管理检查"
+      ],
+      "skills": ["test-quality"],
+      "triggers": "code-reviewer 之后执行"
+    }
+  ],
+  "skills": [
+    {"id": "arch-guardian", "name": "架构守护", "description": "跨技术栈检查 Monorepo 依赖边界合规"},
+    {"id": "brainstorming", "name": "需求探索", "description": "在创造性工作前探索用户意图、需求和设计"},
+    {"id": "code-reviewer", "name": "代码审查", "description": "多维度系统化代码审查守门员"},
+    {"id": "cto-orchestrate", "name": "CTO 编排", "description": "工作流编排细则"},
+    {"id": "cto-progress", "name": "进度统计", "description": "项目进度统计与展示"},
+    {"id": "error-handling-guide", "name": "错误处理指南", "description": "编写/审查错误处理代码的指导"},
+    {"id": "openspec-apply-change", "name": "变更实施", "description": "按 OpenSpec change 实施任务"},
+    {"id": "openspec-archive-change", "name": "变更归档", "description": "归档已完成的变更"},
+    {"id": "openspec-explore", "name": "探索模式", "description": "思考伙伴，用于探索想法和澄清需求"},
+    {"id": "openspec-propose", "name": "变更提案", "description": "一步生成完整提案含设计/规格/任务"},
+    {"id": "security-scanner", "name": "安全扫描", "description": "检测硬编码凭证等安全漏洞"},
+    {"id": "test-quality", "name": "测试质量", "description": "测试 5 维质量评估"}
+  ],
+  "workflow": {
+    "description": "从需求到归档的完整开发流程",
+    "steps": [
+      {"order": 1, "agent": "CTO", "action": "加载 brainstorming skill 探索需求"},
+      {"order": 2, "agent": "CTO", "action": "使用 openspec-propose 创建变更"},
+      {"order": 3, "agent": "CTO", "action": "使用 /opsx-apply 进入实现 (创建 worktree)"},
+      {"order": 4, "agent": "arch-guardian", "action": "检查依赖边界合规"},
+      {"order": 5, "agent": "security-scanner", "action": "扫描安全漏洞"},
+      {"order": 6, "agent": "CTO", "action": "循环实现任务..."},
+      {"order": 7, "agent": "code-reviewer", "action": "聚合审查代码质量"},
+      {"order": 8, "agent": "test-quality", "action": "评估测试质量"},
+      {"order": 9, "agent": "CTO", "action": "使用 /opsx-archive 归档变更"}
+    ]
+  }
+}

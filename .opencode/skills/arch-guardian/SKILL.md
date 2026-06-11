@@ -95,7 +95,7 @@ dependency-cruiser: pnpm exec depcruise --config .dependency-cruiser.js . --outp
 3. 两者都无 → **WARN**: `孤儿代码目录 'X' — 建议添加 spec 或 README`
 
 **4f. inventory 同步（inventory-sync）**：
-1. 读取 `openspec/dashboard/inventory.json`（如存在）
+1. 读取 `dashboard/data/inventory.json`（如存在）
 2. 将 `features[].name` 与实际 `src/` 代码包交叉比对
 3. inventory 中有但代码中无 → **WARN**: `inventory 中的 'X' 无对应代码`
 4. 代码中有但 inventory 中无 → **WARN**: `代码包 'X' 未在 inventory 中记录`

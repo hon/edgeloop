@@ -1,12 +1,12 @@
 {
   "schema": "1.0",
-  "lastUpdated": "2026-06-10T23:55:00.000Z",
+  "lastUpdated": "2026-06-11T14:55:46.520Z",
   "summary": {
-    "implemented": 11,
+    "implemented": 12,
     "partial": 4,
     "planned": 8,
-    "testFiles": 47,
-    "testCases": 257
+    "testFiles": 53,
+    "testCases": 293
   },
   "features": [
     {
@@ -18,7 +18,8 @@
       "location": "根目录",
       "description": "pnpm workspaces, TypeScript 6, tsup, Biome, Vitest 测试框架",
       "testFiles": 0,
-      "testCases": 0
+      "testCases": 0,
+      "archLayer": ""
     },
     {
       "id": "core-types",
@@ -29,7 +30,8 @@
       "location": "src/shared/core-types/",
       "description": "Interval, SymbolDescriptor, Candle, Trade, Quote, MarketDataEvent 等共享类型定义",
       "testFiles": 2,
-      "testCases": 11
+      "testCases": 11,
+      "archLayer": "shared/core-types"
     },
     {
       "id": "market-data",
@@ -40,7 +42,8 @@
       "location": "src/market-interface/data/",
       "description": "DataSourcePlugin 接口, Registry 注册表单例, createSource() 便捷函数",
       "testFiles": 1,
-      "testCases": 5
+      "testCases": 5,
+      "archLayer": "market-interface/data"
     },
     {
       "id": "tickflow-plugin",
@@ -54,7 +57,8 @@
       ],
       "description": "A 股市场数据, REST API 客户端, 品种/K 线查询",
       "testFiles": 3,
-      "testCases": 25
+      "testCases": 25,
+      "archLayer": "market-interface/plugins"
     },
     {
       "id": "okx-plugin",
@@ -68,7 +72,8 @@
       ],
       "description": "加密货币永续合约, HMAC-SHA256 认证, 预留 WebSocket 扩展点",
       "testFiles": 4,
-      "testCases": 22
+      "testCases": 22,
+      "archLayer": "market-interface/plugins"
     },
     {
       "id": "scanner-backend",
@@ -83,7 +88,8 @@
       ],
       "description": "Fastify 服务 (端口 3000), POST /scan, POST /api/scan-all, GET /api/rules, 扫描编排 performScan(), 规则注册表",
       "testFiles": 13,
-      "testCases": 53
+      "testCases": 53,
+      "archLayer": "strategy-signal/scanner"
     },
     {
       "id": "ta-rules",
@@ -97,7 +103,8 @@
       ],
       "description": "RSI, MACD, 布林带, 随机指标, 均线交叉, 放量, 突破",
       "testFiles": 7,
-      "testCases": 30
+      "testCases": 30,
+      "archLayer": "strategy-signal/rules"
     },
     {
       "id": "scanner-ui",
@@ -111,21 +118,23 @@
       ],
       "description": "Vite + React 19 SPA, 4 个组件 (MarketSelector/RulePicker/ScanButton/ScanResult), 深色主题",
       "testFiles": 0,
-      "testCases": 0
+      "testCases": 0,
+      "archLayer": "apps/dashboard"
     },
     {
       "id": "frontend-testing",
       "name": "前端测试基础设施",
       "status": "implemented",
       "category": "testing",
-      "spec": "openspec/specs/frontend-testing-strategy.md",
+      "spec": "openspec/specs/global/frontend-testing-strategy.md",
       "location": "src/apps/dashboard/web/",
       "dependencies": [
         "scanner-ui"
       ],
       "description": "Vitest + jsdom + MSW, API 层测试 (7), 组件测试 (14), App 集成测试 (4)",
       "testFiles": 7,
-      "testCases": 25
+      "testCases": 25,
+      "archLayer": "apps/dashboard"
     },
     {
       "id": "error-handling",
@@ -139,7 +148,8 @@
       ],
       "description": "withRetry 装饰器 (REST 方法自动指数退避), ReconnectionConfig 蓝图 (WebSocket 重连接口定义)",
       "testFiles": 2,
-      "testCases": 18
+      "testCases": 18,
+      "archLayer": "market-interface/data"
     },
     {
       "id": "market-data-sync",
@@ -155,7 +165,8 @@
       ],
       "description": "多数据源历史K线同步框架, SyncManager 任务编排, CLI 命令行, DuckDB 存储, 增量/全量同步, 品种过滤, 分页拉取",
       "testFiles": 8,
-      "testCases": 68
+      "testCases": 68,
+      "archLayer": "data-storage/sync-engine"
     },
     {
       "id": "websocket-subscription",
@@ -170,7 +181,8 @@
       ],
       "description": "两个插件的 subscribe() 接口已定义但抛出暂不支持; OKX 预留了 WebSocket 扩展点",
       "testFiles": 0,
-      "testCases": 0
+      "testCases": 0,
+      "archLayer": "market-interface/ws-subscription"
     },
     {
       "id": "request-validation",
@@ -184,7 +196,8 @@
       ],
       "description": "手动基础类型检查; JSON Schema 校验待添加",
       "testFiles": 0,
-      "testCases": 0
+      "testCases": 0,
+      "archLayer": "strategy-signal/scanner"
     },
     {
       "id": "smc-rules",
@@ -198,7 +211,8 @@
       ],
       "description": "目录已预留但不存在; 订单块/流动性/FVG 检测待实现",
       "testFiles": 0,
-      "testCases": 0
+      "testCases": 0,
+      "archLayer": "strategy-signal/rules"
     },
     {
       "id": "multi-rule-combination",
@@ -212,7 +226,8 @@
       ],
       "description": "后端支持多条规则 AND, 但前端 UI 仅单选 radio; OR 条件和嵌套未实现",
       "testFiles": 0,
-      "testCases": 0
+      "testCases": 0,
+      "archLayer": "strategy-signal/scanner"
     },
     {
       "id": "rule-persistence",
@@ -224,7 +239,8 @@
       "dependencies": [
         "scanner-backend"
       ],
-      "description": "规则在代码中硬编码注册, 无数据库/文件持久化"
+      "description": "规则在代码中硬编码注册, 无数据库/文件持久化",
+      "archLayer": "strategy-signal/scanner"
     },
     {
       "id": "cli-entry",
@@ -236,7 +252,8 @@
       "dependencies": [
         "scanner-backend"
       ],
-      "description": "仅实现了 Fastify HTTP 服务, CLI 模式待添加"
+      "description": "仅实现了 Fastify HTTP 服务, CLI 模式待添加",
+      "archLayer": "strategy-signal/scanner"
     },
     {
       "id": "agent-package",
@@ -249,7 +266,8 @@
         "market-data",
         "core-types"
       ],
-      "description": "基于规则的交易代理, 目录不存在"
+      "description": "基于规则的交易代理, 目录不存在",
+      "archLayer": "strategy-signal/agent-engine"
     },
     {
       "id": "broker-package",
@@ -261,7 +279,8 @@
       "dependencies": [
         "agent-package"
       ],
-      "description": "下单执行层, 目录不存在"
+      "description": "下单执行层, 目录不存在",
+      "archLayer": "trading-engine"
     },
     {
       "id": "risk-package",
@@ -273,19 +292,21 @@
       "dependencies": [
         "broker-package"
       ],
-      "description": "风险与投资组合管理, 目录不存在"
+      "description": "风险与投资组合管理, 目录不存在",
+      "archLayer": "trading-engine"
     },
     {
       "id": "e2e-testing",
       "name": "E2E 端到端测试",
       "status": "planned",
       "category": "testing",
-      "spec": "openspec/specs/frontend-testing-strategy.md",
+      "spec": "openspec/specs/global/frontend-testing-strategy.md",
       "location": "e2e/",
       "dependencies": [
         "frontend-testing"
       ],
-      "description": "Playwright; 明确标注当项目有 2+ app 时启用"
+      "description": "Playwright; 明确标注当项目有 2+ app 时启用",
+      "archLayer": "apps/dashboard"
     },
     {
       "id": "advanced-ui-features",
@@ -297,7 +318,8 @@
       "dependencies": [
         "scanner-ui"
       ],
-      "description": "多规则选择, 时间范围自定义, 规则参数自定义, 结果排序/搜索"
+      "description": "多规则选择, 时间范围自定义, 规则参数自定义, 结果排序/搜索",
+      "archLayer": "apps/dashboard"
     },
     {
       "id": "scheduled-scan",
@@ -310,7 +332,23 @@
         "scanner-ui",
         "websocket-subscription"
       ],
-      "description": "定时扫描任务 + WebSocket/SSE 实时推送"
+      "description": "定时扫描任务 + WebSocket/SSE 实时推送",
+      "archLayer": "apps/dashboard"
+    },
+    {
+      "id": "shared-telemetry",
+      "name": "共享 Telemetry 可观测性基础设施",
+      "status": "implemented",
+      "category": "infrastructure",
+      "archLayer": "shared/telemetry",
+      "spec": "openspec/specs/telemetry/spec.md",
+      "location": "src/shared/telemetry/",
+      "dependencies": [
+        "core-types"
+      ],
+      "description": "OpenTelemetry 基础设施: 追踪、指标采集、Fastify 插件、gRPC 拦截器、Context 传递",
+      "testFiles": 6,
+      "testCases": 36
     }
   ],
   "categories": [
@@ -343,6 +381,162 @@
       "id": "package",
       "name": "核心包",
       "order": 6
+    }
+  ],
+  "archLayers": [
+    {
+      "id": "apps/dashboard",
+      "name": "Dashboard 仪表盘",
+      "path": "src/apps/dashboard/",
+      "phase": "Phase 1",
+      "order": 1
+    },
+    {
+      "id": "apps/chart",
+      "name": "交易图表终端",
+      "path": "src/apps/chart/",
+      "phase": "Phase 3+",
+      "order": 2
+    },
+    {
+      "id": "apps/notebook",
+      "name": "Python Jupyter",
+      "path": "src/apps/notebook/",
+      "phase": "Phase 5",
+      "order": 3
+    },
+    {
+      "id": "apps/alerting",
+      "name": "告警系统",
+      "path": "src/apps/alerting/",
+      "phase": "Phase 3+",
+      "order": 4
+    },
+    {
+      "id": "ai-orchestrator/server",
+      "name": "编排层服务",
+      "path": "src/ai-orchestrator/server/",
+      "phase": "Phase 2.2",
+      "order": 5
+    },
+    {
+      "id": "strategy-signal/scanner",
+      "name": "Scanner 扫描服务",
+      "path": "src/strategy-signal/scanner/",
+      "phase": "Phase 1",
+      "order": 6
+    },
+    {
+      "id": "strategy-signal/rules",
+      "name": "扫描规则",
+      "path": "src/strategy-signal/scanner/server/rules/",
+      "phase": "Phase 1",
+      "order": 7
+    },
+    {
+      "id": "strategy-signal/agent-engine",
+      "name": "Agent 决策引擎",
+      "path": "src/strategy-signal/agent-engine/",
+      "phase": "Phase 2.1",
+      "order": 8
+    },
+    {
+      "id": "strategy-signal/backtester",
+      "name": "回测引擎",
+      "path": "src/strategy-signal/backtester/",
+      "phase": "Phase 2.3",
+      "order": 9
+    },
+    {
+      "id": "trading-engine",
+      "name": "核心交易引擎",
+      "path": "src/trading-engine/",
+      "phase": "Phase 2.2",
+      "order": 10
+    },
+    {
+      "id": "market-interface/data",
+      "name": "市场数据抽象",
+      "path": "src/market-interface/data/",
+      "phase": "Phase 1",
+      "order": 11
+    },
+    {
+      "id": "market-interface/plugins",
+      "name": "数据源插件",
+      "path": "src/market-interface/plugins/",
+      "phase": "Phase 1",
+      "order": 12
+    },
+    {
+      "id": "market-interface/ws-subscription",
+      "name": "实时行情订阅",
+      "path": "src/market-interface/ws-subscription/",
+      "phase": "Phase 3",
+      "order": 13
+    },
+    {
+      "id": "market-interface/simulator",
+      "name": "仿真撮合",
+      "path": "src/market-interface/simulator/",
+      "phase": "Phase 3+",
+      "order": 14
+    },
+    {
+      "id": "data-storage/sync-engine",
+      "name": "数据同步引擎",
+      "path": "src/data-storage/sync-engine/",
+      "phase": "Phase 1",
+      "order": 15
+    },
+    {
+      "id": "data-storage/local-db",
+      "name": "本地数据库",
+      "path": "src/data-storage/local-db/",
+      "phase": "Phase 1",
+      "order": 16
+    },
+    {
+      "id": "data-storage/data-api",
+      "name": "数据 API",
+      "path": "src/data-storage/data-api/",
+      "phase": "Phase 2.3",
+      "order": 17
+    },
+    {
+      "id": "shared/core-types",
+      "name": "共享类型",
+      "path": "src/shared/core-types/",
+      "phase": "Phase 1",
+      "order": 18
+    },
+    {
+      "id": "shared/telemetry",
+      "name": "可观测性基础设施",
+      "path": "src/shared/telemetry/",
+      "phase": "Phase 1",
+      "order": 19
+    },
+    {
+      "id": "shared/proto",
+      "name": "gRPC protobuf 定义",
+      "path": "src/shared/proto/",
+      "phase": "Phase 2+",
+      "order": 20
+    },
+    {
+      "id": "shared/errors",
+      "name": "统一错误码体系",
+      "path": "src/shared/errors/",
+      "phase": "Phase 2+",
+      "order": 21
+    },
+    {
+      "id": "shared/utils",
+      "name": "工具函数",
+      "path": "src/shared/utils/",
+      "phase": "Phase 2+",
+      "order": 22
     }
   ]
 }

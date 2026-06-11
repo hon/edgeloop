@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>trading-agents 项目看板</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --border: #334155;
+    --text: #e2e8f0; --text-secondary: #94a3b8;
+    --green: #10b981; --yellow: #f59e0b; --red: #ef4444; --blue: #3b82f6;
+    --radius: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    padding: 32px 24px; line-height: 1.5;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; flex-wrap: wrap; gap: 12px; }
+  header h1 { font-size: 24px; font-weight: 700; }
+  header .meta { color: var(--text-secondary); font-size: 13px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 24px; background: var(--card); border-radius: var(--radius); padding: 4px; }
+  .tab { padding: 10px 20px; border: none; background: transparent; color: var(--text-secondary); cursor: pointer; border-radius: 8px; font-size: 14px; transition: all 0.15s; }
+  .tab:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .tab.active { background: var(--blue); color: white; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); margin-bottom: 16px; }
+  .card .label { font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+  .card .value { font-size: 32px; font-weight: 700; line-height: 1.2; }
+  .card .sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .card.ring { text-align: center; }
+  .ring-container { position: relative; width: 100px; height: 100px; margin: 0 auto 8px; }
+  .ring-container svg { transform: rotate(-90deg); }
+  .ring-container .center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; }
+  .category { margin-bottom: 20px; }
+  .category-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .category-header h3 { font-size: 14px; font-weight: 600; }
+  .progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+  .progress-bar .fill { height: 100%; border-radius: 3px; transition: width 0.4s; }
+  .fill.green { background: var(--green); }
+  .fill.yellow { background: var(--yellow); }
+  .fill.mixed { background: linear-gradient(90deg, var(--green), var(--yellow)); }
+  .feature-list { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; margin-bottom: 20px; }
+  .feature-item { display: flex; align-items: center; padding: 10px 14px; gap: 10px; border-bottom: 1px solid var(--border); }
+  .feature-item:last-child { border-bottom: none; }
+  .feature-item .info { flex: 1; min-width: 0; }
+  .feature-item .info .name { font-size: 13px; font-weight: 500; }
+  .feature-item .info .desc { font-size: 11px; color: var(--text-secondary); }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 500; white-space: nowrap; }
+  .badge.implemented { background: rgba(16,185,129,0.2); color: var(--green); }
+  .badge.partial { background: rgba(245,158,11,0.2); color: var(--yellow); }
+  .badge.planned { background: rgba(148,163,184,0.2); color: var(--text-secondary); }
+  .health-score { font-size: 48px; font-weight: 700; text-align: center; }
+  .health-score.good { color: var(--green); }
+  .health-score.ok { color: var(--yellow); }
+  .health-score.bad { color: var(--red); }
+  .metric-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-row .name { flex: 1; font-size: 13px; }
+  .metric-row .score { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .metric-bar { flex: 0 0 120px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .metric-bar .fill { height: 100%; border-radius: 3px; }
+  .agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .agent-card { background: var(--card); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); }
+  .agent-card h3 { font-size: 16px; margin-bottom: 4px; }
+  .agent-card .mode { font-size: 11px; padding: 2px 8px; border-radius: 6px; display: inline-block; margin-bottom: 8px; }
+  .mode.primary { background: rgba(59,130,246,0.2); color: var(--blue); }
+  .mode.subagent { background: rgba(245,158,11,0.2); color: var(--yellow); }
+  .agent-card .desc { font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; line-height: 1.5; }
+  .agent-card .meta { font-size: 12px; color: var(--text-secondary); }
+  .agent-card .meta strong { color: var(--text); }
+  .workflow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 16px 0; }
+  .wf-step { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 12px; }
+  .wf-step .agent { color: var(--blue); font-weight: 600; }
+  .wf-arrow { color: var(--text-secondary); font-size: 14px; }
+  .skill-tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: rgba(255,255,255,0.05); color: var(--text-secondary); margin: 2px 4px 2px 0; }
+  @media (max-width: 600px) {
+    body { padding: 16px 12px; }
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    .agent-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container" id="app">
+  <div style="text-align:center;padding:48px;color:var(--text-secondary)">加载项目数据...</div>
+</div>
+
+<script>
+async function loadJSON(url) {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`)
+  return res.json()
+}
+
+function renderRing(pct, color) {
+  const r = 42, circ = 2 * Math.PI * r
+  return `
+    <div class="ring-container">
+      <svg width="100" height="100" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--border)" stroke-width="8"/>
+        <circle cx="50" cy="50" r="${r}" fill="none" stroke="${color}" stroke-width="8"
+          stroke-dasharray="${circ}" stroke-dashoffset="${circ - (pct/100)*circ}" stroke-linecap="round"/>
+      </svg>
+      <div class="center">${pct}%</div>
+    </div>`
+}
+
+async function main() {
+  try {
+    const [inv, health, agents] = await Promise.all([
+      loadJSON('./data/inventory.json'),
+      loadJSON('./data/arch-health.json'),
+      loadJSON('./data/agents.json'),
+    ])
+    render(inv, health, agents)
+  } catch (e) {
+    document.getElementById('app').innerHTML = `<div style="text-align:center;padding:48px;color:var(--red)">加载失败: ${e.message}</div>`
+  }
+}
+
+function render(inv, health, agents) {
+  const s = inv.summary
+  const total = s.implemented + s.partial + s.planned
+  const pct = total > 0 ? Math.round((s.implemented / total) * 100) : 0
+  const hpct = health.overallScore
+
+  const lastUpdated = new Date(inv.lastUpdated).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+
+  const app = document.getElementById('app')
+  app.innerHTML = `
+    <header>
+      <div>
+        <h1>trading-agents 项目看板</h1>
+        <div class="meta">最后更新: ${lastUpdated}</div>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="progress">📊 项目进度</button>
+      <button class="tab" data-tab="health">🔬 架构健康度</button>
+      <button class="tab" data-tab="agents">🤖 智能体团队</button>
+    </div>
+
+    <div class="tab-content active" id="tab-progress">
+      <div class="summary-grid">
+        <div class="card" style="border-left:4px solid var(--green)"><div class="label">已完成</div><div class="value" style="color:var(--green)">${s.implemented}</div><div class="sub">项功能</div></div>
+        <div class="card" style="border-left:4px solid var(--yellow)"><div class="label">部分完成</div><div class="value" style="color:var(--yellow)">${s.partial}</div><div class="sub">项功能</div></div>
+        <div class="card" style="border-left:4px solid var(--text-secondary)"><div class="label">计划中</div><div class="value" style="color:var(--text-secondary)">${s.planned}</div><div class="sub">项功能</div></div>
+        <div class="card ring">${renderRing(pct, 'var(--green)')}<div class="label">完成率</div></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+          <h3>测试覆盖</h3>
+          <span class="meta">${s.testCases} 用例 / ${s.testFiles} 文件</span>
+        </div>
+      </div>
+
+      ${inv.categories.sort((a,b) => a.order - b.order).map(cat => {
+        const feats = inv.features.filter(f => f.category === cat.id)
+        if (!feats.length) return ''
+        const done = feats.filter(f => f.status === 'implemented').length
+        const pctCat = Math.round((done / feats.length) * 100)
+        return `
+          <div class="category">
+            <div class="category-header">
+              <h3>${cat.name}</h3>
+              <span class="meta">${done}/${feats.length} (${pctCat}%)</span>
+            </div>
+            <div class="progress-bar"><div class="fill ${pctCat === 100 ? 'green' : done > 0 ? 'mixed' : 'yellow'}" style="width:${pctCat}%"></div></div>
+            <div class="feature-list">
+              ${feats.map(f => `
+                <div class="feature-item">
+                  <span>${f.status === 'implemented' ? '✅' : f.status === 'partial' ? '🟡' : '⬜'}</span>
+                  <div class="info">
+                    <div class="name">${f.name}</div>
+                    <div class="desc">${f.description}</div>
+                  </div>
+                  ${f.testCases ? `<span class="meta">${f.testCases} 用例</span>` : ''}
+                  <span class="badge ${f.status}">${f.status === 'implemented' ? '已实现' : f.status === 'partial' ? '部分完成' : '计划中'}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>`
+      }).join('')}
+    </div>
+
+    <div class="tab-content" id="tab-health">
+      <div class="card" style="text-align:center">
+        <div class="label">总体健康度</div>
+        <div class="health-score ${hpct >= 70 ? 'good' : hpct >= 50 ? 'ok' : 'bad'}">${hpct}<span style="font-size:20px">/100</span></div>
+        ${renderRing(hpct, hpct >= 70 ? 'var(--green)' : hpct >= 50 ? 'var(--yellow)' : 'var(--red)')}
+      </div>
+
+      <div class="card">
+        ${health.metrics.map(m => {
+          const pct_m = Math.round((m.score / m.maxScore) * 100)
+          const color = pct_m >= 80 ? 'var(--green)' : pct_m >= 50 ? 'var(--yellow)' : 'var(--red)'
+          return `
+            <div class="metric-row">
+              <div class="name">${m.name}</div>
+              <div class="metric-bar"><div class="fill" style="width:${pct_m}%;background:${color}"></div></div>
+              <div class="score" style="color:${color}">${m.score}/${m.maxScore}</div>
+            </div>
+            <div style="font-size:12px;color:var(--text-secondary);padding:0 0 8px 0">${m.details}</div>
+          `
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-agents">
+      <div class="card">
+        <h3 style="margin-bottom:8px">开发工作流</h3>
+        <div class="workflow">
+          ${agents.workflow.steps.map((step, i) => `
+            ${i > 0 ? '<span class="wf-arrow">→</span>' : ''}
+            <span class="wf-step"><span class="agent">${step.agent}</span><br>${step.action}</span>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="agent-grid">
+        ${agents.agents.map(a => `
+          <div class="agent-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <h3>${a.name}</h3>
+              <span class="mode ${a.mode}">${a.mode}</span>
+            </div>
+            <div class="desc">${a.description}</div>
+            <div class="meta"><strong>触发时机:</strong> ${a.triggers}</div>
+            <div style="margin-top:8px">${a.skills.map(s => `<span class="skill-tag">${s}</span>`).join('')}</div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3 style="margin-bottom:8px">可用 Skills (${agents.skills.length})</h3>
+        ${agents.skills.map(s => `<span class="skill-tag" title="${s.description}">${s.name}</span>`).join('')}
+      </div>
+    </div>
+  `
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'))
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'))
+      tab.classList.add('active')
+      document.getElementById('tab-' + tab.dataset.tab).classList.add('active')
+    })
+  })
+}
+
+main()
+</script>
+</body>
+</html>

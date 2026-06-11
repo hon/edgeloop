@@ -189,7 +189,7 @@
         "description": "inventory.json 中 feature 的 name 与 src/ 代码包、openspec/specs/ 规范相对应",
         "check": "inventory",
         "severity": "warn",
-        "inventoryPath": "openspec/dashboard/inventory.json"
+        "inventoryPath": "dashboard/data/inventory.json"
       }
     ],
     "placeholderDirs": [

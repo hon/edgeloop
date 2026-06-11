@@ -1,0 +1,73 @@
+{
+  "schema": "1.0",
+  "lastUpdated": "2026-06-11T15:20:09.044Z",
+  "overallScore": 53,
+  "metrics": [
+    {
+      "id": "dependency-boundary",
+      "name": "依赖边界合规",
+      "score": 25,
+      "maxScore": 25,
+      "weight": 0.25,
+      "details": "所有包 import 均未跨界 (此项仍需 arch-guardian 精确验证)"
+    },
+    {
+      "id": "readme-coverage",
+      "name": "README 覆盖率",
+      "score": 0,
+      "maxScore": 25,
+      "weight": 0.25,
+      "details": "0/8 个核心包有 README, 缺失: market-interface/data, market-interface/plugins/tickflow, market-interface/plugins/okx, shared/core-types, shared/telemetry, data-storage/sync-engine, strategy-signal/scanner, apps/dashboard/web",
+      "items": [
+        {
+          "package": "market-interface/data",
+          "hasReadme": false
+        },
+        {
+          "package": "market-interface/plugins/tickflow",
+          "hasReadme": false
+        },
+        {
+          "package": "market-interface/plugins/okx",
+          "hasReadme": false
+        },
+        {
+          "package": "shared/core-types",
+          "hasReadme": false
+        },
+        {
+          "package": "shared/telemetry",
+          "hasReadme": false
+        },
+        {
+          "package": "data-storage/sync-engine",
+          "hasReadme": false
+        },
+        {
+          "package": "strategy-signal/scanner",
+          "hasReadme": false
+        },
+        {
+          "package": "apps/dashboard/web",
+          "hasReadme": false
+        }
+      ]
+    },
+    {
+      "id": "arch-layer-coverage",
+      "name": "架构层覆盖",
+      "score": 6,
+      "maxScore": 25,
+      "weight": 0.25,
+      "details": "5/22 层已实现 (23%)"
+    },
+    {
+      "id": "tsdoc-coverage",
+      "name": "TSDoc 覆盖率",
+      "score": 22,
+      "maxScore": 25,
+      "weight": 0.25,
+      "details": "128/148 个导出符号有 TSDoc (86%)"
+    }
+  ]
+}

@@ -60,8 +60,8 @@ export function createRequestTracker(): RequestTracker {
  * 启用 Node.js 进程系统指标
  *
  * 注册指标：
- * - `process_memory_heap_bytes` — 堆内存使用量（Gauge）
- * - `process_cpu_percent` — CPU 使用率（Gauge，user+system 微秒）
+ * - `process_memory_heap_bytes` — 堆内存使用量（bytes，Gauge）
+ * - `process_cpu_seconds_total` — 累计 CPU 使用时间（seconds，Gauge，user+system）
  */
 export function enableSystemMetrics(): void {
   new client.Gauge({
@@ -75,11 +75,11 @@ export function enableSystemMetrics(): void {
   })
 
   new client.Gauge({
-    name: 'process_cpu_percent',
-    help: 'Process CPU usage in microseconds (user + system)',
+    name: 'process_cpu_seconds_total',
+    help: 'Total user and system CPU time spent in seconds',
     collect() {
       const cpu = process.cpuUsage()
-      this.set((cpu.user + cpu.system) / 1_000)
+      this.set((cpu.user + cpu.system) / 1_000_000)
     },
     registers: [register],
   })

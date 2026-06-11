@@ -47,6 +47,6 @@ describe('enableSystemMetrics', () => {
     enableSystemMetrics()
     const metrics = await getMetrics()
     expect(metrics).toContain('process_memory_heap_bytes')
-    expect(metrics).toContain('process_cpu_percent')
+    expect(metrics).toContain('process_cpu_seconds_total')
   })
 })

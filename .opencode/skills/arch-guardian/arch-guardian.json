@@ -117,14 +117,6 @@
       "severity": "error"
     },
     {
-      "id": "no-cross-plugin",
-      "description": "数据源插件之间不能互相依赖",
-      "from": ["market-interface"],
-      "forbiddenPaths": ["src/market-interface/plugins/okx/**"],
-      "allowSelf": false,
-      "severity": "error"
-    },
-    {
       "id": "server-no-web",
       "description": "后端不能引用前端代码",
       "from": ["strategy-signal"],

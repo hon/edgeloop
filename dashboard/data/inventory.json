@@ -2,11 +2,11 @@
   "schema": "1.0",
   "lastUpdated": "2026-06-11T14:55:46.520Z",
   "summary": {
-    "implemented": 12,
-    "partial": 4,
+    "implemented": 10,
+    "partial": 3,
     "planned": 8,
-    "testFiles": 53,
-    "testCases": 293
+    "testFiles": 46,
+    "testCases": 246
   },
   "features": [
     {
@@ -35,45 +35,15 @@
     },
     {
       "id": "market-data",
-      "name": "market-data 数据源抽象层",
+      "name": "market-data 数据抽象层",
       "status": "implemented",
       "category": "infrastructure",
-      "spec": "openspec/specs/market-data/spec.md",
+      "spec": "openspec/specs/market-interface--local-data-store/spec.md",
       "location": "src/market-interface/data/",
-      "description": "DataSourcePlugin 接口, Registry 注册表单例, createSource() 便捷函数",
+      "description": "LocalDataStore 本地数据读取, 自动路由到 kline_crypto / kline_a 表",
       "testFiles": 1,
-      "testCases": 5,
+      "testCases": 14,
       "archLayer": "market-interface/data"
-    },
-    {
-      "id": "tickflow-plugin",
-      "name": "TickFlow 数据源插件",
-      "status": "implemented",
-      "category": "plugin",
-      "spec": "openspec/specs/tickflow-plugin/spec.md",
-      "location": "src/market-interface/plugins/tickflow/",
-      "dependencies": [
-        "market-data"
-      ],
-      "description": "A 股市场数据, REST API 客户端, 品种/K 线查询",
-      "testFiles": 3,
-      "testCases": 25,
-      "archLayer": "market-interface/plugins"
-    },
-    {
-      "id": "okx-plugin",
-      "name": "OKX 数据源插件",
-      "status": "implemented",
-      "category": "plugin",
-      "spec": "openspec/specs/okx-plugin/spec.md",
-      "location": "src/market-interface/plugins/okx/",
-      "dependencies": [
-        "market-data"
-      ],
-      "description": "加密货币永续合约, HMAC-SHA256 认证, 预留 WebSocket 扩展点",
-      "testFiles": 4,
-      "testCases": 22,
-      "archLayer": "market-interface/plugins"
     },
     {
       "id": "scanner-backend",
@@ -159,30 +129,12 @@
       "spec": "openspec/specs/local-market-data-sync.md",
       "location": "src/data-storage/sync-engine/",
       "dependencies": [
-        "market-data",
-        "okx-plugin",
-        "tickflow-plugin"
+        "market-data"
       ],
       "description": "多数据源历史K线同步框架, SyncManager 任务编排, CLI 命令行, DuckDB 存储, 增量/全量同步, 品种过滤, 分页拉取",
       "testFiles": 8,
       "testCases": 68,
       "archLayer": "data-storage/sync-engine"
-    },
-    {
-      "id": "websocket-subscription",
-      "name": "WebSocket 实时订阅",
-      "status": "partial",
-      "category": "plugin",
-      "spec": "openspec/specs/okx-plugin/spec.md",
-      "location": "src/market-interface/plugins/okx/",
-      "dependencies": [
-        "okx-plugin",
-        "tickflow-plugin"
-      ],
-      "description": "两个插件的 subscribe() 接口已定义但抛出暂不支持; OKX 预留了 WebSocket 扩展点",
-      "testFiles": 0,
-      "testCases": 0,
-      "archLayer": "market-interface/ws-subscription"
     },
     {
       "id": "request-validation",
@@ -358,11 +310,6 @@
       "order": 1
     },
     {
-      "id": "plugin",
-      "name": "数据源插件",
-      "order": 2
-    },
-    {
       "id": "backend",
       "name": "后端服务",
       "order": 3
@@ -462,81 +409,74 @@
       "order": 11
     },
     {
-      "id": "market-interface/plugins",
-      "name": "数据源插件",
-      "path": "src/market-interface/plugins/",
-      "phase": "Phase 1",
-      "order": 12
-    },
-    {
       "id": "market-interface/ws-subscription",
       "name": "实时行情订阅",
       "path": "src/market-interface/ws-subscription/",
       "phase": "Phase 3",
-      "order": 13
+      "order": 12
     },
     {
       "id": "market-interface/simulator",
       "name": "仿真撮合",
       "path": "src/market-interface/simulator/",
       "phase": "Phase 3+",
-      "order": 14
+      "order": 13
     },
     {
       "id": "data-storage/sync-engine",
       "name": "数据同步引擎",
       "path": "src/data-storage/sync-engine/",
       "phase": "Phase 1",
-      "order": 15
+      "order": 14
     },
     {
       "id": "data-storage/local-db",
       "name": "本地数据库",
       "path": "src/data-storage/local-db/",
       "phase": "Phase 1",
-      "order": 16
+      "order": 15
     },
     {
       "id": "data-storage/data-api",
       "name": "数据 API",
       "path": "src/data-storage/data-api/",
       "phase": "Phase 2.3",
-      "order": 17
+      "order": 16
     },
     {
       "id": "shared/core-types",
       "name": "共享类型",
       "path": "src/shared/core-types/",
       "phase": "Phase 1",
-      "order": 18
+      "order": 17
     },
     {
       "id": "shared/telemetry",
       "name": "可观测性基础设施",
       "path": "src/shared/telemetry/",
       "phase": "Phase 1",
-      "order": 19
+      "order": 18
     },
     {
       "id": "shared/proto",
       "name": "gRPC protobuf 定义",
       "path": "src/shared/proto/",
       "phase": "Phase 2+",
-      "order": 20
+      "order": 19
     },
     {
       "id": "shared/errors",
       "name": "统一错误码体系",
       "path": "src/shared/errors/",
       "phase": "Phase 2+",
-      "order": 21
+      "order": 20
     },
     {
       "id": "shared/utils",
       "name": "工具函数",
       "path": "src/shared/utils/",
       "phase": "Phase 2+",
-      "order": 22
+      "order": 21
     }
   ]
 }

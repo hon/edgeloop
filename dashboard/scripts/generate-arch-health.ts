@@ -32,8 +32,6 @@ const SRC = join(ROOT, 'src')
 function checkReadmeCoverage(): HealthMetric {
   const coreDirs = [
     'market-interface/data',
-    'market-interface/plugins/tickflow',
-    'market-interface/plugins/okx',
     'shared/core-types',
     'shared/telemetry',
     'data-storage/sync-engine',

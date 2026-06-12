@@ -64,7 +64,7 @@ dependency-cruiser: pnpm exec depcruise --config .dependency-cruiser.js . --outp
 
 **4a. spec→code（spec-has-code）**：
 1. 列出 `openspec/specs/*/spec.md` 下的所有 spec
-2. 从 spec 名称推导应存在的代码位置（如 `scanner` → `src/strategy-signal/scanner/`、`okx-plugin` → `src/market-interface/plugins/okx/`）
+2. 从 spec 名称推导应存在的代码位置（如 `scanner` → `src/strategy-signal/scanner/`、`market-interface--local-data-store` → `src/market-interface/data/`）
 3. 检查该代码目录是否存在
 4. 不存在 → **WARN**: `spec 'X' 无对应代码目录，可能已过时`
 

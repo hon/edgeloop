@@ -4,7 +4,7 @@ schema: spec-driven
 context: |
   Spec naming convention: openspec/specs/ uses {module}--{submodule}--{name} prefixes
   to align with src/ hierarchy. Examples:
-    market-interface--tickflow-plugin   → src/market-interface/plugins/tickflow-plugin/
+    market-interface--local-data-store   → src/market-interface/data/
     strategy-signal--scanner--bollinger → src/strategy-signal/scanner/indicators/bollinger/
     data-storage--sync-engine--auto-sync → src/data-storage/sync-engine/auto-sync/
     apps--dashboard--scanner-ui         → src/apps/dashboard/scanner-ui/

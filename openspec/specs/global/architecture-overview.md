@@ -1,6 +1,6 @@
 # 系统架构总览
 
-> 最后更新: 2026-06-11 | 版本: v4
+> 最后更新: 2026-06-12 | 版本: v5
 
 ---
 
@@ -88,8 +88,7 @@ trading-agents/
 │   │   └── README.md              ← 当前仅占位
 │   │
 │   ├── market-interface/
-│   │   ├── data/                  ✅ 市场数据抽象层
-│   │   ├── plugins/               ✅ 数据源插件 (okx, tickflow, local)
+│   │   ├── data/                  ✅ 市场数据抽象层 (含 LocalDataStore)
 │   │   ├── ws-subscription/       📋 实时行情订阅 (Rust 独立进程)
 │   │   └── simulator/             🔲 仿真撮合 (占位)
 │   │
@@ -115,6 +114,16 @@ trading-agents/
 ```
 
 > **目录纪律**：未实现的层用单文件 `README.md` 占位，描述职责和建设前置条件。子模块目录仅在进入对应 Phase 的 Sprint 时才创建，不与当前状态脱节。
+
+### 3.1 数据同步与消费流程
+
+```
+各平台 API ──→ sync-engine (OkxAdapter / TickFlowAdapter) ──→ DuckDB ──→ LocalDataStore ──→ 消费者
+```
+
+`sync-engine`（位于 `src/data-storage/sync-engine/`）是数据入口的唯一权威。它通过实现 `SyncSource` 接口的适配器（如 `OkxAdapter`、`TickFlowAdapter`）直连各平台 HTTP API 拉取 K 线数据，经统一映射后写入本地 DuckDB。消费者（如 Scanner）通过 `LocalDataStore`（位于 `src/market-interface/data/`）读取 DuckDB 中的历史数据，不再依赖 `DataSourcePlugin` 接口。
+
+详细设计（问题分析、架构决策、迁移过程）参见 [`data-pipeline-restructure.md`](./data-pipeline-restructure.md)。
 
 ---
 
@@ -648,7 +657,7 @@ LLM 理解意图 → 规划工具调用 →
 | strategy-signal | Scanner + 7 条规则 | ✅ 已实现 |
 | strategy-signal | Agent Engine (决策引擎) | 📋 Phase 2.1 |
 | trading-engine | 订单管理 + Paper Broker + 风控 | 📋 Phase 2.2 |
-| market-interface | 数据抽象 + 插件 (okx, tickflow, local) | ✅ 已实现 |
+| market-interface | 数据抽象 + LocalDataStore | ✅ 已实现 |
 | market-interface | ws-subscription (实时行情) | 🟡 接口预留 |
 | data-storage | sync-engine + local-db | ✅ 已实现 |
 | shared | core-types + telemetry | ✅ 已实现 |

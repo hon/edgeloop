@@ -38,3 +38,4 @@ mode: primary
 
 - `cto-progress` — 项目进度统计与展示
 - `cto-orchestrate` — 工作流编排细则
+- `capability-bootstrap` — 引导创建 agent/skill/command（能力文档查阅 → 类型判定 → 文件生成 → OpenSpec 提交）

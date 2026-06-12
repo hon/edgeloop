@@ -46,6 +46,7 @@
 |-------|------|------|--------|
 | **cto-orchestrate** | `skills/cto-orchestrate/SKILL.md` | 所有需求/Bug 的唯一入口，阶段〇判定 + 两条标准流程 | CTO agent |
 | **cto-progress** | `skills/cto-progress/SKILL.md` | 项目进度统计，基于 inventory.json | CTO agent |
+| **capability-bootstrap** | `skills/capability-bootstrap/SKILL.md` | 引导创建/修改 agent、skill、command：能力文档查阅 → 类型判定 → 文件生成 → OpenSpec 提交流程 | CTO agent（阶段〇判定后） |
 | **arch-guardian** | `skills/arch-guardian/SKILL.md` | 四层递进扫描（通用正则 → 专用工具 → 知识图谱 → **文档-代码同步**）+ 13 条边界规则 + 6 条文档同步规则 | Arch Guardian agent |
 | **security-scanner** | `skills/security-scanner/SKILL.md` | 6 类安全漏洞扫描（凭证硬编码 / 敏感日志 / 未认证路由 / 环境变量泄露 / SQL注入 / 其他）+ 领域特化规则 | Security Scanner agent |
 | **code-reviewer** | `skills/code-reviewer/SKILL.md` | 7 维代码审查（安全聚合 / 架构聚合 / TSDoc / 类型安全 / 错误处理 / 性能 / 风格）+ 项目专属约定检查 | Code Reviewer agent |
@@ -113,31 +114,33 @@
 │agent │              │   (subagent)  │           │  (长时记忆)   │
 └──┬───┘              └──────┬───────┘           └──────────────┘
    │                         │
-   ├─ cto-orchestrate        │
-   │   ├─ Bug 流程           │
-   │   │  ├─ systematic-debugging
-   │   │  └─ using-git-worktrees
-   │   └─ 功能流程
-   │      ├─ brainstorming
-   │      ├─ codegraph_impact
-   │      ├─ /opsx-propose ── openspec-propose
-   │      │                   └─ writing-plans (tasks 格式)
-   │      ├─ /opsx-apply ──── openspec-apply-change
-   │      │   ├─ using-git-worktrees
-   │      │   ├─ test-driven-development
-   │      │   ├─ verification-before-completion
-   │      │   ├─ arch-guardian ←← 每次变更边界检查
-   │      │   ├─ security-scanner ←← 每任务后安全检查 (P0 ✅)
-   │      │   ├─ code-reviewer ←← 全部完成后聚合审查 (P0 ✅)
-   │      │   └─ test-quality ←← 全部完成后测试质量评估 (P0 ✅)
-   │      ├─ requesting-code-review
-   │      └─ /opsx-archive ── openspec-archive-change
-   │
-   └─ cto-progress ── inventory.json
+    ├─ cto-orchestrate        │
+    │   ├─ Bug 流程           │
+    │   │  ├─ systematic-debugging
+    │   │  └─ using-git-worktrees
+    │   ├─ 功能流程
+    │   │  ├─ brainstorming
+    │   │  ├─ codegraph_impact
+    │   │  ├─ /opsx-propose ── openspec-propose
+    │   │  │                   └─ writing-plans (tasks 格式)
+    │   │  ├─ /opsx-apply ──── openspec-apply-change
+    │   │  │   ├─ using-git-worktrees
+    │   │  │   ├─ test-driven-development
+    │   │  │   ├─ verification-before-completion
+    │   │  │   ├─ arch-guardian ←← 每次变更边界检查
+    │   │  │   ├─ security-scanner ←← 每任务后安全检查 (P0 ✅)
+    │   │  │   ├─ code-reviewer ←← 全部完成后聚合审查 (P0 ✅)
+    │   │  │   └─ test-quality ←← 全部完成后测试质量评估 (P0 ✅)
+    │   │  ├─ requesting-code-review
+    │   │  └─ /opsx-archive ── openspec-archive-change
+    │   └─ capability-bootstrap ←← 创建 agent/skill/command 时加载
+    │
+    └─ cto-progress ── inventory.json
 ```
 
 **关键数据流**：
 - CTO 是唯一入口，通过 `cto-orchestrate` 做阶段〇判定后分发
+- 创建 agent/skill/command 时，CTO 加载 `capability-bootstrap` 引导完成能力文档查阅 → 类型判定 → 文件生成 → OpenSpec 提交
 - Arch Guardian 在 `/opsx-apply` 实施阶段自动运行（4 层扫描：依赖边界 + 文档-代码同步）
 - Security Scanner 在 `/opsx-apply` 每任务完成后的 `verification-before-completion` 步骤中运行
 - Code Reviewer 在 `/opsx-apply` 全部任务完成后聚合 security-scanner + arch-guardian 报告，加独立 7 维审查

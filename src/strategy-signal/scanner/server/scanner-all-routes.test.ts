@@ -1,26 +1,24 @@
-import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
+import type { LocalDataStore } from '@hon/trading-agents/market-data'
 import Fastify from 'fastify'
 import { describe, expect, it, vi } from 'vitest'
 import { registerScannerAllRoutes } from './scanner-all-routes'
 import './rules'
 
 describe('POST /api/scan-all', () => {
-  const mockPlugin: DataSourcePlugin = {
-    id: 'test',
-    availableSymbols: vi.fn().mockResolvedValue([
+  const mockStore: LocalDataStore = {
+    query: vi.fn<LocalDataStore['query']>().mockResolvedValue([]),
+    batch: vi.fn(),
+    getAvailableSymbols: vi.fn<LocalDataStore['getAvailableSymbols']>().mockResolvedValue([
       { exchange: 'TEST', base: 'SYM1' },
       { exchange: 'TEST', base: 'SYM2' },
     ]),
-    connect: vi.fn(),
-    disconnect: vi.fn(),
-    subscribe: vi.fn(),
-    unsubscribe: vi.fn(),
-    fetchHistorical: vi.fn().mockResolvedValue([]),
-  }
+    getSyncStatus: vi.fn(),
+    close: vi.fn(),
+  } as unknown as LocalDataStore
 
-  async function buildApp(plugin: DataSourcePlugin = mockPlugin) {
+  async function buildApp(store: LocalDataStore = mockStore) {
     const app = Fastify()
-    await registerScannerAllRoutes(app, { test: plugin })
+    await registerScannerAllRoutes(app, store)
     await app.ready()
     return app
   }
@@ -42,26 +40,8 @@ describe('POST /api/scan-all', () => {
     expect(body).toHaveProperty('matched')
     expect(Array.isArray(body.matched)).toBe(true)
 
-    expect(mockPlugin.availableSymbols).toHaveBeenCalled()
-    expect(mockPlugin.fetchHistorical).toHaveBeenCalledTimes(2)
-
-    await app.close()
-  })
-
-  it('should return 503 when source not found in plugins', async () => {
-    const app = Fastify()
-    await registerScannerAllRoutes(app, {})
-    await app.ready()
-
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/scan-all',
-      payload: {
-        source: 'nonexistent',
-        rules: [{ type: 'volume_spike', params: {} }],
-      },
-    })
-    expect(res.statusCode).toBe(503)
+    expect(mockStore.getAvailableSymbols).toHaveBeenCalled()
+    expect(mockStore.query).toHaveBeenCalledTimes(2)
 
     await app.close()
   })
@@ -79,12 +59,12 @@ describe('POST /api/scan-all', () => {
     await app.close()
   })
 
-  it('should return 500 when plugin throws during scan', async () => {
-    const brokenPlugin: DataSourcePlugin = {
-      ...mockPlugin,
-      fetchHistorical: vi.fn().mockRejectedValue(new Error('Scan failed')),
-    }
-    const app = await buildApp(brokenPlugin)
+  it('should return 500 when store.query throws during scan', async () => {
+    const brokenStore: LocalDataStore = {
+      ...mockStore,
+      query: vi.fn().mockRejectedValue(new Error('Scan failed')),
+    } as unknown as LocalDataStore
+    const app = await buildApp(brokenStore)
 
     const res = await app.inject({
       method: 'POST',
@@ -99,12 +79,12 @@ describe('POST /api/scan-all', () => {
     await app.close()
   })
 
-  it('should return 500 when availableSymbols throws', async () => {
-    const brokenPlugin: DataSourcePlugin = {
-      ...mockPlugin,
-      availableSymbols: vi.fn().mockRejectedValue(new Error('Source unavailable')),
-    }
-    const app = await buildApp(brokenPlugin)
+  it('should return 500 when getAvailableSymbols throws', async () => {
+    const brokenStore: LocalDataStore = {
+      ...mockStore,
+      getAvailableSymbols: vi.fn().mockRejectedValue(new Error('Source unavailable')),
+    } as unknown as LocalDataStore
+    const app = await buildApp(brokenStore)
 
     const res = await app.inject({
       method: 'POST',
@@ -121,22 +101,20 @@ describe('POST /api/scan-all', () => {
 })
 
 describe('POST /api/scan-all/stream', () => {
-  const mockPlugin: DataSourcePlugin = {
-    id: 'test',
-    availableSymbols: vi.fn().mockResolvedValue([
+  const mockStore: LocalDataStore = {
+    query: vi.fn<LocalDataStore['query']>().mockResolvedValue([]),
+    batch: vi.fn(),
+    getAvailableSymbols: vi.fn<LocalDataStore['getAvailableSymbols']>().mockResolvedValue([
       { exchange: 'TEST', base: 'SYM1' },
       { exchange: 'TEST', base: 'SYM2' },
     ]),
-    connect: vi.fn(),
-    disconnect: vi.fn(),
-    subscribe: vi.fn(),
-    unsubscribe: vi.fn(),
-    fetchHistorical: vi.fn().mockResolvedValue([]),
-  }
+    getSyncStatus: vi.fn(),
+    close: vi.fn(),
+  } as unknown as LocalDataStore
 
-  async function buildApp(plugin: DataSourcePlugin = mockPlugin) {
+  async function buildApp(store: LocalDataStore = mockStore) {
     const app = Fastify()
-    await registerScannerAllRoutes(app, { test: plugin })
+    await registerScannerAllRoutes(app, store)
     await app.ready()
     return app
   }
@@ -180,36 +158,12 @@ describe('POST /api/scan-all/stream', () => {
     await app.close()
   })
 
-  it('POST /api/scan-all/stream 无数据源时返回 503', async () => {
-    const app2 = Fastify()
-    await registerScannerAllRoutes(app2, {})
-    await app2.ready()
-
-    const res = await app2.inject({
-      method: 'POST',
-      url: '/api/scan-all/stream',
-      payload: {
-        source: 'nonexistent',
-        rules: [{ type: 'rsi', params: {} }],
-      },
-    })
-
-    expect(res.statusCode).toBe(503)
-
-    await app2.close()
-  })
-
-  it('POST /api/scan-all/stream availableSymbols 失败时返回 503', async () => {
-    const brokenPlugin: DataSourcePlugin = {
-      id: 'test',
-      availableSymbols: vi.fn().mockRejectedValue(new Error('TLS 握手失败: read ECONNRESET')),
-      connect: vi.fn(),
-      disconnect: vi.fn(),
-      subscribe: vi.fn(),
-      unsubscribe: vi.fn(),
-      fetchHistorical: vi.fn(),
-    }
-    const app = await buildApp(brokenPlugin)
+  it('POST /api/scan-all/stream getAvailableSymbols 失败时返回 503', async () => {
+    const brokenStore: LocalDataStore = {
+      ...mockStore,
+      getAvailableSymbols: vi.fn().mockRejectedValue(new Error('TLS 握手失败: read ECONNRESET')),
+    } as unknown as LocalDataStore
+    const app = await buildApp(brokenStore)
 
     const res = await app.inject({
       method: 'POST',

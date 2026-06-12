@@ -1,4 +1,4 @@
-import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
+import type { LocalDataStore } from '@hon/trading-agents/market-data'
 import type { FastifyInstance } from 'fastify'
 import { performScan } from './scanner-service'
 import type { ScanRequest } from './types'
@@ -6,14 +6,14 @@ import type { ScanRequest } from './types'
 /**
  * 注册扫描器路由到 Fastify 实例。
  *
- * 如果 plugin 为 undefined，POST /scan 返回 503。
+ * 如果 store 为 undefined，POST /scan 返回 503。
  *
  * @param app - Fastify 实例
- * @param plugin - 可选，已连接的数据源插件
+ * @param store - 可选，LocalDataStore 实例
  */
 export async function registerScannerRoutes(
   app: FastifyInstance,
-  plugin?: DataSourcePlugin,
+  store?: LocalDataStore,
 ): Promise<void> {
   /**
    * 执行扫描。
@@ -24,8 +24,8 @@ export async function registerScannerRoutes(
    * @returns 匹配的标的列表
    */
   app.post<{ Body: ScanRequest }>('/scan', async (request, reply) => {
-    if (!plugin) {
-      return reply.status(503).send({ error: '无可用数据源，请先连接插件' })
+    if (!store) {
+      return reply.status(503).send({ error: 'LocalDataStore 未初始化' })
     }
 
     const { symbols, interval, from, to, rules } = request.body
@@ -35,7 +35,7 @@ export async function registerScannerRoutes(
     }
 
     try {
-      const result = await performScan(plugin, { symbols, interval, from, to, rules })
+      const result = await performScan(store, { symbols, interval, from, to, rules })
       return reply.send(result)
     } catch (error) {
       const message = error instanceof Error ? error.message : '扫描执行失败'

@@ -1,18 +1,19 @@
-import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
+import type { LocalDataStore } from '@hon/trading-agents/market-data'
 import type { Interval, MarketDataEvent } from '@hon/trading-agents-types'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { performScan, performScanStreamed } from './scanner-service'
 import './rules'
 
 describe('performScan', () => {
-  const mockPlugin: DataSourcePlugin = {
-    id: 'test',
-    availableSymbols: vi.fn(),
-    connect: vi.fn(),
-    disconnect: vi.fn(),
-    subscribe: vi.fn(),
-    unsubscribe: vi.fn(),
-    fetchHistorical: vi.fn(),
+  /** 创建一个 mock LocalDataStore */
+  function mockStore() {
+    return {
+      query: vi.fn<LocalDataStore['query']>(),
+      batch: vi.fn<LocalDataStore['batch']>(),
+      getAvailableSymbols: vi.fn<LocalDataStore['getAvailableSymbols']>(),
+      getSyncStatus: vi.fn<LocalDataStore['getSyncStatus']>(),
+      close: vi.fn(),
+    } as unknown as LocalDataStore
   }
 
   const mockCandle = (close: number, volume: number): MarketDataEvent => ({
@@ -29,12 +30,13 @@ describe('performScan', () => {
   })
 
   it('should return matched symbols that pass all rules', async () => {
-    vi.mocked(mockPlugin.fetchHistorical).mockResolvedValue([
+    const store = mockStore()
+    vi.mocked(store.query).mockResolvedValue([
       ...Array.from({ length: 10 }, (_, i) => mockCandle(100 + i, 100)),
       mockCandle(105, 300),
     ])
 
-    const result = await performScan(mockPlugin, {
+    const result = await performScan(store, {
       symbols: ['TEST:BTC'],
       interval: '1h',
       from: 1000,
@@ -48,12 +50,13 @@ describe('performScan', () => {
   })
 
   it('should return empty when no symbol passes all rules', async () => {
-    vi.mocked(mockPlugin.fetchHistorical).mockResolvedValue([
+    const store = mockStore()
+    vi.mocked(store.query).mockResolvedValue([
       ...Array.from({ length: 10 }, (_, i) => mockCandle(100 + i, 100)),
       mockCandle(105, 110),
     ])
 
-    const result = await performScan(mockPlugin, {
+    const result = await performScan(store, {
       symbols: ['TEST:BTC'],
       interval: '1h',
       from: 1000,
@@ -65,10 +68,11 @@ describe('performScan', () => {
   })
 
   it('should throw on unknown rule type', async () => {
-    vi.mocked(mockPlugin.fetchHistorical).mockResolvedValue([mockCandle(100, 100)])
+    const store = mockStore()
+    vi.mocked(store.query).mockResolvedValue([mockCandle(100, 100)])
 
     await expect(
-      performScan(mockPlugin, {
+      performScan(store, {
         symbols: ['TEST:BTC'],
         interval: '1h',
         from: 1000,
@@ -79,12 +83,13 @@ describe('performScan', () => {
   })
 
   it('should handle multiple symbols', async () => {
-    vi.mocked(mockPlugin.fetchHistorical).mockResolvedValue([
+    const store = mockStore()
+    vi.mocked(store.query).mockResolvedValue([
       ...Array.from({ length: 10 }, (_, i) => mockCandle(100 + i, 100)),
       mockCandle(105, 300),
     ])
 
-    const result = await performScan(mockPlugin, {
+    const result = await performScan(store, {
       symbols: ['TEST:BTC', 'TEST:ETH'],
       interval: '1h',
       from: 1000,
@@ -94,147 +99,9 @@ describe('performScan', () => {
 
     expect(result.matched).toHaveLength(2)
   })
-
 })
 
-describe('fetchWithRetry 网络错误重试', () => {
-  let mockPlugin: DataSourcePlugin
-
-  /** 生成足够通过 volume_spike 规则的一组 K 线 */
-  const enoughCandles = () => [
-    ...Array.from({ length: 10 }, (_, i) => ({
-      type: 'candle' as const,
-      meta: { source: 'test', symbol: 'TEST:BTC', timestamp: 1000, receivedAt: 1000 },
-      payload: {
-        interval: '1h' as Interval,
-        open: 100 + i - 1,
-        high: 100 + i + 1,
-        low: 100 + i - 2,
-        close: 100 + i,
-        volume: 100,
-      },
-    })),
-    {
-      type: 'candle' as const,
-      meta: { source: 'test', symbol: 'TEST:BTC', timestamp: 1000, receivedAt: 1000 },
-      payload: {
-        interval: '1h' as Interval,
-        open: 104,
-        high: 106,
-        low: 103,
-        close: 105,
-        volume: 300,
-      },
-    },
-  ]
-
-  beforeEach(() => {
-    mockPlugin = {
-      id: 'test',
-      availableSymbols: vi.fn(),
-      connect: vi.fn(),
-      disconnect: vi.fn(),
-      subscribe: vi.fn(),
-      unsubscribe: vi.fn(),
-      fetchHistorical: vi.fn(),
-    }
-  })
-
-  it('TLS 握手失败后重试，扫描继续完成', async () => {
-    vi.mocked(mockPlugin.fetchHistorical)
-      .mockRejectedValueOnce(new Error('TLS 握手失败: read ECONNRESET'))
-      .mockResolvedValueOnce(enoughCandles())
-
-    const result = await performScan(mockPlugin, {
-      symbols: ['TEST:BTC'],
-      interval: '1h',
-      from: 1000,
-      to: 2000,
-      rules: [{ type: 'volume_spike', params: { threshold: 2.0, window: 5 } }],
-    })
-
-    expect(result.matched).toHaveLength(1)
-    expect(mockPlugin.fetchHistorical).toHaveBeenCalledTimes(2)
-  })
-
-  it('代理连接失败后重试，扫描继续完成', async () => {
-    vi.mocked(mockPlugin.fetchHistorical)
-      .mockRejectedValueOnce(new Error('代理连接失败: connect ECONNREFUSED'))
-      .mockResolvedValueOnce(enoughCandles())
-
-    const result = await performScan(mockPlugin, {
-      symbols: ['TEST:BTC'],
-      interval: '1h',
-      from: 1000,
-      to: 2000,
-      rules: [{ type: 'volume_spike', params: { threshold: 2.0, window: 5 } }],
-    })
-
-    expect(result.matched).toHaveLength(1)
-  })
-
-  it('fetch 网络错误后重试，扫描继续完成', async () => {
-    vi.mocked(mockPlugin.fetchHistorical)
-      .mockRejectedValueOnce(new Error('fetch failed'))
-      .mockResolvedValueOnce(enoughCandles())
-
-    const result = await performScan(mockPlugin, {
-      symbols: ['TEST:BTC'],
-      interval: '1h',
-      from: 1000,
-      to: 2000,
-      rules: [{ type: 'volume_spike', params: { threshold: 2.0, window: 5 } }],
-    })
-
-    expect(result.matched).toHaveLength(1)
-  })
-
-  it('重试耗尽后仍失败，向上抛出错误', { timeout: 15000 }, async () => {
-    vi.mocked(mockPlugin.fetchHistorical)
-      .mockRejectedValue(new Error('TLS 握手失败: read ECONNRESET'))
-
-    await expect(
-      performScan(mockPlugin, {
-        symbols: ['TEST:BTC'],
-        interval: '1h',
-        from: 1000,
-        to: 2000,
-        rules: [{ type: 'volume_spike', params: { threshold: 2.0, window: 5 } }],
-      }),
-    ).rejects.toThrow('TLS 握手失败')
-  })
-
-  it('非可重试错误（API 业务错误）不重试', async () => {
-    vi.mocked(mockPlugin.fetchHistorical)
-      .mockRejectedValue(new Error('OKX API error 30001: Invalid symbol'))
-
-    await expect(
-      performScan(mockPlugin, {
-        symbols: ['TEST:BTC'],
-        interval: '1h',
-        from: 1000,
-        to: 2000,
-        rules: [{ type: 'volume_spike', params: { threshold: 2.0, window: 5 } }],
-      }),
-    ).rejects.toThrow('OKX API error')
-
-    expect(mockPlugin.fetchHistorical).toHaveBeenCalledTimes(1)
-  })
-})
-
-class MockPlugin implements DataSourcePlugin {
-  id = 'mock'
-  availableSymbols = vi.fn()
-  connect = vi.fn()
-  disconnect = vi.fn()
-  subscribe = vi.fn()
-  unsubscribe = vi.fn()
-  fetchHistorical = vi.fn()
-
-  constructor(config: { candles: MarketDataEvent[] }) {
-    vi.mocked(this.fetchHistorical).mockResolvedValue(config.candles)
-  }
-}
+// ─── performScanStreamed ────────────────────────────────
 
 function makeCandles(
   count: number,
@@ -245,7 +112,7 @@ function makeCandles(
   return Array.from({ length: count }, (_, i) => {
     const close = startClose + (opts.close - startClose) * ((i + 1) / count)
     return {
-      type: 'candle',
+      type: 'candle' as const,
       meta: { source: 'mock', symbol: 'TEST:A', timestamp: 1000 + i, receivedAt: 1000 + i },
       payload: {
         interval: '1d' as Interval,
@@ -261,15 +128,15 @@ function makeCandles(
 
 describe('performScanStreamed', () => {
   it('每个 symbol 扫描后都调用 onProgress', async () => {
-    const plugin = new MockPlugin({
-      candles: makeCandles(200, { close: 55 }),
-    })
+    const store = {
+      query: vi.fn<LocalDataStore['query']>().mockResolvedValue(makeCandles(200, { close: 55 })),
+    } as unknown as LocalDataStore
 
     const onProgress = vi.fn()
     const onMatched = vi.fn()
     const emitter = { onProgress, onMatched }
 
-    await performScanStreamed(plugin, {
+    await performScanStreamed(store, {
       symbols: ['TEST:A', 'TEST:B', 'TEST:C'],
       interval: '1d',
       from: 100,
@@ -290,15 +157,15 @@ describe('performScanStreamed', () => {
   })
 
   it('匹配时调用 onMatched', async () => {
-    const plugin = new MockPlugin({
-      candles: makeCandles(200, { close: 75 }),
-    })
+    const store = {
+      query: vi.fn<LocalDataStore['query']>().mockResolvedValue(makeCandles(200, { close: 75 })),
+    } as unknown as LocalDataStore
 
     const onProgress = vi.fn()
     const onMatched = vi.fn()
     const emitter = { onProgress, onMatched }
 
-    await performScanStreamed(plugin, {
+    await performScanStreamed(store, {
       symbols: ['TEST:A'],
       interval: '1d',
       from: 100,

@@ -1,0 +1,177 @@
+/**
+ * DuckDB 表结构定义 — 唯一权威来源。
+ *
+ * {@link DuckDBWriter} 从此文件引用建表语句和行类型，
+ * {@link LocalDataStore} 从此文件引用字段名常量和类型。
+ * 新增表时只需修改这一个文件。
+ *
+ * @see {@link ../../../../../openspec/specs/global/data-pipeline-restructure.md | 数据管道重构设计}
+ */
+
+/** kline_crypto 表全部字段名（snake_case，与建表 SQL 一致） */
+export const CRYPTO_COLUMNS = [
+  'exchange',
+  'symbol',
+  'interval',
+  'timestamp_start',
+  'open',
+  'high',
+  'low',
+  'close',
+  'volume',
+  'quote_volume',
+  'trades_count',
+  'taker_buy_volume',
+  'taker_buy_quote',
+  'open_interest',
+  'is_complete',
+  'fetched_at',
+]
+
+/** kline_a 表全部字段名（snake_case，与建表 SQL 一致） */
+export const A_STOCK_COLUMNS = [
+  'instrument_id',
+  'interval',
+  'date_closed',
+  'open',
+  'high',
+  'low',
+  'close',
+  'volume',
+  'amount',
+  'adjust_flag',
+  'change_ratio',
+  'turnover_rate',
+  'trade_days',
+  'fetched_at',
+]
+
+/** 建表 SQL（四张表） */
+export const SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS kline_crypto (
+    exchange         VARCHAR NOT NULL,
+    symbol           VARCHAR NOT NULL,
+    "interval"       VARCHAR NOT NULL,
+    timestamp_start  BIGINT  NOT NULL,
+    open             DOUBLE  NOT NULL,
+    high             DOUBLE  NOT NULL,
+    low              DOUBLE  NOT NULL,
+    close            DOUBLE  NOT NULL,
+    volume           DOUBLE  NOT NULL,
+    quote_volume     DOUBLE  DEFAULT 0,
+    trades_count     BIGINT  DEFAULT 0,
+    taker_buy_volume DOUBLE  DEFAULT 0,
+    taker_buy_quote  DOUBLE  DEFAULT 0,
+    open_interest    DOUBLE  DEFAULT 0,
+    is_complete      BOOLEAN DEFAULT TRUE,
+    fetched_at       TIMESTAMP DEFAULT now(),
+    UNIQUE (exchange, symbol, "interval", timestamp_start)
+);
+
+CREATE TABLE IF NOT EXISTS kline_a (
+    instrument_id   VARCHAR      NOT NULL,
+    "interval"      VARCHAR      NOT NULL,
+    date_closed     DATE         NOT NULL,
+    open            DECIMAL(20,4) NOT NULL,
+    high            DECIMAL(20,4) NOT NULL,
+    low             DECIMAL(20,4) NOT NULL,
+    close           DECIMAL(20,4) NOT NULL,
+    volume          BIGINT       NOT NULL,
+    amount          DECIMAL(28,4) DEFAULT 0,
+    adjust_flag     VARCHAR      NOT NULL DEFAULT 'none',
+    change_ratio    DECIMAL(12,4),
+    turnover_rate   DECIMAL(12,4),
+    trade_days      BIGINT,
+    fetched_at      TIMESTAMP    DEFAULT now(),
+    UNIQUE (instrument_id, "interval", date_closed, adjust_flag)
+);
+
+CREATE TABLE IF NOT EXISTS adjust_factor_a (
+    instrument_id VARCHAR       NOT NULL,
+    date          DATE          NOT NULL,
+    adj_factor    DECIMAL(20,8) NOT NULL,
+    UNIQUE (instrument_id, date)
+);
+
+CREATE TABLE IF NOT EXISTS stock_info (
+    instrument_id VARCHAR PRIMARY KEY,
+    stock_name    VARCHAR,
+    list_date     DATE,
+    delist_date   DATE,
+    market        VARCHAR,
+    industry      VARCHAR,
+    status        VARCHAR
+);
+`
+
+/**
+ * 加密货币 K 线数据行结构。
+ *
+ * 对应 `kline_crypto` 表的一行，包含交易所、交易对、周期和 OHLCV 等字段。
+ */
+export interface CryptoKlineRow {
+  /** 交易所标识 */
+  exchange: string
+  /** 交易对 */
+  symbol: string
+  /** K 线周期 */
+  interval: string
+  /** K 线起始时间戳（Unix 毫秒） */
+  timestampStart: number
+  /** 开盘价 */
+  open: number
+  /** 最高价 */
+  high: number
+  /** 最低价 */
+  low: number
+  /** 收盘价 */
+  close: number
+  /** 成交量 */
+  volume: number
+  /** quote 成交量 */
+  quoteVolume: number
+  /** 成交笔数 */
+  tradesCount: number
+  /** Taker 主动买入量 */
+  takerBuyVolume: number
+  /** Taker 主动买入额 */
+  takerBuyQuote: number
+  /** 持仓量 */
+  openInterest: number
+  /** K 线是否完整（已结束） */
+  isComplete: boolean
+}
+
+/**
+ * A 股 K 线数据行结构。
+ *
+ * 对应 `kline_a` 表的一行。
+ */
+export interface AKlineRow {
+  /** 证券代码 */
+  instrumentId: string
+  /** K 线周期 */
+  interval: string
+  /** 交易日（YYYY-MM-DD） */
+  dateClosed: string
+  /** 开盘价 */
+  open: number
+  /** 最高价 */
+  high: number
+  /** 最低价 */
+  low: number
+  /** 收盘价 */
+  close: number
+  /** 成交量 */
+  volume: number
+  /** 成交额（元） */
+  amount: number
+  /** 复权标记 */
+  adjustFlag: string
+  /** 涨跌幅 */
+  changeRatio: number | null
+  /** 换手率 */
+  turnoverRate: number | null
+  /** 交易天数 */
+  tradeDays: number | null
+}

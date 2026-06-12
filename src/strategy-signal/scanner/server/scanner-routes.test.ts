@@ -1,23 +1,21 @@
-import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
+import type { LocalDataStore } from '@hon/trading-agents/market-data'
 import Fastify from 'fastify'
 import { describe, expect, it, vi } from 'vitest'
 import { registerScannerRoutes } from './scanner-routes'
 import './rules'
 
 describe('POST /scan', () => {
-  const mockPlugin: DataSourcePlugin = {
-    id: 'test',
-    availableSymbols: vi.fn(),
-    connect: vi.fn(),
-    disconnect: vi.fn(),
-    subscribe: vi.fn(),
-    unsubscribe: vi.fn(),
-    fetchHistorical: vi.fn().mockResolvedValue([]),
-  }
+  const mockStore: LocalDataStore = {
+    query: vi.fn<LocalDataStore['query']>().mockResolvedValue([]),
+    batch: vi.fn(),
+    getAvailableSymbols: vi.fn(),
+    getSyncStatus: vi.fn(),
+    close: vi.fn(),
+  } as unknown as LocalDataStore
 
-  async function buildApp(plugin: DataSourcePlugin = mockPlugin) {
+  async function buildApp(store: LocalDataStore = mockStore) {
     const app = Fastify()
-    await registerScannerRoutes(app, plugin)
+    await registerScannerRoutes(app, store)
     await app.ready()
     return app
   }
@@ -65,12 +63,12 @@ describe('POST /scan', () => {
     await app.close()
   })
 
-  it('should return 500 when plugin throws', async () => {
-    const brokenPlugin: DataSourcePlugin = {
-      ...mockPlugin,
-      fetchHistorical: vi.fn().mockRejectedValue(new Error('Plugin not connected')),
-    }
-    const app = await buildApp(brokenPlugin)
+  it('should return 500 when store.query throws', async () => {
+    const brokenStore: LocalDataStore = {
+      ...mockStore,
+      query: vi.fn().mockRejectedValue(new Error('DB query failed')),
+    } as unknown as LocalDataStore
+    const app = await buildApp(brokenStore)
 
     const response = await app.inject({
       method: 'POST',
@@ -111,9 +109,9 @@ describe('POST /scan', () => {
     await app.close()
   })
 
-  it('should return 503 when no plugin is provided', async () => {
+  it('should return 503 when no store is provided', async () => {
     const app = Fastify()
-    await registerScannerRoutes(app) // 不传 plugin
+    await registerScannerRoutes(app) // 不传 store
     await app.ready()
 
     const response = await app.inject({

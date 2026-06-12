@@ -69,4 +69,17 @@ export interface TickFlowClientConfig {
   apiKey?: string
   /** API 基础 URL，默认 `https://api.tickflow.org` */
   baseUrl?: string
+  /** 最大重试次数（默认 3）。0 = 不重试 */
+  maxRetries?: number
+  /** 初始退避延迟 ms（默认 1000） */
+  baseDelayMs?: number
+  /** 最大退避延迟 ms（默认 30000） */
+  maxDelayMs?: number
+  /** 每分钟最大请求数。不配置则不限制 */
+  rateLimitPerMin?: number
+}
+
+/** 批量 K 线查询结果（列式紧凑格式） */
+export interface KlinesBatchResult {
+  [symbol: string]: CompactKlineData
 }

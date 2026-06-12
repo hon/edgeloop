@@ -1,6 +1,9 @@
 import net from 'node:net'
 import tls from 'node:tls'
 import type { GetCandlesParams, OkxClientConfig } from './types'
+import { withRetry, type RetryConfig } from '../../http/retry'
+import { TokenBucket } from '../../http/rate-limit'
+import { HttpError } from '../../http/http-error'
 
 /**
  * 模块加载时的原始全局 fetch，用于判断是否被测试 mock 替换。
@@ -26,6 +29,8 @@ export class OkxClient {
   private passphrase: string
   private fetchFn: typeof fetch
   private proxyUrl?: string
+  private retryConfig: RetryConfig
+  private bucket?: TokenBucket
 
   /** 持久化的代理 TLS 连接（HTTP keep-alive），多个请求复用同一隧道 */
   private proxyTlsSocket: tls.TLSSocket | null = null
@@ -43,6 +48,14 @@ export class OkxClient {
     this.secretKey = config.secretKey
     this.passphrase = config.passphrase
     this.fetchFn = config.fetchFn ?? globalThis.fetch
+    this.retryConfig = {
+      maxRetries: config.maxRetries ?? 3,
+      baseDelayMs: config.baseDelayMs,
+      maxDelayMs: config.maxDelayMs,
+    }
+    if (config.rateLimitPerMin) {
+      this.bucket = new TokenBucket({ perMinute: config.rateLimitPerMin })
+    }
 
     // 仅在以下情况自动检测代理环境变量：
     // 1. 未显式传入 fetchFn（调用方未自定义网络层）
@@ -329,7 +342,7 @@ export class OkxClient {
   private readNextResponse(
     socket: tls.TLSSocket,
     timeoutMs = 15_000,
-  ): Promise<{ statusCode: number; body: string }> {
+  ): Promise<{ statusCode: number; headers: Record<string, string>; body: string }> {
     if (this.proxyReading) {
       return Promise.reject(new Error('上一个请求尚未读取完成'))
     }
@@ -395,13 +408,23 @@ export class OkxClient {
    */
   private tryExtractOneResponse(
     buffer: string,
-  ): { statusCode: number; body: string } | null {
+  ): { statusCode: number; headers: Record<string, string>; body: string } | null {
     const headerEnd = buffer.indexOf('\r\n\r\n')
     if (headerEnd === -1) return null // 头还没收全
 
     const rawHeaders = buffer.substring(0, headerEnd)
-    const statusLine = rawHeaders.split('\r\n')[0]
+    const headerLines = rawHeaders.split('\r\n')
+    const statusLine = headerLines[0]
     const statusCode = Number.parseInt(statusLine.split(' ')[1] ?? '0', 10)
+
+    // 解析响应头（小写 key），用于 Retry-After 等弹性处理
+    const headers: Record<string, string> = {}
+    for (const line of headerLines.slice(1)) {
+      const sep = line.indexOf(':')
+      if (sep > 0) {
+        headers[line.substring(0, sep).trim().toLowerCase()] = line.substring(sep + 1).trim()
+      }
+    }
 
     const bodyStart = headerEnd + 4
 
@@ -414,6 +437,7 @@ export class OkxClient {
 
       return {
         statusCode,
+        headers,
         body: buffer.substring(bodyStart, totalLength),
       }
     }
@@ -426,6 +450,7 @@ export class OkxClient {
 
       return {
         statusCode,
+        headers,
         body: this.decodeChunkedBody(body.substring(0, bodyEnd + 5)),
       }
     }
@@ -469,10 +494,14 @@ export class OkxClient {
     socket.write(rawReq)
 
     // 读取一条完整响应（socket 保持打开）
-    const { statusCode, body } = await this.readNextResponse(socket)
+    const { statusCode, headers: resHeaders, body } = await this.readNextResponse(socket)
 
     if (statusCode !== 200) {
-      throw new Error(`OKX HTTP error: ${statusCode}`)
+      throw new HttpError(
+        `OKX HTTP error: ${statusCode}`,
+        statusCode,
+        resHeaders,
+      )
     }
 
     return this.parseOkxResponse<T>(body)
@@ -495,45 +524,54 @@ export class OkxClient {
     path: string,
     queryParams?: Record<string, string | number | undefined>,
   ): Promise<T> {
-    let requestPath = path
-    if (queryParams) {
-      const params = new URLSearchParams()
-      for (const [key, value] of Object.entries(queryParams)) {
-        if (value !== undefined) params.set(key, String(value))
+    return withRetry(async () => {
+      // 限速：消费令牌（重试也会再次消费）
+      if (this.bucket) await this.bucket.consume()
+
+      let requestPath = path
+      if (queryParams) {
+        const params = new URLSearchParams()
+        for (const [key, value] of Object.entries(queryParams)) {
+          if (value !== undefined) params.set(key, String(value))
+        }
+        const qs = params.toString()
+        if (qs) requestPath += `?${qs}`
       }
-      const qs = params.toString()
-      if (qs) requestPath += `?${qs}`
-    }
 
-    const timestamp = new Date().toISOString()
-    const sign = await this.sign(timestamp, method, requestPath, '')
+      const timestamp = new Date().toISOString()
+      const sign = await this.sign(timestamp, method, requestPath, '')
 
-    const headers: Record<string, string> = {
-      'OK-ACCESS-KEY': this.apiKey,
-      'OK-ACCESS-SIGN': sign,
-      'OK-ACCESS-TIMESTAMP': timestamp,
-      'OK-ACCESS-PASSPHRASE': this.passphrase,
-      'Content-Type': 'application/json',
-    }
+      const headers: Record<string, string> = {
+        'OK-ACCESS-KEY': this.apiKey,
+        'OK-ACCESS-SIGN': sign,
+        'OK-ACCESS-TIMESTAMP': timestamp,
+        'OK-ACCESS-PASSPHRASE': this.passphrase,
+        'Content-Type': 'application/json',
+      }
 
-    // 有代理时走 CONNECT 隧道（解决 Node.js fetch 不支持 https_proxy 环境变量的问题）
-    if (this.proxyUrl) {
-      return this.requestWithProxy<T>(method, requestPath, headers)
-    }
+      // 有代理时走 CONNECT 隧道（解决 Node.js fetch 不支持 https_proxy 环境变量的问题）
+      if (this.proxyUrl) {
+        return this.requestWithProxy<T>(method, requestPath, headers)
+      }
 
-    const url = `${this.baseUrl}${requestPath}`
-    const res = await this.fetchFn(url, { method, headers })
-    const body = (await res.json()) as { code: string; msg: string; data: T }
+      const url = `${this.baseUrl}${requestPath}`
+      const res = await this.fetchFn(url, { method, headers })
+      const body = (await res.json()) as { code: string; msg: string; data: T }
 
-    if (!res.ok) {
-      throw new Error(`OKX HTTP error: ${res.status} ${res.statusText}`)
-    }
+      if (!res.ok) {
+        throw new HttpError(
+          `OKX HTTP error: ${res.status} ${res.statusText}`,
+          res.status,
+          {},
+        )
+      }
 
-    if (body.code !== '0') {
-      throw new Error(`OKX API error ${body.code}: ${body.msg}`)
-    }
+      if (body.code !== '0') {
+        throw new Error(`OKX API error ${body.code}: ${body.msg}`)
+      }
 
-    return body.data
+      return body.data
+    }, this.retryConfig)
   }
 
   /**

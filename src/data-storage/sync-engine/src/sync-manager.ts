@@ -1,4 +1,5 @@
-import type { SyncSource, SyncReport, CryptoRawRow, ARawRow } from './source/base'
+import type { SyncSource, SyncReport, CryptoRawRow, ARawRow, SyncSourceWithBatch } from './source/base'
+import { hasFetchKlinesBatch } from './source/base'
 import type { SyncConfig, ExchangeConfig } from './config'
 import { SyncStateManager } from './sync-state'
 import { DuckDBWriter, type CryptoKlineRow, type AKlineRow } from './sink/db-writer'
@@ -41,7 +42,13 @@ export class SyncManager {
       .filter(([, val]) => val.enabled)
 
     for (const [exName, exCfg] of entries) {
-      const report = await this.syncExchange(exName, exCfg, interval, symbols, full)
+      let report: SyncReport
+      // 全量回填 + 配置了 batchSize → 尝试走批量模式
+      if (full && exCfg.backfill.batchSize && exCfg.backfill.batchSize > 0) {
+        report = await this.syncExchangeBatch(exName, exCfg, full)
+      } else {
+        report = await this.syncExchange(exName, exCfg, interval, symbols, full)
+      }
       reports.push(report)
     }
     return reports
@@ -69,6 +76,7 @@ export class SyncManager {
       .filter(([, val]) => val.enabled && val.autoSync?.enabled)
 
     for (const [exName, exCfg] of entries) {
+      // 上面 filter 已检查 enabled && autoSync?.enabled，此处 autoSync 必不为 undefined
       const autoCfg = exCfg.autoSync!
       const now = Date.now()
 
@@ -160,8 +168,137 @@ export class SyncManager {
           }),
         )
       }
+      // 并发完成后统一保存状态，避免 Promise.all 并发写入竞态
+      this.state.save()
     } catch (err) {
-      report.errors.push({ symbol: '*', interval: '*', error: String(err) })
+      report.errors.push({ symbol: '*', interval: '*', error: err instanceof Error ? err.message : String(err) })
+    }
+
+    report.totalDurationMs = Date.now() - startTime
+    return report
+  }
+
+  /**
+   * 批量回填单个交易所的全部标的。
+   *
+   * 要求 SyncSource 实现可选的 fetchKlinesBatch 方法。
+   * 不支持的 source 自动降级到 per-symbol 增量同步。
+   *
+   * @param exName - 交易所标识
+   * @param exCfg - 交易所配置
+   * @param full - 是否全量回填
+   * @returns 同步报告
+   */
+  private async syncExchangeBatch(
+    exName: string,
+    exCfg: ExchangeConfig,
+    full?: boolean,
+  ): Promise<SyncReport> {
+    const startTime = Date.now()
+    const report: SyncReport = {
+      exchange: exName,
+      symbolCount: 0,
+      totalRowsInserted: 0,
+      totalDurationMs: 0,
+      errors: [],
+    }
+
+    const factory = SyncManager.factories.get(exName)
+    if (!factory) {
+      report.errors.push({ symbol: '*', interval: '*', error: `未注册 source: ${exName}` })
+      report.totalDurationMs = Date.now() - startTime
+      return report
+    }
+
+    const source = factory({})
+    await source.connect({})
+
+    // Feature detection：仅当 source 支持批量查询时走批量模式
+    if (!hasFetchKlinesBatch(source)) {
+      return this.syncExchange(exName, exCfg, undefined, undefined, full)
+    }
+
+    try {
+      let symbols = await source.fetchSymbols()
+      report.symbolCount = symbols.length
+
+      const batchSize = exCfg.backfill.batchSize || 50
+      const intervals = exCfg.intervals
+
+      // 全量回填时重置所有标的的会话状态
+      if (full) {
+        for (const symbol of symbols) {
+          for (const inv of intervals) {
+            this.state.resetSession(exName, symbol, inv)
+          }
+        }
+      }
+
+      // 每个 batch 所需的 count：日线 10000=~40 年；更短周期需按实际调整
+      const countPerBatch = exCfg.backfill.countPerBatch ?? 10000
+
+      for (let i = 0; i < symbols.length; i += batchSize) {
+        const batch = symbols.slice(i, i + batchSize)
+        console.log(
+          `[${exName}] 批次 ${Math.floor(i / batchSize) + 1}/${Math.ceil(symbols.length / batchSize)}`
+          + ` | 标的 ${i + 1}-${Math.min(i + batchSize, symbols.length)}/${symbols.length}`
+          + ` | 已插 ${report.totalRowsInserted} 行`,
+        )
+
+        for (const inv of intervals) {
+          try {
+            const result = await (source as SyncSourceWithBatch).fetchKlinesBatch(batch, inv, {
+              count: countPerBatch,
+              adjust: exCfg.backfill.adjust,
+            })
+
+            for (const symbol of batch) {
+              const rows = result[symbol]
+              if (!rows || rows.length === 0) continue
+
+              if (source.kind === 'a-stock') {
+                const aRows: AKlineRow[] = (rows as ARawRow[]).map(r => ({
+                  instrumentId: symbol,
+                  interval: inv,
+                  dateClosed: r.dateClosed,
+                  open: r.open, high: r.high, low: r.low, close: r.close,
+                  volume: r.volume, amount: r.amount ?? 0,
+                  adjustFlag: r.adjustFlag ?? 'none',
+                  changeRatio: r.changeRatio ?? null,
+                  turnoverRate: r.turnoverRate ?? null,
+                  tradeDays: r.tradeDays ?? null,
+                }))
+                await this.db.insertAStock(aRows)
+              } else {
+                const cRows: CryptoKlineRow[] = (rows as CryptoRawRow[]).map(r => ({
+                  exchange: exName,
+                  symbol,
+                  interval: inv,
+                  timestampStart: r.timestampStart,
+                  open: r.open, high: r.high, low: r.low, close: r.close,
+                  volume: r.volume, quoteVolume: r.quoteVolume,
+                  tradesCount: r.tradesCount, takerBuyVolume: r.takerBuyVolume,
+                  takerBuyQuote: r.takerBuyQuote, openInterest: r.openInterest,
+                  isComplete: r.isComplete,
+                }))
+                await this.db.insertCrypto(cRows)
+              }
+
+              const latestTs = rows.length > 0
+                ? rows.reduce((max, r) => Math.max(max, r.timestampStart), rows[0].timestampStart)
+                : 0
+              this.state.updateSession(exName, symbol, inv, latestTs, rows.length)
+              report.totalRowsInserted += rows.length
+            }
+
+            this.state.save() // 每组 interval 写入后立即保存
+          } catch (err) {
+            report.errors.push({ symbol: batch.join(','), interval: inv, error: err instanceof Error ? err.message : String(err) })
+          }
+        }
+      }
+    } catch (err) {
+      report.errors.push({ symbol: '*', interval: '*', error: err instanceof Error ? err.message : String(err) })
     }
 
     report.totalDurationMs = Date.now() - startTime
@@ -245,8 +382,8 @@ export class SyncManager {
           await this.db.insertCrypto(cRows)
         }
 
-        const oldestInBatch = Math.min(...rawRows.map(r => r.timestampStart))
-        const newestInBatch = Math.max(...rawRows.map(r => r.timestampStart))
+        const oldestInBatch = rawRows.reduce((min, r) => Math.min(min, r.timestampStart), rawRows[0].timestampStart)
+        const newestInBatch = rawRows.reduce((max, r) => Math.max(max, r.timestampStart), rawRows[0].timestampStart)
 
         totalFetched += rawRows.length
         latestTs = Math.max(latestTs, newestInBatch)
@@ -258,7 +395,7 @@ export class SyncManager {
         report.totalRowsInserted += totalFetched
       }
     } catch (err) {
-      report.errors.push({ symbol, interval, error: String(err) })
+      report.errors.push({ symbol, interval, error: err instanceof Error ? err.message : String(err) })
     }
   }
 

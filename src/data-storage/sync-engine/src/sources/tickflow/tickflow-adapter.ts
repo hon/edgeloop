@@ -1,6 +1,7 @@
 import type { SyncSource, ARawRow } from '../base'
 import { TickFlowClient } from './client'
 import { compactKlineToRows } from './mappers'
+import { getAStockSuffix } from './stock-code-utils'
 import type { TickFlowClientConfig, Instrument } from './types'
 
 /**
@@ -18,7 +19,9 @@ import type { TickFlowClientConfig, Instrument } from './types'
  * ```
  */
 export class TickFlowAdapter implements SyncSource {
+  /** 交易所标识 */
   readonly exchange = 'TICKFLOW'
+  /** 数据类型，路由到 A 股 DuckDB 表 */
   readonly kind = 'a-stock' as const
   private client: TickFlowClient
 
@@ -63,12 +66,45 @@ export class TickFlowAdapter implements SyncSource {
     to: number,
   ): Promise<ARawRow[]> {
     const data = await this.client.getKlines({
-      symbol: `${symbol}.SH`, // 默认用 SH 交易所
+      symbol: getAStockSuffix(symbol),
       period: interval,
       from,
       to,
     })
     return compactKlineToRows(data, interval)
+  }
+
+  /**
+   * 批量拉取多个标的的 K 线数据。
+   *
+   * 仅在 TickFlow adapter 中实现，不支持批量查询的数据源不提供此方法。
+   * SyncManager 通过 `typeof source.fetchKlinesBatch === 'function'` 判断是否走批量模式。
+   *
+   * @param symbols - 证券代码列表（不含交易所后缀）
+   * @param interval - K 线周期
+   * @param options - 可选查询参数（from、to、count、adjust）
+   * @returns 每个标的的 ARawRow 数组映射
+   */
+  async fetchKlinesBatch(
+    symbols: string[],
+    interval: string,
+    options?: { from?: number; to?: number; count?: number; adjust?: string },
+  ): Promise<Record<string, ARawRow[]>> {
+    const symbolsWithSuffix = symbols.map(s => getAStockSuffix(s))
+    const result = await this.client.getKlinesBatch(symbolsWithSuffix, interval, {
+      count: options?.count,
+      startTime: options?.from,
+      endTime: options?.to,
+      adjust: options?.adjust,
+    })
+
+    const output: Record<string, ARawRow[]> = {}
+    for (const [symWithSuffix, compact] of Object.entries(result)) {
+      // A 股不同交易所的代码段不重叠，去掉后缀后符号唯一
+      const bareSymbol = symWithSuffix.split('.')[0]
+      output[bareSymbol] = compactKlineToRows(compact, interval)
+    }
+    return output
   }
 
   /** TickFlowClient 为无状态 HTTP，无需断开操作 */

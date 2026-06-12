@@ -1,4 +1,5 @@
-import type { SyncSource, SyncReport, CryptoRawRow, ARawRow } from './source/base'
+import type { SyncSource, SyncReport, CryptoRawRow, ARawRow, SyncSourceWithBatch } from './source/base'
+import { hasFetchKlinesBatch } from './source/base'
 import type { SyncConfig, ExchangeConfig } from './config'
 import { SyncStateManager } from './sync-state'
 import { DuckDBWriter, type CryptoKlineRow, type AKlineRow } from './sink/db-writer'
@@ -75,6 +76,7 @@ export class SyncManager {
       .filter(([, val]) => val.enabled && val.autoSync?.enabled)
 
     for (const [exName, exCfg] of entries) {
+      // 上面 filter 已检查 enabled && autoSync?.enabled，此处 autoSync 必不为 undefined
       const autoCfg = exCfg.autoSync!
       const now = Date.now()
 
@@ -166,8 +168,10 @@ export class SyncManager {
           }),
         )
       }
+      // 并发完成后统一保存状态，避免 Promise.all 并发写入竞态
+      this.state.save()
     } catch (err) {
-      report.errors.push({ symbol: '*', interval: '*', error: String(err) })
+      report.errors.push({ symbol: '*', interval: '*', error: err instanceof Error ? err.message : String(err) })
     }
 
     report.totalDurationMs = Date.now() - startTime
@@ -210,7 +214,7 @@ export class SyncManager {
     await source.connect({})
 
     // Feature detection：仅当 source 支持批量查询时走批量模式
-    if (typeof (source as any).fetchKlinesBatch !== 'function') {
+    if (!hasFetchKlinesBatch(source)) {
       return this.syncExchange(exName, exCfg, undefined, undefined, full)
     }
 
@@ -243,9 +247,7 @@ export class SyncManager {
 
         for (const inv of intervals) {
           try {
-            const result = await ((source as any).fetchKlinesBatch as (
-              symbols: string[], interval: string, options?: Record<string, unknown>
-            ) => Promise<Record<string, any[]>>)(batch, inv, {
+            const result = await (source as SyncSourceWithBatch).fetchKlinesBatch(batch, inv, {
               count: countPerBatch,
               adjust: exCfg.backfill.adjust,
             })
@@ -282,19 +284,21 @@ export class SyncManager {
                 await this.db.insertCrypto(cRows)
               }
 
-              const latestTs = Math.max(...rows.map((r: any) => r.timestampStart))
+              const latestTs = rows.length > 0
+                ? rows.reduce((max, r) => Math.max(max, r.timestampStart), rows[0].timestampStart)
+                : 0
               this.state.updateSession(exName, symbol, inv, latestTs, rows.length)
               report.totalRowsInserted += rows.length
             }
 
             this.state.save() // 每组 interval 写入后立即保存
           } catch (err) {
-            report.errors.push({ symbol: batch.join(','), interval: inv, error: String(err) })
+            report.errors.push({ symbol: batch.join(','), interval: inv, error: err instanceof Error ? err.message : String(err) })
           }
         }
       }
     } catch (err) {
-      report.errors.push({ symbol: '*', interval: '*', error: String(err) })
+      report.errors.push({ symbol: '*', interval: '*', error: err instanceof Error ? err.message : String(err) })
     }
 
     report.totalDurationMs = Date.now() - startTime
@@ -378,16 +382,11 @@ export class SyncManager {
           await this.db.insertCrypto(cRows)
         }
 
-        const oldestInBatch = Math.min(...rawRows.map(r => r.timestampStart))
-        const newestInBatch = Math.max(...rawRows.map(r => r.timestampStart))
+        const oldestInBatch = rawRows.reduce((min, r) => Math.min(min, r.timestampStart), rawRows[0].timestampStart)
+        const newestInBatch = rawRows.reduce((max, r) => Math.max(max, r.timestampStart), rawRows[0].timestampStart)
 
         totalFetched += rawRows.length
         latestTs = Math.max(latestTs, newestInBatch)
-
-        // 每页完成后立即持久化检查点
-        this.state.updateSession(exchange, symbol, interval, newestInBatch, rawRows.length)
-        this.state.save()
-
         to = oldestInBatch // 向前缩小时间窗口，请求更早的数据
       }
 
@@ -396,7 +395,7 @@ export class SyncManager {
         report.totalRowsInserted += totalFetched
       }
     } catch (err) {
-      report.errors.push({ symbol, interval, error: String(err) })
+      report.errors.push({ symbol, interval, error: err instanceof Error ? err.message : String(err) })
     }
   }
 

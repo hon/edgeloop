@@ -1,7 +1,4 @@
-/** sleep 工具函数 */
-function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms))
-}
+import { sleep } from './utils'
 
 /** 限速配置 */
 export interface RateLimitConfig {

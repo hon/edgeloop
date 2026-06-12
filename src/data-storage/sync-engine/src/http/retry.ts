@@ -1,9 +1,5 @@
 import { HttpError } from './http-error'
-
-/** sleep 工具函数 */
-function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms))
-}
+import { sleep } from './utils'
 
 /**
  * 重试配置。

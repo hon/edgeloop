@@ -19,7 +19,9 @@ import type { TickFlowClientConfig, Instrument } from './types'
  * ```
  */
 export class TickFlowAdapter implements SyncSource {
+  /** 交易所标识 */
   readonly exchange = 'TICKFLOW'
+  /** 数据类型，路由到 A 股 DuckDB 表 */
   readonly kind = 'a-stock' as const
   private client: TickFlowClient
 

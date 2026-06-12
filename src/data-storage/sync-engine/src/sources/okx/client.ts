@@ -342,7 +342,7 @@ export class OkxClient {
   private readNextResponse(
     socket: tls.TLSSocket,
     timeoutMs = 15_000,
-  ): Promise<{ statusCode: number; body: string }> {
+  ): Promise<{ statusCode: number; headers: Record<string, string>; body: string }> {
     if (this.proxyReading) {
       return Promise.reject(new Error('上一个请求尚未读取完成'))
     }
@@ -408,13 +408,23 @@ export class OkxClient {
    */
   private tryExtractOneResponse(
     buffer: string,
-  ): { statusCode: number; body: string } | null {
+  ): { statusCode: number; headers: Record<string, string>; body: string } | null {
     const headerEnd = buffer.indexOf('\r\n\r\n')
     if (headerEnd === -1) return null // 头还没收全
 
     const rawHeaders = buffer.substring(0, headerEnd)
-    const statusLine = rawHeaders.split('\r\n')[0]
+    const headerLines = rawHeaders.split('\r\n')
+    const statusLine = headerLines[0]
     const statusCode = Number.parseInt(statusLine.split(' ')[1] ?? '0', 10)
+
+    // 解析响应头（小写 key），用于 Retry-After 等弹性处理
+    const headers: Record<string, string> = {}
+    for (const line of headerLines.slice(1)) {
+      const sep = line.indexOf(':')
+      if (sep > 0) {
+        headers[line.substring(0, sep).trim().toLowerCase()] = line.substring(sep + 1).trim()
+      }
+    }
 
     const bodyStart = headerEnd + 4
 
@@ -427,6 +437,7 @@ export class OkxClient {
 
       return {
         statusCode,
+        headers,
         body: buffer.substring(bodyStart, totalLength),
       }
     }
@@ -439,6 +450,7 @@ export class OkxClient {
 
       return {
         statusCode,
+        headers,
         body: this.decodeChunkedBody(body.substring(0, bodyEnd + 5)),
       }
     }
@@ -482,13 +494,13 @@ export class OkxClient {
     socket.write(rawReq)
 
     // 读取一条完整响应（socket 保持打开）
-    const { statusCode, body } = await this.readNextResponse(socket)
+    const { statusCode, headers: resHeaders, body } = await this.readNextResponse(socket)
 
     if (statusCode !== 200) {
       throw new HttpError(
         `OKX HTTP error: ${statusCode}`,
         statusCode,
-        {},
+        resHeaders,
       )
     }
 

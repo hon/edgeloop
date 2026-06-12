@@ -114,3 +114,18 @@ export interface SyncSource {
     options?: { from?: number; to?: number; count?: number; adjust?: string },
   ): Promise<Record<string, RawKlineRow[]>>
 }
+
+/** 带批量查询能力的 SyncSource 类型 */
+export interface SyncSourceWithBatch extends SyncSource {
+  fetchKlinesBatch: NonNullable<SyncSource['fetchKlinesBatch']>
+}
+
+/**
+ * 判断 SyncSource 是否支持批量 K 线查询。
+ *
+ * @param source - 同步源实例
+ * @returns source 是否实现了 fetchKlinesBatch
+ */
+export function hasFetchKlinesBatch(source: SyncSource): source is SyncSourceWithBatch {
+  return typeof source.fetchKlinesBatch === 'function'
+}

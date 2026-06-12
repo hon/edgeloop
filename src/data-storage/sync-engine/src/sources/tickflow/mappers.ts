@@ -23,7 +23,7 @@ export function compactKlineToRows(data: CompactKlineData, interval: string): AR
       low: data.low[i],
       close: data.close[i],
       volume: data.volume[i],
-      amount: 0, // TickFlow compact kline 不包含 amount
+      amount: data.amount?.[i] ?? 0,
       adjustFlag: 'none',
       changeRatio: null,
       turnoverRate: null,

@@ -16,6 +16,18 @@ export interface AutoSyncConfig {
   closeMinute?: number
 }
 
+/** 请求弹性配置 */
+export interface RequestConfig {
+  /** 最大重试次数（默认 3）。0 = 不重试 */
+  maxRetries?: number
+  /** 初始退避延迟 ms（默认 1000） */
+  baseDelayMs?: number
+  /** 最大退避延迟 ms（默认 30000） */
+  maxDelayMs?: number
+  /** 每分钟最大请求数。不配置则不限制 */
+  rateLimitPerMin?: number
+}
+
 export interface ExchangeConfig {
   enabled: boolean
   intervals: string[]
@@ -23,10 +35,16 @@ export interface ExchangeConfig {
   backfill: {
     batchSize: number
     maxConcurrent: number
+    /** 每批查询返回的 K 线根数（可选）。不配置则自动推算 */
+    countPerBatch?: number
+    /** 复权类型：none / forward / backward（可选，仅 A 股） */
+    adjust?: string
   }
   incremental?: {
     intervalMinutes: number
   }
+  /** 请求弹性配置（可选）。不配置则使用默认值（maxRetries=3, 不限速） */
+  request?: RequestConfig
   /** 自动同步配置（可选） */
   autoSync?: AutoSyncConfig
 }

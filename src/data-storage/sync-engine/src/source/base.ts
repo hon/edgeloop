@@ -96,4 +96,21 @@ export interface SyncSource {
     from: number,
     to: number,
   ): Promise<RawKlineRow[]>
+
+  /**
+   * 可选：批量拉取多个标的的 K 线数据。
+   *
+   * 不支持批量查询的 source 不实现此方法。
+   * SyncManager 通过 `typeof source.fetchKlinesBatch === 'function'` 进行 feature detection。
+   *
+   * @param symbols - 标的 ID 列表
+   * @param interval - K 线周期
+   * @param options - 可选查询参数
+   * @returns 每个标的的 K 线行记录数组映射
+   */
+  fetchKlinesBatch?(
+    symbols: string[],
+    interval: string,
+    options?: { from?: number; to?: number; count?: number; adjust?: string },
+  ): Promise<Record<string, RawKlineRow[]>>
 }

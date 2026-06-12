@@ -41,7 +41,13 @@ export class SyncManager {
       .filter(([, val]) => val.enabled)
 
     for (const [exName, exCfg] of entries) {
-      const report = await this.syncExchange(exName, exCfg, interval, symbols, full)
+      let report: SyncReport
+      // 全量回填 + 配置了 batchSize → 尝试走批量模式
+      if (full && exCfg.backfill.batchSize && exCfg.backfill.batchSize > 0) {
+        report = await this.syncExchangeBatch(exName, exCfg, full)
+      } else {
+        report = await this.syncExchange(exName, exCfg, interval, symbols, full)
+      }
       reports.push(report)
     }
     return reports
@@ -169,6 +175,133 @@ export class SyncManager {
   }
 
   /**
+   * 批量回填单个交易所的全部标的。
+   *
+   * 要求 SyncSource 实现可选的 fetchKlinesBatch 方法。
+   * 不支持的 source 自动降级到 per-symbol 增量同步。
+   *
+   * @param exName - 交易所标识
+   * @param exCfg - 交易所配置
+   * @param full - 是否全量回填
+   * @returns 同步报告
+   */
+  private async syncExchangeBatch(
+    exName: string,
+    exCfg: ExchangeConfig,
+    full?: boolean,
+  ): Promise<SyncReport> {
+    const startTime = Date.now()
+    const report: SyncReport = {
+      exchange: exName,
+      symbolCount: 0,
+      totalRowsInserted: 0,
+      totalDurationMs: 0,
+      errors: [],
+    }
+
+    const factory = SyncManager.factories.get(exName)
+    if (!factory) {
+      report.errors.push({ symbol: '*', interval: '*', error: `未注册 source: ${exName}` })
+      report.totalDurationMs = Date.now() - startTime
+      return report
+    }
+
+    const source = factory({})
+    await source.connect({})
+
+    // Feature detection：仅当 source 支持批量查询时走批量模式
+    if (typeof (source as any).fetchKlinesBatch !== 'function') {
+      return this.syncExchange(exName, exCfg, undefined, undefined, full)
+    }
+
+    try {
+      let symbols = await source.fetchSymbols()
+      report.symbolCount = symbols.length
+
+      const batchSize = exCfg.backfill.batchSize || 50
+      const intervals = exCfg.intervals
+
+      // 全量回填时重置所有标的的会话状态
+      if (full) {
+        for (const symbol of symbols) {
+          for (const inv of intervals) {
+            this.state.resetSession(exName, symbol, inv)
+          }
+        }
+      }
+
+      // 每个 batch 所需的 count：日线 10000=~40 年；更短周期需按实际调整
+      const countPerBatch = exCfg.backfill.countPerBatch ?? 10000
+
+      for (let i = 0; i < symbols.length; i += batchSize) {
+        const batch = symbols.slice(i, i + batchSize)
+        console.log(
+          `[${exName}] 批次 ${Math.floor(i / batchSize) + 1}/${Math.ceil(symbols.length / batchSize)}`
+          + ` | 标的 ${i + 1}-${Math.min(i + batchSize, symbols.length)}/${symbols.length}`
+          + ` | 已插 ${report.totalRowsInserted} 行`,
+        )
+
+        for (const inv of intervals) {
+          try {
+            const result = await ((source as any).fetchKlinesBatch as (
+              symbols: string[], interval: string, options?: Record<string, unknown>
+            ) => Promise<Record<string, any[]>>)(batch, inv, {
+              count: countPerBatch,
+              adjust: exCfg.backfill.adjust,
+            })
+
+            for (const symbol of batch) {
+              const rows = result[symbol]
+              if (!rows || rows.length === 0) continue
+
+              if (source.kind === 'a-stock') {
+                const aRows: AKlineRow[] = (rows as ARawRow[]).map(r => ({
+                  instrumentId: symbol,
+                  interval: inv,
+                  dateClosed: r.dateClosed,
+                  open: r.open, high: r.high, low: r.low, close: r.close,
+                  volume: r.volume, amount: r.amount ?? 0,
+                  adjustFlag: r.adjustFlag ?? 'none',
+                  changeRatio: r.changeRatio ?? null,
+                  turnoverRate: r.turnoverRate ?? null,
+                  tradeDays: r.tradeDays ?? null,
+                }))
+                await this.db.insertAStock(aRows)
+              } else {
+                const cRows: CryptoKlineRow[] = (rows as CryptoRawRow[]).map(r => ({
+                  exchange: exName,
+                  symbol,
+                  interval: inv,
+                  timestampStart: r.timestampStart,
+                  open: r.open, high: r.high, low: r.low, close: r.close,
+                  volume: r.volume, quoteVolume: r.quoteVolume,
+                  tradesCount: r.tradesCount, takerBuyVolume: r.takerBuyVolume,
+                  takerBuyQuote: r.takerBuyQuote, openInterest: r.openInterest,
+                  isComplete: r.isComplete,
+                }))
+                await this.db.insertCrypto(cRows)
+              }
+
+              const latestTs = Math.max(...rows.map((r: any) => r.timestampStart))
+              this.state.updateSession(exName, symbol, inv, latestTs, rows.length)
+              report.totalRowsInserted += rows.length
+            }
+
+            this.state.save() // 每组 interval 写入后立即保存
+          } catch (err) {
+            report.errors.push({ symbol: batch.join(','), interval: inv, error: String(err) })
+          }
+        }
+      }
+    } catch (err) {
+      report.errors.push({ symbol: '*', interval: '*', error: String(err) })
+    }
+
+    report.totalDurationMs = Date.now() - startTime
+    return report
+  }
+
+  /**
    * 同步单个标的的单个周期数据。
    *
    * 自动分页：当历史数据超过单次 API 请求上限时，以当前页最早蜡烛时间戳
@@ -250,6 +383,11 @@ export class SyncManager {
 
         totalFetched += rawRows.length
         latestTs = Math.max(latestTs, newestInBatch)
+
+        // 每页完成后立即持久化检查点
+        this.state.updateSession(exchange, symbol, interval, newestInBatch, rawRows.length)
+        this.state.save()
+
         to = oldestInBatch // 向前缩小时间窗口，请求更早的数据
       }
 

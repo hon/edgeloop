@@ -326,4 +326,4 @@ git commit -m "chore: cleanup empty old directories"
 - [ ] `pnpm test` 所有测试通过
 - [ ] `pnpm typecheck` 无类型错误
 - [ ] `git status` 干净，无残留文件
-- [ ] 目录结构与 `openspec/specs/architecture-overview.md` 一致
+- [ ] 目录结构与 `openspec/specs/global/architecture-overview.md` 一致

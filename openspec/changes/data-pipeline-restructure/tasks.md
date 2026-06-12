@@ -69,13 +69,13 @@
 
 ### 4.1 OkxAdapter（sync-engine/src/sources/okx/）
 
-- [ ] 4.1.1 创建目录 `data-storage/sync-engine/src/sources/okx/`
-- [ ] 4.1.2 从 `market-interface/plugins/okx/src/` 搬运 `client.ts` → `sources/okx/client.ts`（完整保留，含 ~567 行代理隧道/keep-alive/重试逻辑）
-- [ ] 4.1.3 从 `market-interface/plugins/okx/src/` 搬运 `types.ts` → `sources/okx/types.ts`
-- [ ] 4.1.4 从 `market-interface/plugins/okx/src/` 搬运 `mappers.ts` → `sources/okx/mappers.ts`，修改 mapper 输出为 `CryptoRawRow`：
+- [x] 4.1.1 创建目录 `data-storage/sync-engine/src/sources/okx/`
+- [x] 4.1.2 从 `market-interface/plugins/okx/src/` 搬运 `client.ts` → `sources/okx/client.ts`（完整保留，含 ~567 行代理隧道/keep-alive/重试逻辑）
+- [x] 4.1.3 从 `market-interface/plugins/okx/src/` 搬运 `types.ts` → `sources/okx/types.ts`
+- [x] 4.1.4 从 `market-interface/plugins/okx/src/` 搬运 `mappers.ts` → `sources/okx/mappers.ts`，修改 mapper 输出为 `CryptoRawRow`：
   - 新增 `okxCandlesToRows(rows: string[][], interval: string): CryptoRawRow[]`
   - 取代 `okxCandlesToCandles`（不再输出 Candle）
-- [ ] 4.1.5 新建 `sources/okx/okx-adapter.ts`，实现 `SyncSource`：
+- [x] 4.1.5 新建 `sources/okx/okx-adapter.ts`，实现 `SyncSource`：
   ```typescript
   export class OkxAdapter implements SyncSource {
     readonly exchange = 'OKX'
@@ -92,17 +92,17 @@
     async disconnect(): Promise<void> { this.client.close() }
   }
   ```
-- [ ] 4.1.6 从 `cli.ts` 提取 `createProxyFetch()` / `doProxyFetch()` 到 `sources/okx/proxy.ts`，导出 `createProxyFetch(proxyUrl: string): typeof fetch`
+- [x] 4.1.6 从 `cli.ts` 提取 `createProxyFetch()` / `doProxyFetch()` 到 `sources/okx/proxy.ts`，导出 `createProxyFetch(proxyUrl: string): typeof fetch`
 
 ### 4.2 TickFlowAdapter（sync-engine/src/sources/tickflow/）
 
-- [ ] 4.2.1 创建目录 `data-storage/sync-engine/src/sources/tickflow/`
-- [ ] 4.2.2 从 `market-interface/plugins/tickflow/src/` 搬运 `client.ts` → `sources/tickflow/client.ts`
-- [ ] 4.2.3 从 `market-interface/plugins/tickflow/src/` 搬运 `types.ts` → `sources/tickflow/types.ts`
-- [ ] 4.2.4 从 `market-interface/plugins/tickflow/src/` 搬运 `mappers.ts` → `sources/tickflow/mappers.ts`，修改 mapper 输出为 `ARawRow`：
+- [x] 4.2.1 创建目录 `data-storage/sync-engine/src/sources/tickflow/`
+- [x] 4.2.2 从 `market-interface/plugins/tickflow/src/` 搬运 `client.ts` → `sources/tickflow/client.ts`
+- [x] 4.2.3 从 `market-interface/plugins/tickflow/src/` 搬运 `types.ts` → `sources/tickflow/types.ts`
+- [x] 4.2.4 从 `market-interface/plugins/tickflow/src/` 搬运 `mappers.ts` → `sources/tickflow/mappers.ts`，修改 mapper 输出为 `ARawRow`：
   - 新增 `compactKlineToRows(data: CompactKlineData, interval: string): ARawRow[]`
   - 取代 `compactKlineToCandles`（不再输出 Candle）
-- [ ] 4.2.5 新建 `sources/tickflow/tickflow-adapter.ts`，实现 `SyncSource`：
+- [x] 4.2.5 新建 `sources/tickflow/tickflow-adapter.ts`，实现 `SyncSource`：
   ```typescript
   export class TickFlowAdapter implements SyncSource {
     readonly exchange = 'TICKFLOW'
@@ -122,7 +122,7 @@
 
 ### 4.3 集成
 
-- [ ] 4.3.1 修改 `cli.ts`：更新 Source 注册为 adapter
+- [x] 4.3.1 修改 `cli.ts`：更新 Source 注册为 adapter
   ```typescript
   import { OkxAdapter } from './sources/okx/okx-adapter'
   import { TickFlowAdapter } from './sources/tickflow/tickflow-adapter'
@@ -139,14 +139,14 @@
   }))
   ```
   删除 `createProxyFetch` / `doProxyFetch` 函数体（已搬到 proxy.ts）
-- [ ] 4.3.2 修改 `sync-engine/src/index.ts`：导出 `OkxAdapter` / `TickFlowAdapter`，移除 `OkxSource` / `TickFlowSource` 导出
-- [ ] 4.3.3 更新测试文件：
+- [x] 4.3.2 修改 `sync-engine/src/index.ts`：导出 `OkxAdapter` / `TickFlowAdapter`，移除 `OkxSource` / `TickFlowSource` 导出
+- [x] 4.3.3 更新测试文件：
   - `test/okx-source.test.ts` → 重写为 `test/okx-adapter.test.ts`：mock `OkxClient` 替代 mock `OkxPlugin`
   - `test/tickflow-source.test.ts` → 重写为 `test/tickflow-adapter.test.ts`
   - `test/sync-manager-auto.test.ts`：更新 factory 注册类名
   - `test/sync-manager.test.ts`：同上
   - `test/db-writer.test.ts`：更新 `SCHEMA_SQL` 引用路径（→ `../sink/schema`）
-- [ ] 4.3.4 运行 `pnpm --filter @hon/trading-agents/market-data-sync test` 确认全部通过
+- [x] 4.3.4 运行 `pnpm --filter @hon/trading-agents/market-data-sync test` 确认全部通过
 
 ## 5. Phase D：移除旧代码
 
@@ -158,7 +158,7 @@
 - [x] 5.6 删除 `market-interface/data/src/registry.test.ts`
 - [x] 5.7 删除旧 source：`sync-engine/src/source/okx-source.ts`、`sync-engine/src/source/tickflow-source.ts`
 - [x] 5.8 更新 `market-interface/data/src/index.ts`：移除 DataSourcePlugin / Registry / retry / reconnection 导出
-- [ ] 5.9 更新根 `package.json` 或 `pnpm-workspace.yaml`：移除三个 plugin 包的 workspace 引用
+- [x] 5.9 更新根 `package.json` 或 `pnpm-workspace.yaml`：移除三个 plugin 包的 workspace 引用
 - [x] 5.10 删除 `market-interface/data/src/reconnection.ts` / `reconnection.test.ts` / `retry.ts` / `retry.test.ts`（仅服务于 DataSourcePlugin）
 - [x] 5.11 运行全量测试 `pnpm test` 确认无回归
 
@@ -173,8 +173,8 @@
 
 ## 自检清单
 
-- [ ] 所有 spec requirement 在 tasks 中有对应步骤
-- [ ] 无 "// TODO" 或占位符留空
-- [ ] Phase A 的两个 Step 已标注可并行
-- [ ] 每个 Phase 结束有明确的验证条件
-- [ ] 所有删除操作在 Phase D 集中执行（不在更早阶段破坏依赖）
+- [x] 所有 spec requirement 在 tasks 中有对应步骤
+- [x] 无 "// TODO" 或占位符留空
+- [x] Phase A 的两个 Step 已标注可并行
+- [x] 每个 Phase 结束有明确的验证条件
+- [x] 所有删除操作在 Phase D 集中执行（不在更早阶段破坏依赖）

@@ -1,0 +1,57 @@
+#!/bin/bash
+# Git pre-push hook — 推送策略执行
+# 由 core.hooksPath 激活，详见 install-hooks.sh
+#
+# 策略:
+#   1. 禁止直接推送 main（必须通过 opsx/ 分支走合并流程）
+#   2. 鼓励推送 opsx/ 分支到远程做备份
+#   3. CI 环境中自动跳过
+
+set -euo pipefail
+
+# CI 环境跳过
+if [ -n "${CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ] || [ -n "${OPENCODE_CHILD_SESSION:-}" ]; then
+  exit 0
+fi
+
+# 显式绕过（基础设施变更等合法场景使用）：GIT_WORKFLOW_BYPASS=1 git push
+if [ -n "${GIT_WORKFLOW_BYPASS:-}" ]; then
+  echo "⚠️  GIT_WORKFLOW_BYPASS 已设置，跳过 pre-push 检查" >&2
+  exit 0
+fi
+
+# 检查是否设置了 hooksPath（未设置时提醒）
+configured_hooks=$(git config core.hooksPath || true)
+if [ -z "$configured_hooks" ] || ! echo "$configured_hooks" | grep -q "scripts/git-hooks$"; then
+  echo "⚠️  Git hooks 未安装，请运行: bash scripts/git-hooks/install-hooks.sh" >&2
+fi
+
+# 读取 stdin 中推送的引用信息
+# 格式: <local-ref> <local-sha1> <remote-ref> <remote-sha1>
+while read local_ref local_sha remote_ref remote_sha; do
+  # 仅检查推送到 main 的情况
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    # 检查推送的 commit 是否为 merge commit（有至少两个父节点）
+    # 如果是直接推送的 commit（非合并），拒绝
+    parent_count=$(git cat-file -p "$local_sha" 2>/dev/null | grep "^parent " | wc -l | tr -d ' ')
+    if [ "$parent_count" -lt 2 ]; then
+      echo ""
+      echo "❌ 禁止直接推送 main 分支。"
+      echo "   请通过 opsx/<功能名> 分支开发，合并后再推送:"
+      echo ""
+      echo "   git checkout -b opsx/your-feature"
+      echo "   # ... 开发完成后 ..."
+      echo "   git checkout main && git merge opsx/your-feature --no-ff"
+      echo "   git push origin main"
+      echo ""
+      exit 1
+    fi
+  fi
+
+  # 推送 opsx/ 分支时鼓励备份
+  if [[ "$local_ref" = refs/heads/opsx/* ]]; then
+    echo "💡 提示: opsx/ 分支已推送到远程，定期推送可防止本地数据丢失。"
+  fi
+done
+
+exit 0

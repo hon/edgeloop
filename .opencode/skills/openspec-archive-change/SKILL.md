@@ -82,13 +82,51 @@ Archive a completed change in the experimental workflow.
    mv openspec/changes/<name> openspec/changes/archive/YYYY-MM-DD-<name>
    ```
 
-6. **Display summary**
+6. **Clean up residual artifacts**
+
+   After successful archive, perform cleanup operations:
+
+   a. **Delete local opsx/ feature branch**
+
+      ```bash
+      if git branch --list "opsx/<name>" | grep -q "opsx/<name>"; then
+        git branch -d "opsx/<name>" && echo "🧹 Deleted local branch opsx/<name>"
+      else
+        echo "ℹ️  No local branch opsx/<name> to clean up"
+      fi
+      ```
+
+   b. **Check and offer to delete remote opsx/ branch**
+
+      Check if remote branch exists:
+      ```bash
+      git ls-remote --heads origin "opsx/<name>" 2>/dev/null
+      ```
+
+      If the remote branch exists, use **AskUserQuestion tool**:
+      > Remote branch \`opsx/<name>\` exists on origin. Delete it? (y/N)
+
+      If user confirms:
+      ```bash
+      git push origin --delete "opsx/<name>"
+      echo "🧹 Deleted remote branch opsx/<name>"
+      ```
+
+   c. **Prune stale worktree references**
+
+      ```bash
+      git worktree prune
+      echo "🧹 Worktree references pruned"
+      ```
+
+7. **Display summary**
 
    Show archive completion summary including:
    - Change name
    - Schema that was used
    - Archive location
    - Whether specs were synced (if applicable)
+   - Cleanup results (local branch / remote branch / worktree)
    - Note about any warnings (incomplete artifacts/tasks)
 
 **Output On Success**
@@ -100,6 +138,7 @@ Archive a completed change in the experimental workflow.
 **Schema:** <schema-name>
 **Archived to:** openspec/changes/archive/YYYY-MM-DD-<name>/
 **Specs:** ✓ Synced to main specs (or "No delta specs" or "Sync skipped")
+**Cleanup:** ✓ Local branch deleted | ✓ Remote branch deleted | ✓ Worktree pruned
 
 All artifacts complete. All tasks complete.
 ```

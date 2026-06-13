@@ -231,8 +231,10 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
 
 3. **合并与归档**
    - 文档同步完成后，合并到主分支：`git checkout main && git merge <branch> --no-ff`
-   - 推送：`git push origin main`
-   - 使用 `/opsx-archive` 归档变更
+   - 推送主分支和功能分支到远程：`git push origin main && git push origin <branch>`
+   - 使用 `/opsx-archive` 归档变更（归档时会自动清理本地/远程分支和 worktree）
+   
+   > **注意**：`/opsx-archive` 现在包含自动清理步骤 — 删除本地 `opsx/` 分支、询问删除远程分支、清理 worktree 残留。归档完成后无需手动清理。
 
 4. **经验捕获**（归档前/断点处）
    - 回顾本次开发过程中是否产生可记录的经验
@@ -257,10 +259,11 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
    | 📑 **Tasks** — N 个 step 的实施计划 | ✅ |
    | 💻 **Implementation** — N 个文件修改，N 行新增 | ✅ |
    | 🧪 **Tests** — N tests, N passed | ✅ |
-   | 🔍 **Code Review** — N Critical + N Important + N Minor | 全部修复/无需修复 |
-   | 📖 **Docs Sync** — README + architecture-overview + N 关联文档 | 已同步/无需变更 |
-   | 🔀 **Merge** — `opsx/<name>` → `main` | ✅ |
-   | 📦 **Archive** — 已归档到 `openspec/changes/archive/YYYY-MM-DD-<name>/` | ✅ |
+    | 🔍 **Code Review** — N Critical + N Important + N Minor | 全部修复/无需修复 |
+    | 📖 **Docs Sync** — README + architecture-overview + N 关联文档 | 已同步/无需变更 |
+    | 🔀 **Merge** — `opsx/<name>` → `main` | ✅ |
+    | 🧹 **Cleanup** — 本地分支/远程分支/worktree | ✅ |
+    | 📦 **Archive** — 已归档到 `openspec/changes/archive/YYYY-MM-DD-<name>/` | ✅ |
 
    ### 核心交付
 

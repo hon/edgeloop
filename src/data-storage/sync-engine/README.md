@@ -20,7 +20,8 @@ npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --exchange PYTDX -
 npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --status
 ```
 
-> 生产环境建议 `nohup` 后台运行 + 重定向日志：`nohup ... > /tmp/sync-xxx.log 2>&1 &`
+> CLI 会自动在 `data/market-data-sync/logs/` 下创建日志文件，无需手动重定向。
+> 日志命名：`sync-{exchange}-{YYYY-MM-DD}-{HHmmss}-{类型}.log`，类型为 `full` / `incremental` / `manual`。
 
 ### 程序化使用
 
@@ -181,20 +182,28 @@ TICKFLOW 和 PYTDX 使用完全相同的过滤规则（定义在 `cli.ts`）：
 ### 安全操作
 
 ```bash
-# 后台运行
-nohup npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --exchange PYTDX --full \
-  > /tmp/sync-pytdx.log 2>&1 &
+# 后台运行（日志自动写入 data/market-data-sync/logs/）
+nohup npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --exchange PYTDX --full &
 
-# 实时查看进度
-tail -f /tmp/sync-pytdx.log
+# 实时查看进度（从启动输出的日志路径中取文件名）
+tail -f data/market-data-sync/logs/sync-PYTDX-*.log
 
 # 安全停止
 pkill -f "cli.ts.*PYTDX"    # 只停 PYTDX
 pkill -f "sync-engine"       # 停全部
 
-# 查看同步完成情况
-grep "同步完成" /tmp/sync-pytdx.log
+# 查看所有历史同步日志
+ls -lh data/market-data-sync/logs/
 ```
+
+### 日志文件
+
+| 文件 | 路径 | 说明 |
+|------|------|------|
+| 当前运行日志 | `data/market-data-sync/logs/sync-{exchange}-{日期}-{时间}-{类型}.log` | CLI 自动创建，每次运行一个文件 |
+| 历史日志 | `data/market-data-sync/logs/` | 保留所有历史同步记录，按文件名区分 |
+
+查看日志：`tail -f data/market-data-sync/logs/sync-{exchange}-*.log`
 
 ### 常见问题
 
@@ -202,7 +211,7 @@ grep "同步完成" /tmp/sync-pytdx.log
 |------|------|------|
 | 进度推进但"已插 0 行" | `timestampStart` 为 NaN（日期解析失败） | 检查 `mappers.ts` 的 `toISODateTime` |
 | Python 子进程返回空 | `count` 参数超过 800 | fetcher 已自动分页，检查 `MAX_BARS_PER_PAGE` |
-| 连接超时 | TDX 主站被墙或不可达 | 主站列表已配优先顺序和容错 |
+| 连接超时 | TDX 主站不可达 | 主站列表已配优先顺序和容错 |
 | 证券列表解析失败 | GBK 非法字节 | fetcher 已打补丁 |
 
 ## 关联文档

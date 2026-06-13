@@ -291,10 +291,18 @@ export class SyncManager {
 
       for (let i = 0; i < symbols.length; i += batchSize) {
         const batch = symbols.slice(i, i + batchSize)
+        // 预计剩余时间
+        let eta = ''
+        const elapsedMs = Date.now() - startTime
+        if (elapsedMs > 5000 && i > 0) {
+          const rate = i / elapsedMs
+          const remaining = symbols.length - i
+          eta = ` | 预计剩余 ${formatDuration(remaining / rate)}`
+        }
         console.log(
           `[${exName}] 批次 ${Math.floor(i / batchSize) + 1}/${Math.ceil(symbols.length / batchSize)}`
           + ` | 标的 ${i + 1}-${Math.min(i + batchSize, symbols.length)}/${symbols.length}`
-          + ` | 已插 ${report.totalRowsInserted} 行`,
+          + ` | 已插 ${report.totalRowsInserted} 行${eta}`,
         )
 
         for (const inv of intervals) {

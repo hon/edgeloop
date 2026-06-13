@@ -191,22 +191,57 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
 
 ## 功能流程阶段五：审查与归档
 
-1. 实现完成后
-   - 加载 `requesting-code-review` skill 执行代码审查
-   - 修复审查发现的问题
+1. **代码审查**（实现完成、合并前必须执行）
+   - 加载 `requesting-code-review` skill 启动审查流程
+   - 使用 `Task` 工具调用 `code-reviewer` 子智能体执行系统化审查：
+     ```
+     subagent: code-reviewer
+     prompt: 对变更 <change-name> 进行代码审查，检查 TSDoc、类型安全、错误处理、性能、代码风格
+     ```
+   - `code-reviewer` 聚合安全扫描、架构扫描和多维度审查结果
+   - 按分级修复审查发现的问题：
+     - Critical → 必须修复才能合并
+     - Important → 强烈建议修复
+     - Minor → 建议修复
 
-2. 审查通过后
-   - 合并到主分支
+2. **文档同步检查**（审查通过后、合并前执行）
+   
+   在合并到 main 之前，CTO 必须检查以下文档是否需要同步更新。检查方法：
+   
+   a. **受影响模块的 README.md**：
+      - 根据变更修改的文件列表，识别受影响的包（`src/data-storage/sync-engine/`、`src/market-interface/data/` 等）
+      - 检查每个受影响包的 `README.md`，判断是否需要更新：
+        - 新增了导出类/函数 → 数据源适配器表、API 概览需要更新
+        - 新增了 CLI 命令/参数 → CLI 命令表需要更新
+        - 新增了关联规范文档 → 关联文档列表需要补链接
+        - 改变了包的核心职责 → 一句话描述需要修正
+      - 输出检查结果：列表展示"已同步 / 需更新（具体原因）"
+   
+   b. **系统架构总览** (`openspec/specs/global/architecture-overview.md`)：
+      - 检查是否涉及以下架构级变更：
+        - 新增数据源/适配器 → 数据流描述需要更新
+        - 新增跨语言通信模式（如 Python 子进程） → 技术栈章节需要更新
+        - 改变分层职责 → 分层描述需要更新
+        - 新增/改变关键设计决策 → 对应章节需要更新
+      - 如有任一命中 → 同步更新 `architecture-overview.md`
+   
+   c. **其他关联文档**：
+      - 检查变更的 design.md 或 spec 中的"关联文档"章节
+      - 逐一检查这些文档是否受本次变更影响，需要同步更新
+
+3. **合并与归档**
+   - 文档同步完成后，合并到主分支：`git checkout main && git merge <branch> --no-ff`
+   - 推送：`git push origin main`
    - 使用 `/opsx-archive` 归档变更
 
-3. **经验捕获（归档前/断点处）**
+4. **经验捕获**（归档前/断点处）
    - 回顾本次开发过程中是否产生可记录的经验
    - 对照 INDEX.md 的捕获规则判断是否值得记录
    - 如果值得记录 → 询问用户是否写入 `.opencode/experiences/`
    - 如果发现已有相关经验且再次遇到 → 询问是否升格为 skill
      - 升格必须加载 `writing-skills` skill 执行
 
-4. **输出标准化完工报告**（归档后）
+5. **输出标准化完工报告**（归档后）
    向用户展示以下格式的变更总结：
 
    ```markdown
@@ -223,6 +258,7 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
    | 💻 **Implementation** — N 个文件修改，N 行新增 | ✅ |
    | 🧪 **Tests** — N tests, N passed | ✅ |
    | 🔍 **Code Review** — N Critical + N Important + N Minor | 全部修复/无需修复 |
+   | 📖 **Docs Sync** — README + architecture-overview + N 关联文档 | 已同步/无需变更 |
    | 🔀 **Merge** — `opsx/<name>` → `main` | ✅ |
    | 📦 **Archive** — 已归档到 `openspec/changes/archive/YYYY-MM-DD-<name>/` | ✅ |
 
@@ -234,7 +270,8 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
    **说明：**
    - 完成清单的每一项应反映实际完成状态（如 review 无问题则写"无需修复"）
    - 核心交付要抓"用户最关心的东西"——CLI 新增了什么参数、API 新增了什么方法、配置怎么用
-   - 如果经验捕获（第 3 步）产生了 skill 升格，也要在报告中注明
+   - 如果经验捕获（第 4 步）产生了 skill 升格，也要在报告中注明
+   - **Docs Sync** 项是新增的，列出本次同步的文档列表
 
 ---
 

@@ -27,47 +27,56 @@ export class DuckDBWriter {
   /** 批量插入 kline_crypto */
   async insertCrypto(rows: CryptoKlineRow[]): Promise<void> {
     if (rows.length === 0) return
-    const placeholders = rows.map(() =>
-      `(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).join(',\n')
+    for (let i = 0; i < rows.length; i += DuckDBWriter.BATCH_SIZE) {
+      const chunk = rows.slice(i, i + DuckDBWriter.BATCH_SIZE)
+      const placeholders = chunk.map(() =>
+        `(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).join(',\n')
 
-    const sql = `
-      INSERT OR IGNORE INTO kline_crypto
-        (exchange, symbol, "interval", timestamp_start,
-         open, high, low, close, volume,
-         quote_volume, trades_count, taker_buy_volume, taker_buy_quote,
-         open_interest, is_complete)
-      VALUES ${placeholders}
-    `
-    const flat = rows.flatMap(r => [
-      r.exchange, r.symbol, r.interval, r.timestampStart,
-      r.open, r.high, r.low, r.close, r.volume,
-      r.quoteVolume, r.tradesCount, r.takerBuyVolume, r.takerBuyQuote,
-      r.openInterest, r.isComplete,
-    ])
-    await this.runRaw(sql, ...flat)
+      const sql = `
+        INSERT OR IGNORE INTO kline_crypto
+          (exchange, symbol, "interval", timestamp_start,
+           open, high, low, close, volume,
+           quote_volume, trades_count, taker_buy_volume, taker_buy_quote,
+           open_interest, is_complete)
+        VALUES ${placeholders}
+      `
+      const flat = chunk.flatMap(r => [
+        r.exchange, r.symbol, r.interval, r.timestampStart,
+        r.open, r.high, r.low, r.close, r.volume,
+        r.quoteVolume, r.tradesCount, r.takerBuyVolume, r.takerBuyQuote,
+        r.openInterest, r.isComplete,
+      ])
+      await this.runRaw(sql, ...flat)
+    }
   }
+
+  /** 单次最大批量插入行数（防止 DuckDB 栈溢出） */
+  private static readonly BATCH_SIZE = 500
 
   /** 批量插入 kline_a */
   async insertAStock(rows: AKlineRow[]): Promise<void> {
     if (rows.length === 0) return
-    const placeholders = rows.map(() =>
-      `(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).join(',\n')
+    for (let i = 0; i < rows.length; i += DuckDBWriter.BATCH_SIZE) {
+      const chunk = rows.slice(i, i + DuckDBWriter.BATCH_SIZE)
+      const placeholders = chunk.map(() =>
+        `(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).join(',\n')
 
-    const sql = `
-      INSERT OR IGNORE INTO kline_a
-        (instrument_id, data_source, "interval", date_closed,
-         open, high, low, close, volume, amount,
-         adjust_flag, change_ratio, turnover_rate, trade_days)
-      VALUES ${placeholders}
-    `
-    const flat = rows.flatMap(r => [
-      r.instrumentId, r.dataSource, r.interval, r.dateClosed,
-      r.open, r.high, r.low, r.close, r.volume, r.amount,
-      r.adjustFlag, r.changeRatio, r.turnoverRate, r.tradeDays,
-    ])
-    await this.runRaw(sql, ...flat)
+      const sql = `
+        INSERT OR IGNORE INTO kline_a
+          (instrument_id, "interval", date_closed,
+           open, high, low, close, volume, amount,
+           adjust_flag, change_ratio, turnover_rate, trade_days)
+        VALUES ${placeholders}
+      `
+      const flat = chunk.flatMap(r => [
+        r.instrumentId, r.interval, r.dateClosed,
+        r.open, r.high, r.low, r.close, r.volume, r.amount,
+        r.adjustFlag, r.changeRatio, r.turnoverRate, r.tradeDays,
+      ])
+      await this.runRaw(sql, ...flat)
+    }
   }
 
   /** 执行查询 */

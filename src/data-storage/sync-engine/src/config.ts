@@ -28,10 +28,20 @@ export interface RequestConfig {
   rateLimitPerMin?: number
 }
 
+/** 标的过滤规则（同 TickFlow types.ts 中的 SymbolFilter） */
+export interface SymbolFilter {
+  codePrefixes?: string[]
+  excludeNamePatterns?: string[]
+  /** 排除上市不足 N 天的标的 */
+  minListedDays?: number
+}
+
 export interface ExchangeConfig {
   enabled: boolean
   intervals: string[]
   symbols: 'all' | string[]
+  /** 标的过滤规则（可选，不配置则同步全部） */
+  symbolFilter?: SymbolFilter
   backfill: {
     batchSize: number
     maxConcurrent: number

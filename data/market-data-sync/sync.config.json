@@ -29,7 +29,7 @@
       "intervals": ["1d"],
       "symbols": "all",
       "backfill": {
-        "batchSize": 50,
+        "batchSize": 0,
         "maxConcurrent": 5,
         "countPerBatch": 10000,
         "adjust": "forward"

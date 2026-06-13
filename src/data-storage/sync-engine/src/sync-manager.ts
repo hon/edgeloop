@@ -5,6 +5,19 @@ import { SyncStateManager } from './sync-state'
 import { DuckDBWriter, type CryptoKlineRow, type AKlineRow } from './sink/db-writer'
 import { getEligibleIntervals } from './sync-eligibility'
 
+/** 将 K 线周期转为毫秒，不了解的格式返回 undefined */
+function parseIntervalMs(interval: string): number | undefined {
+  const m = interval.match(/^(\d+)([mhdw])$/)
+  if (!m) return undefined
+  const num = parseInt(m[1], 10)
+  switch (m[2]) {
+    case 'm': return num * 60_000
+    case 'h': return num * 3_600_000
+    case 'd': return num * 86_400_000
+    case 'w': return num * 604_800_000
+  }
+}
+
 /**
  * 同步管理器。
  * 协调从数据源拉取数据 → 写入 DuckDB → 更新同步进度的完整流程。
@@ -157,8 +170,9 @@ export class SyncManager {
       }
       report.symbolCount = symbols.length
 
+      const totalSymbols = symbols.length
       const maxConcurrent = exCfg.backfill.maxConcurrent
-      for (let i = 0; i < symbols.length; i += maxConcurrent) {
+      for (let i = 0; i < totalSymbols; i += maxConcurrent) {
         const batch = symbols.slice(i, i + maxConcurrent)
         await Promise.all(
           batch.map(async symbol => {
@@ -167,9 +181,15 @@ export class SyncManager {
             }
           }),
         )
+        // 每批完成即保存状态，确保断点续传 — updateSession 是各自独立的嵌套对象写操作，
+        // 不存在同 key 并发写入，save() 序列化整个 state 树是原子的
+        this.state.save()
+        const processed = Math.min(i + maxConcurrent, totalSymbols)
+        const pct = Math.round((processed / totalSymbols) * 100)
+        // stderr 无缓冲，重定向到文件时也能实时看到进度
+        console.error(`[${exName}] 进度: ${processed}/${totalSymbols} (${pct}%) | 已插 ${report.totalRowsInserted} 行 | 错误 ${report.errors.length} 个`)
       }
-      // 并发完成后统一保存状态，避免 Promise.all 并发写入竞态
-      this.state.save()
+      process.stderr.write('\n')
     } catch (err) {
       report.errors.push({ symbol: '*', interval: '*', error: err instanceof Error ? err.message : String(err) })
     }
@@ -333,6 +353,13 @@ export class SyncManager {
         this.state.resetSession(exchange, symbol, interval)
       }
       const lastTs = this.state.getLastTimestamp(exchange, symbol, interval)
+      const intervalMs = parseIntervalMs(interval)
+      // 如果最后同步时间距现在不足一个周期，且 lastTs 不为 0，说明该周期的
+      // 数据可能尚未产生变化（如日线昨天同步过，今天的新日线还未到时间）。
+      // 跳过 API 调用，节省限流配额。
+      if (lastTs > 0 && intervalMs !== undefined && lastTs + intervalMs > Date.now()) {
+        return
+      }
       let from = lastTs > 0 ? lastTs + 1 : 0
       let to = Date.now()
 

@@ -14,7 +14,7 @@ import { PytdxAdapter } from './sources/pytdx/pytdx-adapter'
 import { createProxyFetch } from './sources/okx/proxy'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const PROJECT_ROOT = resolve(__dirname, '../../..')
+const PROJECT_ROOT = resolve(__dirname, '..', '..', '..', '..')
 const SYNC_DATA_DIR = resolve(PROJECT_ROOT, 'data/market-data-sync')
 const DB_PATH = resolve(SYNC_DATA_DIR, 'kline.db')
 const STATE_PATH = resolve(SYNC_DATA_DIR, 'sync.state')
@@ -34,14 +34,27 @@ if (proxyUrl) {
 }
 
 // 注册内置 Source 工厂，使用新 Adapter
+const okxApiKey = process.env.OKX_API_KEY ?? ''
+const okxSecretKey = process.env.OKX_SECRET_KEY ?? ''
+const okxPassphrase = process.env.OKX_PASSPHRASE ?? ''
+
 SyncManager.registerSource('OKX', () => new OkxAdapter({
-  apiKey: process.env.OKX_API_KEY,
-  secretKey: process.env.OKX_SECRET_KEY,
-  passphrase: process.env.OKX_PASSPHRASE,
+  apiKey: okxApiKey,
+  secretKey: okxSecretKey,
+  passphrase: okxPassphrase,
   fetchFn: proxyUrl ? createProxyFetch(proxyUrl) : undefined,
 }))
 SyncManager.registerSource('TICKFLOW', () => new TickFlowAdapter({
   apiKey: process.env.TICKFLOW_API_KEY,
+  rateLimitPerMin: 9, // TickFlow 免费版限速 10/min，留余量
+  maxRetries: 5,
+  baseDelayMs: 2000,
+  maxDelayMs: 60000,
+  symbolFilter: {
+    codePrefixes: ['3', '6', '0'],
+    excludeNamePatterns: ['ST'],
+    minListedDays: 180,
+  },
 }))
 SyncManager.registerSource('PYTDX', () => new PytdxAdapter({
   maxRetries: 3,

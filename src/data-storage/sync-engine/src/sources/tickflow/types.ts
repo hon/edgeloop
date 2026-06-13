@@ -63,6 +63,26 @@ export interface KlinesQuery {
   to?: number
 }
 
+/**
+ * 标的过滤规则。
+ *
+ * 所有条件同时生效（AND）。不配置任何条件则不过滤。
+ *
+ * @example
+ * ```ts
+ * // 仅保留 3/6/0 开头的 A 股，排除 ST 和新股
+ * { codePrefixes: ['3','6','0'], excludeNamePatterns: ['ST'], minListedDays: 180 }
+ * ```
+ */
+export interface SymbolFilter {
+  /** 仅保留代码以这些前缀开头的标的（如 ['3','6','0']） */
+  codePrefixes?: string[]
+  /** 排除名称中包含这些模式的标的（如 ['ST']） */
+  excludeNamePatterns?: string[]
+  /** 排除上市不足 N 天的标的。需要 Instrument.ext.listing_date 字段 */
+  minListedDays?: number
+}
+
 /** TickFlow API 客户端配置 */
 export interface TickFlowClientConfig {
   /** API Key（可选，用于高频率调用） */
@@ -77,6 +97,8 @@ export interface TickFlowClientConfig {
   maxDelayMs?: number
   /** 每分钟最大请求数。不配置则不限制 */
   rateLimitPerMin?: number
+  /** 标的过滤规则。不配置同步全部标的 */
+  symbolFilter?: SymbolFilter
 }
 
 /** 批量 K 线查询结果（列式紧凑格式） */

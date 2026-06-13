@@ -2,7 +2,52 @@ import type { SyncSource, ARawRow } from '../base'
 import { TickFlowClient } from './client'
 import { compactKlineToRows } from './mappers'
 import { getAStockSuffix } from './stock-code-utils'
-import type { TickFlowClientConfig, Instrument } from './types'
+import type { TickFlowClientConfig, Instrument, SymbolFilter } from './types'
+
+/**
+ * 将 K 线周期字符串转为毫秒数。
+ *
+ * 支持的格式: {number}{unit}，如 1m、5m、15m、30m、1h、4h、1d、1w。
+ * 不支持的格式返回 undefined，由调用方兜底。
+ *
+ * @example
+ * ```ts
+ * intervalToMs('1d')  // 86_400_000
+ * intervalToMs('1h')  // 3_600_000
+ * intervalToMs('5m')  // 300_000
+ * ```
+ */
+function intervalToMs(interval: string): number | undefined {
+  const m = interval.match(/^(\d+)([mhdw])$/)
+  if (!m) return undefined
+  const num = parseInt(m[1], 10)
+  const unit = m[2]
+  switch (unit) {
+    case 'm': return num * 60_000
+    case 'h': return num * 3_600_000
+    case 'd': return num * 86_400_000
+    case 'w': return num * 604_800_000
+  }
+}
+
+/**
+ * 根据时间范围和 K 线周期计算需要的 K 线根数。
+ *
+ * 逻辑：`ceil(时间差 / 周期毫秒) × 安全系数`。
+ * 安全系数 1.5 用于覆盖：
+ * - from/to 不与蜡烛边界对齐时多出的 1 根
+ * - 跨交易所休市日时的非均匀蜡烛分布
+ *
+ * @returns 推荐 count 值，最少 1，最多 10000
+ */
+function calculateCount(from: number, to: number, interval: string): number {
+  const intervalMs = intervalToMs(interval)
+  if (!intervalMs) return 10000 // 兜底：无法解析周期时用 10000
+  const duration = to - from
+  if (duration <= 0) return 1
+  const rawCount = Math.ceil(duration / intervalMs) * 1.5
+  return Math.max(1, Math.min(10000, Math.ceil(rawCount)))
+}
 
 /**
  * TickFlow（A 股）同步数据源适配器。
@@ -24,12 +69,37 @@ export class TickFlowAdapter implements SyncSource {
   /** 数据类型，路由到 A 股 DuckDB 表 */
   readonly kind = 'a-stock' as const
   private client: TickFlowClient
+  private symbolFilter?: SymbolFilter
 
   /**
    * @param config - TickFlow 客户端配置，含 API Key
    */
   constructor(config: TickFlowClientConfig) {
     this.client = new TickFlowClient(config)
+    this.symbolFilter = config.symbolFilter
+  }
+
+  /**
+   * 对 Instrument 应用过滤规则。
+   * 无规则时不过滤（返回 true）。
+   */
+  private passFilter(inst: Instrument): boolean {
+    if (!this.symbolFilter) return true
+    const { codePrefixes, excludeNamePatterns, minListedDays } = this.symbolFilter
+    if (codePrefixes && codePrefixes.length > 0) {
+      const match = codePrefixes.some(p => inst.code.startsWith(p))
+      if (!match) return false
+    }
+    if (excludeNamePatterns && excludeNamePatterns.length > 0) {
+      const matched = excludeNamePatterns.some(p => inst.name.includes(p))
+      if (matched) return false
+    }
+    if (minListedDays !== undefined && inst.ext?.listing_date) {
+      const listingDate = new Date(inst.ext.listing_date as string)
+      const ageDays = (Date.now() - listingDate.getTime()) / 86_400_000
+      if (ageDays < minListedDays) return false
+    }
+    return true
   }
 
   /** 无需额外连接操作（TickFlowClient 已在构造时初始化） */
@@ -47,7 +117,15 @@ export class TickFlowAdapter implements SyncSource {
       this.client.getExchangeInstruments('SH', 'stock'),
       this.client.getExchangeInstruments('SZ', 'stock'),
     ])
-    return [...sh, ...sz].map((i: Instrument) => i.symbol)
+    const all = [...sh, ...sz]
+    if (this.symbolFilter) {
+      const filtered = all.filter(i => this.passFilter(i))
+      const skipped = all.length - filtered.length
+      if (skipped > 0) {
+        console.log(`[TICKFLOW] 过滤: ${all.length} → ${filtered.length} 个标的（跳过 ${skipped} 个）`)
+      }
+    }
+    return all.filter(i => this.passFilter(i)).map(i => i.symbol.split('.')[0])
   }
 
   /**
@@ -65,13 +143,15 @@ export class TickFlowAdapter implements SyncSource {
     from: number,
     to: number,
   ): Promise<ARawRow[]> {
+    const count = calculateCount(from, to, interval)
     const data = await this.client.getKlines({
       symbol: getAStockSuffix(symbol),
       period: interval,
-      from,
-      to,
+      count, // TickFlow API 忽略 from/to，用 count 获取足够历史数据后在客户端过滤
     })
-    return compactKlineToRows(data, interval)
+    const allRows = compactKlineToRows(data, interval)
+    // TickFlow API 不支持按时间范围过滤，在客户端侧过滤
+    return allRows.filter(r => r.timestampStart >= from && r.timestampStart < to)
   }
 
   /**
@@ -91,8 +171,12 @@ export class TickFlowAdapter implements SyncSource {
     options?: { from?: number; to?: number; count?: number; adjust?: string },
   ): Promise<Record<string, ARawRow[]>> {
     const symbolsWithSuffix = symbols.map(s => getAStockSuffix(s))
+    // 如果调用方未传 count，根据时间范围自动计算最优值
+    const autoCount = (options?.from !== undefined && options?.to !== undefined)
+      ? calculateCount(options.from, options.to, interval)
+      : 10000
     const result = await this.client.getKlinesBatch(symbolsWithSuffix, interval, {
-      count: options?.count,
+      count: options?.count ?? autoCount,
       startTime: options?.from,
       endTime: options?.to,
       adjust: options?.adjust,

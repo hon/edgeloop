@@ -1,6 +1,6 @@
 # @hon/trading-agents/market-data-sync
 
-历史数据同步引擎。通过 `OkxAdapter` / `TickFlowAdapter` 从各平台 HTTP API 拉取 K 线数据，写入本地 DuckDB，供消费者（Scanner 等）通过 `LocalDataStore` 读取。
+历史数据同步引擎。通过 `OkxAdapter` / `TickFlowAdapter` / `PytdxAdapter` 从各平台 API 拉取 K 线数据，写入本地 DuckDB，供消费者（Scanner 等）通过 `LocalDataStore` 读取。
 
 ## 快速开始
 
@@ -12,6 +12,9 @@ pnpm --filter @hon/trading-agents/market-data-sync exec node dist/cli.js --auto
 
 # 全量回填同步
 pnpm --filter @hon/trading-agents/market-data-sync exec node dist/cli.js --exchange OKX --full
+
+# 通过 pytdx 同步 A 股日线（全量回填，需先 pip install pytdx）
+pnpm --filter @hon/trading-agents/market-data-sync exec node dist/cli.js --exchange PYTDX --full
 
 # 查看同步状态
 pnpm --filter @hon/trading-agents/market-data-sync exec node dist/cli.js --status
@@ -82,12 +85,13 @@ DuckDB 数据库写入器。初始化表结构、批量插入 K 线数据。
 
 ### 数据源适配器
 
-| 类 | 说明 | 数据类型 |
-|----|------|---------|
-| `OkxAdapter` | OKX 加密货币 API 适配器，支持代理隧道 | `CryptoRawRow` |
-| `TickFlowAdapter` | TickFlow A 股 API 适配器 | `ARawRow` |
+| 类 | 说明 | 数据类型 | 通信方式 |
+|----|------|---------|---------|
+| `OkxAdapter` | OKX 加密货币 API 适配器，支持代理隧道 | `CryptoRawRow` | HTTP |
+| `TickFlowAdapter` | TickFlow A 股 API 适配器，支持批量查询 | `ARawRow` | HTTP |
+| `PytdxAdapter` | pytdx 直连通达信行情服务器，支持 1h 周期 | `ARawRow` | Python 子进程 (NDJSON) |
 
-实现自定义数据源：实现 `SyncSource` 接口（`connect`, `fetchSymbols`, `fetchKlines`, `disconnect`），通过 `SyncManager.registerSource()` 注册。
+实现自定义数据源：实现 `SyncSource` 接口（`connect`, `fetchSymbols`, `fetchKlines`），通过 `SyncManager.registerSource()` 注册。
 
 ### 同步资格判断
 
@@ -137,5 +141,6 @@ DuckDB 数据库写入器。初始化表结构、批量插入 K 线数据。
 - [Schema 集中管理规范](../../../openspec/specs/data-storage--sync-engine--schema-centralization/spec.md)
 - [分页同步规范](../../../openspec/specs/data-storage--sync-engine--pagination/spec.md)
 - [标的过滤规范](../../../openspec/specs/data-storage--sync-engine--symbol-filter/spec.md)
+- [pytdx 数据源规范](../../../openspec/specs/data-storage--sync-engine--pytdx-source/spec.md)
 - [数据管道重构设计](../../../openspec/specs/global/data-pipeline-restructure.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

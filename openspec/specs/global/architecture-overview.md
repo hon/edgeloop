@@ -93,7 +93,7 @@ trading-agents/
 │   │   └── simulator/             🔲 仿真撮合 (占位)
 │   │
 │   ├── data-storage/
-│   │   ├── sync-engine/           ✅ 历史数据同步引擎
+│   │   ├── sync-engine/           ✅ 历史数据同步引擎（Okx / TickFlow / pytdx）
 │   │   ├── local-db/              ✅ 本地数据库封装
 │   │   └── data-api/              🔲 历史数据 API (占位)
 │   │
@@ -118,12 +118,18 @@ trading-agents/
 ### 3.1 数据同步与消费流程
 
 ```
-各平台 API ──→ sync-engine (OkxAdapter / TickFlowAdapter) ──→ DuckDB ──→ LocalDataStore ──→ 消费者
+各平台 API ──→ sync-engine (OkxAdapter / TickFlowAdapter / PytdxAdapter) ──→ DuckDB ──→ LocalDataStore ──→ 消费者
 ```
 
-`sync-engine`（位于 `src/data-storage/sync-engine/`）是数据入口的唯一权威。它通过实现 `SyncSource` 接口的适配器（如 `OkxAdapter`、`TickFlowAdapter`）直连各平台 HTTP API 拉取 K 线数据，经统一映射后写入本地 DuckDB。消费者（如 Scanner）通过 `LocalDataStore`（位于 `src/market-interface/data/`）读取 DuckDB 中的历史数据，不再依赖 `DataSourcePlugin` 接口。
+`sync-engine`（位于 `src/data-storage/sync-engine/`）是数据入口的唯一权威。它通过实现 `SyncSource` 接口的适配器直连各平台 API 拉取 K 线数据，经统一映射后写入本地 DuckDB：
 
-详细设计（问题分析、架构决策、迁移过程）参见 [`data-pipeline-restructure.md`](./data-pipeline-restructure.md)。
+- **OkxAdapter** — 直连 OKX HTTP API，获取加密货币永续合约数据
+- **TickFlowAdapter** — 直连 TickFlow HTTP API，获取 A 股 K 线数据，支持批量查询
+- **PytdxAdapter** — 通过 Python 子进程（`execa`）调用 pytdx 库，直连通达信行情服务器获取 A 股数据，支持 TickFlow 不覆盖的 1h 周期
+
+消费者（如 Scanner）通过 `LocalDataStore`（位于 `src/market-interface/data/`）读取 DuckDB 中的历史数据，不再依赖 `DataSourcePlugin` 接口。
+
+多源数据架构采用两层设计：Canonical 层（`kline_a` 等表统一 Schema + `data_source` 列区分来源）供核心消费者使用，Provider-Native 层（`pytdx_financial` 等源专属表）保留各源独特数据。详见 [`data-storage--sync-engine--pytdx-source`](../data-storage--sync-engine--pytdx-source/spec.md)。
 
 ---
 
@@ -718,10 +724,8 @@ Phase 2 的普通编排层已跑通全链路，Phase 4 在此基础上**替换�
 
 ### Phase 5 — Python 集成
 
-- Python 服务放入对应层级（`strategy-signal/factor-lab/`、`apps/notebook/`）
-- Python 回测/模型服务包装为独立 gRPC 服务，由 `ai-orchestrator` 调用
-- 通过 NATS 与其他语言服务串联
-- ONNX 导出路径仅作为性能优化选项，不作为默认方案
+- **当前阶段**：Python 已通过 `PytdxAdapter` 的子进程模式首次集成。`sync-engine` 通过 `execa` 调用 `fetcher.py`，stdout NDJSON 通信。这是 Python 在系统中的**轻量级先行接入**——无服务进程、无 gRPC、无需运维，一次执行一个请求。
+- **后续规划**：Python 服务放入对应层级（`strategy-signal/factor-lab/`、`apps/notebook/`），回测/模型服务包装为独立 gRPC 服务由 `ai-orchestrator` 调用，通过 NATS 与其他语言服务串联。ONNX 导出路径仅作为性能优化选项，不作为默认方案。
 
 ---
 

@@ -129,11 +129,13 @@ export class SyncStateManager {
     if (this.state.sessions[exchange]?.[symbol]?.[interval]) {
       delete this.state.sessions[exchange][symbol][interval]
     }
-    // 清理空嵌套对象
-    if (Object.keys(this.state.sessions[exchange][symbol]).length === 0) {
+    // 清理空嵌套对象（仅当父级存在时）
+    const symSessions = this.state.sessions[exchange]?.[symbol]
+    if (symSessions && Object.keys(symSessions).length === 0) {
       delete this.state.sessions[exchange][symbol]
     }
-    if (Object.keys(this.state.sessions[exchange]).length === 0) {
+    const exSessions = this.state.sessions[exchange]
+    if (exSessions && Object.keys(exSessions).length === 0) {
       delete this.state.sessions[exchange]
     }
   }

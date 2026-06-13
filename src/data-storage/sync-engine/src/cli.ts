@@ -3,7 +3,9 @@
 import { config as dotenv } from 'dotenv'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
+import { createWriteStream } from 'node:fs'
+import type { Writable } from 'node:stream'
 import { SyncManager } from './sync-manager'
 import { SyncStateManager } from './sync-state'
 import { DuckDBWriter } from './sink/db-writer'
@@ -20,6 +22,47 @@ const SYNC_DATA_DIR = resolve(PROJECT_ROOT, 'data/market-data-sync')
 const DB_PATH = resolve(SYNC_DATA_DIR, 'kline.db')
 const STATE_PATH = resolve(SYNC_DATA_DIR, 'sync.state.json')
 const CONFIG_PATH = resolve(SYNC_DATA_DIR, 'sync.config.json')
+
+/**
+ * 生成日志文件名并创建写流，格式：sync-{exchange}-{YYYY-MM-DD}-{HHmmss}-{类型}.log
+ * 所有 console.log/console.error 同时输出到终端和日志文件。
+ *
+ * @param exchange - 数据源名称（或 'all'）
+ * @param syncType - 同步类型：'full' | 'incremental' | 'manual'
+ * @returns 日志文件路径
+ */
+function setupLogging(exchange: string | undefined, syncType: string): string {
+  const LOG_DIR = resolve(SYNC_DATA_DIR, 'logs')
+  mkdirSync(LOG_DIR, { recursive: true })
+
+  const now = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  const timeStr = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+  const exTag = exchange || 'all'
+  const logFile = resolve(LOG_DIR, `sync-${exTag}-${dateStr}-${timeStr}-${syncType}.log`)
+
+  const logStream: Writable = createWriteStream(logFile, { flags: 'a' })
+
+  // 拦截 console.log 和 console.error 同时写文件和终端
+  const originalLog = console.log
+  const originalError = console.error
+
+  console.log = (...args: unknown[]) => {
+    const line = args.map(String).join(' ')
+    originalLog(...args)
+    logStream.write(line + '\n')
+  }
+
+  console.error = (...args: unknown[]) => {
+    const line = args.map(String).join(' ')
+    originalError(...args)
+    logStream.write(line + '\n')
+  }
+
+  console.log(`日志文件: ${logFile}`)
+  return logFile
+}
 
 // 加载 .env（项目根目录）
 dotenv({ path: resolve(PROJECT_ROOT, '.env') })
@@ -106,6 +149,12 @@ function parseArgs(): CliArgs {
 
 async function main(): Promise<void> {
   const args = parseArgs()
+
+  // 非 status 命令时初始化日志文件（自动命名，无需手动重定向）
+  if (args.command !== 'status') {
+    const syncType = args.full ? 'full' : args.command === 'auto' ? 'incremental' : 'manual'
+    setupLogging(args.exchange, syncType)
+  }
 
   if (args.command === 'status') {
     const statePath = STATE_PATH

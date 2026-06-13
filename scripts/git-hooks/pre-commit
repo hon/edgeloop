@@ -1,0 +1,59 @@
+#!/bin/bash
+# Git pre-commit hook — worktree 隔离强制检查
+#
+# 策略:
+#   1. main 分支 + 不在 worktree → 阻断
+#   2. main 分支 + 在 worktree → 允许（合法合并 worktree）
+#   3. opsx/ 分支 + 不在 worktree → 警告但不阻断
+#   4. CI/绕过变量 → 跳过
+
+set -euo pipefail
+
+# CI 环境跳过
+if [ -n "${CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ] || [ -n "${OPENCODE_CHILD_SESSION:-}" ]; then
+  exit 0
+fi
+
+# 显式绕过
+if [ -n "${GIT_WORKFLOW_BYPASS:-}" ]; then
+  echo "⚠️  GIT_WORKFLOW_BYPASS 已设置，跳过 pre-commit 检查" >&2
+  exit 0
+fi
+
+BRANCH=$(git branch --show-current 2>/dev/null || echo "")
+GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
+GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
+
+# 检测是否在 worktree 中
+IN_WORKTREE=false
+if [ "$GIT_DIR" != "$GIT_COMMON" ]; then
+  IN_WORKTREE=true
+fi
+
+# main 分支检查
+if [ "$BRANCH" = "main" ]; then
+  if [ "$IN_WORKTREE" = false ]; then
+    echo ""
+    echo "❌ 禁止在 main 分支直接提交代码。"
+    echo "   请在隔离 worktree 中开发："
+    echo ""
+    echo "   方法一（推荐）: /opsx-apply <change-name>"
+    echo "   方法二（快速）: bash scripts/worktree-start.sh <change-name>"
+    echo ""
+    echo "   紧急绕过: GIT_WORKFLOW_BYPASS=1 git commit"
+    echo "   （仅限基础设施变更等无法使用 worktree 的合法场景）"
+    echo ""
+    exit 1
+  fi
+  # 在 worktree 中的 main — 允许（合法合并 worktree 场景）
+  exit 0
+fi
+
+# opsx/ 分支不在 worktree 中 — 警告但不阻断
+if [ "$IN_WORKTREE" = false ]; then
+  branch_short="${BRANCH#opsx/}"
+  echo "⚠️  当前在分支 '$BRANCH' 但未使用 worktree 隔离。" >&2
+  echo "   建议使用: bash scripts/worktree-start.sh ${branch_short}" >&2
+fi
+
+exit 0

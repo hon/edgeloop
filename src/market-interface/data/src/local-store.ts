@@ -5,7 +5,7 @@ import type { Candle, Interval, MarketDataEvent, SymbolDescriptor } from '@hon/t
  * 本地数据查询选项。
  */
 export interface QueryOptions {
-  /** 完整交易对字符串，如 `'OKX:BTC-USDT'` 或 `'TICKFLOW:600519'` */
+  /** 完整交易对字符串，如 `'PYTDX:600519'` 或 `'TICKFLOW:600519'` */
   symbol: string
   /** K 线周期 */
   interval: Interval
@@ -13,6 +13,8 @@ export interface QueryOptions {
   from: number
   /** 结束时间戳（Unix ms，不包含） */
   to: number
+  /** 可选：按数据源过滤。不传则返回所有源的数据 */
+  dataSource?: string
 }
 
 /**
@@ -78,6 +80,9 @@ export class LocalDataStore {
   private conn: Database.Connection
   private closed = false
 
+  /** A 股数据源的交易所标识集合，用于路由查询到 kline_a 表 */
+  private static A_STOCK_EXCHANGES = new Set(['TICKFLOW', 'PYTDX'])
+
   /**
    * @param dbPath - DuckDB 数据库文件路径
    */
@@ -90,7 +95,7 @@ export class LocalDataStore {
    * 查询单个标的的 K 线数据。
    *
    * 根据 symbol 前缀自动路由：
-   * - `TICKFLOW:` → 查询 `kline_a` 表
+   * - `TICKFLOW:` / `PYTDX:` → 查询 `kline_a` 表
    * - 其他（含 `OKX:` 和无前缀）→ 查询 `kline_crypto` 表
    *
    * @param options - 查询选项
@@ -102,8 +107,8 @@ export class LocalDataStore {
     this.ensureOpen()
     const { exchange, pureSymbol } = this.parseSymbol(options.symbol)
 
-    if (exchange === 'TICKFLOW') {
-      return this.queryAKline(exchange, pureSymbol, options.interval, options.from, options.to)
+    if (LocalDataStore.A_STOCK_EXCHANGES.has(exchange)) {
+      return this.queryAKline(exchange, pureSymbol, options.interval, options.from, options.to, options.dataSource)
     }
     return this.queryCrypto(exchange || 'OKX', pureSymbol, options.interval, options.from, options.to)
   }
@@ -153,11 +158,20 @@ export class LocalDataStore {
     }
 
     if (!filter?.kind || filter.kind === 'a-stock') {
-      const aStock = await this.runQuery<{ instrument_id: string }>(
-        `SELECT DISTINCT instrument_id FROM kline_a`,
-      )
-      for (const r of aStock) {
-        results.push({ exchange: filter?.source || 'TICKFLOW', base: r.instrument_id })
+      if (filter?.source) {
+        // 按指定数据源过滤
+        const sql = `SELECT DISTINCT instrument_id FROM kline_a WHERE data_source = $1`
+        const aStock = await this.runQuery<{ instrument_id: string }>(sql, filter.source)
+        for (const r of aStock) {
+          results.push({ exchange: filter.source, base: r.instrument_id })
+        }
+      } else {
+        // 无 source 过滤时，返回每个 (data_source, instrument_id) 组合
+        const sql = `SELECT DISTINCT instrument_id, data_source FROM kline_a`
+        const aStock = await this.runQuery<{ instrument_id: string; data_source: string }>(sql)
+        for (const r of aStock) {
+          results.push({ exchange: r.data_source, base: r.instrument_id })
+        }
       }
     }
 
@@ -266,18 +280,25 @@ export class LocalDataStore {
     intervalVal: Interval,
     from: number,
     to: number,
+    dataSource?: string,
   ): Promise<MarketDataEvent[]> {
     const fromDate = new Date(from).toISOString().slice(0, 10)
     const toDate = new Date(to).toISOString().slice(0, 10)
 
-    const rows = await this.runQuery<AStockRow>(
-      `SELECT date_closed, "interval", open, high, low, close, volume
-       FROM kline_a
-       WHERE instrument_id = $1 AND "interval" = $2
-         AND date_closed >= $3 AND date_closed < $4
-       ORDER BY date_closed`,
-      symbol, intervalVal, fromDate, toDate,
-    )
+    let sql = `SELECT date_closed, "interval", open, high, low, close, volume
+     FROM kline_a
+     WHERE instrument_id = $1 AND "interval" = $2
+       AND date_closed >= $3 AND date_closed < $4`
+    const params: unknown[] = [symbol, intervalVal, fromDate, toDate]
+
+    if (dataSource) {
+      sql += ` AND data_source = $${params.length + 1}`
+      params.push(dataSource)
+    }
+
+    sql += ` ORDER BY date_closed`
+
+    const rows = await this.runQuery<AStockRow>(sql, ...params)
 
     const now = Date.now()
     return rows.map(r => ({

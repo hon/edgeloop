@@ -28,6 +28,7 @@ export function compactKlineToRows(data: CompactKlineData, interval: string): AR
       changeRatio: null,
       turnoverRate: null,
       tradeDays: null,
+      dataSource: 'TICKFLOW',
     })
   }
   return result

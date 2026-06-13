@@ -10,6 +10,7 @@ import { DuckDBWriter } from './sink/db-writer'
 import { loadConfig } from './config'
 import { OkxAdapter } from './sources/okx/okx-adapter'
 import { TickFlowAdapter } from './sources/tickflow/tickflow-adapter'
+import { PytdxAdapter } from './sources/pytdx/pytdx-adapter'
 import { createProxyFetch } from './sources/okx/proxy'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -41,6 +42,9 @@ SyncManager.registerSource('OKX', () => new OkxAdapter({
 }))
 SyncManager.registerSource('TICKFLOW', () => new TickFlowAdapter({
   apiKey: process.env.TICKFLOW_API_KEY,
+}))
+SyncManager.registerSource('PYTDX', () => new PytdxAdapter({
+  maxRetries: 3,
 }))
 
 interface CliArgs {

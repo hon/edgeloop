@@ -47,6 +47,8 @@ export interface ARawRow extends RawKlineRow {
   turnoverRate: number | null
   /** 交易天数 */
   tradeDays: number | null
+  /** 数据来源标识（TICKFLOW / PYTDX 等） */
+  dataSource: string
 }
 
 /** 同步报告 */

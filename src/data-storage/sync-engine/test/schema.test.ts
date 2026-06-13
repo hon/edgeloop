@@ -18,6 +18,22 @@ describe('Schema 集中管理', () => {
     it('包含 stock_info 建表语句', () => {
       expect(SCHEMA_SQL).toContain('CREATE TABLE IF NOT EXISTS stock_info')
     })
+
+    it('包含 Layer 2 pytdx_financial 建表语句', () => {
+      expect(SCHEMA_SQL).toContain('CREATE TABLE IF NOT EXISTS pytdx_financial')
+    })
+
+    it('包含 Layer 2 pytdx_xdxr 建表语句', () => {
+      expect(SCHEMA_SQL).toContain('CREATE TABLE IF NOT EXISTS pytdx_xdxr')
+    })
+
+    it('包含 Layer 2 pytdx_category 建表语句', () => {
+      expect(SCHEMA_SQL).toContain('CREATE TABLE IF NOT EXISTS pytdx_category')
+    })
+
+    it('kline_a UNIQUE 约束包含 data_source', () => {
+      expect(SCHEMA_SQL).toContain('UNIQUE (instrument_id, "interval", date_closed, adjust_flag, data_source)')
+    })
   })
 
   describe('CRYPTO_COLUMNS', () => {
@@ -50,6 +66,7 @@ describe('Schema 集中管理', () => {
   describe('A_STOCK_COLUMNS', () => {
     it('包含 kline_a 全部字段名', () => {
       expect(A_STOCK_COLUMNS).toContain('instrument_id')
+      expect(A_STOCK_COLUMNS).toContain('data_source')
       expect(A_STOCK_COLUMNS).toContain('interval')
       expect(A_STOCK_COLUMNS).toContain('date_closed')
       expect(A_STOCK_COLUMNS).toContain('open')
@@ -97,6 +114,7 @@ describe('Schema 集中管理', () => {
     it('AKlineRow 类型可被引用', () => {
       const row: AKlineRow = {
         instrumentId: '600519',
+        dataSource: 'TICKFLOW',
         interval: '1d',
         dateClosed: '2023-11-15',
         open: 1800,
@@ -111,6 +129,7 @@ describe('Schema 集中管理', () => {
         tradeDays: null,
       }
       expect(row.instrumentId).toBe('600519')
+      expect(row.dataSource).toBe('TICKFLOW')
     })
   })
 })

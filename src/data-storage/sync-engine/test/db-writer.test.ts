@@ -75,6 +75,7 @@ describe('DuckDBWriter', () => {
   it('插入 kline_a 数据', async () => {
     await writer.insertAStock([{
       instrumentId: '000001.SZ',
+      dataSource: 'TICKFLOW',
       interval: '1d',
       dateClosed: '2024-01-05',
       open: 10.5, high: 11.2, low: 10.3, close: 11.0,
@@ -87,5 +88,15 @@ describe('DuckDBWriter', () => {
     )
     expect(result).toHaveLength(1)
     expect((result[0] as any).close).toBe(11.0)
+  })
+
+  it('pytdx 专用表建表成功', async () => {
+    const tables = await writer.query<{ name: string }>(
+      `SELECT name FROM sqlite_master WHERE type='table' ORDER BY name`
+    )
+    const names = tables.map(t => t.name)
+    expect(names).toContain('pytdx_financial')
+    expect(names).toContain('pytdx_xdxr')
+    expect(names).toContain('pytdx_category')
   })
 })

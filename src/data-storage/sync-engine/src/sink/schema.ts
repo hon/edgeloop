@@ -31,6 +31,7 @@ export const CRYPTO_COLUMNS = [
 /** kline_a 表全部字段名（snake_case，与建表 SQL 一致） */
 export const A_STOCK_COLUMNS = [
   'instrument_id',
+  'data_source',
   'interval',
   'date_closed',
   'open',
@@ -69,38 +70,72 @@ CREATE TABLE IF NOT EXISTS kline_crypto (
 );
 
 CREATE TABLE IF NOT EXISTS kline_a (
-    instrument_id   VARCHAR      NOT NULL,
-    "interval"      VARCHAR      NOT NULL,
-    date_closed     DATE         NOT NULL,
-    open            DECIMAL(20,4) NOT NULL,
-    high            DECIMAL(20,4) NOT NULL,
-    low             DECIMAL(20,4) NOT NULL,
-    close           DECIMAL(20,4) NOT NULL,
-    volume          BIGINT       NOT NULL,
-    amount          DECIMAL(28,4) DEFAULT 0,
-    adjust_flag     VARCHAR      NOT NULL DEFAULT 'none',
+    instrument_id   VARCHAR         NOT NULL,
+    data_source     VARCHAR         NOT NULL DEFAULT 'TICKFLOW',
+    "interval"      VARCHAR         NOT NULL,
+    date_closed     DATE            NOT NULL,
+    open            DECIMAL(20,4)   NOT NULL,
+    high            DECIMAL(20,4)   NOT NULL,
+    low             DECIMAL(20,4)   NOT NULL,
+    close           DECIMAL(20,4)   NOT NULL,
+    volume          BIGINT          NOT NULL,
+    amount          DECIMAL(28,4)   DEFAULT 0,
+    adjust_flag     VARCHAR         NOT NULL DEFAULT 'none',
     change_ratio    DECIMAL(12,4),
     turnover_rate   DECIMAL(12,4),
     trade_days      BIGINT,
-    fetched_at      TIMESTAMP    DEFAULT now(),
-    UNIQUE (instrument_id, "interval", date_closed, adjust_flag)
+    fetched_at      TIMESTAMP       DEFAULT now(),
+    UNIQUE (instrument_id, "interval", date_closed, adjust_flag, data_source)
 );
 
 CREATE TABLE IF NOT EXISTS adjust_factor_a (
-    instrument_id VARCHAR       NOT NULL,
-    date          DATE          NOT NULL,
-    adj_factor    DECIMAL(20,8) NOT NULL,
-    UNIQUE (instrument_id, date)
+    instrument_id   VARCHAR         NOT NULL,
+    data_source     VARCHAR         NOT NULL DEFAULT 'TICKFLOW',
+    date            DATE            NOT NULL,
+    adj_factor      DECIMAL(20,8)   NOT NULL,
+    UNIQUE (instrument_id, date, data_source)
 );
 
 CREATE TABLE IF NOT EXISTS stock_info (
-    instrument_id VARCHAR PRIMARY KEY,
-    stock_name    VARCHAR,
-    list_date     DATE,
-    delist_date   DATE,
-    market        VARCHAR,
-    industry      VARCHAR,
-    status        VARCHAR
+    instrument_id   VARCHAR         NOT NULL,
+    data_source     VARCHAR         NOT NULL DEFAULT 'TICKFLOW',
+    stock_name      VARCHAR,
+    list_date       DATE,
+    delist_date     DATE,
+    market          VARCHAR,
+    industry        VARCHAR,
+    status          VARCHAR,
+    PRIMARY KEY (instrument_id, data_source)
+);
+
+CREATE TABLE IF NOT EXISTS pytdx_financial (
+    instrument_id   VARCHAR         NOT NULL,
+    data_source     VARCHAR         NOT NULL DEFAULT 'PYTDX',
+    report_date     DATE            NOT NULL,
+    eps             DECIMAL(10,4),
+    roe             DECIMAL(10,4),
+    profit_yoy      DECIMAL(10,4),
+    gross_margin    DECIMAL(10,4),
+    debt_ratio      DECIMAL(10,4),
+    UNIQUE (instrument_id, report_date)
+);
+
+CREATE TABLE IF NOT EXISTS pytdx_xdxr (
+    instrument_id   VARCHAR         NOT NULL,
+    data_source     VARCHAR         NOT NULL DEFAULT 'PYTDX',
+    ex_date         DATE            NOT NULL,
+    category        VARCHAR,
+    fenghong_before DECIMAL(10,4),
+    fenghong_after  DECIMAL(10,4),
+    UNIQUE (instrument_id, ex_date, category)
+);
+
+CREATE TABLE IF NOT EXISTS pytdx_category (
+    instrument_id   VARCHAR         NOT NULL,
+    data_source     VARCHAR         NOT NULL DEFAULT 'PYTDX',
+    category_name   VARCHAR         NOT NULL,
+    category_type   VARCHAR         NOT NULL DEFAULT 'industry',
+    UNIQUE (instrument_id, category_name, category_type)
 );
 `
 
@@ -150,6 +185,8 @@ export interface CryptoKlineRow {
 export interface AKlineRow {
   /** 证券代码 */
   instrumentId: string
+  /** 数据来源标识（TICKFLOW / PYTDX 等） */
+  dataSource: string
   /** K 线周期 */
   interval: string
   /** 交易日（YYYY-MM-DD） */

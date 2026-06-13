@@ -31,7 +31,7 @@ describe('SyncManager.runAuto', () => {
   beforeEach(() => {
     tmpDir = mkdtempSync(join(tmpdir(), 'sync-auto-'))
     dbPath = join(tmpDir, 'kline.db')
-    statePath = join(tmpDir, 'sync.state')
+    statePath = join(tmpDir, 'sync.state.json')
   })
 
   afterEach(() => {

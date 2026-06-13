@@ -34,7 +34,7 @@ SyncManager.registerSource('OKX', () => new OkxAdapter({
 
 // 2. 初始化
 const config = loadConfig('data/market-data-sync/sync.config.json')
-const state = new SyncStateManager('data/market-data-sync/sync.state')
+const state = new SyncStateManager('data/market-data-sync/sync.state.json')
 const db = new DuckDBWriter('data/market-data-sync/kline.db')
 await db.initialize()
 

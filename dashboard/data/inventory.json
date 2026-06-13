@@ -26,7 +26,7 @@
       "name": "core-types 共享类型包",
       "status": "implemented",
       "category": "infrastructure",
-      "spec": "openspec/specs/data-types/spec.md",
+      "spec": "openspec/specs/shared--core-types/spec.md",
       "location": "src/shared/core-types/",
       "description": "Interval, SymbolDescriptor, Candle, Trade, Quote, MarketDataEvent 等共享类型定义",
       "testFiles": 2,
@@ -50,7 +50,7 @@
       "name": "Scanner 后端服务",
       "status": "implemented",
       "category": "backend",
-      "spec": "openspec/specs/scanner/spec.md",
+      "spec": "openspec/specs/strategy-signal--scanner/spec.md",
       "location": "src/strategy-signal/scanner/",
       "dependencies": [
         "market-data",
@@ -66,7 +66,7 @@
       "name": "7 条交易扫描规则",
       "status": "implemented",
       "category": "backend",
-      "spec": "openspec/specs/scanner/spec.md",
+      "spec": "openspec/specs/strategy-signal--scanner/spec.md",
       "location": "src/strategy-signal/scanner/server/rules/",
       "dependencies": [
         "scanner-backend"
@@ -81,7 +81,7 @@
       "name": "Scanner UI 前端",
       "status": "implemented",
       "category": "frontend",
-      "spec": "openspec/specs/scanner-ui/spec.md",
+      "spec": "openspec/specs/apps--dashboard--scanner-ui/spec.md",
       "location": "src/apps/dashboard/web/",
       "dependencies": [
         "scanner-backend"
@@ -111,22 +111,22 @@
       "name": "错误处理与重试",
       "status": "implemented",
       "category": "infrastructure",
-      "spec": "openspec/specs/error-handling/spec.md",
-      "location": "src/market-interface/data/",
+      "spec": "openspec/specs/shared--error-handling/spec.md",
+      "location": "src/data-storage/sync-engine/src/http/",
       "dependencies": [
         "market-data"
       ],
-      "description": "withRetry 装饰器 (REST 方法自动指数退避), ReconnectionConfig 蓝图 (WebSocket 重连接口定义)",
+      "description": "withRetry 装饰器 (指数退避重试 HTTP 请求), ReconnectionConfig 蓝图 (WebSocket 重连接口定义)",
       "testFiles": 2,
       "testCases": 18,
-      "archLayer": "market-interface/data"
+      "archLayer": "data-storage/sync-engine"
     },
     {
       "id": "market-data-sync",
       "name": "market-data-sync 数据同步引擎",
       "status": "implemented",
       "category": "infrastructure",
-      "spec": "openspec/specs/local-market-data-sync.md",
+      "spec": "openspec/specs/data-storage--sync-engine--adapters/spec.md",
       "location": "src/data-storage/sync-engine/",
       "dependencies": [
         "market-data"
@@ -141,7 +141,7 @@
       "name": "请求参数校验",
       "status": "partial",
       "category": "backend",
-      "spec": "openspec/specs/scanner/spec.md",
+      "spec": "openspec/specs/strategy-signal--scanner/spec.md",
       "location": "src/strategy-signal/scanner/",
       "dependencies": [
         "scanner-backend"
@@ -156,7 +156,7 @@
       "name": "SMC 聪明钱概念规则",
       "status": "partial",
       "category": "backend",
-      "spec": "openspec/specs/scanner/spec.md",
+      "spec": "openspec/specs/strategy-signal--scanner/spec.md",
       "location": "src/strategy-signal/scanner/server/rules/smc/",
       "dependencies": [
         "scanner-backend"
@@ -171,7 +171,7 @@
       "name": "多条规则 AND/OR 组合",
       "status": "partial",
       "category": "frontend",
-      "spec": "openspec/specs/scanner-ui/spec.md",
+      "spec": "openspec/specs/apps--dashboard--scanner-ui/spec.md",
       "location": "src/apps/dashboard/web/",
       "dependencies": [
         "scanner-ui"
@@ -186,7 +186,7 @@
       "name": "规则持久化存储",
       "status": "planned",
       "category": "backend",
-      "spec": "openspec/specs/scanner/spec.md",
+      "spec": "openspec/specs/strategy-signal--scanner/spec.md",
       "location": "src/strategy-signal/scanner/",
       "dependencies": [
         "scanner-backend"
@@ -199,7 +199,7 @@
       "name": "CLI 命令行入口",
       "status": "planned",
       "category": "backend",
-      "spec": "openspec/specs/scanner/spec.md",
+      "spec": "openspec/specs/strategy-signal--scanner/spec.md",
       "location": "src/strategy-signal/scanner/",
       "dependencies": [
         "scanner-backend"
@@ -265,7 +265,7 @@
       "name": "高级 UI 功能",
       "status": "planned",
       "category": "frontend",
-      "spec": "openspec/specs/scanner-ui/spec.md",
+      "spec": "openspec/specs/apps--dashboard--scanner-ui/spec.md",
       "location": "src/apps/dashboard/web/",
       "dependencies": [
         "scanner-ui"
@@ -278,7 +278,7 @@
       "name": "定时自动扫描与实时推送",
       "status": "planned",
       "category": "frontend",
-      "spec": "openspec/specs/scanner-ui/spec.md",
+      "spec": "openspec/specs/apps--dashboard--scanner-ui/spec.md",
       "location": "src/strategy-signal/scanner/, src/apps/dashboard/web/",
       "dependencies": [
         "scanner-ui",
@@ -293,7 +293,7 @@
       "status": "implemented",
       "category": "infrastructure",
       "archLayer": "shared/telemetry",
-      "spec": "openspec/specs/telemetry/spec.md",
+      "spec": "openspec/specs/shared--telemetry/spec.md",
       "location": "src/shared/telemetry/",
       "dependencies": [
         "core-types"

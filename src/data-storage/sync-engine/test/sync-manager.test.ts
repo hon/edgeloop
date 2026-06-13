@@ -64,7 +64,7 @@ describe('SyncManager', () => {
   beforeEach(async () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'sync-mgr-'))
     dbPath = join(tmpDir, 'test.db')
-    statePath = join(tmpDir, 'sync.state')
+    statePath = join(tmpDir, 'sync.state.json')
     writer = new DuckDBWriter(dbPath)
     await writer.initialize()
     state = new SyncStateManager(statePath)

@@ -17,7 +17,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = resolve(__dirname, '..', '..', '..', '..')
 const SYNC_DATA_DIR = resolve(PROJECT_ROOT, 'data/market-data-sync')
 const DB_PATH = resolve(SYNC_DATA_DIR, 'kline.db')
-const STATE_PATH = resolve(SYNC_DATA_DIR, 'sync.state')
+const STATE_PATH = resolve(SYNC_DATA_DIR, 'sync.state.json')
 const CONFIG_PATH = resolve(SYNC_DATA_DIR, 'sync.config.json')
 
 // 加载 .env（项目根目录）

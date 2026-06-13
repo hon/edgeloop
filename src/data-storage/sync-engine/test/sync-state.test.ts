@@ -11,7 +11,7 @@ describe('SyncStateManager', () => {
 
   beforeEach(() => {
     tmpDir = mkdtempSync(join(tmpdir(), 'sync-state-'))
-    statePath = join(tmpDir, 'sync.state')
+    statePath = join(tmpDir, 'sync.state.json')
     manager = new SyncStateManager(statePath)
   })
 

@@ -18,7 +18,8 @@ build/
 
 # 本地市场数据 — DuckDB 数据库和同步状态
 data/market-data-sync/kline.db
-data/market-data-sync/sync.state
+data/market-data-sync/kline.db.wal
+data/market-data-sync/sync.state.json
 
 # understand skill — 知识图谱缓存
 .understand-anything/

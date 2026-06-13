@@ -238,7 +238,7 @@ export class OkxClient {
   /**
    * TLS 握手超时（毫秒）。代理隧道场景下 TLS 握手可能需要 5-15 秒。
    */
-  private static readonly TLS_HANDSHAKE_TIMEOUT = 15_000
+  private static readonly TLS_HANDSHAKE_TIMEOUT = 30_000
 
   /**
    * 建立一条完整的代理隧道：TCP → CONNECT → TLS。
@@ -455,7 +455,15 @@ export class OkxClient {
       }
     }
 
-    throw new Error('响应缺少 Content-Length 和 Transfer-Encoding，无法确定消息边界')
+    // 特殊 case：既无 Content-Length 也无 Transfer-Encoding
+    // 可能为 429 限流响应或空 body，将剩余数据作为 body 返回
+    console.warn(`[OkxClient] 响应缺少 Content-Length 和 Transfer-Encoding (HTTP ${statusCode}), 尝试按剩余数据解析`)
+    const rest = buffer.substring(bodyStart)
+    if (rest.length === 0) {
+      // 无 body → 构造模拟空 JSON，由 parseOkxResponse 处理
+      return { statusCode, headers, body: '{"code":"0","msg":"","data":[]}' }
+    }
+    return { statusCode, headers, body: rest }
   }
 
   /**

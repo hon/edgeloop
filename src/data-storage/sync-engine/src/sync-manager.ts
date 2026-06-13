@@ -81,7 +81,7 @@ export class SyncManager {
       let report: SyncReport
       // 全量回填 + 配置了 batchSize → 尝试走批量模式
       if (full && exCfg.backfill.batchSize && exCfg.backfill.batchSize > 0) {
-        report = await this.syncExchangeBatch(exName, exCfg, full)
+        report = await this.syncExchangeBatch(exName, exCfg, full, interval, symbols)
       } else {
         report = await this.syncExchange(exName, exCfg, interval, symbols, full)
       }
@@ -255,6 +255,8 @@ export class SyncManager {
     exName: string,
     exCfg: ExchangeConfig,
     full?: boolean,
+    intervalFilter?: string,
+    symbolsFilter?: string[],
   ): Promise<SyncReport> {
     const startTime = Date.now()
     const report: SyncReport = {
@@ -277,15 +279,19 @@ export class SyncManager {
 
     // Feature detection：仅当 source 支持批量查询时走批量模式
     if (!hasFetchKlinesBatch(source)) {
-      return this.syncExchange(exName, exCfg, undefined, undefined, full)
+      return this.syncExchange(exName, exCfg, intervalFilter, symbolsFilter, full)
     }
 
     try {
       let symbols = await source.fetchSymbols()
+      // 如果传了 symbolsFilter，取交集
+      if (symbolsFilter && symbolsFilter.length > 0) {
+        symbols = symbols.filter(s => symbolsFilter.includes(s))
+      }
       report.symbolCount = symbols.length
 
       const batchSize = exCfg.backfill.batchSize || 50
-      const intervals = exCfg.intervals
+      const intervals = exCfg.intervals.filter(i => !intervalFilter || i === intervalFilter)
 
       // 全量回填时重置所有标的的会话状态
       if (full) {

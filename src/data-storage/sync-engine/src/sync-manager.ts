@@ -6,6 +6,29 @@ import { DuckDBWriter, type CryptoKlineRow, type AKlineRow } from './sink/db-wri
 import { getEligibleIntervals } from './sync-eligibility'
 
 /** 将 K 线周期转为毫秒，不了解的格式返回 undefined */
+/**
+ * 将毫秒转为人类可读的时长字符串。
+ *
+ * @param ms - 毫秒数
+ * @returns 如 `"35分钟"`、`"1小时20分钟"`、`"2秒"`
+ */
+function formatDuration(ms: number): string {
+  if (ms < 1000) return '<1秒'
+  const seconds = Math.round(ms / 1000)
+  const minutes = Math.floor(seconds / 60)
+  const hours = Math.floor(minutes / 60)
+  const remainMin = minutes % 60
+  const remainSec = seconds % 60
+
+  if (hours > 0) {
+    return remainMin > 0 ? `${hours}小时${remainMin}分钟` : `${hours}小时`
+  }
+  if (minutes > 0) {
+    return remainSec > 0 ? `${minutes}分钟${remainSec}秒` : `${minutes}分钟`
+  }
+  return `${seconds}秒`
+}
+
 function parseIntervalMs(interval: string): number | undefined {
   const m = interval.match(/^(\d+)([mhdw])$/)
   if (!m) return undefined
@@ -186,8 +209,17 @@ export class SyncManager {
         this.state.save()
         const processed = Math.min(i + maxConcurrent, totalSymbols)
         const pct = Math.round((processed / totalSymbols) * 100)
+        // 预计剩余时间
+        const elapsedMs = Date.now() - startTime
+        let eta = ''
+        if (elapsedMs > 3000 && processed > 0) {
+          const rate = processed / elapsedMs // 标的/毫秒
+          const remaining = totalSymbols - processed
+          const estRemainingMs = remaining / rate
+          eta = ` | 预计剩余 ${formatDuration(estRemainingMs)}`
+        }
         // stderr 无缓冲，重定向到文件时也能实时看到进度
-        console.error(`[${exName}] 进度: ${processed}/${totalSymbols} (${pct}%) | 已插 ${report.totalRowsInserted} 行 | 错误 ${report.errors.length} 个`)
+        console.error(`[${exName}] 进度: ${processed}/${totalSymbols} (${pct}%) | 已插 ${report.totalRowsInserted} 行 | 错误 ${report.errors.length} 个${eta}`)
       }
       process.stderr.write('\n')
     } catch (err) {

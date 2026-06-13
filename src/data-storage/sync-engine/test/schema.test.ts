@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SCHEMA_SQL, CRYPTO_COLUMNS, A_STOCK_COLUMNS, type CryptoKlineRow, type AKlineRow } from '../src/sink/schema'
+import { SCHEMA_SQL, CRYPTO_COLUMNS, A_STOCK_COLUMNS, parseExpectedSchema, type ExpectedTableDef, type CryptoKlineRow, type AKlineRow } from '../src/sink/schema'
 
 describe('Schema 集中管理', () => {
   describe('SCHEMA_SQL', () => {
@@ -85,6 +85,55 @@ describe('Schema 集中管理', () => {
       for (const col of A_STOCK_COLUMNS) {
         expect(SCHEMA_SQL).toContain(col)
       }
+    })
+  })
+
+  describe('parseExpectedSchema', () => {
+    it('解析 SCHEMA_SQL 返回 7 张表', () => {
+      const tables = parseExpectedSchema(SCHEMA_SQL)
+      expect(tables.size).toBe(7)
+    })
+
+    it('kline_a 列集合包含 data_source', () => {
+      const tables = parseExpectedSchema(SCHEMA_SQL)
+      const cols = tables.get('kline_a')?.columns
+      expect(cols?.has('data_source')).toBe(true)
+      expect(cols?.has('instrument_id')).toBe(true)
+      expect(cols?.has('interval')).toBe(true)
+      expect(cols?.size).toBe(15)
+    })
+
+    it('kline_crypto 列集合不包含 data_source', () => {
+      const tables = parseExpectedSchema(SCHEMA_SQL)
+      const cols = tables.get('kline_crypto')?.columns
+      expect(cols?.has('data_source')).toBe(false)
+      expect(cols?.has('close')).toBe(true)
+    })
+
+    it('kline_a 的 UNIQUE 约束包含 data_source', () => {
+      const tables = parseExpectedSchema(SCHEMA_SQL)
+      const constraints = tables.get('kline_a')?.uniqueConstraints ?? []
+      expect(constraints.length).toBeGreaterThan(0)
+      const hasDataSourceConstraint = constraints.some(c =>
+        c.sql.includes('data_source'),
+      )
+      expect(hasDataSourceConstraint).toBe(true)
+    })
+
+    it('adjust_factor_a 的 UNIQUE 约束包含 data_source', () => {
+      const tables = parseExpectedSchema(SCHEMA_SQL)
+      const constraints = tables.get('adjust_factor_a')?.uniqueConstraints ?? []
+      expect(constraints.length).toBeGreaterThan(0)
+      const hasDataSourceConstraint = constraints.some(c =>
+        c.sql.includes('data_source'),
+      )
+      expect(hasDataSourceConstraint).toBe(true)
+    })
+
+    it('stock_info 的 columns 包含 data_source', () => {
+      const tables = parseExpectedSchema(SCHEMA_SQL)
+      const cols = tables.get('stock_info')?.columns
+      expect(cols?.has('data_source')).toBe(true)
     })
   })
 

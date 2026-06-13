@@ -108,7 +108,9 @@ export class LocalDataStore {
     const { exchange, pureSymbol } = this.parseSymbol(options.symbol)
 
     if (LocalDataStore.A_STOCK_EXCHANGES.has(exchange)) {
-      return this.queryAKline(exchange, pureSymbol, options.interval, options.from, options.to, options.dataSource)
+      // 用 exchange 前缀（TICKFLOW/PYTDX）作为默认 dataSource，用户显式传入时覆盖
+      const ds = options.dataSource ?? exchange
+      return this.queryAKline(exchange, pureSymbol, options.interval, options.from, options.to, ds)
     }
     return this.queryCrypto(exchange || 'OKX', pureSymbol, options.interval, options.from, options.to)
   }
@@ -280,23 +282,18 @@ export class LocalDataStore {
     intervalVal: Interval,
     from: number,
     to: number,
-    dataSource?: string,
+    dataSource: string,
   ): Promise<MarketDataEvent[]> {
     const fromDate = new Date(from).toISOString().slice(0, 10)
     const toDate = new Date(to).toISOString().slice(0, 10)
 
-    let sql = `SELECT date_closed, "interval", open, high, low, close, volume
+    const sql = `SELECT date_closed, "interval", open, high, low, close, volume
      FROM kline_a
      WHERE instrument_id = $1 AND "interval" = $2
-       AND date_closed >= $3 AND date_closed < $4`
-    const params: unknown[] = [symbol, intervalVal, fromDate, toDate]
-
-    if (dataSource) {
-      sql += ` AND data_source = $${params.length + 1}`
-      params.push(dataSource)
-    }
-
-    sql += ` ORDER BY date_closed`
+       AND date_closed >= $3 AND date_closed < $4
+       AND data_source = $5
+     ORDER BY date_closed`
+    const params: unknown[] = [symbol, intervalVal, fromDate, toDate, dataSource]
 
     const rows = await this.runQuery<AStockRow>(sql, ...params)
 

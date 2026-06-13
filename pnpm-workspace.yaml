@@ -1,7 +1,9 @@
 packages:
-  - 'src/apps/dashboard/web'
-  - 'src/strategy-signal/*'
-  - 'src/market-interface/*'
-  - 'src/market-interface/plugins/*'
-  - 'src/data-storage/*'
-  - 'src/shared/*'
+  - src/apps/dashboard/web
+  - src/strategy-signal/*
+  - src/market-interface/*
+  - src/market-interface/plugins/*
+  - src/data-storage/*
+  - src/shared/*
+
+onlyBuiltDependencies: duckdb

@@ -91,6 +91,7 @@ function makeCryptoRow(overrides: Partial<Record<string, unknown>> = {}): Record
 function makeAStockRow(overrides: Partial<Record<string, unknown>> = {}): Record<string, unknown> {
   return {
     instrument_id: '600519',
+    data_source: 'TICKFLOW',
     interval: '1d',
     date_closed: '2023-11-15',
     open: 1800,
@@ -176,6 +177,49 @@ describe('LocalDataStore', () => {
       expect(result).toHaveLength(1)
       expect(result[0].meta.symbol).toBe('BINANCE:ETH-USDT')
     })
+
+    it('TICKFLOW 前缀自动添加 data_source 过滤', async () => {
+      pushMockResult([])
+
+      await store.query({
+        symbol: 'TICKFLOW:600519',
+        interval: '1d' as Interval,
+        from: 1700000000000,
+        to: 1700086400000,
+      })
+
+      const sql = lastSql()
+      expect(sql).toContain('AND data_source = $5')
+    })
+
+    it('PYTDX 前缀自动添加 data_source 过滤', async () => {
+      pushMockResult([])
+
+      await store.query({
+        symbol: 'PYTDX:000001',
+        interval: '1d' as Interval,
+        from: 1700000000000,
+        to: 1700086400000,
+      })
+
+      const sql = lastSql()
+      expect(sql).toContain('AND data_source = $5')
+    })
+
+    it('显式传入 dataSource 覆盖默认值', async () => {
+      pushMockResult([])
+
+      await store.query({
+        symbol: 'TICKFLOW:600519',
+        interval: '1d' as Interval,
+        from: 1700000000000,
+        to: 1700086400000,
+        dataSource: 'PYTDX',
+      })
+
+      const sql = lastSql()
+      expect(sql).toContain('AND data_source = $5')
+    })
   })
 
   // ─── batch() ───────────────────────────────────────────
@@ -212,8 +256,8 @@ describe('LocalDataStore', () => {
         { exchange: 'OKX', symbol: 'ETH-USDT' },
       ])
       pushMockResult([
-        { instrument_id: '600519' },
-        { instrument_id: '000001' },
+        { instrument_id: '600519', data_source: 'TICKFLOW' },
+        { instrument_id: '000001', data_source: 'TICKFLOW' },
       ])
 
       const symbols = await store.getAvailableSymbols()
@@ -240,7 +284,7 @@ describe('LocalDataStore', () => {
     })
 
     it('支持按 kind=a-stock 过滤', async () => {
-      pushMockResult([{ instrument_id: '600519' }])
+      pushMockResult([{ instrument_id: '600519', data_source: 'TICKFLOW' }])
 
       const symbols = await store.getAvailableSymbols({ kind: 'a-stock' })
 

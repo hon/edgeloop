@@ -140,6 +140,62 @@ CREATE TABLE IF NOT EXISTS pytdx_category (
 `
 
 /**
+ * 期望的表结构定义。
+ * 由 {@link parseExpectedSchema} 从 {@link SCHEMA_SQL} 解析得到。
+ */
+export interface ExpectedTableDef {
+  /** 期望的列名集合 */
+  columns: Set<string>
+  /** 期望的唯一约束列表（含 CREATE UNIQUE INDEX SQL） */
+  uniqueConstraints: { name: string; sql: string }[]
+}
+
+/**
+ * 从 SCHEMA_SQL 解析期望的表结构。
+ *
+ * 遍历 `CREATE TABLE IF NOT EXISTS` 语句，提取每张表的列名集合和 UNIQUE 约束。
+ * PRIMARY KEY 约束被跳过（用唯一索引替代）。
+ *
+ * @param schemaSql - 建表 SQL（如 {@link SCHEMA_SQL}）
+ * @returns 表名到期望结构的映射
+ */
+export function parseExpectedSchema(schemaSql: string): Map<string, ExpectedTableDef> {
+  const tables = new Map<string, ExpectedTableDef>()
+  const tableRegex = /CREATE TABLE IF NOT EXISTS (\w+)\s*\(([\s\S]*?)\);/g
+  let match: RegExpExecArray | null
+
+  while ((match = tableRegex.exec(schemaSql)) !== null) {
+    const name = match[1]
+    const body = match[2]
+    const columns = new Set<string>()
+    const constraints: { name: string; sql: string }[] = []
+
+    const lines = body.split('\n').map(l => l.trim()).filter(l => l.length > 0)
+
+    for (const line of lines) {
+      const trimmed = line.replace(/,$/, '').trim()
+      if (/^UNIQUE\s*\(/.test(trimmed)) {
+        const idxName = `uk_${name}`
+        constraints.push({
+          name: idxName,
+          sql: `CREATE UNIQUE INDEX IF NOT EXISTS ${idxName} ON ${name}${trimmed.replace(/^UNIQUE/, '')}`,
+        })
+      } else if (/^PRIMARY\s+KEY\s*\(/.test(trimmed)) {
+        // 跳过 PRIMARY KEY（用唯一索引替代）
+        continue
+      } else {
+        const colMatch = trimmed.match(/^"?(\w+)"?\s/)
+        if (colMatch) columns.add(colMatch[1])
+      }
+    }
+
+    tables.set(name, { columns, uniqueConstraints: constraints })
+  }
+
+  return tables
+}
+
+/**
  * 加密货币 K 线数据行结构。
  *
  * 对应 `kline_crypto` 表的一行，包含交易所、交易对、周期和 OHLCV 等字段。

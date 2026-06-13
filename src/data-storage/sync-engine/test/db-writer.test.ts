@@ -3,6 +3,13 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { DuckDBWriter, type CryptoKlineRow } from '../src/sink/db-writer'
+import { parseExpectedSchema } from '../src/sink/schema'
+
+/** 临时数据库路径 */
+function tmpDbPath(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'duckdb-'))
+  return join(dir, 'test.db')
+}
 
 describe('DuckDBWriter', () => {
   let tmpDir: string
@@ -98,5 +105,74 @@ describe('DuckDBWriter', () => {
     expect(names).toContain('pytdx_financial')
     expect(names).toContain('pytdx_xdxr')
     expect(names).toContain('pytdx_category')
+  })
+})
+
+describe('Schema 迁移', () => {
+  it('给缺少 data_source 列的 adjust_factor_a 补充列和唯一索引', async () => {
+    // 1. 创建旧结构：adjust_factor_a 缺 data_source
+    const oldDb = tmpDbPath()
+    const oldWriter = new DuckDBWriter(oldDb)
+    await oldWriter.query(`
+      CREATE TABLE IF NOT EXISTS adjust_factor_a (
+        instrument_id VARCHAR NOT NULL,
+        date DATE NOT NULL,
+        adj_factor DECIMAL(20,8) NOT NULL
+      )
+    `)
+
+    // 验证旧表确实缺列
+    const oldCols = await oldWriter.query<{ name: string }>(
+      `SELECT name FROM pragma_table_info('adjust_factor_a')`
+    )
+    const oldColNames = oldCols.map(c => c.name)
+    expect(oldColNames).not.toContain('data_source')
+    oldWriter.close()
+
+    // 2. 重新 initialize() — 应触发迁移
+    const writer2 = new DuckDBWriter(oldDb)
+    await writer2.initialize()
+
+    // 3. 验证 data_source 列已补充
+    const newCols = await writer2.query<{ name: string }>(
+      `SELECT name FROM pragma_table_info('adjust_factor_a')`
+    )
+    const newColNames = newCols.map(c => c.name)
+    expect(newColNames).toContain('data_source')
+
+    // 4. 验证唯一索引已创建
+    const idx = await writer2.query<{ index_name: string }>(
+      `SELECT index_name FROM duckdb_indexes() WHERE table_name = 'adjust_factor_a'`
+    )
+    const idxNames = idx.map(i => i.index_name)
+    expect(idxNames).toContain('uk_adjust_factor_a')
+
+    writer2.close()
+    rmSync(oldDb.replace('/test.db', ''), { recursive: true, force: true })
+  })
+
+  it('迁移是幂等的 — 重复 initialize() 不报错', async () => {
+    const oldDb = tmpDbPath()
+    const w1 = new DuckDBWriter(oldDb)
+    // 创建旧结构
+    await w1.query(`
+      CREATE TABLE IF NOT EXISTS stock_info (
+        instrument_id VARCHAR NOT NULL,
+        stock_name VARCHAR,
+        market VARCHAR
+      )
+    `)
+    w1.close()
+
+    // 第一次迁移
+    const w2 = new DuckDBWriter(oldDb)
+    await w2.initialize()
+
+    // 第二次迁移 — 应不报错
+    const w3 = new DuckDBWriter(oldDb)
+    await expect(w3.initialize()).resolves.toBeUndefined()
+    w3.close()
+    w2.close()
+    rmSync(oldDb.replace('/test.db', ''), { recursive: true, force: true })
   })
 })

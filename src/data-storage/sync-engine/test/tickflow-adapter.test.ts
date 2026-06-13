@@ -51,6 +51,7 @@ describe('TickFlowAdapter', () => {
     // 验证 ARawRow 扩展字段
     expect(rows[0]).toHaveProperty('dateClosed')
     expect(rows[0]).toHaveProperty('adjustFlag')
+    expect(rows[0]).toHaveProperty('dataSource', 'TICKFLOW')
   })
 
   it('connect 和 disconnect 不抛出错误', async () => {

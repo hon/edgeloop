@@ -52,18 +52,18 @@ export class DuckDBWriter {
   async insertAStock(rows: AKlineRow[]): Promise<void> {
     if (rows.length === 0) return
     const placeholders = rows.map(() =>
-      `(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).join(',\n')
 
     const sql = `
       INSERT OR IGNORE INTO kline_a
-        (instrument_id, "interval", date_closed,
+        (instrument_id, data_source, "interval", date_closed,
          open, high, low, close, volume, amount,
          adjust_flag, change_ratio, turnover_rate, trade_days)
       VALUES ${placeholders}
     `
     const flat = rows.flatMap(r => [
-      r.instrumentId, r.interval, r.dateClosed,
+      r.instrumentId, r.dataSource, r.interval, r.dateClosed,
       r.open, r.high, r.low, r.close, r.volume, r.amount,
       r.adjustFlag, r.changeRatio, r.turnoverRate, r.tradeDays,
     ])

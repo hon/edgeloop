@@ -259,6 +259,7 @@ export class SyncManager {
               if (source.kind === 'a-stock') {
                 const aRows: AKlineRow[] = (rows as ARawRow[]).map(r => ({
                   instrumentId: symbol,
+                  dataSource: r.dataSource,
                   interval: inv,
                   dateClosed: r.dateClosed,
                   open: r.open, high: r.high, low: r.low, close: r.close,
@@ -347,6 +348,7 @@ export class SyncManager {
         if (source.kind === 'a-stock') {
           const aRows: AKlineRow[] = (rawRows as ARawRow[]).map(r => ({
             instrumentId: symbol,
+            dataSource: r.dataSource,
             interval,
             dateClosed: r.dateClosed,
             open: r.open,

@@ -47,6 +47,32 @@
         "closeHour": 15,
         "closeMinute": 0
       }
+    },
+    "PYTDX": {
+      "enabled": true,
+      "intervals": ["1d"],
+      "symbols": "all",
+      "symbolFilter": {
+        "codePrefixes": ["3", "6", "0"],
+        "excludeNamePatterns": ["ST"]
+      },
+      "backfill": {
+        "batchSize": 0,
+        "maxConcurrent": 3,
+        "countPerBatch": 5000
+      },
+      "request": {
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxDelayMs": 30000
+      },
+      "autoSync": {
+        "enabled": false,
+        "marketType": "a-stock",
+        "timezone": "Asia/Shanghai",
+        "closeHour": 15,
+        "closeMinute": 0
+      }
     }
   }
 }

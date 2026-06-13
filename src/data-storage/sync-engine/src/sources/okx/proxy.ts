@@ -172,16 +172,20 @@ async function doProxyFetch(
           if (clMatch) {
             const contentLength = Number.parseInt(clMatch[1], 10)
             responseBody = responseBuf.substring(bodyStart, bodyStart + contentLength)
-          } else if (/transfer-encoding:\s*chunked/i.test(rawHeaders)) {
-            const chunkBody = responseBuf.substring(bodyStart)
-            const crlf = chunkBody.indexOf('\r\n')
-            if (crlf === -1) {
-              reject(new Error('无法解析 chunked 响应'))
-              return
-            }
-            const chunkSize = Number.parseInt(chunkBody.substring(0, crlf), 16)
-            responseBody = chunkBody.substring(crlf + 2, crlf + 2 + chunkSize)
-          } else {
+  } else if (/transfer-encoding:\s*chunked/i.test(rawHeaders)) {
+    const chunkBody = responseBuf.substring(bodyStart)
+    let decoded = ''
+    let pos = 0
+    while (pos < chunkBody.length) {
+      const crlf = chunkBody.indexOf('\r\n', pos)
+      if (crlf === -1) break
+      const chunkSize = Number.parseInt(chunkBody.substring(pos, crlf), 16)
+      if (chunkSize === 0) break // 结束块
+      decoded += chunkBody.substring(crlf + 2, crlf + 2 + chunkSize)
+      pos = crlf + 2 + chunkSize + 2 // 跳过数据块 + 尾部 CRLF
+    }
+    responseBody = decoded
+  } else {
             responseBody = responseBuf.substring(bodyStart)
           }
 

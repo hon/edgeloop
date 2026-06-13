@@ -6,7 +6,7 @@
       "symbols": "all",
       "backfill": {
         "batchSize": 300,
-        "maxConcurrent": 3
+        "maxConcurrent": 1
       },
       "request": {
         "maxRetries": 3,

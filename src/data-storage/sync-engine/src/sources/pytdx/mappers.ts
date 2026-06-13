@@ -31,6 +31,33 @@ export function parseNDJSON(stdout: string): PytdxKlineRecord[] {
 }
 
 /**
+ * 将 pytdx 日期时间字符串转为有效 ISO 格式。
+ *
+ * 输入格式：`'2026-06-08 15:00'` 或 `'2026-06-08'`
+ * 输出格式：`'2026-06-08T15:00:00'` 或 `'2026-06-08T00:00:00'`
+ *
+ * @param datetime - pytdx 返回的日期时间字符串
+ * @returns ISO 格式日期字符串
+ */
+function toISODateTime(datetime: string): string {
+  const trimmed = datetime.trim()
+  if (!trimmed) return ''
+
+  // 替换空格为 T（如果还没有 T）
+  const withT = trimmed.includes('T') ? trimmed : trimmed.replace(' ', 'T')
+
+  // 补充秒数（如果只有 HH:mm）
+  if (withT.includes(':') && !withT.includes(':', withT.indexOf(':') + 1)) {
+    return withT + ':00'
+  }
+  // 补充完整时间（如果只有日期）
+  if (!withT.includes(':')) {
+    return withT + 'T00:00:00'
+  }
+  return withT
+}
+
+/**
  * 将 pytdx K 线记录数组映射为 {@link ARawRow} 数组。
  *
  * @param records - pytdx 原始 K 线记录
@@ -43,7 +70,7 @@ export function pytdxKlinesToRows(
 ): ARawRow[] {
   return records.map(r => ({
     timestampStart: r.datetime
-      ? new Date(r.datetime.replace(' ', 'T') + (r.datetime.includes('T') ? '' : 'T00:00:00')).getTime()
+      ? new Date(toISODateTime(r.datetime)).getTime()
       : 0,
     dateClosed: (r.datetime || '').slice(0, 10),
     open: r.open,

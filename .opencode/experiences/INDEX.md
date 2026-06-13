@@ -123,6 +123,12 @@ importance: high
   - `tags: [worktree, git, merge, build, frontend]`
   - 教训：合并前检查未提交修改；合并后重建前端
 
+### testing / integration-test
+
+- [与外部 API 交互必须用真实数据验证连通性和格式](./2026-06-13-external-api-smoke-test.md)
+  - `tags: [testing, integration-test, external-api, pytdx, data-sync]`
+  - 教训：mock 测试通过 ≠ 真实环境能跑通。与外部 API 交互的代码，必须至少有一条冒烟测试实际调用真实服务验证连通性和数据格式
+
 ### network / proxy
 
 - [Node.js 原生 fetch 不支持 https_proxy 环境变量](./2026-06-08-node-fetch-proxy-env.md)

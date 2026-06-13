@@ -8,17 +8,19 @@
 
 ```bash
 # 自动同步（按配置的间隔增量同步）
-pnpm --filter @hon/trading-agents/market-data-sync exec node dist/cli.js --auto
+npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --auto
 
 # 全量回填同步
-pnpm --filter @hon/trading-agents/market-data-sync exec node dist/cli.js --exchange OKX --full
+npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --exchange OKX --full
 
 # 通过 pytdx 同步 A 股日线（全量回填，需先 pip install pytdx）
-pnpm --filter @hon/trading-agents/market-data-sync exec node dist/cli.js --exchange PYTDX --full
+npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --exchange PYTDX --full
 
 # 查看同步状态
-pnpm --filter @hon/trading-agents/market-data-sync exec node dist/cli.js --status
+npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --status
 ```
+
+> 生产环境建议 `nohup` 后台运行 + 重定向日志：`nohup ... > /tmp/sync-xxx.log 2>&1 &`
 
 ### 程序化使用
 
@@ -133,6 +135,75 @@ DuckDB 数据库写入器。初始化表结构、批量插入 K 线数据。
 | `--full` | 全量回填，忽略增量状态 |
 | `--status` | 查看同步状态 |
 | `--auto` | 自动同步模式 |
+
+## 操作注意事项
+
+### ⚠️ 核心规则：数据源隔离
+
+> **不同数据源的数据严禁混用。** 同一只股票同一根 K 线，不同数据源的数值也可能有细微差异（精度、含权/不含权、撮合口径等）。
+>
+> 同步时只操作自己 `data_source` 对应的行，永不跨源覆盖。查询时必须指定数据源。
+
+当前系统通过 `kline_a` 表的 `data_source` 字段 + `INSERT OR IGNORE` 的唯一键 `(instrument_id, interval, date_closed, data_source)` 保证隔离。
+
+### ⚠️ 过滤规则一致性
+
+TICKFLOW 和 PYTDX 使用完全相同的过滤规则（定义在 `cli.ts`）：
+
+```ts
+{ codePrefixes: ['3', '6', '0'], excludeNamePatterns: ['ST'] }
+// 3 = 创业板, 6 = 上证, 0 = 深证; 排除 ST
+```
+
+**修改一处时，必须同步修改另一处。** 否则两个源的数据集会不一致。
+
+### PYTDX 注意事项
+
+| 注意点 | 说明 |
+|--------|------|
+| **TDX 主站可达性** | 原始列表的 4 个 IP 已失效，`180.153.18.170:7709` 是当前可用主站（直连） |
+| **SOCKS5 代理** | 某些网络环境下可能需要。设环境变量 `SOCKS_PROXY=127.0.0.1:50890` 启用 |
+| **分页限制** | 单次 `get_security_bars` 最多 800 条，超过返回空。fetcher 已实现自动分页 |
+| **GBK 编码** | 证券列表中的名称用 GBK 编码，个别含非法字节。fetcher 已打补丁 `errors="replace"` |
+| **证券列表误码** | `get_security_list` 的 parseResponse 已替换为兼容版本，避免整体解析失败 |
+| **日期解析** | pytdx 返回 `'2026-06-08 15:00'` 格式，mappers.ts 的 `toISODateTime()` 正确转为 ISO |
+
+### 状态文件
+
+| 文件 | 路径 | 说明 |
+|------|------|------|
+| 同步状态 | `data/market-data-sync/sync.state.json` | 追踪每个 (exchange, symbol, interval) 的同步进度 |
+| DuckDB 数据库 | `data/market-data-sync/kline.db` | 所有 K 线数据 |
+| 同步配置 | `data/market-data-sync/sync.config.json` | 交易所启用开关、周期、限流参数 |
+
+全量回填前删除状态文件可让同步从最早时间开始。
+
+### 安全操作
+
+```bash
+# 后台运行
+nohup npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --exchange PYTDX --full \
+  > /tmp/sync-pytdx.log 2>&1 &
+
+# 实时查看进度
+tail -f /tmp/sync-pytdx.log
+
+# 安全停止
+pkill -f "cli.ts.*PYTDX"    # 只停 PYTDX
+pkill -f "sync-engine"       # 停全部
+
+# 查看同步完成情况
+grep "同步完成" /tmp/sync-pytdx.log
+```
+
+### 常见问题
+
+| 现象 | 原因 | 解决 |
+|------|------|------|
+| 进度推进但"已插 0 行" | `timestampStart` 为 NaN（日期解析失败） | 检查 `mappers.ts` 的 `toISODateTime` |
+| Python 子进程返回空 | `count` 参数超过 800 | fetcher 已自动分页，检查 `MAX_BARS_PER_PAGE` |
+| 连接超时 | TDX 主站被墙或不可达 | 主站列表已配优先顺序和容错 |
+| 证券列表解析失败 | GBK 非法字节 | fetcher 已打补丁 |
 
 ## 关联文档
 

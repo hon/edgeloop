@@ -149,12 +149,13 @@ export class PytdxAdapter implements SyncSource {
     _from: number,
     _to: number,
   ): Promise<ARawRow[]> {
-    // pytdx 不支持按时范围增量拉取，非全量模式直接返回空
+    // pytdx 不支持按时间范围增量拉取，非全量模式直接返回空
     if (_from > 0) return []
 
     // 将项目周期格式映射为 pytdx 可识别的周期名
     const period = interval === '1h' ? '60m' : interval
     // 日线 5000 根 ≈ 20 年，小时线 4000 根 ≈ 半年
+    // fetcher.py 内部自动分页（每页 800 条），单次请求无上限
     const count = period === '1d' ? 5000 : 4000
 
     const result = await this.execPython(
@@ -163,7 +164,12 @@ export class PytdxAdapter implements SyncSource {
     )
 
     const records = parseNDJSON(result.stdout.trim())
-    return pytdxKlinesToRows(records, interval)
+    const rows = pytdxKlinesToRows(records, interval)
+
+    // pytdx 不支持时间范围查询，返回所有数据后由 SyncManager 的 while 分页循环
+    // 缩小 to 上界。按 (_from, _to) 过滤确保多次调用不会返回重复数据。
+    // 当 to 上界已早于所有行时返回空，循环自然终止。
+    return rows.filter(r => r.timestampStart >= _from && r.timestampStart < _to)
   }
 
   /**
@@ -178,6 +184,18 @@ export class PytdxAdapter implements SyncSource {
    * @throws PytdxTimeoutError 子进程超时
    * @throws PytdxProcessError 子进程非零退出
    */
+  /**
+   * 检测可用的 SOCKS5 代理地址。
+   * 优先使用 SOCKS_PROXY 环境变量。
+   *
+   * @returns SOCKS5 代理地址（如 "127.0.0.1:50890"），无可用代理时返回 undefined
+   */
+  private static detectSocksProxy(): string | undefined {
+    // 环境变量显式配置优先
+    if (process.env.SOCKS_PROXY) return process.env.SOCKS_PROXY
+    return undefined
+  }
+
   private async execPython(
     args: string[],
     label: string,
@@ -189,6 +207,11 @@ export class PytdxAdapter implements SyncSource {
         const result = await execa(PYTHON_BIN, [FETCHER_PATH, ...args], {
           timeout: DEFAULT_TIMEOUT_MS,
           reject: false,
+          env: {
+            ...process.env,
+            // 传递 SOCKS5 代理给 Python 子进程（fetcher.py 自动读取）
+            SOCKS_PROXY: PytdxAdapter.detectSocksProxy() || '',
+          },
         })
 
         if (result.exitCode !== 0) {

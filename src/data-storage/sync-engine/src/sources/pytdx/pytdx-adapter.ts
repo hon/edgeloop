@@ -92,10 +92,15 @@ export class PytdxAdapter implements SyncSource {
       const matched = excludeNamePatterns.some(p => sec.name.includes(p))
       if (matched) return false
     }
-    // 交易所特化过滤：SH 只有 6xxxxx 系列是真正的股票
-    // （000xxx=指数, 01xxxxx=债券, 360xxx=优先股, 38xxxx=权证）
+    // 交易所特化过滤
     if (exchange === 'SH') {
+      // SH 只有 6xxxxx 系列是真正的股票
+      // （000xxx=指数, 01xxxxx=债券, 360xxx=优先股, 38xxxx=权证）
       if (!sec.code.startsWith('6')) return false
+    }
+    if (exchange === 'SZ') {
+      // SZ 399xxx/395xxx 是指数，非可交易股票
+      if (sec.code.startsWith('399') || sec.code.startsWith('395')) return false
     }
     return true
   }

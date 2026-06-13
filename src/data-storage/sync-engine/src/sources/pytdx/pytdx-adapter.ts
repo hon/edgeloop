@@ -2,6 +2,7 @@ import { execa } from 'execa'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { SyncSource, ARawRow } from '../../source/base'
+import type { SymbolFilter } from '../../config'
 import {
   PytdxConnectionError,
   PytdxTimeoutError,
@@ -52,13 +53,16 @@ export class PytdxAdapter implements SyncSource {
   readonly kind = 'a-stock' as const
 
   private maxRetries: number
+  private symbolFilter?: SymbolFilter
 
   /**
    * @param config - 适配器配置
    * @param config.maxRetries - 失败后最大重试次数（默认 3）
+   * @param config.symbolFilter - 标的过滤规则（可选）
    */
-  constructor(config: { maxRetries?: number } = {}) {
+  constructor(config: { maxRetries?: number; symbolFilter?: SymbolFilter } = {}) {
     this.maxRetries = config.maxRetries ?? 3
+    this.symbolFilter = config.symbolFilter
   }
 
   /** 无需额外连接操作（Python 子进程无状态） */
@@ -67,12 +71,33 @@ export class PytdxAdapter implements SyncSource {
   }
 
   /**
-   * 获取上海和深圳交易所的全部 A 股标的列表。
+   * 对证券标的应用过滤规则。
+   * 无规则时不过滤（返回 true）。
+   *
+   * @param sec - 证券信息（code + name）
+   * @returns 是否通过过滤
+   */
+  private passFilter(sec: { code: string; name: string }): boolean {
+    if (!this.symbolFilter) return true
+    const { codePrefixes, excludeNamePatterns } = this.symbolFilter
+    if (codePrefixes && codePrefixes.length > 0) {
+      const match = codePrefixes.some(p => sec.code.startsWith(p))
+      if (!match) return false
+    }
+    if (excludeNamePatterns && excludeNamePatterns.length > 0) {
+      const matched = excludeNamePatterns.some(p => sec.name.includes(p))
+      if (matched) return false
+    }
+    return true
+  }
+
+  /**
+   * 获取上海和深圳交易所的全部 A 股标的列表，支持通过 symbolFilter 过滤。
    *
    * @returns 证券代码列表
    */
   async fetchSymbols(): Promise<string[]> {
-    const codes: string[] = []
+    const allSecurities: Array<{ code: string; name: string }> = []
 
     for (const exchange of ['SH', 'SZ'] as const) {
       const result = await this.execPython(
@@ -82,15 +107,27 @@ export class PytdxAdapter implements SyncSource {
       const lines = result.stdout.trim().split('\n').filter(l => l.trim())
       for (const line of lines) {
         try {
-          const sec = JSON.parse(line) as { code: string }
-          if (sec.code) codes.push(sec.code)
+          const sec = JSON.parse(line) as { code: string; name: string }
+          if (sec.code) {
+            allSecurities.push({ code: sec.code, name: sec.name || '' })
+          }
         } catch {
           console.warn('[PYTDX] 跳过无法解析的证券行:', line.slice(0, 80))
         }
       }
     }
 
-    return codes
+    // 应用过滤
+    if (this.symbolFilter) {
+      const filtered = allSecurities.filter(s => this.passFilter(s))
+      const skipped = allSecurities.length - filtered.length
+      if (skipped > 0) {
+        console.log(`[PYTDX] 过滤: ${allSecurities.length} → ${filtered.length} 个标的（跳过 ${skipped} 个）`)
+      }
+      return filtered.map(s => s.code)
+    }
+
+    return allSecurities.map(s => s.code)
   }
 
   /**

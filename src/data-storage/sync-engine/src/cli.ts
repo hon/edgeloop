@@ -8,6 +8,7 @@ import { SyncManager } from './sync-manager'
 import { SyncStateManager } from './sync-state'
 import { DuckDBWriter } from './sink/db-writer'
 import { loadConfig } from './config'
+import type { SymbolFilter } from './config'
 import { OkxAdapter } from './sources/okx/okx-adapter'
 import { TickFlowAdapter } from './sources/tickflow/tickflow-adapter'
 import { PytdxAdapter } from './sources/pytdx/pytdx-adapter'
@@ -56,8 +57,15 @@ SyncManager.registerSource('TICKFLOW', () => new TickFlowAdapter({
     minListedDays: 180,
   },
 }))
+/** A 股标的过滤规则（与 TICKFLOW 一致） */
+const aStockFilter: SymbolFilter = {
+  codePrefixes: ['3', '6', '0'],
+  excludeNamePatterns: ['ST'],
+}
+
 SyncManager.registerSource('PYTDX', () => new PytdxAdapter({
   maxRetries: 3,
+  symbolFilter: aStockFilter,
 }))
 
 interface CliArgs {

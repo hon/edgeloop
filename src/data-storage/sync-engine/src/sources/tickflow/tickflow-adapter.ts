@@ -87,7 +87,9 @@ export class TickFlowAdapter implements SyncSource {
     if (!this.symbolFilter) return true
     const { codePrefixes, excludeNamePatterns, minListedDays } = this.symbolFilter
     if (codePrefixes && codePrefixes.length > 0) {
-      const match = codePrefixes.some(p => inst.code.startsWith(p))
+      // Instrument.code 是内部编码，真实证券代码在 symbol 中（如 "600519.SH"）
+      const stockCode = inst.symbol.split('.')[0]
+      const match = codePrefixes.some(p => stockCode.startsWith(p))
       if (!match) return false
     }
     if (excludeNamePatterns && excludeNamePatterns.length > 0) {

@@ -116,6 +116,20 @@ export class SyncStateManager {
   }
 
   /**
+   * 检查某个标的的所有指定周期是否都已同步完成。
+   *
+   * @param exchange - 交易所名称
+   * @param symbol - 标的 ID
+   * @param intervals - 需要确认的 K 线周期列表
+   * @returns 所有周期都有 lastTimestamp > 0 时返回 true
+   */
+  hasCompletedIntervals(exchange: string, symbol: string, intervals: string[]): boolean {
+    const exSessions = this.state.sessions[exchange]?.[symbol]
+    if (!exSessions) return false
+    return intervals.every(inv => (exSessions[inv]?.lastTimestamp ?? 0) > 0)
+  }
+
+  /**
    * 重置某个会话（用于重新回填）。
    *
    * 删除对应 interval 的会话记录后，若上级容器为空则递归清理，

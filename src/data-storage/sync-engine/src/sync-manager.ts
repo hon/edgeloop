@@ -193,6 +193,16 @@ export class SyncManager {
       }
       report.symbolCount = symbols.length
 
+      // 非全量模式：跳过所有 interval 均已同步完成的标的，实现断点续传
+      if (!full) {
+        const before = symbols.length
+        symbols = symbols.filter(s => !this.state.hasCompletedIntervals(exName, s, intervals))
+        const skipped = before - symbols.length
+        if (skipped > 0) {
+          console.log(`[${exName}] 断点续传: ${before} → ${symbols.length} 个标的（跳过 ${skipped} 个已完成的）`)
+        }
+      }
+
       const totalSymbols = symbols.length
       const maxConcurrent = exCfg.backfill.maxConcurrent
       for (let i = 0; i < totalSymbols; i += maxConcurrent) {

@@ -60,18 +60,18 @@ export class DuckDBWriter {
     for (let i = 0; i < rows.length; i += DuckDBWriter.BATCH_SIZE) {
       const chunk = rows.slice(i, i + DuckDBWriter.BATCH_SIZE)
       const placeholders = chunk.map(() =>
-        `(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).join(',\n')
 
       const sql = `
         INSERT OR IGNORE INTO kline_a
-          (instrument_id, "interval", date_closed,
+          (instrument_id, data_source, "interval", date_closed,
            open, high, low, close, volume, amount,
            adjust_flag, change_ratio, turnover_rate, trade_days)
         VALUES ${placeholders}
       `
       const flat = chunk.flatMap(r => [
-        r.instrumentId, r.interval, r.dateClosed,
+        r.instrumentId, r.dataSource, r.interval, r.dateClosed,
         r.open, r.high, r.low, r.close, r.volume, r.amount,
         r.adjustFlag, r.changeRatio, r.turnoverRate, r.tradeDays,
       ])

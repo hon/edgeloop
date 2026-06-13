@@ -74,10 +74,14 @@ export class PytdxAdapter implements SyncSource {
    * 对证券标的应用过滤规则。
    * 无规则时不过滤（返回 true）。
    *
+   * 注意：不同交易所代码前缀含义不同。
+   * 例如 SH 的 000xxx 是指数而非股票，SZ 的 000xxx 是股票。
+   *
    * @param sec - 证券信息（code + name）
+   * @param exchange - 交易所标识（'SH' 或 'SZ'），用于交易所特化过滤
    * @returns 是否通过过滤
    */
-  private passFilter(sec: { code: string; name: string }): boolean {
+  private passFilter(sec: { code: string; name: string }, exchange?: string): boolean {
     if (!this.symbolFilter) return true
     const { codePrefixes, excludeNamePatterns } = this.symbolFilter
     if (codePrefixes && codePrefixes.length > 0) {
@@ -88,16 +92,25 @@ export class PytdxAdapter implements SyncSource {
       const matched = excludeNamePatterns.some(p => sec.name.includes(p))
       if (matched) return false
     }
+    // 交易所特化过滤：SH 只有 6xxxxx 系列是真正的股票
+    // （000xxx=指数, 01xxxxx=债券, 360xxx=优先股, 38xxxx=权证）
+    if (exchange === 'SH') {
+      if (!sec.code.startsWith('6')) return false
+    }
     return true
   }
 
   /**
    * 获取上海和深圳交易所的全部 A 股标的列表，支持通过 symbolFilter 过滤。
    *
+   * 按交易所分别过滤，因为 000xxx 在 SH 是指数、在 SZ 是股票。
+   *
    * @returns 证券代码列表
    */
   async fetchSymbols(): Promise<string[]> {
-    const allSecurities: Array<{ code: string; name: string }> = []
+    const allCodes: string[] = []
+    let total = 0
+    let passed = 0
 
     for (const exchange of ['SH', 'SZ'] as const) {
       const result = await this.execPython(
@@ -108,26 +121,23 @@ export class PytdxAdapter implements SyncSource {
       for (const line of lines) {
         try {
           const sec = JSON.parse(line) as { code: string; name: string }
-          if (sec.code) {
-            allSecurities.push({ code: sec.code, name: sec.name || '' })
+          if (sec.code && this.passFilter(sec, exchange)) {
+            allCodes.push(sec.code)
+            passed++
           }
+          total++
         } catch {
           console.warn('[PYTDX] 跳过无法解析的证券行:', line.slice(0, 80))
         }
       }
     }
 
-    // 应用过滤
-    if (this.symbolFilter) {
-      const filtered = allSecurities.filter(s => this.passFilter(s))
-      const skipped = allSecurities.length - filtered.length
-      if (skipped > 0) {
-        console.log(`[PYTDX] 过滤: ${allSecurities.length} → ${filtered.length} 个标的（跳过 ${skipped} 个）`)
-      }
-      return filtered.map(s => s.code)
+    if (total > 0) {
+      const skipped = total - passed
+      console.log(`[PYTDX] 过滤: ${total} → ${passed} 个标的（跳过 ${skipped} 个）`)
     }
 
-    return allSecurities.map(s => s.code)
+    return allCodes
   }
 
   /**

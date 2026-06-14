@@ -99,6 +99,11 @@ async function main(): Promise<void> {
     systemMetrics: process.env.TELEMETRY_SYSTEM_METRICS === 'true',
   })
 
+  // 兼容 CJS/ESM 双模式：CJS 用 __dirname，ESM 用 import.meta.url
+  const currentDir = typeof __dirname !== 'undefined'
+    ? __dirname
+    : dirname(fileURLToPath(import.meta.url))
+
   const app = Fastify({ logger: true })
 
   // 注册遥测钩子（自动 Span、x-trace-id、/metrics 端点）
@@ -109,7 +114,7 @@ async function main(): Promise<void> {
 
   // 托管 admin 前端静态文件（构建产物位于 src/apps/admin/web/dist/）
   const adminDistPath = join(
-    dirname(fileURLToPath(import.meta.url)),
+    currentDir,
     '..', '..', '..', 'apps', 'admin', 'web', 'dist',
   )
   if (existsSync(adminDistPath)) {

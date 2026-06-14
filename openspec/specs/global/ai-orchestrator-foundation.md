@@ -5,6 +5,62 @@
 
 ---
 
+## 0. 决策背景
+
+### 0.1 原始顺序及其隐含假设
+
+架构总览（`architecture-overview.md` §11）定义的 Phase 2 步骤顺序为：
+
+```
+2.1 (Agent Engine) → 2.2 (编排层) → 2.3 (trading-engine) → 2.4 (端到端集成)
+```
+
+这个顺序隐含的假设是：**编排层依赖下游工具全部就绪才能建设**，而 Agent Engine 是最先就绪的下游工具。
+
+### 0.2 重新审视依赖关系
+
+在实施前的评估中，我们逐项核查了 Phase 2.2 的前置条件：
+
+| 维度 | 架构文档所述前置条件 | 实际依赖 | 是否阻塞 2.2 |
+|------|---------------------|----------|-------------|
+| strategy-signal 工具 | 下游工具接口定义完成 | `scan_market` 已由 Scanner 实现 ✅ | **不阻塞** |
+| | | `get_signals`、`analyze_pattern` 需 Agent Engine | 非 `POST /scan` 路由所需 |
+| trading-engine 工具 | 下游工具接口定义完成 | `execute_order`、`get_position` 需 2.3 | 可用 **interface + stub** 先行 |
+| gRPC 基础设施 | 隐含依赖 | proto 定义 + buf 配置 | **新增工作**，无论顺序都需完成 |
+
+关键发现：
+- **Phase 2.2 并不依赖 Phase 2.1。** 2.2 的前置条件是"下游工具接口定义完成"，而非"2.1 完成"（后者是 2.3 的前置条件）。
+- 现有 Scanner 已提供 `scan_market` 能力，编排层的 `POST /scan` 路由可直接对接。
+- trading-engine 的接口可以先用 proto 定义 + ToolDefinition + mock stub 先行占位，2.3 填真实实现。
+
+### 0.3 交换顺序的合理性
+
+基于以上分析，我们决定**将 Phase 2.2 提前到 Phase 2.1 之前实施**。理由：
+
+1. **编排层是集成骨架** — 它定义了跨层调用的接口契约（ToolDefinition、gRPC proto、统一错误码），这些契约越早定下来，Agent Engine 和 trading-engine 的实现就越有明确的实现目标
+2. **避免循环等待** — 按照原始顺序，2.1 做完了没有编排层仍无法集成测试；2.2 做完了等 2.1 和 2.3 填实现即可
+3. **基础设施复用** — gRPC/ToolDefinition/错误码是所有下游层共享的，先搭好可以减少后续开发的重复工作
+
+### 0.4 Scanner 集成方案的选择
+
+确定 2.2 先行后，对 Scanner 的集成方式有三个子方案：
+
+| 方案 | 做法 | 成本 |
+|------|------|------|
+| **方案 A** | Orchestrator 通过 **gRPC** 调用 Scanner（需改造 Scanner 增加 gRPC server） | 高 — 改造已稳定模块 |
+| **方案 B（选定）** | Orchestrator 通过 **HTTP Client** 调用 Scanner 现有 API；trading-engine 用内存 stub | 低 — 零侵入 |
+| **方案 C** | 抽取 `scanner-service.ts` 为公共包，Orchestrator 和 Scanner 共同 import | 中 — 需重构 Scanner |
+
+选择方案 B 的理由：
+- Scanner 的 HTTP 接口（`POST /api/scan-all`、`POST /api/scan-all/stream`）已在生产中使用并经过多轮迭代，稳定可靠
+- 改造 Scanner 增加 gRPC server 会引入不必要的风险，且收益要到 Phase 3 才体现
+- 接口契约先行（proto 定义 + TS 类型同步）与传输层分离——Phase 3 升级 gRPC 时无需改接口语义
+- 这与架构文档 §6.1 的 Phase 2 → Phase 4 渐进升级策略一致：**先用普通代码跑通链路，再逐步升级**
+
+因此本文档标题中的"方式 B"即指：**Phase 2.2 提前、编排层骨架先行、Scanner 通过 HTTP Client 集成、trading-engine 用接口 stub 占位、gRPC 只做契约不做传输层。**
+
+---
+
 ## 1. 目标
 
 在**不依赖 Agent Engine (Phase 2.1) 和 trading-engine 全功能 (Phase 2.3)** 的前提下，先搭建编排层骨架和共享基础设施：

@@ -55,9 +55,9 @@
     },
     {
       "id": "data-storage-scope",
-      "description": "data-storage 可依赖 market-interface（通过插件拉取数据）和 shared",
+      "description": "data-storage 只能依赖 shared（下层不能向上依赖市场接口层）",
       "from": ["data-storage"],
-      "allowedLayers": ["market-interface", "shared"],
+      "allowedLayers": ["shared"],
       "severity": "error"
     },
     {

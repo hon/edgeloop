@@ -115,7 +115,7 @@ function makeCandles(
       type: 'candle' as const,
       meta: { source: 'mock', symbol: 'TEST:A', timestamp: 1000 + i, receivedAt: 1000 + i },
       payload: {
-        interval: '1d' as Interval,
+        interval: '1D' as Interval,
         open: close - 1,
         high: close + 1,
         low: close - 2,
@@ -138,7 +138,7 @@ describe('performScanStreamed', () => {
 
     await performScanStreamed(store, {
       symbols: ['TEST:A', 'TEST:B', 'TEST:C'],
-      interval: '1d',
+      interval: '1D',
       from: 100,
       to: 200,
       rules: [{ type: 'rsi', params: {} }],
@@ -167,7 +167,7 @@ describe('performScanStreamed', () => {
 
     await performScanStreamed(store, {
       symbols: ['TEST:A'],
-      interval: '1d',
+      interval: '1D',
       from: 100,
       to: 200,
       rules: [{ type: 'rsi', params: { max: 30 } }],

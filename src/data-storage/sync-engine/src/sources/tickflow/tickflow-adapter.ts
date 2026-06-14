@@ -7,26 +7,27 @@ import type { TickFlowClientConfig, Instrument, SymbolFilter } from './types'
 /**
  * 将 K 线周期字符串转为毫秒数。
  *
- * 支持的格式: {number}{unit}，如 1m、5m、15m、30m、1h、4h、1d、1w。
+ * 支持的格式: {number}{unit}，如 1m、5m、15m、30m、1h、4h、1D、1W。
  * 不支持的格式返回 undefined，由调用方兜底。
  *
  * @example
  * ```ts
- * intervalToMs('1d')  // 86_400_000
+ * intervalToMs('1D')  // 86_400_000
  * intervalToMs('1h')  // 3_600_000
  * intervalToMs('5m')  // 300_000
  * ```
  */
 function intervalToMs(interval: string): number | undefined {
-  const m = interval.match(/^(\d+)([mhdw])$/)
+  const m = interval.match(/^(\d+)([mhdwDWM])$/)
   if (!m) return undefined
   const num = parseInt(m[1], 10)
   const unit = m[2]
   switch (unit) {
     case 'm': return num * 60_000
     case 'h': return num * 3_600_000
-    case 'd': return num * 86_400_000
-    case 'w': return num * 604_800_000
+    case 'd': case 'D': return num * 86_400_000
+    case 'w': case 'W': return num * 604_800_000
+    case 'M': return num * 2_592_000_000
   }
 }
 
@@ -60,7 +61,7 @@ function calculateCount(from: number, to: number, interval: string): number {
  * const adapter = new TickFlowAdapter({ apiKey: '...' })
  * await adapter.connect({})
  * const symbols = await adapter.fetchSymbols()
- * const rows = await adapter.fetchKlines('600519', '1d', from, to)
+ * const rows = await adapter.fetchKlines('600519', '1D', from, to)
  * ```
  */
 export class TickFlowAdapter implements SyncSource {

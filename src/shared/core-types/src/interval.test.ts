@@ -10,12 +10,20 @@ describe('interval', () => {
     expect(interval('5h')).toBe('5h')
   })
 
-  it('creates valid interval for "1d"', () => {
-    expect(interval('1d')).toBe('1d')
+  it('creates valid interval for "1D" (day, uppercase)', () => {
+    expect(interval('1D')).toBe('1D')
   })
 
-  it('creates valid interval for "1w"', () => {
-    expect(interval('1w')).toBe('1w')
+  it('creates valid interval for "1W" (week, uppercase)', () => {
+    expect(interval('1W')).toBe('1W')
+  })
+
+  it('creates valid interval for "1M" (month, uppercase)', () => {
+    expect(interval('1M')).toBe('1M')
+  })
+
+  it('creates valid interval for "30s" (seconds)', () => {
+    expect(interval('30s')).toBe('30s')
   })
 
   it('throws for invalid format "abc"', () => {
@@ -32,5 +40,13 @@ describe('interval', () => {
 
   it('throws for empty string', () => {
     expect(() => interval('')).toThrow('无效的周期格式')
+  })
+
+  it('throws for old lowercase "1d" (must use "1D")', () => {
+    expect(() => interval('1d')).toThrow('无效的周期格式')
+  })
+
+  it('throws for old lowercase "1w" (must use "1W")', () => {
+    expect(() => interval('1w')).toThrow('无效的周期格式')
   })
 })

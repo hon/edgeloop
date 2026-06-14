@@ -41,7 +41,7 @@ function isExecaTimeoutError(err: unknown): err is { isCanceled?: boolean; timed
  * const adapter = new PytdxAdapter({ maxRetries: 3 })
  * await adapter.connect({})
  * const symbols = await adapter.fetchSymbols()
- * const rows = await adapter.fetchKlines('600519', '1d', from, to)
+ * const rows = await adapter.fetchKlines('600519', '1D', from, to)
  * ```
  *
  * @see {@link ../../../../../../../openspec/specs/data-storage--sync-engine--pytdx-source/spec.md | pytdx 数据源规范}
@@ -171,7 +171,7 @@ export class PytdxAdapter implements SyncSource {
     const period = interval === '1h' ? '60m' : interval
     // 日线 5000 根 ≈ 20 年，小时线 4000 根 ≈ 半年
     // fetcher.py 内部自动分页（每页 800 条），单次请求无上限
-    const count = period === '1d' ? 5000 : 4000
+    const count = period === '1D' ? 5000 : 4000
 
     const result = await this.execPython(
       ['kline', '--code', symbol, '--period', period, '--count', String(count)],

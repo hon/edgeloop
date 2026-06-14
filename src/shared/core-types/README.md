@@ -20,7 +20,7 @@ import {
 
 // 创建类型安全的周期值
 const period = interval('1h') // => '1h' as Interval
-const daily = interval('1d')  // => '1d' as Interval
+const daily = interval('1D')  // => '1D' as Interval
 
 // 解析交易对字符串
 const desc = parseSymbol('ALPACA:BTC/USD')
@@ -39,7 +39,7 @@ const candle: Candle = {
 
 | 导出 | 说明 |
 |------|------|
-| `Interval` | Branded string 周期类型，格式 `'1m'`, `'5m'`, `'1h'`, `'1d'`, `'1w'` |
+| `Interval` | Branded string 周期类型，格式 `'1m'`, `'5m'`, `'1h'`, `'1D'`, `'1W'`, `'1M'` |
 | `Candle` | K 线数据：`open`, `high`, `low`, `close`, `volume`, `timestamp` |
 | `Trade` | 逐笔成交：`price`, `size`, `side`, `timestamp` |
 | `Quote` | 最优买卖报价：`bid`, `ask`, `bidSize`, `askSize`, `timestamp` |

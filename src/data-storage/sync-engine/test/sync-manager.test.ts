@@ -73,7 +73,7 @@ describe('SyncManager', () => {
       exchanges: {
         MOCK: {
           enabled: true,
-          intervals: ['1h', '1d'],
+          intervals: ['1h', '1D'],
           symbols: 'all',
           backfill: { batchSize: 100, maxConcurrent: 2 },
         },

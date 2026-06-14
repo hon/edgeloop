@@ -37,16 +37,16 @@ describe('SyncStateManager', () => {
   })
 
   it('多次更新累积 totalRows', () => {
-    manager.updateSession('OKX', 'BTC-USDT', '1d', 1000, 50)
-    manager.updateSession('OKX', 'BTC-USDT', '1d', 2000, 30)
+    manager.updateSession('OKX', 'BTC-USDT', '1D', 1000, 50)
+    manager.updateSession('OKX', 'BTC-USDT', '1D', 2000, 30)
     const state = (manager as any).state
-    expect(state.sessions['OKX']['BTC-USDT']['1d'].totalRows).toBe(80)
+    expect(state.sessions['OKX']['BTC-USDT']['1D'].totalRows).toBe(80)
   })
 
   it('resetSession 清除会话', () => {
-    manager.updateSession('OKX', 'BTC-USDT', '1d', 1000, 50)
-    manager.resetSession('OKX', 'BTC-USDT', '1d')
-    expect(manager.getLastTimestamp('OKX', 'BTC-USDT', '1d')).toBe(0)
+    manager.updateSession('OKX', 'BTC-USDT', '1D', 1000, 50)
+    manager.resetSession('OKX', 'BTC-USDT', '1D')
+    expect(manager.getLastTimestamp('OKX', 'BTC-USDT', '1D')).toBe(0)
   })
 
   describe('getEarliestIntervalSync', () => {

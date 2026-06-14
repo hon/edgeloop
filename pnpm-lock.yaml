@@ -25,7 +25,7 @@ importers:
         version: 6.0.3
       vitest:
         specifier: ^4.1.8
-        version: 4.1.8(@opentelemetry/api@1.9.1)(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.28.1)(tsx@4.22.4))
+        version: 4.1.8(@opentelemetry/api@1.9.1)(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7)(tsx@4.22.4))
 
   src/ai-orchestrator/server:
     dependencies:
@@ -41,6 +41,9 @@ importers:
       '@hon/trading-agents/telemetry':
         specifier: workspace:*
         version: link:../../shared/telemetry
+      dotenv:
+        specifier: ^17.4.2
+        version: 17.4.2
       fastify:
         specifier: ^5.3.2
         version: 5.8.5
@@ -56,7 +59,7 @@ importers:
         version: 6.0.3
       vitest:
         specifier: ^4.0.0
-        version: 4.1.8(@opentelemetry/api@1.9.1)(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.27.7)(tsx@4.22.4))
+        version: 4.1.8(@opentelemetry/api@1.9.1)(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.28.1)(tsx@4.22.4))
 
   src/apps/admin/web:
     dependencies:
@@ -146,6 +149,9 @@ importers:
 
   src/data-storage/sync-engine:
     dependencies:
+      '@hon/trading-agents-types':
+        specifier: workspace:*
+        version: link:../../shared/core-types
       dotenv:
         specifier: ^17.4.2
         version: 17.4.2
@@ -159,12 +165,6 @@ importers:
         specifier: ^7.8.0
         version: 7.8.2
     devDependencies:
-      '@hon/trading-agents-types':
-        specifier: workspace:*
-        version: link:../../shared/core-types
-      '@hon/trading-agents/market-data':
-        specifier: workspace:*
-        version: link:../../market-interface/data
       '@types/node':
         specifier: ^22.19.20
         version: 22.19.20

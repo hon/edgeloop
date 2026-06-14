@@ -11,13 +11,13 @@ describe('loadConfig', () => {
     exchanges: {
       OKX: {
         enabled: true,
-        intervals: ['3m', '15m', '1h', '4h', '1d'],
+        intervals: ['3m', '15m', '1h', '4h', '1D'],
         symbols: 'all',
         backfill: { batchSize: 300, maxConcurrent: 3 },
       },
       TICKFLOW: {
         enabled: true,
-        intervals: ['1d'],
+        intervals: ['1D'],
         symbols: 'all',
         backfill: { batchSize: 500, maxConcurrent: 5 },
       },
@@ -37,9 +37,9 @@ describe('loadConfig', () => {
     writeFileSync(p, JSON.stringify(validConfig), 'utf-8')
     const cfg = loadConfig(p)
     expect(cfg.exchanges.OKX.enabled).toBe(true)
-    expect(cfg.exchanges.OKX.intervals).toEqual(['3m', '15m', '1h', '4h', '1d'])
+    expect(cfg.exchanges.OKX.intervals).toEqual(['3m', '15m', '1h', '4h', '1D'])
     expect(cfg.exchanges.OKX.backfill.batchSize).toBe(300)
-    expect(cfg.exchanges.TICKFLOW.intervals).toEqual(['1d'])
+    expect(cfg.exchanges.TICKFLOW.intervals).toEqual(['1D'])
   })
 
   it('文件不存在时抛出', () => {

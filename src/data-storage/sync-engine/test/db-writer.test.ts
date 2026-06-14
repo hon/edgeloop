@@ -83,7 +83,7 @@ describe('DuckDBWriter', () => {
     await writer.insertAStock([{
       instrumentId: '000001.SZ',
       dataSource: 'TICKFLOW',
-      interval: '1d',
+      interval: '1D',
       dateClosed: '2024-01-05',
       open: 10.5, high: 11.2, low: 10.3, close: 11.0,
       volume: 1000000, amount: 11000000,

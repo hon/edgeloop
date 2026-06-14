@@ -53,7 +53,7 @@ export interface ExchangeInfo {
 export interface KlinesQuery {
   /** 交易对符号 */
   symbol: string
-  /** K 线周期，如 `'1m'`, `'1h'`, `'1d'` */
+  /** K 线周期，如 `'1m'`, `'1h'`, `'1D'` */
   period?: string
   /** 返回 K 线数量 */
   count?: number

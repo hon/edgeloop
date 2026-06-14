@@ -44,7 +44,7 @@ describe('TickFlowAdapter', () => {
 
   it('fetchKlines 返回 ARawRow 格式', async () => {
     const adapter = new TickFlowAdapter({ apiKey: 'test' })
-    const rows = await adapter.fetchKlines('600000', '1d', 1700000000000, 1700086400000)
+    const rows = await adapter.fetchKlines('600000', '1D', 1700000000000, 1700086400000)
     expect(rows).toHaveLength(1)
     expect(rows[0].close).toBe(11.0)
     expect(rows[0].volume).toBe(1000000)

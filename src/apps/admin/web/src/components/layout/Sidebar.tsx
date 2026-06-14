@@ -50,6 +50,8 @@ export function Sidebar({ items, activeKey, onNavigate }: SidebarProps) {
       const expanded = expandedKeys.has(item.key)
       const hasChildren = !!item.children?.length
 
+      const children = item.children
+
       return (
         <div key={item.key}>
           <div
@@ -71,9 +73,9 @@ export function Sidebar({ items, activeKey, onNavigate }: SidebarProps) {
             {item.icon && <span style={styles.icon}>{item.icon}</span>}
             <span>{item.label}</span>
           </div>
-          {hasChildren && expanded && (
+          {children && expanded && (
             <div style={styles.submenu}>
-              {renderMenuItems(item.children!, depth + 1)}
+              {renderMenuItems(children, depth + 1)}
             </div>
           )}
         </div>

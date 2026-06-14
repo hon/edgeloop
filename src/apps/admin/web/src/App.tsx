@@ -32,6 +32,7 @@ export default function App() {
       case 'sync-detail': return <ExchangeDetail />
       case 'sync-config': return <SyncConfig />
       case 'sync-logs': return <SyncLogs />
+      default: return <SyncOverview />
     }
   }
 

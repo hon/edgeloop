@@ -1,0 +1,558 @@
+/**
+ * 管理面路由 - Admin 后台 API 端点
+ *
+ * 提供数据同步操作、状态查询、配置管理和运维操作的 REST API。
+ * 所有路由通过 `preHandler: requireAuth` 做 API Key 鉴权。
+ *
+ * @see {@link ../../../../openspec/specs/apps--admin--sync-management/spec.md} 完整设计规范
+ */
+import type { FastifyInstance } from 'fastify'
+import {
+  readFileSync,
+  writeFileSync,
+  existsSync,
+  renameSync,
+  readdirSync,
+  statSync,
+  mkdirSync,
+} from 'node:fs'
+import { join, resolve, basename } from 'node:path'
+import { ErrorCodes } from '@hon/trading-agents/errors'
+import { requireAuth } from '../middleware/auth'
+import {
+  SyncManager,
+  SyncStateManager,
+  DuckDBWriter,
+  loadConfig,
+  loadConfigFromString,
+} from '@hon/trading-agents/market-data-sync'
+import type { SyncConfig } from '@hon/trading-agents/market-data-sync'
+
+/** sync-engine 依赖的路径常量（与 sync-engine CLI 共用） */
+export const SYNC_CONFIG_PATH = 'data/market-data-sync/sync.config.json'
+const STATE_PATH = 'data/market-data-sync/sync.state.json'
+export const DB_PATH = 'data/market-data-sync/kline.db'
+const LOGS_DIR = 'data/market-data-sync/logs'
+
+// ─── 并发锁 ────────────────────────────────────────────
+
+let isRunning = false
+
+/**
+ * 尝试获取同步执行锁。
+ * @returns true 表示获取成功，false 表示已有同步在执行中
+ */
+function acquireLock(): boolean {
+  if (isRunning) return false
+  isRunning = true
+  return true
+}
+
+/** 释放同步执行锁 */
+function releaseLock(): void {
+  isRunning = false
+}
+
+// ─── 辅助函数 ──────────────────────────────────────────
+
+/**
+ * 聚合 sessions 树，生成按 exchange 维度的同步概览。
+ */
+function aggregateExchangeStatus(
+  sessions: Record<string, Record<string, Record<string, { lastTimestamp: number; lastFetched: string; totalRows: number }>>>,
+  registeredSources: string[],
+) {
+  return registeredSources.map(exchange => {
+    const exSessions = sessions[exchange]
+    if (!exSessions) {
+      return {
+        exchange,
+        symbolCount: 0,
+        intervalCount: 0,
+        totalRows: 0,
+        lastSyncTime: null,
+        lastDataTime: null,
+      }
+    }
+
+    const symbols = Object.keys(exSessions)
+    const intervals = new Set<string>()
+    let totalRows = 0
+    let lastSyncTime: string | null = null
+    let lastDataTime: number | null = null
+
+    for (const symbol of symbols) {
+      const symSessions = exSessions[symbol]
+      for (const [interval, session] of Object.entries(symSessions)) {
+        intervals.add(interval)
+        totalRows += session.totalRows
+        if (!lastSyncTime || session.lastFetched > lastSyncTime) {
+          lastSyncTime = session.lastFetched
+        }
+        if (lastDataTime === null || session.lastTimestamp > lastDataTime) {
+          lastDataTime = session.lastTimestamp
+        }
+      }
+    }
+
+    return {
+      exchange,
+      symbolCount: symbols.length,
+      intervalCount: intervals.size,
+      totalRows,
+      lastSyncTime,
+      lastDataTime,
+    }
+  })
+}
+
+/**
+ * 聚合指定 exchange 的 sessions，生成按周期维度的详细状态。
+ */
+function aggregateIntervalStatus(
+  exchange: string,
+  sessions: Record<string, Record<string, Record<string, { lastTimestamp: number; lastFetched: string; totalRows: number }>>>,
+) {
+  const exSessions = sessions[exchange]
+  if (!exSessions) {
+    return []
+  }
+
+  const intervalMap = new Map<string, {
+    symbolCount: number
+    totalRows: number
+    lastSyncTime: string | null
+    lastTimestamp: number
+  }>()
+
+  for (const symbol of Object.keys(exSessions)) {
+    for (const [interval, session] of Object.entries(exSessions[symbol])) {
+      const entry = intervalMap.get(interval) || {
+        symbolCount: 0,
+        totalRows: 0,
+        lastSyncTime: null,
+        lastTimestamp: 0,
+      }
+      entry.symbolCount++
+      entry.totalRows += session.totalRows
+      if (!entry.lastSyncTime || session.lastFetched > entry.lastSyncTime) {
+        entry.lastSyncTime = session.lastFetched
+      }
+      if (session.lastTimestamp > entry.lastTimestamp) {
+        entry.lastTimestamp = session.lastTimestamp
+      }
+      intervalMap.set(interval, entry)
+    }
+  }
+
+  return Array.from(intervalMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([interval, entry]) => ({
+      interval,
+      ...entry,
+    }))
+}
+
+/**
+ * 注册管理面路由到编排层 Fastify 实例。
+ *
+ * @param app - Fastify 实例
+ */
+export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
+  // ═══════════════════════════════════════════════════════
+  // 同步操作
+  // ═══════════════════════════════════════════════════════
+
+  /**
+   * POST /api/v1/admin/sync/run
+   *
+   * 手动触发同步。映射 SyncManager.run()。
+   * 并发请求返回 409 Conflict。
+   */
+  app.post<{
+    Body: {
+      exchange?: string
+      interval?: string
+      symbols?: string[]
+      full?: boolean
+    }
+  }>('/api/v1/admin/sync/run', { preHandler: requireAuth }, async (request, reply) => {
+    if (!acquireLock()) {
+      return reply.status(409).send({
+        code: 'SYNC_RUNNING',
+        message: '同步正在执行中，请稍后重试',
+      })
+    }
+
+    try {
+      const { exchange, interval, symbols, full } = request.body
+      const config = loadConfig(SYNC_CONFIG_PATH)
+      const state = new SyncStateManager(STATE_PATH)
+      const db = new DuckDBWriter(DB_PATH)
+      await db.initialize()
+
+      const manager = new SyncManager(config, state, db)
+      const reports = await manager.run(exchange, interval, symbols, full)
+      const duration = reports.reduce((sum, r) => sum + r.totalDurationMs, 0)
+
+      // 持久化状态
+      state.save()
+      db.close()
+
+      return reply.send({ reports, duration })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '未知错误'
+      return reply.status(500).send({
+        code: ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code,
+        message: `同步失败: ${message}`,
+      })
+    } finally {
+      releaseLock()
+    }
+  })
+
+  /**
+   * POST /api/v1/admin/sync/run-auto
+   *
+   * 触发自动同步模式。映射 SyncManager.runAuto()。
+   */
+  app.post<{
+    Body: {
+      exchange?: string
+      symbols?: string[]
+    }
+  }>('/api/v1/admin/sync/run-auto', { preHandler: requireAuth }, async (request, reply) => {
+    if (!acquireLock()) {
+      return reply.status(409).send({
+        code: 'SYNC_RUNNING',
+        message: '同步正在执行中，请稍后重试',
+      })
+    }
+
+    try {
+      const { exchange, symbols } = request.body
+      const config = loadConfig(SYNC_CONFIG_PATH)
+      const state = new SyncStateManager(STATE_PATH)
+      const db = new DuckDBWriter(DB_PATH)
+      await db.initialize()
+
+      const manager = new SyncManager(config, state, db)
+      const reports = await manager.runAuto(exchange, symbols)
+      const duration = reports.reduce((sum, r) => sum + r.totalDurationMs, 0)
+
+      state.save()
+      db.close()
+
+      return reply.send({ reports, duration })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '未知错误'
+      return reply.status(500).send({
+        code: ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code,
+        message: `自动同步失败: ${message}`,
+      })
+    } finally {
+      releaseLock()
+    }
+  })
+
+  // ═══════════════════════════════════════════════════════
+  // 状态查询
+  // ═══════════════════════════════════════════════════════
+
+  /**
+   * GET /api/v1/admin/sync/status
+   *
+   * 查询整体同步状态概览。汇总所有数据源的同步进度。
+   */
+  app.get('/api/v1/admin/sync/status', { preHandler: requireAuth }, async (_request, reply) => {
+    try {
+      const state = new SyncStateManager(STATE_PATH)
+      const sessions = state.getSessions()
+      const lastUpdated = state.getLastUpdated()
+      const registeredSources = SyncManager.getRegisteredSources()
+
+      const exchanges = aggregateExchangeStatus(sessions, registeredSources)
+
+      return reply.send({ exchanges, lastUpdated })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '未知错误'
+      return reply.status(500).send({
+        code: ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code,
+        message: `状态查询失败: ${message}`,
+      })
+    }
+  })
+
+  /**
+   * GET /api/v1/admin/sync/status/:exchange
+   *
+   * 查询指定数据源的详细同步状态。按周期维度聚合。
+   */
+  app.get<{
+    Params: { exchange: string }
+  }>('/api/v1/admin/sync/status/:exchange', { preHandler: requireAuth }, async (request, reply) => {
+    try {
+      const { exchange } = request.params
+      const registeredSources = SyncManager.getRegisteredSources()
+
+      if (!registeredSources.includes(exchange)) {
+        return reply.status(404).send({
+          code: 'NOT_FOUND',
+          message: `数据源 ${exchange} 未注册`,
+        })
+      }
+
+      const state = new SyncStateManager(STATE_PATH)
+      const sessions = state.getSessions()
+      const intervals = aggregateIntervalStatus(exchange, sessions)
+
+      return reply.send({ exchange, intervals })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '未知错误'
+      return reply.status(500).send({
+        code: ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code,
+        message: `状态查询失败: ${message}`,
+      })
+    }
+  })
+
+  /**
+   * GET /api/v1/admin/sync/sources
+   *
+   * 列出已注册的数据源。
+   */
+  app.get('/api/v1/admin/sync/sources', { preHandler: requireAuth }, async (_request, reply) => {
+    const sources = SyncManager.getRegisteredSources()
+    return reply.send({ sources })
+  })
+
+  // ═══════════════════════════════════════════════════════
+  // 配置管理
+  // ═══════════════════════════════════════════════════════
+
+  /**
+   * GET /api/v1/admin/sync/config
+   *
+   * 读取当前同步配置。
+   */
+  app.get('/api/v1/admin/sync/config', { preHandler: requireAuth }, async (_request, reply) => {
+    try {
+      const config = loadConfig(SYNC_CONFIG_PATH)
+      return reply.send(config)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '未知错误'
+      return reply.status(500).send({
+        code: 'CONFIG_READ_ERROR',
+        message: `读取配置失败: ${message}`,
+      })
+    }
+  })
+
+  /**
+   * PUT /api/v1/admin/sync/config
+   *
+   * 更新同步配置。校验后原子写入，写入前备份原文件。
+   */
+  app.put<{ Body: SyncConfig }>('/api/v1/admin/sync/config', { preHandler: requireAuth }, async (request, reply) => {
+    try {
+      const body = request.body
+
+      // 校验配置格式
+      try {
+        loadConfigFromString(JSON.stringify(body))
+      } catch (err) {
+        const message = err instanceof Error ? err.message : '配置格式错误'
+        return reply.status(400).send({
+          code: 'CONFIG_INVALID',
+          message,
+        })
+      }
+
+      const configPath = resolve(SYNC_CONFIG_PATH)
+      const tmpPath = configPath + '.tmp'
+      const bakPath = configPath + '.bak'
+
+      // 备份原文件
+      if (existsSync(configPath)) {
+        writeFileSync(bakPath, readFileSync(configPath))
+      }
+
+      // 原子写入：先写临时文件，再 rename
+      writeFileSync(tmpPath, JSON.stringify(body, null, 2), 'utf-8')
+      renameSync(tmpPath, configPath)
+
+      return reply.send({ status: 'ok', path: configPath })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '未知错误'
+      return reply.status(500).send({
+        code: 'CONFIG_WRITE_ERROR',
+        message: `写入配置失败: ${message}`,
+      })
+    }
+  })
+
+  // ═══════════════════════════════════════════════════════
+  // 运维操作
+  // ═══════════════════════════════════════════════════════
+
+  /**
+   * POST /api/v1/admin/sync/reset
+   *
+   * 重置指定会话的同步状态。
+   */
+  app.post<{
+    Body: {
+      exchange: string
+      symbol: string
+      interval: string
+    }
+  }>('/api/v1/admin/sync/reset', { preHandler: requireAuth }, async (request, reply) => {
+    try {
+      const { exchange, symbol, interval } = request.body
+
+      if (!exchange || !symbol || !interval) {
+        return reply.status(400).send({
+          code: ErrorCodes.SHARED_PARAM_INVALID.code,
+          message: '缺少必填字段: exchange, symbol, interval',
+        })
+      }
+
+      const state = new SyncStateManager(STATE_PATH)
+      state.resetSession(exchange, symbol, interval)
+      state.save()
+
+      return reply.send({ status: 'ok', exchange, symbol, interval })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '未知错误'
+      return reply.status(500).send({
+        code: ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code,
+        message: `重置会话失败: ${message}`,
+      })
+    }
+  })
+
+  /**
+   * GET /api/v1/admin/sync/logs
+   *
+   * 列出同步日志文件清单。
+   */
+  app.get('/api/v1/admin/sync/logs', { preHandler: requireAuth }, async (_request, reply) => {
+    try {
+      if (!existsSync(LOGS_DIR)) {
+        return reply.send({ logs: [] })
+      }
+
+      const files = readdirSync(LOGS_DIR)
+        .filter(f => f.endsWith('.log'))
+        .map(f => {
+          const filePath = join(LOGS_DIR, f)
+          const stat = statSync(filePath)
+          return {
+            filename: f,
+            sizeBytes: stat.size,
+            modifiedAt: stat.mtime.toISOString(),
+          }
+        })
+        .sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt))
+
+      return reply.send({ logs: files })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '未知错误'
+      return reply.status(500).send({
+        code: ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code,
+        message: `日志列表读取失败: ${message}`,
+      })
+    }
+  })
+
+  /**
+   * GET /api/v1/admin/sync/logs/:filename
+   *
+   * 查看指定日志文件的尾部内容。
+   */
+  app.get<{
+    Params: { filename: string }
+    Querystring: { lines?: number }
+  }>('/api/v1/admin/sync/logs/:filename', { preHandler: requireAuth }, async (request, reply) => {
+    try {
+      const { filename } = request.params
+      const maxLines = Math.min(Math.max(request.query.lines ?? 100, 1), 1000)
+
+      // 安全校验：白名单文件名
+      if (!/^[a-zA-Z0-9._-]+$/.test(filename)) {
+        return reply.status(400).send({
+          code: 'INVALID_FILENAME',
+          message: '无效的文件名',
+        })
+      }
+
+      const logsDir = resolve(LOGS_DIR)
+      const filePath = resolve(logsDir, filename)
+
+      // 路径遍历防护
+      if (!filePath.startsWith(logsDir)) {
+        return reply.status(400).send({
+          code: 'PATH_TRAVERSAL',
+          message: '无效的文件路径',
+        })
+      }
+
+      if (!existsSync(filePath)) {
+        return reply.status(404).send({
+          code: 'NOT_FOUND',
+          message: '日志文件不存在',
+        })
+      }
+
+      const stat = statSync(filePath)
+      const content = readFileSync(filePath, 'utf-8')
+      const allLines = content.split('\n').filter(l => l.length > 0)
+      const tailLines = allLines.slice(-maxLines)
+
+      return reply.send({
+        filename,
+        sizeBytes: stat.size,
+        content: tailLines.join('\n'),
+        linesReturned: tailLines.length,
+      })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '未知错误'
+      return reply.status(500).send({
+        code: ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code,
+        message: `日志读取失败: ${message}`,
+      })
+    }
+  })
+
+  /**
+   * GET /api/v1/admin/sync/health
+   *
+   * sync-engine 专属健康检查：DuckDB 连通性 + 配置文件可读性。
+   */
+  app.get('/api/v1/admin/sync/health', { preHandler: requireAuth }, async (_request, reply) => {
+    const result: Record<string, unknown> = { status: 'ok' }
+
+    // DuckDB 连通性检查
+    try {
+      const db = new DuckDBWriter(DB_PATH)
+      await db.query('SELECT 1')
+      result.duckdb = 'connected'
+      db.close()
+    } catch (err) {
+      result.status = 'degraded'
+      result.duckdb = { error: err instanceof Error ? err.message : String(err) }
+    }
+
+    // 配置文件可读性检查
+    try {
+      loadConfig(SYNC_CONFIG_PATH)
+      result.config = 'readable'
+    } catch (err) {
+      result.status = 'degraded'
+      result.config = { error: err instanceof Error ? err.message : String(err) }
+    }
+
+    const statusCode = result.status === 'ok' ? 200 : 503
+    return reply.status(statusCode).send(result)
+  })
+}

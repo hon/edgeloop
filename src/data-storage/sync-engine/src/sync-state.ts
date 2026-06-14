@@ -84,6 +84,25 @@ export class SyncStateManager {
     writeFileSync(this.path, JSON.stringify(this.state, null, 2), 'utf-8')
   }
 
+  /**
+   * 获取持久化的同步状态文件结构。
+   * 供 orchestrator 等外部消费者进行状态聚合。
+   *
+   * @returns 按 exchange -> symbol -> interval 组织的会话状态树
+   */
+  getSessions(): Record<string, Record<string, Record<string, SyncSession>>> {
+    return this.state.sessions
+  }
+
+  /**
+   * 获取状态最后更新时间。
+   *
+   * @returns ISO 8601 格式的时间字符串
+   */
+  getLastUpdated(): string {
+    return this.state.lastUpdated
+  }
+
   private load(): SyncState {
     if (!existsSync(this.path)) {
       return { version: 1, lastUpdated: new Date().toISOString(), sessions: {} }

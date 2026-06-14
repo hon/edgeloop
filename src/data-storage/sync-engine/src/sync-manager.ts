@@ -496,4 +496,13 @@ export class SyncManager {
   static registerSource(exchange: string, factory: (cfg: Record<string, unknown>) => SyncSource): void {
     this.factories.set(exchange, factory)
   }
+
+  /**
+   * 获取所有已注册的数据源名称列表。
+   *
+   * @returns 已注册的数据源名称数组
+   */
+  static getRegisteredSources(): string[] {
+    return Array.from(this.factories.keys())
+  }
 }

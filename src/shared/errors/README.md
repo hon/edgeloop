@@ -15,12 +15,14 @@ pnpm --filter @hon/trading-agents/errors test
 import { ErrorCodes, AppError } from '@hon/trading-agents/errors'
 
 // 使用预定义错误码
-throw new AppError(ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE)
+throw new AppError(ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code)
 
-// 携带上下文信息
-throw new AppError({ code: 40003, message: 'Scanner 服务无响应' }, {
-  cause: originalError,
-})
+// 携带自定义消息和上下文
+throw new AppError(
+  ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code,
+  'Scanner 服务无响应',
+  { cause: originalError },
+)
 
 // 在路由中检查错误类型
 import type { FastifyReply } from 'fastify'
@@ -61,8 +63,9 @@ try {
 | 成员 | 类型 | 说明 |
 |------|------|------|
 | `code` | `number` | 业务错误码 |
-| `message` | `string` | 人类可读的错误描述 |
-| `constructor(def, opts?)` | — | 接受 `ErrorCodeDef` 对象或 `{ code, message }` 结构 |
+| `message` | `string` | 人类可读的错误描述（未传入时自动查找默认消息） |
+| `details` | `unknown` | 可选的附加调试数据 |
+| `constructor(code, message?, details?)` | — | `code` 传入 `ErrorCodes.XXX.code` 数值，`message` 可选覆盖 |
 | `instanceof AppError` | — | 可被 `instanceof` 检测 |
 
 ## 关联文档

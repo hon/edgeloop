@@ -87,7 +87,7 @@ export async function registerScannerRoutes(app: FastifyInstance): Promise<void>
     reply.raw.on('close', () => {
       stream.destroy()
     })
-    stream.on('error', () => {
+    stream.once('error', () => {
       stream.destroy()
     })
 

@@ -28,7 +28,7 @@ export async function requireAuth(
   const apiKey = request.headers['x-api-key']
 
   if (!apiKey || apiKey !== API_KEY) {
-    reply.status(401).send({
+    return reply.status(401).send({
       code: ErrorCodes.SHARED_AUTH_FAILED.code,
       message: ErrorCodes.SHARED_AUTH_FAILED.message,
     })

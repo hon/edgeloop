@@ -5,7 +5,7 @@ module.exports = {
   apps: [
     {
       name: 'scanner',
-      cwd: './apps/scanner',
+      cwd: './src/strategy-signal/scanner',
       script: 'dist/index.cjs',
       env: {
         PORT: '3000',
@@ -22,7 +22,7 @@ module.exports = {
     },
     {
       name: 'orchestrator',
-      cwd: './apps/orchestrator',
+      cwd: './src/ai-orchestrator/server',
       script: 'dist/index.cjs',
       env: {
         PORT: '4000',

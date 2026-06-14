@@ -129,6 +129,12 @@ importance: high
   - `tags: [testing, integration-test, external-api, pytdx, data-sync]`
   - 教训：mock 测试通过 ≠ 真实环境能跑通。与外部 API 交互的代码，必须至少有一条冒烟测试实际调用真实服务验证连通性和数据格式
 
+### orchestrator / architecture / security
+
+- [Phase 2.2 编排层骨架与共享基础设施建设经验](./2026-06-14-orchestrator-foundation-http-not-grpc.md)
+  - `tags: [orchestrator, architecture, http, grpc, phase-planning, security, review]`
+  - 教训：Phase 顺序可基于依赖分析调整（2.2 早于 2.1 执行）；传输层可低于接口契约（proto 先行、HTTP 过渡、gRPC 后上）；安全扫描标注的 CRITICAL 必须修复；代码审查不可跳过即使小修改
+
 ### network / proxy
 
 - [Node.js 原生 fetch 不支持 https_proxy 环境变量](./2026-06-08-node-fetch-proxy-env.md)

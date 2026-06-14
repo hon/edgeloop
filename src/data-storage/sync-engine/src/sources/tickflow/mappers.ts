@@ -1,5 +1,5 @@
 import type { Interval } from '@hon/trading-agents-types'
-import type { ARawRow } from '../base'
+import type { ARawRow } from '../../source/base'
 import type { CompactKlineData } from './types'
 
 /**

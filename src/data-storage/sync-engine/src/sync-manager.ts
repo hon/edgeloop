@@ -50,12 +50,30 @@ export class SyncManager {
    * @param config - 同步配置
    * @param state - 同步状态管理器
    * @param db - DuckDB 写入器
+   * @param onLog - 可选，每次输出日志行时触发的回调，用于实时流式输出（如 SSE）
    */
   constructor(
     private config: SyncConfig,
     private state: SyncStateManager,
     private db: DuckDBWriter,
+    private onLog?: (line: string) => void,
   ) {}
+
+  /** 记录日志并通过 onLog 回调推送（如有），输出到 stdout */
+  private log(message: string): void {
+    const ts = new Date().toISOString()
+    const line = `[${ts}] ${message}`
+    console.log(line)
+    this.onLog?.(line)
+  }
+
+  /** 记录进度日志并通过 onLog 回调推送，输出到 stderr（无缓冲，适合重定向到文件） */
+  private logProgress(message: string): void {
+    const ts = new Date().toISOString()
+    const line = `[${ts}] ${message}`
+    console.error(line)
+    this.onLog?.(line)
+  }
 
   /**
    * 执行同步。
@@ -130,18 +148,18 @@ export class SyncManager {
       )
 
       if (eligible.length === 0) {
-        console.log(`[${exName}] 所有周期均无需同步`)
+        this.log(`[${exName}] 所有周期均无需同步`)
         continue
       }
 
       for (const inv of eligible) {
-        console.log(`[${exName}] ${inv} → 开始同步`)
+        this.log(`[${exName}] ${inv} → 开始同步`)
         const report = await this.syncExchange(exName, exCfg, inv, symbols, false)
         reports.push(report)
         if (report.totalRowsInserted > 0) {
-          console.log(`[${exName}] ${inv} → ✅ 新增 ${report.totalRowsInserted} 行`)
+          this.log(`[${exName}] ${inv} → ✅ 新增 ${report.totalRowsInserted} 行`)
         } else {
-          console.log(`[${exName}] ${inv} → 跳过（无新数据）`)
+          this.log(`[${exName}] ${inv} → 跳过（无新数据）`)
         }
       }
     }
@@ -199,7 +217,7 @@ export class SyncManager {
         symbols = symbols.filter(s => !this.state.hasCompletedIntervals(exName, s, intervals))
         const skipped = before - symbols.length
         if (skipped > 0) {
-          console.log(`[${exName}] 断点续传: ${before} → ${symbols.length} 个标的（跳过 ${skipped} 个已完成的）`)
+          this.log(`[${exName}] 断点续传: ${before} → ${symbols.length} 个标的（跳过 ${skipped} 个已完成的）`)
         }
       }
 
@@ -228,10 +246,8 @@ export class SyncManager {
           const estRemainingMs = remaining / rate
           eta = ` | 预计剩余 ${formatDuration(estRemainingMs)}`
         }
-        // stderr 无缓冲，重定向到文件时也能实时看到进度
-        console.error(`[${exName}] 进度: ${processed}/${totalSymbols} (${pct}%) | 已插 ${report.totalRowsInserted} 行 | 错误 ${report.errors.length} 个${eta}`)
+        this.logProgress(`[${exName}] 进度: ${processed}/${totalSymbols} (${pct}%) | 已插 ${report.totalRowsInserted} 行 | 错误 ${report.errors.length} 个${eta}`)
       }
-      process.stderr.write('\n')
     } catch (err) {
       report.errors.push({ symbol: '*', interval: '*', error: err instanceof Error ? err.message : String(err) })
     }
@@ -315,7 +331,7 @@ export class SyncManager {
           const remaining = symbols.length - i
           eta = ` | 预计剩余 ${formatDuration(remaining / rate)}`
         }
-        console.log(
+        this.log(
           `[${exName}] 批次 ${Math.floor(i / batchSize) + 1}/${Math.ceil(symbols.length / batchSize)}`
           + ` | 标的 ${i + 1}-${Math.min(i + batchSize, symbols.length)}/${symbols.length}`
           + ` | 已插 ${report.totalRowsInserted} 行${eta}`,

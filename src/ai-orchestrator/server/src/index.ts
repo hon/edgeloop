@@ -1,8 +1,9 @@
 import Fastify from 'fastify'
 import fastifyStatic from '@fastify/static'
 import { existsSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import dotenv from 'dotenv'
 import { initialize, setupTelemetry } from '@hon/trading-agents/telemetry'
 import { registerScannerRoutes } from './routes/scan'
 import { registerEngineRoutes } from './routes/engine'
@@ -14,6 +15,14 @@ import {
   TickFlowAdapter,
 } from '@hon/trading-agents/market-data-sync'
 import type { SyncSource } from '@hon/trading-agents/market-data-sync'
+
+// 兼容 CJS/ESM 双模式：CJS 用 __dirname，ESM 用 import.meta.url
+const currentDir = typeof __dirname !== 'undefined'
+  ? __dirname
+  : dirname(fileURLToPath(import.meta.url))
+
+// 加载 .env 文件（从项目根目录）
+dotenv.config({ path: resolve(currentDir, '..', '..', '..', '..', '.env') })
 
 const PORT = Number(process.env.PORT) || 4000
 const HOST = process.env.HOST || '0.0.0.0'
@@ -51,11 +60,11 @@ function registerDataSources(): void {
     console.log('[orchestrator] 已注册数据源: OKX')
   }
 
-  // TICKFLOW — 需要 TICKFLOW_API_TOKEN
-  if (process.env.TICKFLOW_API_TOKEN) {
+  // TICKFLOW — 需要 TICKFLOW_API_KEY
+  if (process.env.TICKFLOW_API_KEY) {
     SyncManager.registerSource('TICKFLOW', () => {
       return new TickFlowAdapter({
-        apiKey: process.env.TICKFLOW_API_TOKEN!,
+        apiKey: process.env.TICKFLOW_API_KEY!,
       }) as SyncSource
     })
     console.log('[orchestrator] 已注册数据源: TICKFLOW')
@@ -98,11 +107,6 @@ async function main(): Promise<void> {
     serviceName: 'orchestrator',
     systemMetrics: process.env.TELEMETRY_SYSTEM_METRICS === 'true',
   })
-
-  // 兼容 CJS/ESM 双模式：CJS 用 __dirname，ESM 用 import.meta.url
-  const currentDir = typeof __dirname !== 'undefined'
-    ? __dirname
-    : dirname(fileURLToPath(import.meta.url))
 
   const app = Fastify({ logger: true })
 

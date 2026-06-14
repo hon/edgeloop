@@ -28,6 +28,7 @@
     "@hon/trading-agents/errors": "workspace:*",
     "@hon/trading-agents/market-data-sync": "workspace:*",
     "@hon/trading-agents/telemetry": "workspace:*",
+    "dotenv": "^17.4.2",
     "fastify": "^5.3.2"
   },
   "devDependencies": {

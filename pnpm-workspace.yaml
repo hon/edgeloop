@@ -1,5 +1,6 @@
 packages:
   - src/apps/dashboard/web
+  - src/apps/admin/web
   - src/strategy-signal/*
   - src/market-interface/*
   - src/market-interface/plugins/*

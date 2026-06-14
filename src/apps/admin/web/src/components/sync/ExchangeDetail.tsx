@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { fetchSyncSources, fetchSyncConfig, runSyncStream } from '../../api/sync'
+import { fetchSyncSources, fetchSyncConfig, runSyncStream, pauseSync, fetchSyncSession } from '../../api/sync'
 import { useApiCall } from '../../hooks/useApiCall'
 import type { SyncConfigResponse } from '../../types'
 
@@ -10,7 +10,7 @@ interface LogEntry {
 }
 
 /** 同步状态 */
-type SyncState = 'idle' | 'syncing' | 'completed' | 'error'
+type SyncState = 'idle' | 'syncing' | 'paused' | 'completed' | 'error'
 
 /** 同步模式选项 */
 const SYNC_MODES = [
@@ -30,7 +30,12 @@ const MAX_LOG_LINES = 2000
  * 同步详情页面。
  *
  * 提供完整的同步操作面板：数据源、同步模式、数据种类、时间周期选择，
- * 以及"开始同步"按钮和实时日志流式输出（tail -f 效果）。
+ * 以及三态按钮（开始/暂停/继续）和实时日志流式输出。
+ *
+ * 支持：
+ * - 三态状态机：idle → syncing → paused → syncing → ...
+ * - beforeunload 保护（同步中关闭页面时弹窗确认）
+ * - 挂载时自动检测未完成的同步会话并恢复
  */
 export function ExchangeDetail() {
   const sourcesCall = useApiCall(fetchSyncSources)
@@ -93,17 +98,52 @@ export function ExchangeDetail() {
     }
   }, [])
 
+  // ── 挂载时检测未完成的 session ─────────────────────────
+  useEffect(() => {
+    fetchSyncSession().then(session => {
+      if (session.hasSession && session.state === 'paused' && session.params) {
+        // 自动回填参数
+        if (session.params.exchange) {
+          setSelectedExchange(session.params.exchange)
+        }
+        if (session.params.intervals?.length) {
+          setSelectedIntervals(session.params.intervals)
+        }
+        setSyncMode(session.params.mode)
+        setSyncState('paused')
+        setSyncResult('⏸️ 有已暂停的同步会话，点击"继续同步"续传')
+      }
+    }).catch(() => { /* 忽略 */ })
+  }, [])
+
+  // ── beforeunload 保护 ─────────────────────────────────
+  useEffect(() => {
+    if (syncState !== 'syncing') return
+
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = '' // 触发浏览器原生确认弹窗
+    }
+    window.addEventListener('beforeunload', handler)
+    return () => window.removeEventListener('beforeunload', handler)
+  }, [syncState])
+
   const sources = sourcesCall.state.data?.sources ?? []
 
-  // ── 开始同步 ──────────────────────────────────────────
+  // ── 开始/继续同步 ─────────────────────────────────────
   const handleStartSync = useCallback(async () => {
     if (!selectedExchange || selectedIntervals.length === 0) return
 
-    // 重置状态
-    setLogs([])
-    setSyncResult(null)
+    // 暂停状态续传时不清除日志，保留上下文
+    if (syncState !== 'paused') {
+      setLogs([])
+      setSyncResult(null)
+    }
     setSyncState('syncing')
-    nextLogId.current = 0
+
+    if (syncState !== 'paused') {
+      nextLogId.current = 0
+    }
 
     const abortController = new AbortController()
     abortRef.current = abortController
@@ -157,7 +197,23 @@ export function ExchangeDetail() {
     } finally {
       abortRef.current = null
     }
-  }, [selectedExchange, selectedIntervals, syncMode])
+  }, [selectedExchange, selectedIntervals, syncMode, syncState])
+
+  // ── 暂停同步 ─────────────────────────────────────────
+  const handlePauseSync = useCallback(async () => {
+    // 先中止前端 SSE 连接
+    abortRef.current?.abort()
+    abortRef.current = null
+
+    try {
+      // 调后端 pause API 保存 checkpoint
+      await pauseSync()
+      setSyncState('paused')
+      setSyncResult('⏸️ 同步已暂停，可点击"继续同步"续传')
+    } catch (err) {
+      setSyncResult(`❌ 暂停失败：${err instanceof Error ? err.message : '未知错误'}`)
+    }
+  }, [])
 
   // 同步开始时也需要给日志追加首行
   useEffect(() => {
@@ -168,8 +224,34 @@ export function ExchangeDetail() {
     }
   }, [syncState, selectedExchange, syncMode, selectedIntervals, logs.length])
 
-  // ── 表单校验 ──────────────────────────────────────────
-  const canStart = selectedExchange !== '' && selectedIntervals.length > 0 && syncState !== 'syncing'
+  // ── 按钮属性 ─────────────────────────────────────────
+  const getButtonProps = () => {
+    switch (syncState) {
+      case 'syncing':
+        return {
+          text: '⏸️ 暂停同步',
+          disabled: false,
+          onClick: handlePauseSync,
+          bgColor: '#f57c00',
+        }
+      case 'paused':
+        return {
+          text: '▶️ 继续同步',
+          disabled: selectedExchange === '' || selectedIntervals.length === 0,
+          onClick: handleStartSync,
+          bgColor: '#1976d2',
+        }
+      default: // idle, completed, error
+        return {
+          text: '▶️ 开始同步',
+          disabled: selectedExchange === '' || selectedIntervals.length === 0,
+          onClick: handleStartSync,
+          bgColor: '#1976d2',
+        }
+    }
+  }
+
+  const btnProps = getButtonProps()
 
   return (
     <div style={styles.container}>
@@ -232,21 +314,22 @@ export function ExchangeDetail() {
               {!selectedExchange ? (
                 <option value="">请先选择数据源</option>
               ) : (
-                availableIntervals.map(i => <option key={i} value={i}>{i}</option>)
-              )}
+                availableIntervals.map(i => <option key={i} value={i}>{i}</option>
+              ))}
             </select>
           </label>
 
-          {/* 开始同步按钮 */}
+          {/* 三态按钮 */}
           <button
-            onClick={handleStartSync}
-            disabled={!canStart}
+            onClick={btnProps.onClick}
+            disabled={btnProps.disabled}
             style={{
               ...styles.btn,
-              ...(syncState === 'syncing' ? styles.btnDisabled : {}),
+              backgroundColor: btnProps.bgColor,
+              ...(btnProps.disabled ? styles.btnDisabled : {}),
             }}
           >
-            {syncState === 'syncing' ? '⏳ 同步中…' : '▶ 开始同步'}
+            {btnProps.text}
           </button>
         </div>
       </div>
@@ -263,7 +346,7 @@ export function ExchangeDetail() {
             <p style={{
               marginTop: '12px',
               fontWeight: 600,
-              color: syncResult.includes('❌') ? '#f44336' : '#4caf50',
+              color: syncResult.includes('❌') ? '#f44336' : syncResult.includes('⏸️') ? '#f57c00' : '#4caf50',
             }}>
               {syncResult}
             </p>
@@ -305,7 +388,6 @@ const styles: Record<string, React.CSSProperties> = {
   },
   btn: {
     padding: '8px 24px',
-    backgroundColor: '#1976d2',
     color: '#fff',
     border: 'none',
     borderRadius: '4px',

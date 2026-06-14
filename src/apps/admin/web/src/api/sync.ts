@@ -14,6 +14,8 @@ import type {
   HealthResponse,
   RunSyncStreamRequest,
   SseEvent,
+  PauseSyncResponse,
+  SyncSessionResponse,
 } from '../types'
 
 const API_BASE = '/api/v1/admin'
@@ -122,6 +124,21 @@ export function fetchLogContent(filename: string, lines = 100): Promise<LogConte
 /** 健康检查 */
 export function fetchSyncHealth(): Promise<HealthResponse> {
   return apiFetch<HealthResponse>(`${API_BASE}/sync/health`)
+}
+
+/** 暂停正在执行的同步，后端保存 checkpoint 后停止 */
+export function pauseSync(): Promise<PauseSyncResponse> {
+  return apiFetch<PauseSyncResponse>(`${API_BASE}/sync/pause`, { method: 'POST' })
+}
+
+/**
+ * 查询当前同步会话状态。
+ *
+ * 用于页面挂载时检测是否有暂停中的同步需要续传。
+ * @returns 包含会话是否存在、状态、参数等信息的响应
+ */
+export function fetchSyncSession(): Promise<SyncSessionResponse> {
+  return apiFetch<SyncSessionResponse>(`${API_BASE}/sync/session`)
 }
 
 // ─── SSE 流式同步 ────────────────────────────────────────

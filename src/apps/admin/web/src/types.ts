@@ -148,3 +148,31 @@ export interface HealthResponse {
   duckdb?: string | { error: string }
   config?: string | { error: string }
 }
+
+// ─── 暂停/续传 ──────────────────────────────────────────
+
+/** 暂停同步响应 */
+export interface PauseSyncResponse {
+  /** 固定为 "paused" */
+  status: 'paused'
+  /** 提示信息 */
+  message: string
+}
+
+/** 同步会话状态查询响应 */
+export interface SyncSessionResponse {
+  /** 是否存在同步会话 */
+  hasSession: boolean
+  /** 会话唯一标识（hasSession=true 时存在） */
+  id?: string
+  /** 会话状态：running 运行中 / paused 已暂停 / completed 已完成 */
+  state?: 'running' | 'paused' | 'completed'
+  /** 同步参数（exchange、intervals、mode） */
+  params?: {
+    exchange?: string
+    intervals?: string[]
+    mode: 'full' | 'incremental'
+  }
+  /** 会话开始时间戳（Unix 毫秒） */
+  startedAt?: number
+}

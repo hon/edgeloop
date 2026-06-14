@@ -21,6 +21,23 @@ module.exports = {
       autorestart: true,
     },
     {
+      name: 'orchestrator',
+      cwd: './apps/orchestrator',
+      script: 'dist/index.cjs',
+      env: {
+        PORT: '4000',
+        HOST: '0.0.0.0',
+      },
+      watch: false,
+      max_restarts: 10,
+      restart_delay: 3000,
+      max_memory_restart: '500M',
+      error_file: './logs/orchestrator-error.log',
+      out_file: './logs/orchestrator-out.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+      autorestart: true,
+    },
+    {
       name: 'market-data-sync',
       script: 'packages/market-data-sync/dist/cli.js',
       args: '--auto',

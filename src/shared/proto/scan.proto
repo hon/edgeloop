@@ -1,0 +1,54 @@
+// src/shared/proto/scan.proto
+//
+// Scanner 服务接口契约。建模通用的 K 线扫描接口：
+// - symbols 非空 → 扫描指定标的（对应 Scanner POST /scan）
+// - symbols 为空 → 自动发现并扫描全量标的（对应 Scanner POST /api/scan-all）
+//
+// Phase 2 作为接口契约参考，Phase 3 通过 buf + ts-proto 自动生成 TS 类型。
+
+syntax = "proto3";
+package trading_agents.scanner;
+
+message ScanRequest {
+  // 数据源 ID，如 'okx'、'tickflow'、'pytdx'
+  string source = 1;
+  // 标的列表；为空时表示全量扫描
+  repeated string symbols = 2;
+  // K 线周期，如 '1m'、'5m'、'1h'、'1d'
+  string interval = 3;
+  // 起始时间戳 (Unix ms)
+  int64 from = 4;
+  // 截止时间戳 (Unix ms)
+  int64 to = 5;
+  // 规则列表（AND 条件，必须全部满足）
+  repeated ScanRuleConfig rules = 6;
+}
+
+message ScanRuleConfig {
+  // 规则类型 ID，如 'rsi'、'macd'、'volume_spike'
+  string type = 1;
+  // 规则参数，JSON bytes
+  bytes params = 2;
+}
+
+message ScanResponse {
+  // 匹配的标的列表
+  repeated MatchedSymbol matched = 1;
+}
+
+message MatchedSymbol {
+  // 交易对，如 'OKX:BTC-USDT-SWAP'
+  string symbol = 1;
+  // 标的名称
+  string name = 2;
+  // K 线周期
+  string interval = 3;
+  // 每条规则的匹配摘要，key 为规则 type
+  map<string, string> evidence = 4;
+  // 扩展字段，JSON bytes（与 Scanner types.ts MatchedSymbol.meta 对齐）
+  bytes meta = 5;
+}
+
+service Scanner {
+  rpc Scan(ScanRequest) returns (ScanResponse);
+}

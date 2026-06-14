@@ -5,5 +5,6 @@ packages:
   - src/market-interface/plugins/*
   - src/data-storage/*
   - src/shared/*
+  - src/ai-orchestrator/*
 
 onlyBuiltDependencies: duckdb

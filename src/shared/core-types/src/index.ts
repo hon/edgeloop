@@ -6,3 +6,4 @@ export type { Candle, OrderBook, OrderBookEntry, Quote, Trade } from './payloads
 export type { BaseQuery, HistoricalQuery } from './queries'
 export type { SymbolDescriptor } from './symbol'
 export { parseSymbol } from './symbol'
+export type { JSONSchema, ToolDefinition } from './tool-definition'

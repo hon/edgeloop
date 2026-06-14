@@ -8,10 +8,11 @@ afterEach(() => cleanup())
 describe('App', () => {
   it('默认渲染总览页面', () => {
     render(<App />)
-    // 应包含左侧导航和总览页面内容
+    // 左侧导航
     expect(screen.getByText('⚙️ 管理后台')).toBeDefined()
-    expect(screen.getByText('同步总览')).toBeDefined()
-    // 快速同步面板
+    // "数据同步" 在导航菜单和 Header 中各出现一次
+    expect(screen.getAllByText('数据同步')).toHaveLength(2)
+    // 总览内容
     expect(screen.getByText('快速同步')).toBeDefined()
   })
 
@@ -19,7 +20,6 @@ describe('App', () => {
     render(<App />)
     await userEvent.click(screen.getByText('配置'))
     expect(screen.getByText('配置管理')).toBeDefined()
-    // 应显示配置编辑器
     expect(screen.getByText('同步配置 — sync.config.json')).toBeDefined()
   })
 

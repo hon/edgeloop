@@ -129,6 +129,54 @@ type MarketDataEvent =
 - **WHEN** 传入 `'abc'`、`'1'`、`'1x'`、`''` 等非法值
 - **THEN** 抛出 `Error('无效的周期格式')`
 
+### 需求: ToolDefinition 接口
+
+系统 SHALL 在 `shared/core-types/` 中定义 `ToolDefinition` 接口和 `JSONSchema` 类型，作为所有层工具调用的统一契约。无论调用者是硬编码路由（Phase 2）还是 LLM（Phase 4），使用同一套接口定义。
+
+```typescript
+interface JSONSchema {
+  type: 'object'
+  properties: {
+    [key: string]: {
+      type: 'string' | 'number' | 'boolean' | 'array'
+      description?: string
+      minimum?: number
+      maximum?: number
+      enum?: string[]
+    }
+  }
+  required: string[]
+}
+
+interface ToolDefinition {
+  name: string
+  description: string
+  schema: JSONSchema
+  requiredRole: 'user' | 'analyst' | 'trader' | 'admin'
+  requiresConfirmation: boolean
+}
+```
+
+#### 场景: ToolDefinition 包含完整字段
+- **WHEN** 使用 `ToolDefinition` 类型
+- **THEN** 包含 `name`（工具名）、`description`（自然语言描述）、`schema`（JSON Schema）、`requiredRole`（权限角色）、`requiresConfirmation`（确认标识）
+
+#### 场景: JSONSchema 类型包含精度和边界条件
+- **WHEN** 使用 `JSONSchema` 类型
+- **THEN** 包含 `type`、`properties`（每个属性含 `type`、`description`、`minimum`、`maximum`、`enum`）、`required`
+
+#### 场景: requiredRole 使用联合类型
+- **WHEN** 设置 `requiredRole`
+- **THEN** 仅允许 `'user' | 'analyst' | 'trader' | 'admin'` 四个值
+
+### 需求: 包导出
+
+`@hon/trading-agents-types` SHALL 从入口导出 `ToolDefinition` 和 `JSONSchema`。
+
+#### 场景: 导出新类型
+- **WHEN** `import { ToolDefinition, JSONSchema } from '@hon/trading-agents-types'`
+- **THEN** 类型可正常使用
+
 ## 历史数据查询
 与 MarketDataEvent 对称 — discriminated union，每种 type 携带自己的参数。
 

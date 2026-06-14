@@ -51,7 +51,7 @@ export class SyncManager {
    * @param state - 同步状态管理器
    * @param db - DuckDB 写入器
    * @param onLog - 可选，每次输出日志行时触发的回调，用于实时流式输出（如 SSE）
-   * @param abortSignal - 可选，用于外部取消同步的 AbortSignal。当 signal.aborted 为 true 时，
+   * @param abortSignal - 可选，外部 AbortSignal。当 signal.aborted 为 true 时，
    *                       SyncManager 会在当前批次处理完成后安全停止并保存 checkpoint。
    */
   constructor(

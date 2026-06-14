@@ -320,7 +320,9 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
             currentSession.abortController.abort()
             try {
               currentSession.stateManager?.save()
-            } catch { /* 忽略 */ }
+            } catch (e) {
+              console.error('[sync] linger timeout save failed:', e instanceof Error ? e.message : e)
+            }
             currentSession.state = 'paused'
             // 重置 AbortController 供后续 resume 使用
             currentSession.abortController = new AbortController()
@@ -380,6 +382,10 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       // 异常结束时如果 linger 还活着则保留 session，否则释放
       if (!lingerTimer) {
         releaseLock()
+      } else if (currentSession?.state === 'running') {
+        // 异常发生在 close 事件设置 linger 之后 — 将 session 标记为 paused
+        // 避免 30s 内所有新同步请求都返回 409 的死锁
+        currentSession.state = 'paused'
       }
     } finally {
       clearInterval(keepaliveTimer)
@@ -456,7 +462,9 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
     // 保存 checkpoint
     try {
       currentSession.stateManager?.save()
-    } catch { /* 忽略 */ }
+    } catch (e) {
+      console.error('[sync] pause save failed:', e instanceof Error ? e.message : e)
+    }
 
     currentSession.state = 'paused'
     // 重置 AbortController 供后续 resume 使用

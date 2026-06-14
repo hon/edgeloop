@@ -38,7 +38,7 @@ export const PAGE_TITLES: Record<string, string> = {
   'sync-logs': '日志查看',
 }
 
-/** path → page key 映射，用于从 URL hash 解析当前页面 */
+/** Hash path → Page key 映射，用于从 URL hash 解析当前页面 */
 export const PATH_TO_PAGE: Record<string, string> = {
   '/overview': 'overview',
   '/sync': 'sync-detail',

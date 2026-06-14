@@ -102,6 +102,4 @@ import { registerRule, getRule, ruleRegistry } from '@hon/trading-agents/scanner
 ## 关联文档
 
 - [扫描器设计与实现规范](../../../openspec/specs/strategy-signal--scanner/spec.md)
-- [7 条 TA 规则规范](../../../openspec/specs/strategy-signal--scanner--rules/spec.md)
-- [SMC 聪明钱规则规范](../../../openspec/specs/strategy-signal--scanner--smc-rules/spec.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

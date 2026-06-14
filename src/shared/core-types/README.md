@@ -61,5 +61,4 @@ const candle: Candle = {
 ## 关联文档
 
 - [共享类型定义规范](../../../openspec/specs/shared--core-types/spec.md)
-- [市场数据事件模型规范](../../../openspec/specs/market-interface--events/spec.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

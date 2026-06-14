@@ -105,5 +105,4 @@ const result = runInSpan('process-data', (span) => {
 
 ## 关联文档
 
-- [可观测性基础设施规范](../../../openspec/specs/shared--telemetry/spec.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

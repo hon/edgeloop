@@ -13,6 +13,7 @@ import {
   DuckDBWriter,
   OkxAdapter,
   TickFlowAdapter,
+  PytdxAdapter,
 } from '@hon/trading-agents/market-data-sync'
 import type { SyncSource } from '@hon/trading-agents/market-data-sync'
 
@@ -70,22 +71,15 @@ function registerDataSources(): void {
     console.log('[orchestrator] 已注册数据源: TICKFLOW')
   }
 
-  // PYTDX — 需要 PYTDX_ENABLED，无 npm 导出，通过动态 import 注册
+  // PYTDX — 需要 PYTDX_ENABLED
   if (process.env.PYTDX_ENABLED === 'true') {
     try {
-      // PytdxAdapter 可能有额外依赖，使用 try-catch 保护
-      import('@hon/trading-agents/market-data-sync').then(mod => {
-        if ('PytdxAdapter' in mod) {
-          SyncManager.registerSource('PYTDX', () => {
-            return new (mod as Record<string, new () => SyncSource>).PytdxAdapter()
-          })
-          console.log('[orchestrator] 已注册数据源: PYTDX')
-        }
-      }).catch(() => {
-        // PytdxAdapter 不可用时静默跳过
+      SyncManager.registerSource('PYTDX', () => {
+        return new PytdxAdapter() as SyncSource
       })
+      console.log('[orchestrator] 已注册数据源: PYTDX')
     } catch {
-      // 动态 import 在同步上下文中失败时跳过
+      console.warn('[orchestrator] PYTDX 数据源注册失败（PytdxAdapter 不可用）')
     }
   }
 }

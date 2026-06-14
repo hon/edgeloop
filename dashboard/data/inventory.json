@@ -2,7 +2,7 @@
   "schema": "1.0",
     "lastUpdated": "2026-06-14T15:30:00.000Z",
   "summary": {
-    "implemented": 11,
+    "implemented": 12,
     "partial": 3,
     "planned": 8,
     "testFiles": 46,
@@ -14,7 +14,7 @@
       "name": "Monorepo 脚手架",
       "status": "implemented",
       "category": "infrastructure",
-      "spec": "openspec/specs/infrastructure/spec.md",
+      "spec": "openspec/specs/global/infrastructure.md",
       "location": "根目录",
       "description": "pnpm workspaces, TypeScript 6, tsup, Biome, Vitest 测试框架",
       "testFiles": 0,
@@ -309,7 +309,7 @@
       "status": "implemented",
       "category": "infrastructure",
       "archLayer": "shared/telemetry",
-      "spec": "openspec/specs/shared--telemetry/spec.md",
+      "spec": "openspec/specs/global/architecture-overview.md",
       "location": "src/shared/telemetry/",
       "dependencies": [
         "core-types"
@@ -317,6 +317,21 @@
       "description": "OpenTelemetry 基础设施: 追踪、指标采集、Fastify 插件、gRPC 拦截器、Context 传递",
       "testFiles": 6,
       "testCases": 36
+    },
+    {
+      "id": "shared-proto",
+      "name": "共享 gRPC Proto 接口契约",
+      "status": "implemented",
+      "category": "infrastructure",
+      "archLayer": "shared/proto",
+      "spec": "openspec/specs/global/architecture-overview.md",
+      "location": "src/shared/proto/",
+      "dependencies": [
+        "scanner-backend"
+      ],
+      "description": "Trading Engine 和 Scanner 的 protobuf 服务接口定义 (engine.proto, scan.proto)",
+      "testFiles": 0,
+      "testCases": 0
     }
   ],
   "categories": [

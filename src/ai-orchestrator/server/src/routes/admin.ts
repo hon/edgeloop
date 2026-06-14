@@ -294,12 +294,19 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       const reports = await manager.run(exchange, interval, symbols, full)
       const duration = reports.reduce((sum, r) => sum + r.totalDurationMs, 0)
       const totalRows = reports.reduce((sum, r) => sum + r.totalRowsInserted, 0)
+      const allErrors = reports.flatMap(r => r.errors)
 
       // 持久化状态
       state.save()
       db.close()
 
-      sendEvent('complete', { status: 'ok', totalRows, durationMs: duration })
+      if (allErrors.length > 0) {
+        const errorMsg = allErrors.map(e => `[${e.symbol}] ${e.interval}: ${e.error}`).join('；')
+        sendLog(`同步过程中发生 ${allErrors.length} 个错误，详情：${errorMsg}`)
+        sendEvent('complete', { status: 'error', message: `${allErrors.length} 个标的同步失败：${allErrors[0].error}${allErrors.length > 1 ? ` 等 ${allErrors.length} 个错误` : ''}`, totalRows, durationMs: duration })
+      } else {
+        sendEvent('complete', { status: 'ok', totalRows, durationMs: duration })
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : '未知错误'
       try { sendEvent('complete', { status: 'error', message }) } catch { /* 连接已断开，忽略 */ }

@@ -249,7 +249,9 @@ export class SyncManager {
         this.logProgress(`[${exName}] 进度: ${processed}/${totalSymbols} (${pct}%) | 已插 ${report.totalRowsInserted} 行 | 错误 ${report.errors.length} 个${eta}`)
       }
     } catch (err) {
-      report.errors.push({ symbol: '*', interval: '*', error: err instanceof Error ? err.message : String(err) })
+      const errMsg = err instanceof Error ? err.message : String(err)
+      report.errors.push({ symbol: '*', interval: '*', error: errMsg })
+      this.log(`[${exName}] 同步中止: ${errMsg}`)
     }
 
     report.totalDurationMs = Date.now() - startTime
@@ -496,7 +498,9 @@ export class SyncManager {
         report.totalRowsInserted += totalFetched
       }
     } catch (err) {
-      report.errors.push({ symbol, interval, error: err instanceof Error ? err.message : String(err) })
+      const errMsg = err instanceof Error ? err.message : String(err)
+      report.errors.push({ symbol, interval, error: errMsg })
+      this.log(`[${exchange}] ${symbol} ${interval} → ❌ ${errMsg}`)
     }
   }
 

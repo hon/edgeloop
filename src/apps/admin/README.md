@@ -19,12 +19,14 @@ pnpm --filter @hon/trading-agents/admin test
 
 ### 页面
 
-| 页面 | 路径 | 组件 | 说明 |
-|------|------|------|------|
-| 同步总览 | `/admin` | `SyncOverview` | 各交易所状态卡片 + 快速同步操作 |
-| 同步详情 | `/admin/sync` | `ExchangeDetail` | 单交易所周期状态表格 + 同步操作面板 |
-| 同步配置 | `/admin/config` | `SyncConfig` | 配置 JSON 编辑器 + 保存/重置 |
-| 同步日志 | `/admin/logs` | `SyncLogs` | 日志文件列表 + 内容查看 |
+导航菜单使用树形结构（一级菜单 + 子菜单），菜单配置位于 `menu-config.ts`。
+
+| 菜单层级 | 页面标识 | 组件 | 说明 |
+|----------|---------|------|------|
+| 数据同步（一级） → 总览 | `overview` | `SyncOverview` | 各交易所状态卡片 + 快速同步操作 |
+| ├── 同步（子菜单） | `sync-detail` | `ExchangeDetail` | 单交易所周期状态表格 + 同步操作面板 |
+| ├── 配置（子菜单） | `sync-config` | `SyncConfig` | 配置 JSON 编辑器 + 保存/重置 |
+| └── 日志（子菜单） | `sync-logs` | `SyncLogs` | 日志文件列表 + 内容查看 |
 
 ### API 客户端
 
@@ -33,6 +35,7 @@ pnpm --filter @hon/trading-agents/admin test
 
 ## 关联文档
 
-- [设计规范](../../../../openspec/specs/apps--admin--sync-management/spec.md)
+- [数据同步管理设计规范](../../../../openspec/specs/apps--admin--sync-management/spec.md)
+- [导航重构与布局优化设计规范](../../../../openspec/specs/apps--admin--navigation-restructure/spec.md)
 - [系统架构总览](../../../../openspec/specs/global/architecture-overview.md)
 - [编排层基础设施规范](../../../../openspec/specs/ai-orchestrator--server/spec.md)

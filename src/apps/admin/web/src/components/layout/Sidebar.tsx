@@ -1,38 +1,95 @@
 /**
  * 左侧导航栏组件。
  *
- * 提供总览、同步、配置、日志四个导航项，
- * 支持高亮当前激活项和点击切换。
+ * 支持树形菜单结构（一级/二级/...），
+ * 提供展开/收起、当前项高亮、点击导航功能。
  */
-export interface NavItem {
-  key: string
-  label: string
-  icon: string
-}
+import { useState, type ReactNode } from 'react'
+import type { MenuItem } from '../../menu-config'
 
 interface SidebarProps {
-  items: NavItem[]
+  items: MenuItem[]
   activeKey: string
-  onNavigate: (key: string) => void
+  onNavigate: (pageKey: string) => void
 }
 
 export function Sidebar({ items, activeKey, onNavigate }: SidebarProps) {
+  // 默认展开第一个一级菜单
+  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => {
+    return new Set(items.length > 0 ? [items[0].key] : [])
+  })
+
+  const toggleExpand = (key: string) => {
+    setExpandedKeys(prev => {
+      const next = new Set(prev)
+      if (next.has(key)) {
+        next.delete(key)
+      } else {
+        next.add(key)
+      }
+      return next
+    })
+  }
+
+  const isActive = (item: MenuItem): boolean => {
+    if (item.key === activeKey || item.page === activeKey) return true
+    if (item.children) return item.children.some(child => isActive(child))
+    return false
+  }
+
+  const handleItemClick = (item: MenuItem) => {
+    onNavigate(item.page)
+    if (item.children) {
+      toggleExpand(item.key)
+    }
+  }
+
+  const renderMenuItems = (menuItems: MenuItem[], depth: number): ReactNode[] => {
+    return menuItems.map(item => {
+      const active = isActive(item)
+      const expanded = expandedKeys.has(item.key)
+      const hasChildren = !!item.children?.length
+
+      const children = item.children
+
+      return (
+        <div key={item.key}>
+          <div
+            role="button"
+            tabIndex={0}
+            style={{
+              ...styles.item,
+              ...(active ? styles.activeItem : {}),
+              paddingLeft: 16 + depth * 16,
+            }}
+            onClick={() => handleItemClick(item)}
+            onKeyDown={e => e.key === 'Enter' && handleItemClick(item)}
+          >
+            {hasChildren && (
+              <span style={styles.expandIcon}>
+                {expanded ? '▼' : '▶'}
+              </span>
+            )}
+            {item.icon && <span style={styles.icon}>{item.icon}</span>}
+            <span>{item.label}</span>
+          </div>
+          {children && expanded && (
+            <div style={styles.submenu}>
+              {renderMenuItems(children, depth + 1)}
+            </div>
+          )}
+        </div>
+      )
+    })
+  }
+
   return (
     <nav style={styles.nav}>
       <div style={styles.logo}>⚙️ 管理后台</div>
       <ul style={styles.list}>
         {items.map(item => (
-          <li
-            key={item.key}
-            style={{
-              ...styles.item,
-              ...(activeKey === item.key ? styles.activeItem : {}),
-            }}
-            onClick={() => onNavigate(item.key)}
-            onKeyDown={e => e.key === 'Enter' && onNavigate(item.key)}
-          >
-            <span style={styles.icon}>{item.icon}</span>
-            <span>{item.label}</span>
+          <li key={item.key} style={styles.listItem}>
+            {renderMenuItems([item], 0)}
           </li>
         ))}
       </ul>
@@ -61,24 +118,37 @@ const styles: Record<string, React.CSSProperties> = {
     padding: 0,
     margin: 0,
   },
+  listItem: {
+    padding: 0,
+    margin: 0,
+  },
   item: {
     display: 'flex',
     alignItems: 'center',
-    gap: '10px',
-    padding: '12px 16px',
+    gap: '8px',
+    padding: '10px 16px',
     cursor: 'pointer',
     fontSize: '14px',
     transition: 'background-color 0.15s',
     userSelect: 'none',
+    outline: 'none',
   },
   activeItem: {
     backgroundColor: '#16213e',
     borderRight: '3px solid #4fc3f7',
     fontWeight: 600,
   },
-  icon: {
-    fontSize: '18px',
-    width: '24px',
-    textAlign: 'center',
+  expandIcon: {
+    fontSize: '10px',
+    width: '14px',
+    textAlign: 'center' as const,
+    flexShrink: 0,
   },
+  icon: {
+    fontSize: '16px',
+    width: '20px',
+    textAlign: 'center' as const,
+    flexShrink: 0,
+  },
+  submenu: {},
 }

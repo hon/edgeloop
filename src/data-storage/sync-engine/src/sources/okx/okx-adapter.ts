@@ -1,4 +1,5 @@
-import type { SyncSource, CryptoRawRow } from '../base'
+import type { SyncSource, CryptoRawRow } from '../../source/base'
+import type { Interval } from '@hon/trading-agents-types'
 import { OkxClient } from './client'
 import { okxCandlesToRows, intervalToOkxBar } from './mappers'
 import type { OkxClientConfig } from './types'
@@ -60,15 +61,15 @@ export class OkxAdapter implements SyncSource {
    */
   async fetchKlines(
     symbol: string,
-    interval: string,
+    interval: Interval,
     from: number,
     to: number,
   ): Promise<CryptoRawRow[]> {
     const raw = await this.client.getCandles({
       instId: symbol,
       bar: intervalToOkxBar(interval),
-      after: String(to),
-      before: String(from),
+      after: to,
+      before: from,
     })
     return okxCandlesToRows(raw, interval)
   }

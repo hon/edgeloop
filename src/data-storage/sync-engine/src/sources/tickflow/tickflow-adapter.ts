@@ -1,4 +1,4 @@
-import type { SyncSource, ARawRow } from '../base'
+import type { SyncSource, ARawRow } from '../../source/base'
 import { TickFlowClient } from './client'
 import { compactKlineToRows } from './mappers'
 import { getAStockSuffix } from './stock-code-utils'

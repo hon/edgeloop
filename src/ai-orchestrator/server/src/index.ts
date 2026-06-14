@@ -42,8 +42,11 @@ function registerDataSources(): void {
   // OKX — 需要 OKX_API_KEY / OKX_SECRET_KEY / OKX_PASSPHRASE
   if (process.env.OKX_API_KEY) {
     SyncManager.registerSource('OKX', () => {
-      // OKX adapter 从环境变量读取凭证
-      return new OkxAdapter() as unknown as SyncSource
+      return new OkxAdapter({
+        apiKey: process.env.OKX_API_KEY!,
+        secretKey: process.env.OKX_SECRET_KEY!,
+        passphrase: process.env.OKX_PASSPHRASE!,
+      }) as SyncSource
     })
     console.log('[orchestrator] 已注册数据源: OKX')
   }
@@ -51,7 +54,9 @@ function registerDataSources(): void {
   // TICKFLOW — 需要 TICKFLOW_API_TOKEN
   if (process.env.TICKFLOW_API_TOKEN) {
     SyncManager.registerSource('TICKFLOW', () => {
-      return new TickFlowAdapter() as unknown as SyncSource
+      return new TickFlowAdapter({
+        apiKey: process.env.TICKFLOW_API_TOKEN!,
+      }) as SyncSource
     })
     console.log('[orchestrator] 已注册数据源: TICKFLOW')
   }

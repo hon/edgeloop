@@ -12,10 +12,11 @@ const TREE_ITEMS: MenuItem[] = [
     label: '数据同步',
     icon: '🔄',
     page: 'overview',
+    path: '/overview',
     children: [
-      { key: 'sync', label: '同步', icon: '🔄', page: 'sync-detail' },
-      { key: 'config', label: '配置', icon: '⚙️', page: 'sync-config' },
-      { key: 'logs', label: '日志', icon: '📋', page: 'sync-logs' },
+      { key: 'sync', label: '同步', icon: '🔄', page: 'sync-detail', path: '/sync' },
+      { key: 'config', label: '配置', icon: '⚙️', page: 'sync-config', path: '/config' },
+      { key: 'logs', label: '日志', icon: '📋', page: 'sync-logs', path: '/logs' },
     ],
   },
 ]

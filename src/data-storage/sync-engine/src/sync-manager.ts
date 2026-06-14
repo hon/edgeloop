@@ -51,12 +51,15 @@ export class SyncManager {
    * @param state - 同步状态管理器
    * @param db - DuckDB 写入器
    * @param onLog - 可选，每次输出日志行时触发的回调，用于实时流式输出（如 SSE）
+   * @param abortSignal - 可选，用于外部取消同步的 AbortSignal。当 signal.aborted 为 true 时，
+   *                       SyncManager 会在当前批次处理完成后安全停止并保存 checkpoint。
    */
   constructor(
     private config: SyncConfig,
     private state: SyncStateManager,
     private db: DuckDBWriter,
     private onLog?: (line: string) => void,
+    private abortSignal?: AbortSignal,
   ) {}
 
   /** 记录日志并通过 onLog 回调推送（如有），输出到 stdout */
@@ -224,6 +227,11 @@ export class SyncManager {
       const totalSymbols = symbols.length
       const maxConcurrent = exCfg.backfill.maxConcurrent
       for (let i = 0; i < totalSymbols; i += maxConcurrent) {
+        // 检查外部中止信号 — 安全停止在当前批次边界
+        if (this.abortSignal?.aborted) {
+          this.log(`[${exName}] 同步被暂停，已处理 ${i}/${totalSymbols} 个标的`)
+          break
+        }
         const batch = symbols.slice(i, i + maxConcurrent)
         await Promise.all(
           batch.map(async symbol => {
@@ -324,6 +332,11 @@ export class SyncManager {
       const countPerBatch = exCfg.backfill.countPerBatch ?? 10000
 
       for (let i = 0; i < symbols.length; i += batchSize) {
+        // 检查外部中止信号 — 安全停止在当前批次边界
+        if (this.abortSignal?.aborted) {
+          this.log(`[${exName}] 批量同步被暂停，已处理 ${i}/${symbols.length} 个标的`)
+          break
+        }
         const batch = symbols.slice(i, i + batchSize)
         // 预计剩余时间
         let eta = ''

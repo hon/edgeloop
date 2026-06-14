@@ -34,23 +34,52 @@ const STATE_PATH = 'data/market-data-sync/sync.state.json'
 export const DB_PATH = 'data/market-data-sync/kline.db'
 const LOGS_DIR = 'data/market-data-sync/logs'
 
-// ─── 并发锁 ────────────────────────────────────────────
+// ─── Session 管理 ────────────────────────────────────────
 
-let isRunning = false
+/** 同步会话参数 */
+interface SyncSessionParams {
+  exchange?: string
+  intervals?: string[]
+  mode: 'full' | 'incremental'
+}
+
+/** 同步会话 */
+interface SyncSession {
+  id: string
+  params: SyncSessionParams
+  state: 'running' | 'paused' | 'completed'
+  startedAt: number
+  abortController: AbortController
+  stateManager?: SyncStateManager
+}
+
+let currentSession: SyncSession | null = null
+let lingerTimer: ReturnType<typeof setTimeout> | null = null
 
 /**
  * 尝试获取同步执行锁。
+ * @param params - 同步参数
  * @returns true 表示获取成功，false 表示已有同步在执行中
  */
-function acquireLock(): boolean {
-  if (isRunning) return false
-  isRunning = true
+function acquireLock(params: SyncSessionParams): boolean {
+  if (currentSession && currentSession.state === 'running') return false
+  currentSession = {
+    id: `session_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    params,
+    state: 'running',
+    startedAt: Date.now(),
+    abortController: new AbortController(),
+  }
   return true
 }
 
 /** 释放同步执行锁 */
 function releaseLock(): void {
-  isRunning = false
+  if (lingerTimer) {
+    clearTimeout(lingerTimer)
+    lingerTimer = null
+  }
+  currentSession = null
 }
 
 // ─── 辅助函数 ──────────────────────────────────────────
@@ -177,7 +206,8 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       full?: boolean
     }
   }>('/api/v1/admin/sync/run', { preHandler: requireAuth }, async (request, reply) => {
-    if (!acquireLock()) {
+    const { exchange, interval, symbols, full } = request.body
+    if (!acquireLock({ exchange, intervals: interval ? [interval] : undefined, mode: full ? 'full' : 'incremental' })) {
       return reply.status(409).send({
         code: 'SYNC_RUNNING',
         message: '同步正在执行中，请稍后重试',
@@ -185,13 +215,14 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
     }
 
     try {
-      const { exchange, interval, symbols, full } = request.body
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
       const db = new DuckDBWriter(DB_PATH)
       await db.initialize()
 
-      const manager = new SyncManager(config, state, db)
+      currentSession!.stateManager = state
+
+      const manager = new SyncManager(config, state, db, undefined, currentSession!.abortController.signal)
       const reports = await manager.run(exchange, interval, symbols, full)
       const duration = reports.reduce((sum, r) => sum + r.totalDurationMs, 0)
 
@@ -228,7 +259,9 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       mode?: 'full' | 'incremental'
     }
   }>('/api/v1/admin/sync/run-stream', { preHandler: requireAuth }, async (request, reply) => {
-    if (!acquireLock()) {
+    const { exchange, intervals, symbols, mode } = request.body
+    const syncMode = mode ?? 'incremental'
+    if (!acquireLock({ exchange, intervals, mode: syncMode })) {
       return reply.status(409).send({
         code: 'SYNC_RUNNING',
         message: '同步正在执行中，请稍后重试',
@@ -274,15 +307,33 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       }
     }, 15_000)
 
-    // 请求断开时标记并清理
+    // Plan C: 请求断开时不立即停同步，启动 30s 等待定时器
+    // 超时后自动保存 checkpoint 并释放锁
     reply.raw.on('close', () => {
       clientConnected = false
       clearInterval(keepaliveTimer)
+
+      const savedSession = currentSession
+      if (savedSession && savedSession.state === 'running') {
+        lingerTimer = setTimeout(() => {
+          if (currentSession === savedSession && currentSession?.state === 'running') {
+            currentSession.abortController.abort()
+            try {
+              currentSession.stateManager?.save()
+            } catch { /* 忽略 */ }
+            currentSession.state = 'paused'
+            // 重置 AbortController 供后续 resume 使用
+            currentSession.abortController = new AbortController()
+            currentSession.stateManager = undefined
+          }
+          // 不从 currentSession = null 释放锁 — session 保持 paused 状态供查询
+          lingerTimer = null
+        }, 30_000)
+      }
     })
 
     try {
-      const { exchange, intervals, symbols, mode } = request.body
-      const full = mode === 'full'
+      const full = syncMode === 'full'
       const interval = intervals?.[0] // 当前只支持单选周期
 
       const config = loadConfig(SYNC_CONFIG_PATH)
@@ -290,7 +341,10 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       const db = new DuckDBWriter(DB_PATH)
       await db.initialize()
 
-      const manager = new SyncManager(config, state, db, sendLog)
+      // 保存 stateManager 引用供 linger 超时使用
+      currentSession!.stateManager = state
+
+      const manager = new SyncManager(config, state, db, sendLog, currentSession!.abortController.signal)
       const reports = await manager.run(exchange, interval, symbols, full)
       const duration = reports.reduce((sum, r) => sum + r.totalDurationMs, 0)
       const totalRows = reports.reduce((sum, r) => sum + r.totalRowsInserted, 0)
@@ -300,6 +354,12 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       state.save()
       db.close()
 
+      // 同步自然完成 → 清除 linger
+      if (lingerTimer) {
+        clearTimeout(lingerTimer)
+        lingerTimer = null
+      }
+
       if (allErrors.length > 0) {
         const errorMsg = allErrors.map(e => `[${e.symbol}] ${e.interval}: ${e.error}`).join('；')
         sendLog(`同步过程中发生 ${allErrors.length} 个错误，详情：${errorMsg}`)
@@ -307,13 +367,23 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       } else {
         sendEvent('complete', { status: 'ok', totalRows, durationMs: duration })
       }
+
+      // 同步完成后释放 session
+      if (currentSession) {
+        currentSession.state = 'completed'
+      }
+      releaseLock()
     } catch (err) {
       const message = err instanceof Error ? err.message : '未知错误'
       try { sendEvent('complete', { status: 'error', message }) } catch { /* 连接已断开，忽略 */ }
+
+      // 异常结束时如果 linger 还活着则保留 session，否则释放
+      if (!lingerTimer) {
+        releaseLock()
+      }
     } finally {
       clearInterval(keepaliveTimer)
       try { reply.raw.end() } catch { /* 忽略 */ }
-      releaseLock()
     }
   })
 
@@ -328,7 +398,8 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       symbols?: string[]
     }
   }>('/api/v1/admin/sync/run-auto', { preHandler: requireAuth }, async (request, reply) => {
-    if (!acquireLock()) {
+    const { exchange, symbols } = request.body
+    if (!acquireLock({ exchange, mode: 'incremental' })) {
       return reply.status(409).send({
         code: 'SYNC_RUNNING',
         message: '同步正在执行中，请稍后重试',
@@ -336,13 +407,14 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
     }
 
     try {
-      const { exchange, symbols } = request.body
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
       const db = new DuckDBWriter(DB_PATH)
       await db.initialize()
 
-      const manager = new SyncManager(config, state, db)
+      currentSession!.stateManager = state
+
+      const manager = new SyncManager(config, state, db, undefined, currentSession!.abortController.signal)
       const reports = await manager.runAuto(exchange, symbols)
       const duration = reports.reduce((sum, r) => sum + r.totalDurationMs, 0)
 
@@ -357,8 +429,60 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
         message: `自动同步失败: ${message}`,
       })
     } finally {
+      if (currentSession) {
+        currentSession.state = 'completed'
+      }
       releaseLock()
     }
+  })
+
+  /**
+   * POST /api/v1/admin/sync/pause
+   *
+   * 暂停当前正在执行的同步。保存 checkpoint 后释放锁。
+   * 如果当前没有运行中的同步，返回 400。
+   */
+  app.post('/api/v1/admin/sync/pause', { preHandler: requireAuth }, async (_request, reply) => {
+    if (!currentSession || currentSession.state !== 'running') {
+      return reply.status(400).send({
+        code: 'NO_RUNNING_SYNC',
+        message: '当前没有正在执行的同步',
+      })
+    }
+
+    // 中止同步 — SyncManager 在下一批次边界安全停止
+    currentSession.abortController.abort()
+
+    // 保存 checkpoint
+    try {
+      currentSession.stateManager?.save()
+    } catch { /* 忽略 */ }
+
+    currentSession.state = 'paused'
+    // 重置 AbortController 供后续 resume 使用
+    currentSession.abortController = new AbortController()
+    currentSession.stateManager = undefined
+
+    return reply.send({ status: 'paused', message: '同步已暂停' })
+  })
+
+  /**
+   * GET /api/v1/admin/sync/session
+   *
+   * 查询当前同步会话状态。返回是否有暂停/运行中的同步及其参数。
+   */
+  app.get('/api/v1/admin/sync/session', { preHandler: requireAuth }, async (_request, reply) => {
+    if (!currentSession) {
+      return reply.send({ hasSession: false })
+    }
+
+    return reply.send({
+      hasSession: true,
+      id: currentSession.id,
+      state: currentSession.state,
+      params: currentSession.params,
+      startedAt: currentSession.startedAt,
+    })
   })
 
   // ═══════════════════════════════════════════════════════

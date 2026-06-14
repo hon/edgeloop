@@ -148,3 +148,22 @@ export interface HealthResponse {
   duckdb?: string | { error: string }
   config?: string | { error: string }
 }
+
+// ─── 暂停/续传 ──────────────────────────────────────────
+
+export interface PauseSyncResponse {
+  status: 'paused'
+  message: string
+}
+
+export interface SyncSessionResponse {
+  hasSession: boolean
+  id?: string
+  state?: 'running' | 'paused' | 'completed'
+  params?: {
+    exchange?: string
+    intervals?: string[]
+    mode: 'full' | 'incremental'
+  }
+  startedAt?: number
+}

@@ -17,7 +17,7 @@ vi.mock('@hon/trading-agents/market-data-sync', () => ({
   },
   SyncStateManager: class {
     constructor(_path: string) {}
-    getSessions = vi.fn().mockReturnValue({ OKX: { 'BTC-USDT': { '1h': { lastTimestamp: 1718000000000, lastFetched: '2026-06-14T10:00:00.000Z', totalRows: 100 }, '1d': { lastTimestamp: 1717900000000, lastFetched: '2026-06-13T00:00:00.000Z', totalRows: 50 } } } })
+    getSessions = vi.fn().mockReturnValue({ OKX: { 'BTC-USDT': { '1h': { lastTimestamp: 1718000000000, lastFetched: '2026-06-14T10:00:00.000Z', totalRows: 100 }, '1D': { lastTimestamp: 1717900000000, lastFetched: '2026-06-13T00:00:00.000Z', totalRows: 50 } } } })
     getLastUpdated = vi.fn().mockReturnValue('2026-06-14T10:00:00.000Z')
     resetSession = vi.fn()
     save = vi.fn()
@@ -25,13 +25,13 @@ vi.mock('@hon/trading-agents/market-data-sync', () => ({
   DuckDBWriter: class { constructor(_path: string) {} initialize = vi.fn().mockResolvedValue(undefined); query = vi.fn().mockResolvedValue([{ '1': 1 }]); close = vi.fn() },
   OkxAdapter: class {},
   TickFlowAdapter: class {},
-  loadConfig: vi.fn().mockReturnValue({ exchanges: { OKX: { enabled: true, intervals: ['1h', '1d'], symbols: 'all', backfill: { batchSize: 100, maxConcurrent: 2 } } } }),
+  loadConfig: vi.fn().mockReturnValue({ exchanges: { OKX: { enabled: true, intervals: ['1h', '1D'], symbols: 'all', backfill: { batchSize: 100, maxConcurrent: 2 } } } }),
   loadConfigFromString: vi.fn().mockImplementation((json: string) => { const parsed = JSON.parse(json); if (!parsed.exchanges) throw new Error('配置缺少 exchanges'); return parsed }),
 }))
 
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs')>()
-  return { ...actual, existsSync: vi.fn(() => true), writeFileSync: vi.fn(), renameSync: vi.fn(), readFileSync: vi.fn((path: string) => { if (typeof path === 'string' && path.includes('sync.config.json')) return JSON.stringify({ exchanges: { OKX: { enabled: true, intervals: ['1h', '1d'], symbols: 'all', backfill: { batchSize: 100, maxConcurrent: 2 } } } }); if (typeof path === 'string' && path.includes('sync.state.json')) return JSON.stringify({ version: 1, lastUpdated: '', sessions: {} }); return '' }), readdirSync: vi.fn(() => ['test.log']), statSync: vi.fn(() => ({ size: 1024, mtime: new Date() })), mkdirSync: vi.fn() }
+  return { ...actual, existsSync: vi.fn(() => true), writeFileSync: vi.fn(), renameSync: vi.fn(), readFileSync: vi.fn((path: string) => { if (typeof path === 'string' && path.includes('sync.config.json')) return JSON.stringify({ exchanges: { OKX: { enabled: true, intervals: ['1h', '1D'], symbols: 'all', backfill: { batchSize: 100, maxConcurrent: 2 } } } }); if (typeof path === 'string' && path.includes('sync.state.json')) return JSON.stringify({ version: 1, lastUpdated: '', sessions: {} }); return '' }), readdirSync: vi.fn(() => ['test.log']), statSync: vi.fn(() => ({ size: 1024, mtime: new Date() })), mkdirSync: vi.fn() }
 })
 
 import { registerAdminRoutes } from '../routes/admin'

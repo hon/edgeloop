@@ -28,18 +28,19 @@ interface SymbolDescriptor {
 
 ## K线周期
 - Branded string 类型，创建时做类型安全校验
-- 匹配模式: `^\d+[mhdw]$`
+- 匹配模式: `^\d+[smhDWM]$`
+- 大小写规则：日线以下（秒/分/时）用小写，日线以上（含）（日/周/月）用大写
 
 ```typescript
 type Interval = string & { __brand: 'Interval' }
 
 function interval(s: string): Interval {
-  if (!/^\d+[mhdw]$/.test(s)) throw new Error('无效的周期格式')
+  if (!/^\d+[smhDWM]$/.test(s)) throw new Error('无效的周期格式')
   return s as Interval
 }
 ```
 
-标准值: `'1m'`、`'5m'`、`'15m'`、`'30m'`、`'1h'`、`'4h'`、`'1d'`、`'1w'`
+标准值: `'30s'`、`'1m'`、`'5m'`、`'15m'`、`'30m'`、`'1h'`、`'4h'`、`'1D'`、`'1W'`、`'1M'`
 
 ## 市场数据事件
 采用 discriminated union — `type` + `payload` 模式。
@@ -122,7 +123,7 @@ type MarketDataEvent =
 `interval()` 函数 SHALL 在运行时校验输入格式。
 
 #### 场景: 合法 Interval 创建
-- **WHEN** 传入 `'1m'`、`'5h'`、`'1d'`、`'1w'` 等合法值
+- **WHEN** 传入 `'30s'`、`'1m'`、`'5h'`、`'1D'`、`'1W'`、`'1M'` 等规范格式的值
 - **THEN** 返回对应的 `Interval` 类型值
 
 #### 场景: 非法 Interval 拒绝

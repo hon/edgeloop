@@ -26,7 +26,7 @@ describe.runIf(!skip)('POST /scan integration', () => {
         payload: {
           source: 'local',
           symbols: ['TICKFLOW:600519'],
-          interval: '1d',
+          interval: '1D',
           from: Date.now() - 30 * 24 * 60 * 60 * 1000,
           to: Date.now(),
           rules: [{ type: 'volume_spike', params: { threshold: 1.5, window: 10 } }],

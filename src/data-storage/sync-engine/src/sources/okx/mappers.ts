@@ -22,14 +22,15 @@ export function parseSymbol(symbol: string): string {
 /**
  * 将统一 Interval 格式转为 OKX API 的 bar 参数格式。
  *
- * 转换规则：小写单位转为大写，如 `'1h'` → `'1H'`, `'1d'` → `'1D'`。
- * `'1m'` 保持不变（分钟单位 OKX 使用 `'1m'`）。
+ * 转换规则：小时单位 `'1h'` → `'1H'`。
+ * `'1m'`, `'1D'`, `'1W'` 保持原样（大小写已与 OKX 格式一致）。
  *
  * @param interval - 统一 Interval
  * @returns OKX bar 格式字符串
  */
 export function intervalToOkxBar(interval: Interval): string {
-  return interval.replace(/([hdw])$/, (_, c: string) => c.toUpperCase())
+  // OKX 使用大写 H，但小写 m 和已是大写的 D/W 无需转换
+  return interval.replace(/h$/, 'H')
 }
 
 /**

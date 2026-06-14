@@ -101,7 +101,7 @@ describe('scanAllStream', () => {
       'data: {"scanned":1,"total":1,"matched":1,"percent":100}',
       '',
       'event: matched',
-      'data: {"symbol":"TEST:A","name":"TEST:A","interval":"1d","evidence":{"rsi":"触发信号"}}',
+      'data: {"symbol":"TEST:A","name":"TEST:A","interval":"1D","evidence":{"rsi":"触发信号"}}',
       '',
       'event: complete',
       'data: {"matched":1}',

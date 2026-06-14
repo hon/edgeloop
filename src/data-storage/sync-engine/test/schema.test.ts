@@ -164,7 +164,7 @@ describe('Schema 集中管理', () => {
       const row: AKlineRow = {
         instrumentId: '600519',
         dataSource: 'TICKFLOW',
-        interval: '1d',
+        interval: '1D',
         dateClosed: '2023-11-15',
         open: 1800,
         high: 1820,

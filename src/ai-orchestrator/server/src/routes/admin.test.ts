@@ -29,7 +29,7 @@ vi.mock('@hon/trading-agents/market-data-sync', () => {
         OKX: {
           'BTC-USDT': {
             '1h': { lastTimestamp: 1718000000000, lastFetched: '2026-06-14T10:00:00.000Z', totalRows: 100 },
-            '1d': { lastTimestamp: 1717900000000, lastFetched: '2026-06-13T00:00:00.000Z', totalRows: 50 },
+            '1D': { lastTimestamp: 1717900000000, lastFetched: '2026-06-13T00:00:00.000Z', totalRows: 50 },
           },
         },
       })
@@ -47,7 +47,7 @@ vi.mock('@hon/trading-agents/market-data-sync', () => {
     TickFlowAdapter: class {},
     loadConfig: vi.fn().mockReturnValue({
       exchanges: {
-        OKX: { enabled: true, intervals: ['1h', '1d'], symbols: 'all', backfill: { batchSize: 100, maxConcurrent: 2 } },
+        OKX: { enabled: true, intervals: ['1h', '1D'], symbols: 'all', backfill: { batchSize: 100, maxConcurrent: 2 } },
       },
     }),
     loadConfigFromString: vi.fn().mockImplementation((json: string) => {
@@ -71,7 +71,7 @@ vi.mock('node:fs', async (importOriginal) => {
       if (typeof path === 'string' && path.includes('sync.config.json')) {
         return JSON.stringify({
           exchanges: {
-            OKX: { enabled: true, intervals: ['1h', '1d'], symbols: 'all', backfill: { batchSize: 100, maxConcurrent: 2 } },
+            OKX: { enabled: true, intervals: ['1h', '1D'], symbols: 'all', backfill: { batchSize: 100, maxConcurrent: 2 } },
           },
         })
       }

@@ -66,7 +66,7 @@ console.log(`匹配 ${result.matched.length} 个标的`)
 |------|------|------|
 | `store` | `LocalDataStore` | 本地数据读取入口 |
 | `request.symbols` | `string[]` | 待扫描的交易对列表 |
-| `request.interval` | `string` | K 线周期（`'1m'`, `'5m'`, `'1h'`, `'1d'` 等） |
+| `request.interval` | `string` | K 线周期（`'1m'`, `'5m'`, `'1h'`, `'1D'` 等） |
 | `request.from` | `number` | 起始时间戳 (Unix ms) |
 | `request.to` | `number` | 截止时间戳 (Unix ms) |
 | `request.rules` | `ScanRuleConfig[]` | 规则列表（AND 条件） |

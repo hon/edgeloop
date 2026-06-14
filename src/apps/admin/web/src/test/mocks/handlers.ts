@@ -28,7 +28,7 @@ export const handlers = [
       exchange,
       intervals: [
         { interval: '1h', symbolCount: 10, totalRows: 2000, lastSyncTime: '2026-06-14T09:00:00Z', lastTimestamp: 1718000000000 },
-        { interval: '1d', symbolCount: 10, totalRows: 3000, lastSyncTime: '2026-06-13T00:00:00Z', lastTimestamp: 1717900000000 },
+        { interval: '1D', symbolCount: 10, totalRows: 3000, lastSyncTime: '2026-06-13T00:00:00Z', lastTimestamp: 1717900000000 },
       ],
     })
   }),
@@ -47,7 +47,7 @@ export const handlers = [
   http.get('/api/v1/admin/sync/config', () => {
     return HttpResponse.json({
       exchanges: {
-        OKX: { enabled: true, intervals: ['1h', '1d'], symbols: 'all', backfill: { batchSize: 100, maxConcurrent: 2 } },
+        OKX: { enabled: true, intervals: ['1h', '1D'], symbols: 'all', backfill: { batchSize: 100, maxConcurrent: 2 } },
       },
     })
   }),

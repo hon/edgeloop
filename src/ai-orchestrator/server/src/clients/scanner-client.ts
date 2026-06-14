@@ -9,7 +9,7 @@ export interface ScanRequestBody {
   source: string
   /** 标的列表；为空时全量扫描 */
   symbols?: string[]
-  /** K 线周期，默认 '1d' */
+  /** K 线周期，默认 '1D' */
   interval?: string
   /** 起始时间戳 (Unix ms)，默认 90 天前 */
   from?: number
@@ -91,7 +91,7 @@ export const scannerClient = {
       body: JSON.stringify({
         source: body.source,
         symbols: body.symbols,
-        interval: body.interval ?? '1d',
+        interval: body.interval ?? '1D',
         from: body.from ?? Date.now() - 90 * 86_400_000,
         to: body.to ?? Date.now(),
         rules: body.rules,
@@ -116,7 +116,7 @@ export const scannerClient = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         source: body.source,
-        interval: body.interval ?? '1d',
+        interval: body.interval ?? '1D',
         from: body.from ?? Date.now() - 90 * 86_400_000,
         to: body.to ?? Date.now(),
         rules: body.rules,
@@ -143,7 +143,7 @@ export const scannerClient = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         source: body.source,
-        interval: body.interval ?? '1d',
+        interval: body.interval ?? '1D',
         from: body.from ?? Date.now() - 90 * 86_400_000,
         to: body.to ?? Date.now(),
         rules: body.rules,

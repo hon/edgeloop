@@ -92,7 +92,7 @@ function makeAStockRow(overrides: Partial<Record<string, unknown>> = {}): Record
   return {
     instrument_id: '600519',
     data_source: 'TICKFLOW',
-    interval: '1d',
+    interval: '1D',
     date_closed: '2023-11-15',
     open: 1800,
     high: 1820,
@@ -138,7 +138,7 @@ describe('LocalDataStore', () => {
 
       const result = await store.query({
         symbol: 'TICKFLOW:600519',
-        interval: '1d' as Interval,
+        interval: '1D' as Interval,
         from: 1700000000000,
         to: 1700086400000,
       })
@@ -183,7 +183,7 @@ describe('LocalDataStore', () => {
 
       await store.query({
         symbol: 'TICKFLOW:600519',
-        interval: '1d' as Interval,
+        interval: '1D' as Interval,
         from: 1700000000000,
         to: 1700086400000,
       })
@@ -197,7 +197,7 @@ describe('LocalDataStore', () => {
 
       await store.query({
         symbol: 'PYTDX:000001',
-        interval: '1d' as Interval,
+        interval: '1D' as Interval,
         from: 1700000000000,
         to: 1700086400000,
       })
@@ -211,7 +211,7 @@ describe('LocalDataStore', () => {
 
       await store.query({
         symbol: 'TICKFLOW:600519',
-        interval: '1d' as Interval,
+        interval: '1D' as Interval,
         from: 1700000000000,
         to: 1700086400000,
         dataSource: 'PYTDX',

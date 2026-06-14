@@ -6,7 +6,7 @@ export interface ScanRequest {
   source: string
   /** 待扫描的交易对列表 */
   symbols: string[]
-  /** K 线周期，如 '1m'、'5m'、'1h'、'1d' */
+  /** K 线周期，如 '1m'、'5m'、'1h'、'1D' */
   interval: string
   /** 起始时间戳 (Unix ms) */
   from: number

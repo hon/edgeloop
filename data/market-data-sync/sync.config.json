@@ -2,7 +2,7 @@
   "exchanges": {
     "OKX": {
       "enabled": true,
-      "intervals": ["3m", "15m", "1h", "4h", "1d"],
+      "intervals": ["3m", "15m", "1h", "4h", "1D"],
       "symbols": "all",
       "backfill": {
         "batchSize": 300,
@@ -20,13 +20,13 @@
           "15m": 900000,
           "1h": 900000,
           "4h": 900000,
-          "1d": 900000
+          "1D": 900000
         }
       }
     },
     "TICKFLOW": {
       "enabled": true,
-      "intervals": ["1d"],
+      "intervals": ["1D"],
       "symbols": "all",
       "backfill": {
         "batchSize": 0,
@@ -50,7 +50,7 @@
     },
     "PYTDX": {
       "enabled": true,
-      "intervals": ["1d"],
+      "intervals": ["1D"],
       "symbols": "all",
       "symbolFilter": {
         "codePrefixes": ["3", "6", "0"],

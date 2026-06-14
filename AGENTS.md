@@ -52,7 +52,9 @@
 ### 数据格式规范
 - 所有时间戳为 Unix 毫秒 (`number`)
 - 交易对格式: `EXCHANGE:BASE/QUOTE` (如 `ALPACA:BTC/USD`)
-- K线周期格式: Branded string 类型 — `'1m'`, `'5m'`, `'1h'`, `'1d'`
+- K线周期格式: Branded string 类型
+  - 日线以下（秒/分/时）用小写: `'30s'`, `'5m'`, `'1h'`
+  - 日线以上（含）（日/周/月）用大写: `'1D'`, `'1W'`, `'1M'`
 
 ### 目录与命名规范
 - 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/trading-agents/market-data-tickflow-plugin`，目录 `src/market-interface/plugins/tickflow/`

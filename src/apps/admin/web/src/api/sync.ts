@@ -12,6 +12,8 @@ import type {
   SyncLogsResponse,
   LogContentResponse,
   HealthResponse,
+  RunSyncStreamRequest,
+  SseEvent,
 } from '../types'
 
 const API_BASE = '/api/v1/admin'
@@ -120,4 +122,103 @@ export function fetchLogContent(filename: string, lines = 100): Promise<LogConte
 /** 健康检查 */
 export function fetchSyncHealth(): Promise<HealthResponse> {
   return apiFetch<HealthResponse>(`${API_BASE}/sync/health`)
+}
+
+// ─── SSE 流式同步 ────────────────────────────────────────
+
+/**
+ * 通过 SSE 流式触发同步，返回异步生成器逐条产生日志和完成事件。
+ *
+ * 使用 `fetch` + `ReadableStream` 消费 SSE，不依赖 `EventSource`，
+ * 以便通过 POST 传递请求参数（EventSource 只支持 GET）。
+ *
+ * @param body - 同步请求参数（exchange、intervals、mode）
+ * @param signal - 可选 AbortSignal，用于取消请求
+ * @yields SseEvent — `log` 或 `complete` 事件
+ */
+export async function* runSyncStream(body: RunSyncStreamRequest, signal?: AbortSignal): AsyncGenerator<SseEvent> {
+  const response = await fetch(`${API_BASE}/sync/run-stream`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  })
+
+  if (!response.ok) {
+    const msg = await extractErrorMessage(response)
+    yield { type: 'error', data: msg }
+    return
+  }
+
+  const reader = response.body?.getReader()
+  if (!reader) {
+    yield { type: 'error', data: '响应体不可读' }
+    return
+  }
+
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+
+      buffer += decoder.decode(value, { stream: true })
+
+      // 按 SSE 双换行分割事件块
+      const blocks = buffer.split('\n\n')
+      buffer = blocks.pop() ?? '' // 最后一个可能不完整，留在 buffer 中
+
+      for (const block of blocks) {
+        const event = parseSseBlock(block.trim())
+        if (event) yield event
+      }
+    }
+
+    // 处理 buffer 中剩余的内容
+    if (buffer.trim()) {
+      const event = parseSseBlock(buffer.trim())
+      if (event) yield event
+    }
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+/**
+ * 解析单块 SSE 文本（event + data），返回结构化事件。
+ */
+function parseSseBlock(block: string): SseEvent | null {
+  const lines = block.split('\n')
+  let eventType = ''
+  let dataStr = ''
+
+  for (const line of lines) {
+    if (line.startsWith('event: ')) {
+      eventType = line.slice(7).trim()
+    } else if (line.startsWith('data: ')) {
+      dataStr = line.slice(6).trim()
+    }
+    // 忽略注释行（: keepalive）和其他行
+  }
+
+  if (!eventType || !dataStr) return null
+
+  try {
+    const data = JSON.parse(dataStr)
+
+    if (eventType === 'log') {
+      return { type: 'log', data: { line: data.line } }
+    }
+
+    if (eventType === 'complete') {
+      if (typeof data.status !== 'string') return null
+      return { type: 'complete', data: data as { status: 'ok' | 'error'; totalRows?: number; durationMs?: number; message?: string } }
+    }
+  } catch {
+    // JSON 解析失败，忽略
+  }
+
+  return null
 }

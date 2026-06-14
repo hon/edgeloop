@@ -212,6 +212,105 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
   })
 
   /**
+   * POST /api/v1/admin/sync/run-stream
+   *
+   * SSE 流式同步端点。与 /sync/run 共享同步锁，同步过程中通过 Server-Sent Events
+   * 实时推送日志行。日志行格式为 `event: log\ndata: {"line":"..."}\n\n`，
+   * 完成后推送 `event: complete\ndata: {"status":"ok","totalRows":...,"durationMs":...}\n\n`。
+   *
+   * 请求体 { exchange?, intervals?, symbols?, mode? }，mode 为 "full" 或 "incremental"。
+   */
+  app.post<{
+    Body: {
+      exchange?: string
+      intervals?: string[]
+      symbols?: string[]
+      mode?: 'full' | 'incremental'
+    }
+  }>('/api/v1/admin/sync/run-stream', { preHandler: requireAuth }, async (request, reply) => {
+    if (!acquireLock()) {
+      return reply.status(409).send({
+        code: 'SYNC_RUNNING',
+        message: '同步正在执行中，请稍后重试',
+      })
+    }
+
+    // 设置 SSE 响应头
+    reply.raw.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'Connection': 'keep-alive',
+      'X-Accel-Buffering': 'no', // 禁用 nginx 缓冲
+    })
+
+    let clientConnected = true
+
+    /** 安全发送 SSE 事件，连接断开时静默失败 */
+    function sendEvent(event: string, data: unknown): void {
+      if (!clientConnected) return
+      try {
+        reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+      } catch {
+        clientConnected = false
+      }
+    }
+
+    /** 发送日志行事件 */
+    function sendLog(line: string): void {
+      sendEvent('log', { line })
+    }
+
+    // 15 秒 keepalive 心跳
+    const keepaliveTimer = setInterval(() => {
+      if (!clientConnected) {
+        clearInterval(keepaliveTimer)
+        return
+      }
+      try {
+        reply.raw.write(': keepalive\n\n')
+      } catch {
+        clientConnected = false
+        clearInterval(keepaliveTimer)
+      }
+    }, 15_000)
+
+    // 请求断开时标记并清理
+    reply.raw.on('close', () => {
+      clientConnected = false
+      clearInterval(keepaliveTimer)
+    })
+
+    try {
+      const { exchange, intervals, symbols, mode } = request.body
+      const full = mode === 'full'
+      const interval = intervals?.[0] // 当前只支持单选周期
+
+      const config = loadConfig(SYNC_CONFIG_PATH)
+      const state = new SyncStateManager(STATE_PATH)
+      const db = new DuckDBWriter(DB_PATH)
+      await db.initialize()
+
+      const manager = new SyncManager(config, state, db, sendLog)
+      const reports = await manager.run(exchange, interval, symbols, full)
+      const duration = reports.reduce((sum, r) => sum + r.totalDurationMs, 0)
+      const totalRows = reports.reduce((sum, r) => sum + r.totalRowsInserted, 0)
+
+      // 持久化状态
+      state.save()
+      db.close()
+
+      sendEvent('complete', { status: 'ok', totalRows, durationMs: duration })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '未知错误'
+      try { sendEvent('complete', { status: 'error', message }) } catch { /* 连接已断开，忽略 */ }
+    } finally {
+      clearInterval(keepaliveTimer)
+      try { reply.raw.end() } catch { /* 忽略 */ }
+      releaseLock()
+    }
+  })
+
+  /**
    * POST /api/v1/admin/sync/run-auto
    *
    * 触发自动同步模式。映射 SyncManager.runAuto()。

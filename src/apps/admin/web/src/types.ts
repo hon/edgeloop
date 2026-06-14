@@ -9,6 +9,32 @@ export interface RunSyncRequest {
   full?: boolean
 }
 
+/** SSE 流式同步请求参数 */
+export interface RunSyncStreamRequest {
+  exchange: string
+  intervals: string[]
+  mode: 'full' | 'incremental'
+}
+
+/** SSE 日志事件数据 */
+export interface SseLogEvent {
+  line: string
+}
+
+/** SSE 完成事件数据 */
+export interface SseCompleteEvent {
+  status: 'ok' | 'error'
+  totalRows?: number
+  durationMs?: number
+  message?: string
+}
+
+/** SSE 事件联合类型 */
+export type SseEvent =
+  | { type: 'log'; data: SseLogEvent }
+  | { type: 'complete'; data: SseCompleteEvent }
+  | { type: 'error'; data: string }
+
 export interface RunAutoSyncRequest {
   exchange?: string
   symbols?: string[]

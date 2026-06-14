@@ -1,134 +1,279 @@
-import { useState, useEffect, useCallback } from 'react'
-import { fetchSyncSources, fetchExchangeStatus, runSync } from '../../api/sync'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { fetchSyncSources, fetchSyncConfig, runSyncStream } from '../../api/sync'
 import { useApiCall } from '../../hooks/useApiCall'
-import type { IntervalSyncStatus } from '../../types'
+import type { SyncConfigResponse } from '../../types'
+
+/** 日志条目 */
+interface LogEntry {
+  line: string
+  id: number
+}
+
+/** 同步状态 */
+type SyncState = 'idle' | 'syncing' | 'completed' | 'error'
+
+/** 同步模式选项 */
+const SYNC_MODES = [
+  { value: 'incremental' as const, label: '增量同步' },
+  { value: 'full' as const, label: '全量同步' },
+] as const
+
+/** 数据种类选项 */
+const DATA_TYPES = [
+  { value: 'kline', label: 'K线数据' },
+] as const
+
+/** 日志区块最大行数 */
+const MAX_LOG_LINES = 2000
 
 /**
  * 同步详情页面。
  *
- * 提供交易所选择器、周期状态表格和同步操作面板。
+ * 提供完整的同步操作面板：数据源、同步模式、数据种类、时间周期选择，
+ * 以及"开始同步"按钮和实时日志流式输出（tail -f 效果）。
  */
 export function ExchangeDetail() {
   const sourcesCall = useApiCall(fetchSyncSources)
-  const [selectedExchange, setSelectedExchange] = useState('')
-  const [intervals, setIntervals] = useState<IntervalSyncStatus[]>([])
-  const [loadingDetail, setLoadingDetail] = useState(false)
-  const [detailError, setDetailError] = useState<string | null>(null)
+  const configCall = useApiCall(fetchSyncConfig)
 
-  const [fullMode, setFullMode] = useState(false)
-  const [syncing, setSyncing] = useState(false)
+  // ── 表单状态 ──────────────────────────────────────────
+  const [selectedExchange, setSelectedExchange] = useState('')
+  const [syncMode, setSyncMode] = useState<'full' | 'incremental'>('incremental')
+  // 数据种类（预留：当前仅支持 K线数据，后续可扩展为其他数据类型）
+  const [selectedIntervals, setSelectedIntervals] = useState<string[]>([])
+
+  // ── 日志与同步状态 ────────────────────────────────────
+  const [logs, setLogs] = useState<LogEntry[]>([])
+  const [syncState, setSyncState] = useState<SyncState>('idle')
   const [syncResult, setSyncResult] = useState<string | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  const logEndRef = useRef<HTMLDivElement>(null)
+  const nextLogId = useRef(0)
+
+  // ── 可用时间周期（根据选中数据源从配置中提取）─────────
+  const [availableIntervals, setAvailableIntervals] = useState<string[]>([])
+  const [configData, setConfigData] = useState<SyncConfigResponse | null>(null)
 
   useEffect(() => {
     sourcesCall.execute()
+    configCall.execute()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 配置加载后缓存
   useEffect(() => {
-    if (!selectedExchange) return
-    setLoadingDetail(true)
-    setDetailError(null)
-    fetchExchangeStatus(selectedExchange)
-      .then(res => setIntervals(res.intervals))
-      .catch(err => setDetailError(err.message))
-      .finally(() => setLoadingDetail(false))
-  }, [selectedExchange])
-
-  const handleRunSync = useCallback(async () => {
-    if (!selectedExchange) return
-    setSyncing(true)
-    setSyncResult(null)
-    try {
-      const res = await runSync({ exchange: selectedExchange, full: fullMode })
-      const totalRows = res.reports.reduce((s, r) => s + r.totalRowsInserted, 0)
-      setSyncResult(`✅ 完成：${totalRows} 行，${(res.duration / 1000).toFixed(1)}秒`)
-      // 刷新详情
-      const updated = await fetchExchangeStatus(selectedExchange)
-      setIntervals(updated.intervals)
-    } catch (err) {
-      setSyncResult(`❌ 失败：${err instanceof Error ? err.message : '未知错误'}`)
-    } finally {
-      setSyncing(false)
+    if (configCall.state.data) {
+      setConfigData(configCall.state.data)
     }
-  }, [selectedExchange, fullMode])
+  }, [configCall.state.data])
+
+  // 选中数据源变化时更新可用时间周期
+  useEffect(() => {
+    if (selectedExchange && configData?.exchanges[selectedExchange]) {
+      setAvailableIntervals(configData.exchanges[selectedExchange].intervals)
+      // 默认选中第一个周期
+      setSelectedIntervals([configData.exchanges[selectedExchange].intervals[0]])
+    } else {
+      setAvailableIntervals([])
+      setSelectedIntervals([])
+    }
+  }, [selectedExchange, configData])
+
+  // 日志自动滚动到底部
+  useEffect(() => {
+    if (logEndRef.current) {
+      logEndRef.current.scrollIntoView({ behavior: 'smooth' })
+    }
+  }, [logs])
+
+  // 组件卸载时中止同步
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort()
+      abortRef.current = null
+    }
+  }, [])
 
   const sources = sourcesCall.state.data?.sources ?? []
 
+  // ── 开始同步 ──────────────────────────────────────────
+  const handleStartSync = useCallback(async () => {
+    if (!selectedExchange || selectedIntervals.length === 0) return
+
+    // 重置状态
+    setLogs([])
+    setSyncResult(null)
+    setSyncState('syncing')
+    nextLogId.current = 0
+
+    const abortController = new AbortController()
+    abortRef.current = abortController
+
+    try {
+      const generator = runSyncStream({
+        exchange: selectedExchange,
+        intervals: selectedIntervals,
+        mode: syncMode,
+      }, abortController.signal)
+
+      for await (const event of generator) {
+        if (abortController.signal.aborted) break
+
+        switch (event.type) {
+          case 'log': {
+            setLogs(prev => {
+              const next: LogEntry = { line: event.data.line, id: nextLogId.current++ }
+              const updated = [...prev, next]
+              // 超过上限时丢弃最早的行
+              return updated.length > MAX_LOG_LINES
+                ? updated.slice(updated.length - MAX_LOG_LINES)
+                : updated
+            })
+            break
+          }
+          case 'complete': {
+            const { data } = event
+            if (data.status === 'ok') {
+              const durationSec = ((data.durationMs ?? 0) / 1000).toFixed(1)
+              setSyncResult(`✅ 同步完成：插入 ${data.totalRows} 行，耗时 ${durationSec} 秒`)
+              setSyncState('completed')
+            } else {
+              setSyncResult(`❌ 同步失败：${data.message ?? '未知错误'}`)
+              setSyncState('error')
+            }
+            break
+          }
+          case 'error': {
+            setSyncResult(`❌ 连接失败：${event.data}`)
+            setSyncState('error')
+            break
+          }
+        }
+      }
+    } catch (err) {
+      if (!abortController.signal.aborted) {
+        setSyncResult(`❌ 同步异常：${err instanceof Error ? err.message : '未知错误'}`)
+        setSyncState('error')
+      }
+    } finally {
+      abortRef.current = null
+    }
+  }, [selectedExchange, selectedIntervals, syncMode])
+
+  // 同步开始时也需要给日志追加首行
+  useEffect(() => {
+    if (syncState === 'syncing' && logs.length === 0) {
+      const now = new Date().toISOString()
+      const msg = `[${now}] 开始同步 — 数据源: ${selectedExchange}, 模式: ${syncMode === 'full' ? '全量' : '增量'}, 周期: ${selectedIntervals.join(', ')}`
+      setLogs([{ line: msg, id: nextLogId.current++ }])
+    }
+  }, [syncState, selectedExchange, syncMode, selectedIntervals, logs.length])
+
+  // ── 表单校验 ──────────────────────────────────────────
+  const canStart = selectedExchange !== '' && selectedIntervals.length > 0 && syncState !== 'syncing'
+
   return (
     <div style={styles.container}>
+      {/* 卡片 1：同步配置面板 */}
       <div style={styles.card}>
-        <div style={styles.row}>
+        <h3 style={styles.cardTitle}>同步配置</h3>
+        <div style={styles.formRow}>
+          {/* 数据源 */}
           <label style={styles.label}>
             数据源：
             <select
               value={selectedExchange}
               onChange={e => setSelectedExchange(e.target.value)}
               style={styles.select}
+              disabled={syncState === 'syncing'}
             >
-              <option value="">请选择…</option>
+              <option value="">请选择数据源…</option>
               {sources.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </label>
 
-          {selectedExchange && (
-            <>
-              <label style={styles.checkLabel}>
-                <input
-                  type="checkbox"
-                  checked={fullMode}
-                  onChange={e => setFullMode(e.target.checked)}
-                />
-                全量回填
-              </label>
-              <button
-                onClick={handleRunSync}
-                disabled={syncing}
-                style={styles.btn}
-              >
-                {syncing ? '⏳ 执行中…' : '▶ 执行同步'}
-              </button>
-            </>
-          )}
+          {/* 同步模式 */}
+          <label style={styles.label}>
+            同步模式：
+            <select
+              value={syncMode}
+              onChange={e => setSyncMode(e.target.value as 'full' | 'incremental')}
+              style={styles.select}
+              disabled={syncState === 'syncing'}
+            >
+              {SYNC_MODES.map(m => (
+                <option key={m.value} value={m.value}>{m.label}</option>
+              ))}
+            </select>
+          </label>
+
+          {/* 数据种类 */}
+          <label style={styles.label}>
+            数据种类：
+            <select
+              value="kline"
+              style={styles.select}
+              disabled={syncState === 'syncing'}
+            >
+              {DATA_TYPES.map(t => (
+                <option key={t.value} value={t.value}>{t.label}</option>
+              ))}
+            </select>
+          </label>
+
+          {/* 时间周期 */}
+          <label style={styles.label}>
+            时间周期：
+            <select
+              value={selectedIntervals[0] ?? ''}
+              onChange={e => setSelectedIntervals(e.target.value ? [e.target.value] : [])}
+              style={styles.select}
+              disabled={!selectedExchange || syncState === 'syncing'}
+            >
+              {!selectedExchange ? (
+                <option value="">请先选择数据源</option>
+              ) : (
+                availableIntervals.map(i => <option key={i} value={i}>{i}</option>)
+              )}
+            </select>
+          </label>
+
+          {/* 开始同步按钮 */}
+          <button
+            onClick={handleStartSync}
+            disabled={!canStart}
+            style={{
+              ...styles.btn,
+              ...(syncState === 'syncing' ? styles.btnDisabled : {}),
+            }}
+          >
+            {syncState === 'syncing' ? '⏳ 同步中…' : '▶ 开始同步'}
+          </button>
         </div>
-        {syncResult && (
-          <p style={{ marginTop: '12px', color: syncResult.includes('❌') ? '#f44336' : '#4caf50' }}>
-            {syncResult}
-          </p>
-        )}
       </div>
 
-      {loadingDetail && <p>加载详情中…</p>}
-      {detailError && <p style={{ color: '#f44336' }}>{detailError}</p>}
-
-      {intervals.length > 0 && (
-        <div style={styles.tableCard}>
-          <h3 style={styles.cardTitle}>周期状态 — {selectedExchange}</h3>
-          <table style={styles.table}>
-            <thead>
-              <tr>
-                <th style={styles.th}>周期</th>
-                <th style={styles.th}>标的数</th>
-                <th style={styles.th}>累计行数</th>
-                <th style={styles.th}>最近同步</th>
-                <th style={styles.th}>最新数据时间</th>
-              </tr>
-            </thead>
-            <tbody>
-              {intervals.map(item => (
-                <tr key={item.interval}>
-                  <td style={styles.td}>{item.interval}</td>
-                  <td style={styles.td}>{item.symbolCount}</td>
-                  <td style={styles.td}>{item.totalRows.toLocaleString()}</td>
-                  <td style={styles.td}>{item.lastSyncTime ? new Date(item.lastSyncTime).toLocaleString('zh-CN') : '-'}</td>
-                  <td style={styles.td}>{item.lastTimestamp ? new Date(item.lastTimestamp).toLocaleString('zh-CN') : '-'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {/* 卡片 2：同步日志（同步开始后显示） */}
+      {syncState !== 'idle' && (
+        <div style={styles.card}>
+          <h3 style={styles.cardTitle}>同步日志</h3>
+          <pre style={styles.logContent}>
+            {logs.map(entry => entry.line).join('\n')}
+            <div ref={logEndRef} />
+          </pre>
+          {syncResult && (
+            <p style={{
+              marginTop: '12px',
+              fontWeight: 600,
+              color: syncResult.includes('❌') ? '#f44336' : '#4caf50',
+            }}>
+              {syncResult}
+            </p>
+          )}
+          {syncState === 'syncing' && (
+            <p style={{ marginTop: '12px', color: '#1976d2', fontWeight: 600 }}>
+              ⏳ 同步执行中，日志实时更新…
+            </p>
+          )}
         </div>
-      )}
-
-      {!loadingDetail && selectedExchange && intervals.length === 0 && (
-        <p style={{ color: '#999' }}>该数据源暂无同步记录。</p>
       )}
     </div>
   )
@@ -136,15 +281,54 @@ export function ExchangeDetail() {
 
 const styles: Record<string, React.CSSProperties> = {
   container: { padding: '24px' },
-  card: { backgroundColor: '#fff', border: '1px solid #e0e0e0', borderRadius: '8px', padding: '20px', marginBottom: '16px' },
-  tableCard: { backgroundColor: '#fff', border: '1px solid #e0e0e0', borderRadius: '8px', padding: '20px' },
-  cardTitle: { margin: '0 0 12px', fontSize: '16px' },
-  row: { display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' },
-  label: { fontSize: '14px', display: 'flex', alignItems: 'center', gap: '6px' },
-  checkLabel: { fontSize: '14px', display: 'flex', alignItems: 'center', gap: '6px' },
-  select: { padding: '6px 10px', borderRadius: '4px', border: '1px solid #ccc', fontSize: '14px', minWidth: '150px' },
-  btn: { padding: '8px 20px', backgroundColor: '#1976d2', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '14px', fontWeight: 600 },
-  table: { width: '100%', borderCollapse: 'collapse', fontSize: '13px' },
-  th: { textAlign: 'left', padding: '8px 12px', borderBottom: '2px solid #e0e0e0', fontWeight: 600, color: '#555' },
-  td: { padding: '8px 12px', borderBottom: '1px solid #f0f0f0' },
+  card: {
+    backgroundColor: '#fff',
+    border: '1px solid #e0e0e0',
+    borderRadius: '8px',
+    padding: '20px',
+    marginBottom: '16px',
+  },
+  cardTitle: { margin: '0 0 16px', fontSize: '16px', fontWeight: 600 },
+  formRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '16px',
+    flexWrap: 'wrap',
+  },
+  label: { fontSize: '14px', display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' },
+  select: {
+    padding: '6px 10px',
+    borderRadius: '4px',
+    border: '1px solid #ccc',
+    fontSize: '14px',
+    minWidth: '130px',
+  },
+  btn: {
+    padding: '8px 24px',
+    backgroundColor: '#1976d2',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '4px',
+    cursor: 'pointer',
+    fontSize: '14px',
+    fontWeight: 600,
+  },
+  btnDisabled: {
+    opacity: 0.6,
+    cursor: 'not-allowed',
+  },
+  logContent: {
+    margin: 0,
+    padding: '12px',
+    backgroundColor: '#1e1e1e',
+    color: '#d4d4d4',
+    fontFamily: '"SF Mono", Monaco, "Cascadia Code", monospace',
+    fontSize: '12px',
+    lineHeight: '1.6',
+    borderRadius: '4px',
+    overflow: 'auto',
+    whiteSpace: 'pre-wrap',
+    wordBreak: 'break-all',
+    maxHeight: '400px',
+  },
 }

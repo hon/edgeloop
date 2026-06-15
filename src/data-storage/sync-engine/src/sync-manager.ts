@@ -42,6 +42,42 @@ function parseIntervalMs(interval: string): number | undefined {
 }
 
 /**
+ * 格式化日志时间戳。
+ *
+ * 输出格式：`YYYY-MM-DD HH:mm:ss`，精确到秒，使用本地时区。
+ *
+ * @param date - 日期对象
+ * @returns 格式化后的时间戳字符串
+ */
+function formatLogTimestamp(date: Date): string {
+  const Y = date.getFullYear()
+  const M = String(date.getMonth() + 1).padStart(2, '0')
+  const D = String(date.getDate()).padStart(2, '0')
+  const h = String(date.getHours()).padStart(2, '0')
+  const m = String(date.getMinutes()).padStart(2, '0')
+  const s = String(date.getSeconds()).padStart(2, '0')
+  return `${Y}-${M}-${D} ${h}:${m}:${s}`
+}
+
+/**
+ * 格式化标的名称标签。
+ *
+ * 如果数据源实现了 `getSymbolName` 且有名称信息，返回 `平安银行(000001)` 格式；
+ * 否则仅返回代码 `000001`。
+ *
+ * @param source - 数据源适配器
+ * @param symbol - 标的代码
+ * @returns 格式化后的名称标签
+ */
+function formatSymbolName(source: SyncSource, symbol: string): string {
+  if (typeof source.getSymbolName === 'function') {
+    const name = source.getSymbolName(symbol)
+    return name ? `${name}(${symbol})` : symbol
+  }
+  return symbol
+}
+
+/**
  * 同步管理器。
  * 协调从数据源拉取数据 → 写入 DuckDB → 更新同步进度的完整流程。
  */
@@ -64,7 +100,7 @@ export class SyncManager {
 
   /** 记录日志并通过 onLog 回调推送（如有），输出到 stdout */
   private log(message: string): void {
-    const ts = new Date().toISOString()
+    const ts = formatLogTimestamp(new Date())
     const line = `[${ts}] ${message}`
     console.log(line)
     this.onLog?.(line)
@@ -72,7 +108,7 @@ export class SyncManager {
 
   /** 记录进度日志并通过 onLog 回调推送，输出到 stderr（无缓冲，适合重定向到文件） */
   private logProgress(message: string): void {
-    const ts = new Date().toISOString()
+    const ts = formatLogTimestamp(new Date())
     const line = `[${ts}] ${message}`
     console.error(line)
     this.onLog?.(line)
@@ -235,7 +271,9 @@ export class SyncManager {
         const batch = symbols.slice(i, i + maxConcurrent)
         await Promise.all(
           batch.map(async symbol => {
+            const nameTag = ` ${formatSymbolName(source, symbol)}`
             for (const inv of intervals) {
+              this.log(`[${exName}]${nameTag} ${inv} → 开始同步`)
               await this.syncSymbol(source, exName, symbol, inv, report, full)
             }
           }),
@@ -346,9 +384,12 @@ export class SyncManager {
           const remaining = symbols.length - i
           eta = ` | 预计剩余 ${formatDuration(remaining / rate)}`
         }
+        // 构建当前批次标的名称列表
+        const batchNames = batch.map(s => formatSymbolName(source, s)).join(', ')
         this.log(
           `[${exName}] 批次 ${Math.floor(i / batchSize) + 1}/${Math.ceil(symbols.length / batchSize)}`
           + ` | 标的 ${i + 1}-${Math.min(i + batchSize, symbols.length)}/${symbols.length}`
+          + ` (${batchNames})`
           + ` | 已插 ${report.totalRowsInserted} 行${eta}`,
         )
 

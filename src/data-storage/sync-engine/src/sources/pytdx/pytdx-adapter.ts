@@ -54,6 +54,8 @@ export class PytdxAdapter implements SyncSource {
 
   private maxRetries: number
   private symbolFilter?: SymbolFilter
+  /** 标的代码 → 中文名称映射（从 fetchSymbols 执行时收集） */
+  private symbolNames = new Map<string, string>()
 
   /**
    * @param config - 适配器配置
@@ -68,6 +70,18 @@ export class PytdxAdapter implements SyncSource {
   /** 无需额外连接操作（Python 子进程无状态） */
   async connect(_config: Record<string, unknown>): Promise<void> {
     // Python 子进程无状态，无需持久连接
+  }
+
+  /**
+   * 获取标的的中文名称。
+   *
+   * 名称在 {@link fetchSymbols} 执行时从 Python 子进程获取并缓存。
+   *
+   * @param symbol - 六位证券代码
+   * @returns 中文名称（如"平安银行"），未找到时返回 undefined
+   */
+  getSymbolName(symbol: string): string | undefined {
+    return this.symbolNames.get(symbol)
   }
 
   /**
@@ -128,6 +142,7 @@ export class PytdxAdapter implements SyncSource {
           const sec = JSON.parse(line) as { code: string; name: string }
           if (sec.code && this.passFilter(sec, exchange)) {
             allCodes.push(sec.code)
+            this.symbolNames.set(sec.code, sec.name)
             passed++
           }
           total++

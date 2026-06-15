@@ -115,6 +115,17 @@ export interface SyncSource {
     interval: string,
     options?: { from?: number; to?: number; count?: number; adjust?: string },
   ): Promise<Record<string, RawKlineRow[]>>
+
+  /**
+   * 可选：获取标的的中文名称。
+   *
+   * 用于在同步日志中显示标的名称+代码（如"平安银行(000001)"）。
+   * 不支持的数据源不实现此方法。
+   *
+   * @param symbol - 标的代码
+   * @returns 标的名称，无名称时返回 undefined
+   */
+  getSymbolName?(symbol: string): string | undefined
 }
 
 /** 带批量查询能力的 SyncSource 类型 */

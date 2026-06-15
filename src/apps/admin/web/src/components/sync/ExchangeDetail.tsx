@@ -100,20 +100,45 @@ export function ExchangeDetail() {
 
   // ── 挂载时检测未完成的 session ─────────────────────────
   useEffect(() => {
-    fetchSyncSession().then(session => {
-      if (session.hasSession && session.state === 'paused' && session.params) {
-        // 自动回填参数
-        if (session.params.exchange) {
-          setSelectedExchange(session.params.exchange)
+    let cancelled = false
+    let pollTimer: ReturnType<typeof setTimeout> | null = null
+
+    const checkSession = () => {
+      fetchSyncSession().then(session => {
+        if (cancelled) return
+
+        if (session.hasSession && session.state === 'running') {
+          // session 仍在运行中（可能处于 linger 窗口内）→ 轮询等待
+          setSyncResult('⏳ 上一轮同步仍在后台运行，正在等待…')
+          pollTimer = setTimeout(checkSession, 2_000)
+          return
         }
-        if (session.params.intervals?.length) {
-          setSelectedIntervals(session.params.intervals)
+
+        if (session.hasSession && session.state === 'paused' && session.params) {
+          // 自动回填参数
+          if (session.params.exchange) {
+            setSelectedExchange(session.params.exchange)
+          }
+          if (session.params.intervals?.length) {
+            setSelectedIntervals(session.params.intervals)
+          }
+          setSyncMode(session.params.mode)
+          setSyncState('paused')
+          setSyncResult('⏸️ 有已暂停的同步会话，点击"继续同步"续传')
+          return
         }
-        setSyncMode(session.params.mode)
-        setSyncState('paused')
-        setSyncResult('⏸️ 有已暂停的同步会话，点击"继续同步"续传')
-      }
-    }).catch(() => { /* 忽略 */ })
+
+        // completed 或无 session → 保持 idle
+        setSyncState('idle')
+      }).catch(() => { /* 忽略 */ })
+    }
+
+    checkSession()
+
+    return () => {
+      cancelled = true
+      if (pollTimer) clearTimeout(pollTimer)
+    }
   }, [])
 
   // ── beforeunload 保护 ─────────────────────────────────
@@ -346,7 +371,7 @@ export function ExchangeDetail() {
             <p style={{
               marginTop: '12px',
               fontWeight: 600,
-              color: syncResult.includes('❌') ? '#f44336' : syncResult.includes('⏸️') ? '#f57c00' : '#4caf50',
+              color: syncResult.includes('❌') ? '#f44336' : syncResult.includes('⏸️') ? '#f57c00' : syncResult.includes('⏳') ? '#1976d2' : '#4caf50',
             }}>
               {syncResult}
             </p>

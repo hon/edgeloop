@@ -330,7 +330,7 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
           }
           // 不从 currentSession = null 释放锁 — session 保持 paused 状态供查询
           lingerTimer = null
-        }, 30_000)
+        }, 5_000)
       }
     })
 

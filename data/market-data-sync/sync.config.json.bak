@@ -1,0 +1,78 @@
+{
+  "exchanges": {
+    "OKX": {
+      "enabled": true,
+      "intervals": ["3m", "15m", "1h", "4h", "1D"],
+      "symbols": "all",
+      "backfill": {
+        "batchSize": 300,
+        "maxConcurrent": 1
+      },
+      "request": {
+        "maxRetries": 3,
+        "rateLimitPerMin": 60
+      },
+      "autoSync": {
+        "enabled": true,
+        "marketType": "crypto",
+        "minIntervalMs": {
+          "3m": 900000,
+          "15m": 900000,
+          "1h": 900000,
+          "4h": 900000,
+          "1D": 900000
+        }
+      }
+    },
+    "TICKFLOW": {
+      "enabled": true,
+      "intervals": ["1D"],
+      "symbols": "all",
+      "backfill": {
+        "batchSize": 0,
+        "maxConcurrent": 5,
+        "countPerBatch": 10000,
+        "adjust": "forward"
+      },
+      "request": {
+        "maxRetries": 5,
+        "baseDelayMs": 1000,
+        "maxDelayMs": 30000,
+        "rateLimitPerMin": 50
+      },
+      "autoSync": {
+        "enabled": false,
+        "marketType": "a-stock",
+        "timezone": "Asia/Shanghai",
+        "closeHour": 15,
+        "closeMinute": 0
+      }
+    },
+    "PYTDX": {
+      "enabled": true,
+      "intervals": ["1D"],
+      "symbols": "all",
+      "symbolFilter": {
+        "codePrefixes": ["3", "6", "0"],
+        "excludeNamePatterns": ["ST"]
+      },
+      "backfill": {
+        "batchSize": 0,
+        "maxConcurrent": 3,
+        "countPerBatch": 5000
+      },
+      "request": {
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxDelayMs": 30000
+      },
+      "autoSync": {
+        "enabled": false,
+        "marketType": "a-stock",
+        "timezone": "Asia/Shanghai",
+        "closeHour": 15,
+        "closeMinute": 0
+      }
+    }
+  }
+}

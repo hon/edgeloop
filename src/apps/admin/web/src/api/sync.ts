@@ -128,7 +128,10 @@ export function fetchSyncHealth(): Promise<HealthResponse> {
 
 /** 暂停正在执行的同步，后端保存 checkpoint 后停止 */
 export function pauseSync(): Promise<PauseSyncResponse> {
-  return apiFetch<PauseSyncResponse>(`${API_BASE}/sync/pause`, { method: 'POST' })
+  return apiFetch<PauseSyncResponse>(`${API_BASE}/sync/pause`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
 }
 
 /**

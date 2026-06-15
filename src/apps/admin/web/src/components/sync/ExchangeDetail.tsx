@@ -51,6 +51,7 @@ export function ExchangeDetail() {
   const [logs, setLogs] = useState<LogEntry[]>([])
   const [syncState, setSyncState] = useState<SyncState>('idle')
   const [syncResult, setSyncResult] = useState<string | null>(null)
+  const [sessionRunning, setSessionRunning] = useState(true) // 初始 true，检测完成后改为 false
   const abortRef = useRef<AbortController | null>(null)
   const logEndRef = useRef<HTMLDivElement>(null)
   const nextLogId = useRef(0)
@@ -103,19 +104,23 @@ export function ExchangeDetail() {
     let cancelled = false
     let pollTimer: ReturnType<typeof setTimeout> | null = null
 
+    setSessionRunning(true) // 检测期间禁用按钮
+
     const checkSession = () => {
       fetchSyncSession().then(session => {
         if (cancelled) return
 
         if (session.hasSession && session.state === 'running') {
-          // session 仍在运行中（可能处于 linger 窗口内）→ 轮询等待
+          // session 仍在运行中（处于 linger 窗口内）→ 轮询等待
           setSyncResult('⏳ 上一轮同步仍在后台运行，正在等待…')
           pollTimer = setTimeout(checkSession, 2_000)
           return
         }
 
+        // 非 running：结束等待
+        setSessionRunning(false)
+
         if (session.hasSession && session.state === 'paused' && session.params) {
-          // 自动回填参数
           if (session.params.exchange) {
             setSelectedExchange(session.params.exchange)
           }
@@ -130,7 +135,9 @@ export function ExchangeDetail() {
 
         // completed 或无 session → 保持 idle
         setSyncState('idle')
-      }).catch(() => { /* 忽略 */ })
+      }).catch(() => {
+        if (!cancelled) setSessionRunning(false)
+      })
     }
 
     checkSession()
@@ -158,6 +165,7 @@ export function ExchangeDetail() {
   // ── 开始/继续同步 ─────────────────────────────────────
   const handleStartSync = useCallback(async () => {
     if (!selectedExchange || selectedIntervals.length === 0) return
+    if (sessionRunning) return // 后端 session 还在运行中，不可发起新同步
 
     // 暂停状态续传时不清除日志，保留上下文
     if (syncState !== 'paused') {
@@ -251,6 +259,16 @@ export function ExchangeDetail() {
 
   // ── 按钮属性 ─────────────────────────────────────────
   const getButtonProps = () => {
+    // session 检测中或 running → 按钮禁用
+    if (sessionRunning) {
+      return {
+        text: '⏳ 等待中…',
+        disabled: true,
+        onClick: () => {},
+        bgColor: '#9e9e9e',
+      }
+    }
+
     switch (syncState) {
       case 'syncing':
         return {

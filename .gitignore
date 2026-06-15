@@ -32,3 +32,6 @@ data/market-data-sync/kline.db
 data/market-data-sync/kline.db.wal
 data/market-data-sync/sync.state.json
 data/market-data-sync/kline.db.bak
+src/ai-orchestrator/server/data/market-data-sync/kline.db
+src/ai-orchestrator/server/data/market-data-sync/kline.db.wal
+src/ai-orchestrator/server/data/market-data-sync/sync.state.json

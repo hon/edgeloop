@@ -170,8 +170,8 @@ export function ExchangeDetail() {
     // 暂停状态续传时不清除日志，保留上下文
     if (syncState !== 'paused') {
       setLogs([])
-      setSyncResult(null)
     }
+    setSyncResult(null)
     setSyncState('syncing')
 
     if (syncState !== 'paused') {

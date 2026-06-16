@@ -37,9 +37,28 @@ pnpm orchestrator:start
 | `POST` | `/api/v1/order` | API Key | 执行交易（Phase 2.3 前返回 mock） |
 | `GET` | `/api/v1/positions` | API Key | 查询持仓（Phase 2.3 前返回空数组） |
 
+### Admin 路由
+
+| 方法 | 路径 | 认证 | 说明 |
+|------|------|------|------|
+| `POST` | `/api/v1/admin/sync/run` | API Key | 手动触发全量/增量同步 |
+| `POST` | `/api/v1/admin/sync/run-stream` | API Key | SSE 流式同步（实时日志推送） |
+| `POST` | `/api/v1/admin/sync/run-auto` | API Key | 触发自动同步模式 |
+| `POST` | `/api/v1/admin/sync/pause` | API Key | 暂停当前同步（保存 checkpoint） |
+| `GET` | `/api/v1/admin/sync/session` | API Key | 查询当前同步会话状态 |
+| `GET` | `/api/v1/admin/sync/status` | API Key | 查询整体同步状态概览 |
+| `GET` | `/api/v1/admin/sync/status/:exchange` | API Key | 查询指定数据源同步详情 |
+| `GET` | `/api/v1/admin/sync/sources` | API Key | 列出已注册数据源 |
+| `GET` | `/api/v1/admin/sync/config` | API Key | 读取当前同步配置 |
+| `PUT` | `/api/v1/admin/sync/config` | API Key | 更新同步配置（原子写入 + 备份） |
+| `POST` | `/api/v1/admin/sync/reset` | API Key | 重置指定会话同步状态 |
+| `GET` | `/api/v1/admin/sync/logs` | API Key | 列出同步日志文件 |
+| `GET` | `/api/v1/admin/sync/logs/:filename` | API Key | 查看日志文件尾部内容 |
+| `GET` | `/api/v1/admin/sync/health` | API Key | sync-engine 专属健康检查（DuckDB + 配置） |
+
 ### 认证
 
-交易相关路由（`/api/v1/order`、`/api/v1/positions`）受 API Key 保护：
+交易相关路由（`/api/v1/order`、`/api/v1/positions`）及所有 Admin 路由受 API Key 保护：
 
 - 请求时携带 `X-API-Key` 请求头
 - 服务端通过 `ORCHESTRATOR_API_KEY` 环境变量配置
@@ -55,4 +74,5 @@ pnpm orchestrator:start
 ## 关联文档
 
 - [编排层基础设施规范](../../../openspec/specs/ai-orchestrator--server/spec.md)
+- [Admin 后台 — 数据同步管理设计规范](../../../openspec/specs/apps--admin--sync-management/spec.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

@@ -161,6 +161,7 @@ LocalDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ─�
 ### 已知陷阱
 
 - [lesson-004](./lessons/lesson-index.md#lesson-004外部-api-交互必须有真实冒烟测试)：mock 测试通过 ≠ 真实环境能跑通，外部 API 必须有冒烟测试
+- [lesson-012](./lessons/lesson-index.md#lesson-012duckdb-pauseresume-竞态导致索引损坏)：pause/resume 竞态导致两个 DuckDB 连接并发打开同一文件，索引损坏（DuckDB 单写入者模型）
 
 ### 代码入口
 
@@ -199,6 +200,7 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 - [lesson-006](./lessons/lesson-index.md#lesson-006useref--usecallback-避免-stale-closure)：React stale closure 的标准解决方案
 - [lesson-007](./lessons/lesson-index.md#lesson-007callback--promise-桥接丢失错误元数据)：回调到 Promise 桥接时丢失结构化错误信息
 - [lesson-011](./lessons/lesson-index.md#lesson-011编排层-phase-22-实施决策经验)：proto 做契约 / 传输层按 Phase 适配 / 安全扫描不可跳过
+- [lesson-012](./lessons/lesson-index.md#lesson-012duckdb-pauseresume-竞态导致索引损坏)：Admin 路由中 pause/resume 操作的 DuckDB 并发安全问题（跨域影响数据管道）
 
 ### 代码入口
 

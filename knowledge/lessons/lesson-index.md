@@ -19,6 +19,7 @@
 | 009 | [worktree 合并后构建产物和未提交修改易丢失](./lesson-009-worktree-merge-lost-changes.md) | git worktree remove --force 导致未提交代码永久丢失 | 架构总览 |
 | 010 | [基础设施层错误处理用装饰器模式](./lesson-010-decorator-retry-pattern.md) | 不改接口、不侵入插件、消费者可选的最小侵入方案 | 架构总览 |
 | 011 | [编排层 Phase 2.2 实施决策经验](./lesson-011-orchestrator-foundation-http-not-grpc.md) | proto 做契约 / HTTP 过渡 / 安全扫描不可跳过 | 编排与AI |
+| 012 | [DuckDB pause/resume 竞态导致索引损坏](./lesson-012-duckdb-concurrent-pause-resume.md) | pause handler 返回 200 时旧 handler 未完成清理，两连接并发打开同一 .duckdb 文件 | 数据管道 |
 
 ## 添加规则
 

@@ -8,7 +8,7 @@
 
 | # | 模式 | 症状 | 根因 | 影响领域 |
 |---|------|------|------|---------|
-| — | *暂无记录，待首次 Bug 修复后由 docs-curator 自动填充* | — | — | — |
+| 001 | [DuckDB 并发写入导致索引损坏](#bug-001duckdb-并发写入导致索引损坏) | `Invalid bitmask for FixedSizeAllocator`，数据库永久失效 | pause/resume 竞态导致两个 DuckDBWriter 同时打开同一 `.duckdb` 文件 | 数据管道 |
 
 ## 添加规则
 
@@ -20,12 +20,15 @@
 
 ## 模式详情
 
-<!-- 格式：
-### BUG-001：模式名称
+### BUG-001：DuckDB 并发写入导致索引损坏
 
-- **症状**：用户/日志中看到的现象
-- **根因**：导致 Bug 的根本原因
-- **修复原则**：修复此类 Bug 应遵循的原则
-- **关联修复**：链接到 `openspec/changes/archive/` 中的修复变更
-- **影响领域**：[领域链接](../INDEX.md)
--->
+- **症状**：`Invalid bitmask for FixedSizeAllocator` → `FATAL: database has been invalidated`。DuckDB 数据库文件永久失效，所有读写操作失败。
+- **根因**：异步清理与锁检查的时序竞态。pause handler 返回 HTTP 200 时，旧 run-stream handler 的 `db.close()` 尚未执行，但 `acquireLock()` 仅检查 `state !== 'running'`（此时 state 已被 pause handler 改为 `'paused'`），导致新同步请求立即获取锁并创建新的 `DuckDBWriter` 打开同一文件。两个连接并发访问 `.duckdb` 文件，违反 DuckDB 的单写入者约束。
+- **修复原则**：
+  1. 资源清理状态（`cleaningUp`）应与业务状态（`state`）解耦，分别管理
+  2. 任何异步 handler 在析构资源期间，锁检查必须同时考虑业务状态和资源状态
+  3. 异常路径必须覆盖资源释放，避免清理标志永久卡住
+  4. DuckDB 的打开/关闭操作必须有应用层互斥保护
+- **关联修复**：`src/ai-orchestrator/server/src/routes/admin.ts` — 新增 `SyncSession.cleaningUp` 标志位
+- **关联经验**：[lesson-012](../lessons/lesson-012-duckdb-concurrent-pause-resume.md)
+- **影响领域**：[数据管道](../INDEX.md#领域数据管道-data-pipeline)

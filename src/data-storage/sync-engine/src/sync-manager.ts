@@ -238,7 +238,7 @@ export class SyncManager {
       return report
     }
 
-    const source = factory({})
+    const source = factory({ symbolFilter: exCfg.symbolFilter })
     await source.connect({})
     const intervals = exCfg.intervals.filter(i => !intervalFilter || i === intervalFilter)
 
@@ -338,7 +338,7 @@ export class SyncManager {
       return report
     }
 
-    const source = factory({})
+    const source = factory({ symbolFilter: exCfg.symbolFilter })
     await source.connect({})
 
     // Feature detection：仅当 source 支持批量查询时走批量模式

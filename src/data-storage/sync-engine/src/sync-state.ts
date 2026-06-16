@@ -107,7 +107,34 @@ export class SyncStateManager {
     if (!existsSync(this.path)) {
       return { version: 1, lastUpdated: new Date().toISOString(), sessions: {} }
     }
-    return JSON.parse(readFileSync(this.path, 'utf-8'))
+    const state: SyncState = JSON.parse(readFileSync(this.path, 'utf-8'))
+    // 迁移：将旧格式的小写周期 key（'1d', '1w'）转为项目规范的大写格式（'1D', '1W'）。
+    // 项目规范（AGENTS.md）：日线以上大写，日线以下小写。
+    // 旧版 pytdx adapter 曾用小写 '1d' 写状态文件，导致 hasCompletedIntervals 等
+    // 使用大写 '1D' 查询时永远找不到对应记录。
+    this.#normalizeIntervalKeys(state)
+    return state
+  }
+
+  /** 将 state 中的周期 key 规范化为项目标准格式 */
+  #normalizeIntervalKeys(state: SyncState): void {
+    // 旧格式 → 新格式 映射（仅需转换大小写不一致的周期）
+    const NORMALIZE_MAP: Record<string, string> = {
+      '1d': '1D',
+      '1w': '1W',
+    }
+    for (const exchange of Object.keys(state.sessions)) {
+      for (const symbol of Object.keys(state.sessions[exchange])) {
+        const symSessions = state.sessions[exchange][symbol]
+        for (const inv of Object.keys(symSessions)) {
+          const normalized = NORMALIZE_MAP[inv]
+          if (normalized && normalized !== inv) {
+            symSessions[normalized] = symSessions[inv]
+            delete symSessions[inv]
+          }
+        }
+      }
+    }
   }
 
   /**

@@ -16,6 +16,10 @@ coverage/
 build/
 .next/
 
+# bug 截图
+screenshots/
+screenshot/
+
 # 本地市场数据 — DuckDB 数据库和同步状态
 
 # understand skill — 知识图谱缓存
@@ -23,6 +27,11 @@ build/
 
 # tsup 内部配置文件（构建时自动生成）
 tsup.config.bundled_*.mjs
+
+# 构建产物 — TypeScript 编译输出
+src/data-storage/sync-engine/index.js
+src/shared/errors/index.js
+src/shared/telemetry/index.js
 
 # 构建产物
 apps/_jernal/

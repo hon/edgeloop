@@ -41,7 +41,8 @@
 
 ### 关键决策
 
-- *暂无 ADR，待后续补充*
+- [ADR-001](./decisions/ADR-001-duckdb-as-local-store.md) — 为什么选 DuckDB 而非 SQLite
+- [ADR-002](./decisions/ADR-002-canonical-provider-native-tables.md) — 为什么用 Canonical + Provider-Native 两层表设计
 
 ### 已知陷阱
 
@@ -79,7 +80,8 @@ LocalDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ─�
 
 ### 关键决策
 
-- *暂无 ADR，待后续补充*
+- [ADR-001](./decisions/ADR-001-duckdb-as-local-store.md) — 为什么选 DuckDB 而非 SQLite
+- [ADR-002](./decisions/ADR-002-canonical-provider-native-tables.md) — 为什么用 Canonical + Provider-Native 两层表设计
 
 ### 已知陷阱
 
@@ -151,8 +153,10 @@ LocalDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ─�
 ### 关键决策与约束
 
 - 适配器模式：`SyncSource` 接口统一
-- 多源数据架构：Canonical + Provider-Native 两层
+- 多源数据架构：Canonical + Provider-Native 两层 — 详见 [ADR-002](./decisions/ADR-002-canonical-provider-native-tables.md)
 - 分页规范：Offset-based / Cursor-based
+- [ADR-001](./decisions/ADR-001-duckdb-as-local-store.md) — 为什么选 DuckDB 而非 SQLite
+- [ADR-003](./decisions/ADR-003-python-subprocess-integration.md) — Python 子进程集成模式
 
 ### 已知陷阱
 
@@ -186,7 +190,7 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 
 ### 关键设计决策
 
-- **演化策略**：Phase 2 普通编排 → Phase 4 渐进引入 AI
+- **演化策略**：Phase 2 普通编排 → Phase 4 渐进引入 AI — 详见 [ADR-004](./decisions/ADR-004-orchestrator-http-transition.md)
 - **工具化接口**：`ToolDefinition` 从 Day 1 按最终形态定义
 
 ### 已知陷阱

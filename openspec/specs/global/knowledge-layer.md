@@ -365,29 +365,31 @@ AI 在排查前已获得该领域的完整上下文（specs、设计决策、已
 
 > 在 v1 目录结构已搭建的基础上，按以下顺序推进。
 
-### 11.1 立即行动 — cto-orchestrate 集成（变更 `integrate-knowledge-layer`）
+### 11.1 立即行动 — cto-orchestrate 集成（变更 `integrate-knowledge-layer`） ✅ 已完成
 
-知识层的核心价值在于 AI 工作流中自动加载上下文，而非人工查阅。当前 `cto-orchestrate` 技能尚未集成知识层，需要单独创建 OpenSpec 变更来完成。
+`integrate-knowledge-layer` 变更已实施并归档（`2026-06-16-integrate-knowledge-layer`），`docs-curator` agent 已创建并集成到 cto-orchestrate 工作流中。
 
-| 步骤 | 内容 |
-|------|------|
-| `/opsx-propose integrate-knowledge-layer` | 创建变更提案，覆盖下文三个改动点 |
-| 改动点 1 | 修改 `cto-orchestrate` SKILL.md：在 Bug 流程阶段一之前插入「加载 `knowledge/INDEX.md` → 关键词匹配领域条目」步骤（对应 §9.1） |
-| 改动点 2 | 修改 `cto-orchestrate` SKILL.md：在功能流程阶段二 `codegraph_impact` 之后插入「查询 INDEX.md 确认受影响领域的已知约束和陷阱」步骤（对应 §9.2） |
-| 改动点 3 | 修改 `AGENTS.md`：在「会话启动时」新增第 5 步「加载 `knowledge/INDEX.md` 获取领域上下文」 |
-| 附带修复 | `knowledge/decisions/ADR-000-template.md` 状态字段枚举值标准化为 `提案 \| 已接受 \| 已废弃 \| 已取代`，补充「相关 ADR」字段 |
-| `/opsx-apply` + `/opsx-archive` | 实施、测试、审查、归档 |
+| 步骤 | 内容 | 状态 |
+|------|------|------|
+| `/opsx-propose integrate-knowledge-layer` | 创建变更提案 | ✅ |
+| 改动点 1 | Bug 流程新增阶段〇.五「知识层加载」 | ✅ |
+| 改动点 2 | 功能流程阶段二新增 INDEX.md 查询 | ✅ |
+| 改动点 3 | AGENTS.md 会话启动新增第 5 步 | ✅ |
+| 附带修复 | ADR-000-template.md 状态枚举标准化 | ✅ |
+| `/opsx-apply` + `/opsx-archive` | 实施、归档 | ✅ |
 
-### 11.2 随工作流自然积累（v1.1）
+### 11.2 随工作流自然积累（v1.1） ✅ 已完成
 
-cto-orchestrate 集成完成后，以下维护操作由 CTO agent 在工作流断点自动触发：
+`integrate-knowledge-layer` 和 `add-docs-curator-agent` 均已完成。docs-curator agent 已集成到 cto-orchestrate 工作流中，在 code-reviewer 通过后自动执行文档同步与知识层维护。以下维护操作随日常 Bug/功能工作流自动触发：
 
-| 工作流节点 | 操作 |
-|-----------|------|
-| Bug 修复完成 | 判断根因是否属于可复现模式 → 若是，写入 `bugs/pattern-index.md` + 更新对应领域条目的「已知陷阱」 |
-| 功能开发产生新经验 | 判断是否值得记录 → 若是，写入 `lessons/lesson-index.md` |
-| 架构级变更归档后 | 检查是否满足 `meta/change-index.md` 入选标准 → 满足则追加条目 |
-| 新增业务域或 spec | 更新 INDEX.md 和 `domains/` 对应文件 |
+| 工作流节点 | 负责 agent | 操作 |
+|-----------|-----------|------|
+| Bug 修复完成 | docs-curator | 判断根因是否属于可复现模式 → 若是，写入 `bugs/pattern-index.md` + 更新对应领域条目的「已知陷阱」 |
+| 功能开发产生新经验 | docs-curator | 判断是否值得记录 → 若是，写入 `lessons/lesson-index.md` |
+| 架构级变更归档后 | docs-curator | 检查是否满足 `meta/change-index.md` 入选标准 → 满足则追加条目 |
+| 新增业务域或 spec | docs-curator | 更新 INDEX.md 和 `domains/` 对应文件 |
+
+> `bugs/pattern-index.md` 为空壳、`meta/change-index.md` 已填充 9 条历史关键变更。内容在首次 Bug/功能流程触发后开始自动积累。
 
 ### 11.3 经验迁移（v1.2） ✅ 已完成
 
@@ -405,11 +407,11 @@ cto-orchestrate 集成完成后，以下维护操作由 CTO agent 在工作流�
 
 ### 11.4 远期增强（v2）
 
-| 项目 | 说明 |
-|------|------|
-| `understand-domain` 联动 | 将 domain flow graph 存入 `domains/` |
-| 知识层健康检查 | 定期（每 10 次归档）运行：死链检测、领域条目 staleness 检查（> 3 月未更新则标记） |
-| ADR 补录 | 回顾 `openspec/changes/archive/` 中的关键决策，补录为正式 ADR |
+| 项目 | 说明 | 状态 |
+|------|------|------|
+| ADR 补录 | 回顾 `openspec/changes/archive/` 中的关键决策，补录为正式 ADR | ✅ ADR-001~004 已补录（DuckDB、两层表、Python 子进程、HTTP 过渡策略） |
+| 知识层健康检查 | 定期（每 10 次归档）运行：死链检测、领域条目 staleness 检查（> 3 月未更新则标记） | ⬜ 待实现 |
+| `understand-domain` 联动 | 将 domain flow graph 存入 `domains/` | ⬜ 待代码成熟 |
 
 ---
 

@@ -363,7 +363,7 @@ export class PytdxProcessError extends PytdxFetchError {
 }
 ```
 
-> **设计依据**：遵循项目经验 [`callback-to-promise-status-loss`](../../../.opencode/experiences/2026-06-08-callback-to-promise-status-loss.md) 的原则——回调/子进程通信边界应传递结构化错误对象，以便上游重试逻辑判断是否可恢复。
+> **设计依据**：遵循项目经验 [Callback → Promise 桥接时错误状态码信息丢失](../../../knowledge/lessons/lesson-007-callback-to-promise-status-loss.md) 的原则——回调/子进程通信边界应传递结构化错误对象，以便上游重试逻辑判断是否可恢复。
 
 PytdxAdapter 在 `fetchKlines()` 内部应对 `PytdxConnectionError` 和 `PytdxTimeoutError` 执行自动重试（参照 `sync-engine-resilience.md` 的 `withRetry` 模式），重试次数通过 `sync.config.json` 的 `request.maxRetries` 配置。
 

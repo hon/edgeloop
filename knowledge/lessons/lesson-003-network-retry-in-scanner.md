@@ -3,6 +3,7 @@ tags: [scanner, network, retry, TLS, proxy, okx]
 related: [apps/scanner/server/scanner-service.ts, packages/market-data-okx-plugin/src/client.ts]
 date: 2026-06-08
 importance: medium
+domain: [策略信号]
 ---
 
 # 扫描过程中瞬态网络错误应重试而非直接失败

@@ -5,6 +5,7 @@ related:
   - packages/market-data-okx-plugin/src/types.ts
 date: 2026-06-08
 importance: high
+domain: [行情数据]
 ---
 
 # Node.js 原生 fetch 不支持 https_proxy 环境变量

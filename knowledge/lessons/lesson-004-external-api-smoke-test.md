@@ -3,6 +3,7 @@ tags: [testing, integration-test, external-api, pytdx, data-sync]
 related: [src/data-storage/sync-engine/src/sources/pytdx/, src/data-storage/sync-engine/src/sources/pytdx/mappers.ts]
 date: 2026-06-13
 importance: high
+domain: [数据管道]
 ---
 
 # 与外部 API 交互必须用真实数据验证连通性和格式

@@ -6,6 +6,7 @@ related:
   - .opencode/skills/finishing-a-development-branch
 date: 2026-06-08
 importance: high
+domain: [架构总览]
 ---
 
 # worktree 合并到主分支后，构建产物和未提交修改容易丢失

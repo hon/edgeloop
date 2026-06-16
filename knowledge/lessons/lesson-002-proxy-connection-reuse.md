@@ -3,6 +3,7 @@ tags: [network, proxy, keep-alive, okx, scanner, TLS, performance]
 related: [packages/market-data-okx-plugin/src/client.ts]
 date: 2026-06-08
 importance: high
+domain: [行情数据]
 ---
 
 # HTTP CONNECT 代理隧道应复用连接而非每次新建

@@ -3,6 +3,7 @@ tags: [callback, promise, error-handling, status-code, bridge]
 related: [apps/scanner/web/src/hooks/useApiCall.ts, apps/scanner/web/src/api/scan.ts]
 date: 2026-06-08
 importance: high
+domain: [编排与AI]
 ---
 
 # Callback → Promise 桥接时错误状态码信息丢失

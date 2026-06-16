@@ -3,6 +3,7 @@ tags: [react, hooks, useRef, closure, stale-closure, useCallback]
 related: [apps/scanner/web/src/hooks/useApiCall.ts]
 date: 2026-06-08
 importance: medium
+domain: [编排与AI]
 ---
 
 # useRef + useCallback 避免 stale closure 的模式

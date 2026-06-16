@@ -87,17 +87,19 @@
 
 ### 2.4 知识层
 
-#### 经验仓库（`.opencode/experiences/`）
+#### 经验仓库（`knowledge/lessons/`）
 
-| 分类 | 经验数 | 标签关键词 |
-|------|--------|-----------|
-| architecture / design-pattern | 1 | error-handling, decorator, retry |
-| build / tsup | 1 | tsup, dts, build, typescript |
-| callback / promise | 1 | callback, promise, error-handling, bridge |
-| react / hooks | 1 | useRef, closure, stale-closure |
-| react / testing | 1 | act, setTimeout, vitest, react-19 |
-| git / worktree | 1 | worktree, git, merge |
-| network / proxy | 3 | proxy, fetch, scanner, TLS, keep-alive |
+经验已从 `.opencode/experiences/` 迁移至 `knowledge/lessons/`，以独立文件形式存储（`lesson-NNN-{topic}.md`），每条包含完整上下文、根因分析、解决方案和领域关联。`lesson-index.md` 为纯目录索引。
+
+| 分类 | 经验数 | 涉及领域 |
+|------|--------|---------|
+| 网络/代理 | 2 | 行情数据 |
+| 扫描/重试 | 1 | 策略信号 |
+| 测试策略 | 2 | 数据管道、编排与AI |
+| React/Hooks | 3 | 编排与AI |
+| 构建/工具链 | 2 | 架构总览 |
+| 架构/模式 | 1 | 架构总览 |
+| 编排/安全 | 1 | 编排与AI |
 
 #### 升格机制
 

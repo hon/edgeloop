@@ -144,11 +144,11 @@ description: 文档维护者 — 变更实施后自动同步 README、架构总�
 
 ### 步骤 4：经验捕获
 
-**目标**：判断是否值得写入 `.opencode/experiences/`。
+**目标**：判断是否值得写入 `knowledge/lessons/`。
 
 **操作**：
 
-1. 对照 `.opencode/experiences/INDEX.md` 的捕获规则：
+1. 对照 `knowledge/lessons/lesson-index.md` 的添加规则：
 
    | 值得记录 | 不必记录 |
    |---------|---------|

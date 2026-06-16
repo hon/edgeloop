@@ -282,14 +282,9 @@ knowledge/
 
 `knowledge/` 是索引和理由层，不复制 `specs/` 中的接口契约。如果发现需要补充设计理由，应写入 `decisions/` 中的 ADR。
 
-### 8.3 经验迁移计划
+### 8.3 经验迁移已完成
 
-`.opencode/experiences/` 中的现有经验文件逐步迁移至 `knowledge/lessons/`：
-
-1. 按话题分类（architecture、build、network、react 等）
-2. 每个经验文件保留原有内容，增加"关联领域"元信息
-3. 迁移完成后 `.opencode/experiences/` 仅保留 `INDEX.md` 指向 `knowledge/lessons/`
-4. **同步更新 AGENTS.md**：迁移完成后，AGENTS.md 中「会话启动时」第 4 步（"读取 `.opencode/experiences/INDEX.md` 获取经验索引"）需更新为指向 `knowledge/lessons/INDEX.md`
+`.opencode/experiences/` 中的 11 条经验已全部迁移至 `knowledge/lessons/`，原始目录已删除。经验现在以独立文件形式存储（`lesson-NNN-{topic}.md`），`lesson-index.md` 为纯目录索引。每条经验包含完整的上下文、问题、根因分析、解决方案，以及 `domain` 元信息关联到对应领域。
 
 ### 8.4 维护责任归属
 

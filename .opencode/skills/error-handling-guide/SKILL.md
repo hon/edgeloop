@@ -357,8 +357,8 @@ stream$.pipe(
 
 ## 关联经验
 
-本 skill 整合了以下 `.opencode/experiences/` 中的经验：
+本 skill 整合了以下 `knowledge/lessons/` 中的经验：
 
-- [装饰器模式用于基础设施层错误处理](../.opencode/experiences/2026-06-08-decorator-retry-pattern.md)
-- [Callback → Promise 桥接时错误状态码信息丢失](../.opencode/experiences/2026-06-08-callback-to-promise-status-loss.md)
-- [扫描过程中瞬态网络错误应重试而非直接失败](../.opencode/experiences/2026-06-08-network-retry-in-scanner.md)
+- [装饰器模式用于基础设施层错误处理](../../knowledge/lessons/lesson-010-decorator-retry-pattern.md)
+- [Callback → Promise 桥接时错误状态码信息丢失](../../knowledge/lessons/lesson-007-callback-to-promise-status-loss.md)
+- [扫描过程中瞬态网络错误应重试而非直接失败](../../knowledge/lessons/lesson-003-network-retry-in-scanner.md)

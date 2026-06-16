@@ -57,7 +57,7 @@
 - 改造 Scanner 增加 gRPC server 会引入不必要的风险，且收益要到 Phase 3 才体现
 - 接口契约先行（proto 定义 + TS 类型同步）与传输层分离——Phase 3 升级 gRPC 时无需改接口语义
 - 这与架构文档 §6.1 的 Phase 2 → Phase 4 渐进升级策略一致：**先用普通代码跑通链路，再逐步升级**
-- 渐进升级模式已记录在项目经验中（参见 `.opencode/experiences/INDEX.md` 标签 `architecture / design-pattern`），核心理念"不改已有接口，在标准契约上渐进增强"在此处同样适用
+- 渐进升级模式已记录在项目经验中（参见 `knowledge/lessons/lesson-index.md`），核心理念"不改已有接口，在标准契约上渐进增强"在此处同样适用
 
 因此本文档标题中的"方式 B"即指：**Phase 2.2 提前、编排层骨架先行、Scanner 通过 HTTP Client 集成、trading-engine 用接口 stub 占位、gRPC 只做契约不做传输层。**
 

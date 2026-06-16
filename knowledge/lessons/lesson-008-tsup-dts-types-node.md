@@ -3,6 +3,7 @@ tags: [tsup, dts, build, typescript, node, types]
 related: [packages/market-data/tsconfig.json, packages/market-data/package.json]
 date: 2026-06-08
 importance: medium
+domain: [架构总览]
 ---
 
 # tsup DTS 构建需要 tsconfig 中显式配置 types: ["node"]

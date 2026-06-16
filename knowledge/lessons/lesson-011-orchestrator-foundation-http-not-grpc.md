@@ -3,6 +3,7 @@ tags: [orchestrator, architecture, http, grpc, phase-planning, security, review]
 related: [src/ai-orchestrator/server/, src/shared/errors/, openspec/specs/global/ai-orchestrator-foundation.md]
 date: 2026-06-14
 importance: high
+domain: [编排与AI]
 ---
 
 # Phase 2.2 编排层基础设施建设经验

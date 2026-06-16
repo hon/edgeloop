@@ -25,12 +25,13 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
 在开始任何工作之前（阶段〇之前），先加载跨会话记忆：
 
 1. 使用 `claude_mem_search` 搜索当前需求相关的关键词
-   - 如果用户提到具体功能名（如“数据源插件”），搜索该名称
+   - 如果用户提到具体功能名（如"数据源插件"），搜索该名称
    - 如果用户提到包名（如 `market-data`），搜索该包名
-   - 如果用户说“之前讨论过”，搜索相关话题关键词
-2. 搜索 `“change”` 或 `“propose”` 获取最近变更列表
-3. 使用 `codegraph_files` 查看项目整体结构，了解包布局和文件组织
-4. 将历史决策、已有设计约束纳入当前上下文
+   - 如果用户说"之前讨论过"，搜索相关话题关键词
+2. 搜索 `"change"` 或 `"propose"` 获取最近变更列表
+3. 加载 `knowledge/INDEX.md` 获取全域领域上下文（5 个业务域的核心 Specs、数据流、已知陷阱）
+4. 使用 `codegraph_files` 查看项目整体结构，了解包布局和文件组织
+5. 将历史决策、已有设计约束纳入当前上下文
 
 ---
 
@@ -121,10 +122,13 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
    - 合入修复：`git merge <branch-name> --no-ff`
    - 删除临时分支：`git branch -d <branch-name>`
    - 如果使用了 worktree，确认 worktree 已清理
-4. **经验捕获**（修复完成后）
-   - 对照 INDEX.md 的捕获规则判断是否值得记录
-   - 如果根因是非显而易见的（如 API 行为与文档不符、环境差异、第三方库限制）→ 写入 `knowledge/lessons/`
-   - 如果是简单的配置错误或笔误 → 不必记录
+4. **经验捕获与知识层维护**（修复完成后）
+    - 调用 `docs-curator` subagent 执行经验捕获 + 知识层维护：
+      ```
+      subagent: docs-curator
+      prompt: 对 Bug 修复 <bug-description> 执行经验捕获与知识层维护。修改文件列表：[列出]，根因：[简述]。
+      ```
+    - docs-curator 将判断是否需要记录经验（→ `knowledge/lessons/`）、是否需要记录 Bug 模式（→ `bugs/pattern-index.md`）
 
 ## Bug → 功能缺失 切换规则
 
@@ -270,12 +274,13 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
 
 | 用户原话 | 任务类型 | 执行流程 |
 |---------|---------|---------|
-| “修复登录按钮点不了的问题” | Bug | Bug 标准流程（全部走完整流程，不设快速通道） |
-| “增加一个导出 CSV 按钮” | 功能需求 | 完整工作流（功能开发需记录决策） |
-| “报错 `TypeError: Cannot read property 'x' of undefined`，以前是可以的” | Bug（回归）| Bug 标准流程（完整 systematic-debugging） |
-| “这个功能能不能改成异步的？” | 功能需求（改动既有行为）| 功能完整流程（影响现有契约） |
-| “把那个常量从 10 改成 20” | 功能需求（配置值）| 若为 .env / config.json 等配置文件值则属非代码修改例外；若为业务逻辑常量需走完整流程 |
-| “测试报错，但我不确定是代码问题还是环境问题” | Bug | Bug 完整流程（无法立刻复现） |
+| “扫描 OKX 永续合约中途报 TLS 握手失败” | Bug | Bug 标准流程（阶段〇.五加载行情数据域 → systematic-debugging 根因调查） |
+| “新增东方财富数据源插件” | 功能需求 | 功能完整流程（阶段二查数据管道域已知陷阱 → /opsx-propose → apply → archive） |
+| “`TypeError: Cannot read property 'dataSource' of undefined`，之前 pytdx 同步是正常的” | Bug（回归）| Bug 标准流程（完整 systematic-debugging） |
+| “把 Scanner 的扫描超时从 30s 改成 60s” | 功能需求（配置值）| 若为 .env / config.json 等配置文件值则属非代码修改例外；若为业务逻辑常量需走完整流程 |
+| “合并 worktree 后前端构建产物丢失” | Bug | Bug 完整流程（涉及 git/worktree 领域，查架构总览域已知陷阱） |
+| “这个 RSI 指标的计算逻辑能不能改成用 talib？” | 功能需求（改动既有行为）| 功能完整流程（涉及策略信号域，影响现有扫描规则） |
+| “sync-engine 的 DuckDB 写入报错，不确定是数据问题还是环境问题” | Bug | Bug 完整流程（数据管道域，查 ADR-001 已知陷阱） |
 
 ---
 

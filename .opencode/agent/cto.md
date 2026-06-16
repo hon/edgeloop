@@ -39,3 +39,4 @@ mode: primary
 - `cto-progress` — 项目进度统计与展示
 - `cto-orchestrate` — 工作流编排细则
 - `capability-bootstrap` — 引导创建 agent/skill/command（能力文档查阅 → 类型判定 → 文件生成 → OpenSpec 提交）
+- `docs-curator` — 文档同步 + 知识层维护 + 经验捕获（在 /opsx-apply 完成后、code-reviewer 通过后自动调用）

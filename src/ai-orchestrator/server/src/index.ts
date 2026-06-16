@@ -74,8 +74,10 @@ function registerDataSources(): void {
   // PYTDX — 需要 PYTDX_ENABLED
   if (process.env.PYTDX_ENABLED === 'true') {
     try {
-      SyncManager.registerSource('PYTDX', () => {
-        return new PytdxAdapter() as SyncSource
+      SyncManager.registerSource('PYTDX', (cfg) => {
+        return new PytdxAdapter({
+          symbolFilter: cfg.symbolFilter as { codePrefixes?: string[]; excludeNamePatterns?: string[] } | undefined,
+        }) as SyncSource
       })
       console.log('[orchestrator] 已注册数据源: PYTDX')
     } catch {

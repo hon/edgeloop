@@ -16,7 +16,8 @@ import {
   statSync,
   mkdirSync,
 } from 'node:fs'
-import { join, resolve, basename } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { ErrorCodes } from '@hon/trading-agents/errors'
 import { requireAuth } from '../middleware/auth'
 import {
@@ -28,11 +29,43 @@ import {
 } from '@hon/trading-agents/market-data-sync'
 import type { SyncConfig } from '@hon/trading-agents/market-data-sync'
 
-/** sync-engine 依赖的路径常量（与 sync-engine CLI 共用） */
-export const SYNC_CONFIG_PATH = 'data/market-data-sync/sync.config.json'
-const STATE_PATH = 'data/market-data-sync/sync.state.json'
-export const DB_PATH = 'data/market-data-sync/kline.db'
-const LOGS_DIR = 'data/market-data-sync/logs'
+/**
+ * 计算项目根目录（trading-agents 仓库根路径）。
+ *
+ * 兼容两种运行模式：
+ * - tsx dev 模式：_currentDir = src/ai-orchestrator/server/src/routes/，需上溯 5 级
+ * - dist/index.cjs 编译模式：_currentDir = dist/，需上溯 4 级
+ *
+ * 采用动态上溯：从 _currentDir 逐级向上查找 .env 文件。
+ * .env 是项目根目录的唯一可靠标记（其他标记如 data/market-data-sync/
+ * 可能存在于子目录中，造成误判）。
+ */
+const _currentDir = typeof __dirname !== 'undefined'
+  ? __dirname
+  : dirname(fileURLToPath(import.meta.url))
+
+function findProjectRoot(start: string): string {
+  let dir = start
+  // 逐级向上查找 .env，最多 10 层防止死循环
+  for (let i = 0; i < 10; i++) {
+    if (existsSync(resolve(dir, '.env'))) {
+      return dir
+    }
+    const parent = resolve(dir, '..')
+    if (parent === dir) break // 到达文件系统根目录
+    dir = parent
+  }
+  // 回退到硬编码的 4 级上溯（兼容 dist/index.cjs 标准路径）
+  return resolve(start, '..', '..', '..', '..')
+}
+
+const PROJECT_ROOT = findProjectRoot(_currentDir)
+
+/** sync-engine 依赖的路径常量（基于项目根目录，兼容 pnpm --filter 切换目录） */
+export const SYNC_CONFIG_PATH = resolve(PROJECT_ROOT, 'data/market-data-sync/sync.config.json')
+const STATE_PATH = resolve(PROJECT_ROOT, 'data/market-data-sync/sync.state.json')
+export const DB_PATH = resolve(PROJECT_ROOT, 'data/market-data-sync/kline.db')
+const LOGS_DIR = resolve(PROJECT_ROOT, 'data/market-data-sync/logs')
 
 // ─── Session 管理 ────────────────────────────────────────
 

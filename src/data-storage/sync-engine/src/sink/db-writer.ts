@@ -53,7 +53,7 @@ export class DuckDBWriter {
         )
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err)
-        if (msg.includes('duplicate') || msg.includes('UNIQUE')) {
+        if (/duplicate|unique|constraint/i.test(msg)) {
           continue
         }
         throw err
@@ -87,7 +87,7 @@ export class DuckDBWriter {
         )
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err)
-        if (msg.includes('duplicate') || msg.includes('UNIQUE')) {
+        if (/duplicate|unique|constraint/i.test(msg)) {
           continue
         }
         throw err

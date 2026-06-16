@@ -30,7 +30,9 @@
     "inventory:update": "npx tsx .opencode/skills/cto-progress/scripts/sync-inventory.ts update",
     "inventory:list": "npx tsx .opencode/skills/cto-progress/scripts/sync-inventory.ts list",
     "dashboard": "npx serve . -l 4000",
-    "setup-hooks": "bash scripts/git-hooks/install-hooks.sh"
+    "setup-hooks": "bash scripts/git-hooks/install-hooks.sh",
+    "admin:dev":"pnpm --filter @hon/trading-agents/admin dev",
+    "admin:build":"pnpm --filter @hon/trading-agents/admin build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.16",

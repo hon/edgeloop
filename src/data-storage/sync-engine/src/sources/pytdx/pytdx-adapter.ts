@@ -16,8 +16,11 @@ const FETCHER_PATH = resolve(__dirname, 'fetcher.py')
 /** Python 可执行文件名，可通过 PYTHON_BIN 环境变量覆盖（如 python、python3.11） */
 const PYTHON_BIN = process.env.PYTHON_BIN || 'python3'
 
-/** 默认子进程超时（毫秒） */
+/** 默认子进程超时（毫秒）— K 线获取 */
 const DEFAULT_TIMEOUT_MS = 60_000
+
+/** 获取证券列表的超时（毫秒）— 需要连接 + 多页拉取，耗时较长 */
+const SECURITIES_TIMEOUT_MS = 300_000
 
 /**
  * 判断错误是否为 execa 超时错误。
@@ -127,7 +130,7 @@ export class PytdxAdapter implements SyncSource {
    * @returns 证券代码列表
    */
   async fetchSymbols(): Promise<string[]> {
-    const allCodes: string[] = []
+    const codeSet = new Set<string>()
     let total = 0
     let passed = 0
 
@@ -135,6 +138,7 @@ export class PytdxAdapter implements SyncSource {
       const result = await this.execPython(
         ['securities', '--exchange', exchange],
         `获取 ${exchange} 证券列表`,
+        SECURITIES_TIMEOUT_MS,
       )
       const lines = result.stdout.trim().split('\n').filter(l => l.trim())
       for (const line of lines) {
@@ -153,11 +157,12 @@ export class PytdxAdapter implements SyncSource {
     }
 
     if (total > 0) {
+      const uniq = codeSet.size
       const skipped = total - passed
-      console.log(`[PYTDX] 过滤: ${total} → ${passed} 个标的（跳过 ${skipped} 个）`)
+      console.log(`[PYTDX] 过滤: ${total} → ${passed} 个标的（跳过 ${skipped} 个），去重后 ${uniq} 个`)
     }
 
-    return allCodes
+    return Array.from(codeSet)
   }
 
   /**
@@ -173,6 +178,40 @@ export class PytdxAdapter implements SyncSource {
    * @param _to - 结束时间戳（Unix ms）— 当前通过 count 控制数据量
    * @returns ARawRow 数组
    */
+  /**
+   * 项目周期格式 → pytdx 周期名映射。
+   * 项目规范（AGENTS.md）：
+   *   - 日线以上大写: '1D', '1W', '1M'
+   *   - 日线以下小写: '1m', '5m', '15m', '30m', '60m', '1h'
+   * pytdx（Python fetcher.py）期望小写的 '1d', '1w' 以及特殊 '60m'/'1h'。
+   */
+  private static PROJECT_TO_PYTDX_PERIOD: Record<string, string> = {
+    '1m': '1m',
+    '5m': '5m',
+    '15m': '15m',
+    '30m': '30m',
+    '60m': '60m',
+    '1h': '60m',
+    '1D': '1d',
+    '1W': '1w',
+    '1M': '1M',
+  }
+
+  /**
+   * 将项目周期字符串转为 pytdx 可识别的 period 参数。
+   *
+   * @param interval - 项目周期格式（如 '1D', '1h', '5m'）
+   * @returns pytdx 周期名（如 '1d', '60m'）
+   * @throws 未知周期时抛出错误
+   */
+  private toPytdxPeriod(interval: string): string {
+    const period = PytdxAdapter.PROJECT_TO_PYTDX_PERIOD[interval]
+    if (!period) {
+      throw new Error(`不支持的周期: ${interval}`)
+    }
+    return period
+  }
+
   async fetchKlines(
     symbol: string,
     interval: string,
@@ -183,10 +222,10 @@ export class PytdxAdapter implements SyncSource {
     if (_from > 0) return []
 
     // 将项目周期格式映射为 pytdx 可识别的周期名
-    const period = interval === '1h' ? '60m' : interval
+    const period = this.toPytdxPeriod(interval)
     // 日线 5000 根 ≈ 20 年，小时线 4000 根 ≈ 半年
     // fetcher.py 内部自动分页（每页 800 条），单次请求无上限
-    const count = period === '1D' ? 5000 : 4000
+    const count = interval === '1D' ? 5000 : 4000
 
     const result = await this.execPython(
       ['kline', '--code', symbol, '--period', period, '--count', String(count)],
@@ -229,13 +268,14 @@ export class PytdxAdapter implements SyncSource {
   private async execPython(
     args: string[],
     label: string,
+    timeoutMs: number = DEFAULT_TIMEOUT_MS,
   ): Promise<{ stdout: string; stderr: string }> {
     let lastError: Error | undefined
 
     for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
       try {
         const result = await execa(PYTHON_BIN, [FETCHER_PATH, ...args], {
-          timeout: DEFAULT_TIMEOUT_MS,
+          timeout: timeoutMs,
           reject: false,
           env: {
             ...process.env,
@@ -243,6 +283,23 @@ export class PytdxAdapter implements SyncSource {
             SOCKS_PROXY: PytdxAdapter.detectSocksProxy() || '',
           },
         })
+
+        // 优先检查超时 — execa 在 reject=false 模式下超时不抛异常，
+        // 而是返回带 timedOut/isCanceled 标记的结果对象。
+        // 此时 exitCode 可能为 undefined，需要先于 exitCode 检查处理。
+        if (result.timedOut || result.isCanceled) {
+          throw new PytdxTimeoutError(`pytdx ${label}: 子进程超时 (${timeoutMs}ms)`)
+        }
+
+        // 其次检查进程是否被信号杀死（exitCode 为 undefined 但未被 timedOut 覆盖的情况）
+        if (result.signal || result.exitCode === undefined) {
+          const sig = result.signal ?? 'UNKNOWN'
+          throw new PytdxProcessError(
+            `pytdx ${label}: 被信号 ${sig} 终止`,
+            result.exitCode ?? 1,
+            result.stderr,
+          )
+        }
 
         if (result.exitCode !== 0) {
           const msg = result.stderr || result.stdout || '未知错误'
@@ -270,7 +327,7 @@ export class PytdxAdapter implements SyncSource {
         }
         // 被 execa kill (超时) → 包装为 PytdxTimeoutError
         if (isExecaTimeoutError(err)) {
-          throw new PytdxTimeoutError(`pytdx ${label}: 子进程超时 (${DEFAULT_TIMEOUT_MS}ms)`)
+          throw new PytdxTimeoutError(`pytdx ${label}: 子进程超时 (${timeoutMs}ms)`)
         }
         throw err
       }

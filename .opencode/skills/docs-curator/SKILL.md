@@ -1,0 +1,194 @@
+---
+name: docs-curator
+description: 文档维护者 — 变更实施后自动同步 README、架构总览、知识层，捕获经验。code-reviewer 通过后由 CTO 调用。
+---
+
+# 文档维护者 Skill
+
+## 概述
+
+在代码变更实施完成、code-reviewer 审查通过后，一站式完成文档同步、知识层维护和经验捕获。确保项目文档与代码保持同步，让 CTO agent 从文档杂务中解放出来。
+
+## 何时加载
+
+由 CTO agent 在以下时机通过 `Task` 工具调用：
+- `/opsx-apply` 全部任务完成后
+- code-reviewer subagent 返回无阻断问题后
+- `/opsx-archive` 之前
+
+## 输入
+
+- `changeName`：变更名称（如 `add-docs-curator-agent`）
+- `modifiedFiles`：变更修改的文件列表
+- `codeReviewReport`：code-reviewer 的结构化报告（可选，用于判断是否涉及架构级变更）
+
+## 工作流
+
+按以下顺序执行，每步完成后记录结果。
+
+---
+
+### 步骤 1：README 同步
+
+**目标**：确保所有受变更影响的包的 README.md 包含四个必要元素。
+
+**操作**：
+
+1. 从 `modifiedFiles` 中提取受影响的 `src/` 子包路径。例如：
+   - `src/data-storage/sync-engine/sync.service.ts` → 包路径 `src/data-storage/sync-engine/`
+   - `src/market-interface/data/local-store.ts` → 包路径 `src/market-interface/data/`
+2. 去重后，对每个包路径：
+   a. 检查 `README.md` 是否存在
+   b. 如果不存在 → **创建**，按下方模板填充
+   c. 如果存在 → 检查是否包含以下四要素：
+      - 一句话描述（这个包是做什么的）
+      - 快速开始示例（几行代码的用法演示）
+      - API 概览（导出的主要类/函数/接口）
+      - 关联文档链接（对应的 `openspec/specs/` 设计规范）
+   d. 缺失任一要素 → **更新** README.md 补充
+
+3. 记录结果：列出每个包路径的 README 状态（已同步 / 已创建 / 已更新 xxx 要素 / 无需变更）
+
+**README 模板**（仅在新创建时使用）：
+```markdown
+# <包名>
+
+> <一句话描述>
+
+## 快速开始
+
+```typescript
+// <几行代码的用法演示>
+```
+
+## API 概览
+
+| 导出 | 类型 | 说明 |
+|------|------|------|
+| `<Name>` | `<Type>` | `<说明>` |
+
+## 关联文档
+
+- [<spec 名>](../openspec/specs/<path>)
+```
+
+---
+
+### 步骤 2：架构总览同步
+
+**目标**：判断变更是否属于架构级变更，若是则更新 `openspec/specs/global/architecture-overview.md`。
+
+**判定标准**（满足任一条即为架构级）：
+
+| 特征 | 示例 |
+|------|------|
+| 新增数据源/适配器 | 新增 Okx/TickFlow/Pytdx 数据源 |
+| 新增跨语言通信模式 | Python 子进程集成 |
+| 改变分层职责 | 某层新增/移除模块 |
+| 新增关键设计决策 | 选型决策影响多个模块 |
+| 新增项目级基础设施 | Telemetry、编排层基础 |
+
+**操作**：
+
+1. 对照判定标准，判断当前变更是否命中
+2. 若不命中 → 记录"无需变更"，跳到步骤 3
+3. 若命中 → 读取 `architecture-overview.md`，找到对应章节更新：
+   - 新数据源 → 更新 §3 目录结构中的数据源列表
+   - 新模块 → 更新 §2 分层描述或 §3 目录树
+   - 新基础设施 → 在对应章节追加说明
+4. 记录结果：列出 architecture-overview.md 的具体更新内容
+
+---
+
+### 步骤 3：知识层维护
+
+**目标**：对照 `knowledge-layer.md` §8.4 维护规则，更新 knowledge/ 下的文件。
+
+**操作**：逐项检查以下文件：
+
+#### 3a. `knowledge/meta/change-index.md`
+
+对照 `knowledge-layer.md` §5.3 入选标准，判断当前变更是否属于「架构级变更」：
+
+| 入选 | 不入选 |
+|------|--------|
+| 确立了新的架构模式 | 纯 Bug 修复 |
+| 引入了跨模块的契约或接口 | 小功能添加 |
+| 改变了核心数据流向 | 配置调整或约定变更 |
+| 建立了项目级基础设施 | 工作流/工具链变更 |
+| 产生了跨语言通信模式 | — |
+
+- 若入选 → 在对应领域下追加一行：`| [变更名](../../openspec/changes/<date>-<name>/) | <日期> | <为什么重要> |`
+- 若不入选 → 记录"无需变更"
+
+#### 3b. `knowledge/bugs/pattern-index.md`
+
+- 若变更是 Bug 修复 → 判断根因是否属于可复现模式
+  - 是 → 在「模式索引」表追加一行 + 展开「模式详情」
+  - 否 → 记录"非可复现模式，无需记录"
+- 若非 Bug 修复 → 记录"非 Bug 修复，跳过"
+
+#### 3c. `knowledge/lessons/lesson-index.md`
+
+- 回顾变更开发过程，判断是否产生可复用的经验（非显而易见的根因、新发现的最佳实践、环境差异等）
+  - 是 → 在「经验索引」表追加一行 + 展开「经验详情」
+  - 否 → 记录"无新经验，跳过"
+
+#### 3d. `knowledge/INDEX.md` + `knowledge/domains/`
+
+- 检查是否新增/废弃了 spec → 更新对应领域条目的「核心 Specs」小节
+- 检查是否新增了业务域 → 新增领域条目 + `domains/<name>.md`
+- 其他情况 → 记录"无需变更"
+
+---
+
+### 步骤 4：经验捕获
+
+**目标**：判断是否值得写入 `.opencode/experiences/`。
+
+**操作**：
+
+1. 对照 `.opencode/experiences/INDEX.md` 的捕获规则：
+
+   | 值得记录 | 不必记录 |
+   |---------|---------|
+   | 修了非显而易见的 bug | 纯语法或拼写修正 |
+   | 发现一个模式或技巧 | 单纯配置修正 |
+   | 做了影响面大的设计决策 | 改了端口号 |
+
+2. 若值得记录 → 创建 `YYYY-MM-DD-<short-description>.md` 文件，按 experience 模板格式（frontmatter + 上下文/问题/根因/方案）
+3. 记录结果
+
+---
+
+### 步骤 5：输出结构化报告
+
+将步骤 1-4 的结果汇总为以下格式，返回给 CTO：
+
+```markdown
+## 📚 Docs Curator 报告 — `<change-name>`
+
+### 概要
+
+| 检查项 | 结果 |
+|--------|------|
+| README 同步 | <N 个已更新 / 无需变更> |
+| 架构总览同步 | <已更新 / 无需变更> |
+| meta/change-index | <已追加 / 无需变更> |
+| bugs/pattern-index | <已追加 / 无需变更> |
+| lessons/lesson-index | <已追加 / 无需变更> |
+| INDEX.md / domains | <已更新 / 无需变更> |
+| 经验捕获 | <已记录 / 无需记录> |
+
+### 详情
+
+<!-- 逐项列出已更新的文件路径和一句话变更说明 -->
+- `src/data-storage/sync-engine/README.md` — 新增 API 概览条目 `SyncSource`
+- `knowledge/meta/change-index.md` — 追加编排与 AI 域关键变更
+- （无其他变更）
+```
+
+**原则**：
+- 概要表用于 CTO 判断"本次是否有文档维护产出"
+- 详情表用于嵌入完工报告的「核心交付」或「Docs Curator」段落
+- 无变更的项目写"无需变更"而非省略，让 CTO 确信已检查而非遗漏

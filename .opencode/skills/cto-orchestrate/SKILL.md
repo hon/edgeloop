@@ -204,30 +204,14 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
      - Important → 强烈建议修复
      - Minor → 建议修复
 
-2. **文档同步检查**（审查通过后、合并前执行）
-   
-   在合并到 main 之前，CTO 必须检查以下文档是否需要同步更新。检查方法：
-   
-   a. **受影响模块的 README.md**：
-      - 根据变更修改的文件列表，识别受影响的包（`src/data-storage/sync-engine/`、`src/market-interface/data/` 等）
-      - 检查每个受影响包的 `README.md`，判断是否需要更新：
-        - 新增了导出类/函数 → 数据源适配器表、API 概览需要更新
-        - 新增了 CLI 命令/参数 → CLI 命令表需要更新
-        - 新增了关联规范文档 → 关联文档列表需要补链接
-        - 改变了包的核心职责 → 一句话描述需要修正
-      - 输出检查结果：列表展示"已同步 / 需更新（具体原因）"
-   
-   b. **系统架构总览** (`openspec/specs/global/architecture-overview.md`)：
-      - 检查是否涉及以下架构级变更：
-        - 新增数据源/适配器 → 数据流描述需要更新
-        - 新增跨语言通信模式（如 Python 子进程） → 技术栈章节需要更新
-        - 改变分层职责 → 分层描述需要更新
-        - 新增/改变关键设计决策 → 对应章节需要更新
-      - 如有任一命中 → 同步更新 `architecture-overview.md`
-   
-   c. **其他关联文档**：
-      - 检查变更的 design.md 或 spec 中的"关联文档"章节
-      - 逐一检查这些文档是否受本次变更影响，需要同步更新
+2. **文档同步与知识层维护**（审查通过后、合并前执行）
+
+   调用 `docs-curator` subagent 执行文档同步 + 知识层维护 + 经验捕获：
+   ```
+   subagent: docs-curator
+   prompt: 对变更 <change-name> 执行文档同步与知识层维护。变更文件列表：[列出修改的文件]，code-reviewer 报告：[引用审查结果]。
+   ```
+   docs-curator 将返回结构化报告，涵盖 README 同步、架构总览检查、知识层维护（bugs/lessons/change-index/INDEX.md/domains）、经验捕获的详细结果。
 
 3. **合并与归档**
    - 文档同步完成后，合并到主分支：`git checkout main && git merge <branch> --no-ff`
@@ -236,14 +220,7 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
    
    > **注意**：`/opsx-archive` 现在包含自动清理步骤 — 删除本地 `opsx/` 分支、询问删除远程分支、清理 worktree 残留。归档完成后无需手动清理。
 
-4. **经验捕获**（归档前/断点处）
-   - 回顾本次开发过程中是否产生可记录的经验
-   - 对照 INDEX.md 的捕获规则判断是否值得记录
-   - 如果值得记录 → 询问用户是否写入 `.opencode/experiences/`
-   - 如果发现已有相关经验且再次遇到 → 询问是否升格为 skill
-     - 升格必须加载 `writing-skills` skill 执行
-
-5. **输出标准化完工报告**（归档后）
+4. **输出标准化完工报告**（归档后）
    向用户展示以下格式的变更总结：
 
    ```markdown
@@ -259,9 +236,9 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
    | 📑 **Tasks** — N 个 step 的实施计划 | ✅ |
    | 💻 **Implementation** — N 个文件修改，N 行新增 | ✅ |
    | 🧪 **Tests** — N tests, N passed | ✅ |
-    | 🔍 **Code Review** — N Critical + N Important + N Minor | 全部修复/无需修复 |
-    | 📖 **Docs Sync** — README + architecture-overview + N 关联文档 | 已同步/无需变更 |
-    | 🔀 **Merge** — `opsx/<name>` → `main` | ✅ |
+     | 🔍 **Code Review** — N Critical + N Important + N Minor | 全部修复/无需修复 |
+     | 📚 **Docs Curator** — 文档同步 + 知识层维护报告 | 见下方详情 |
+     | 🔀 **Merge** — `opsx/<name>` → `main` | ✅ |
     | 🧹 **Cleanup** — 本地分支/远程分支/worktree | ✅ |
     | 📦 **Archive** — 已归档到 `openspec/changes/archive/YYYY-MM-DD-<name>/` | ✅ |
 
@@ -270,11 +247,11 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
    <!-- 用代码块或列表展示本次变更最关键的交付物：CLI 用法、新增 API、配置示例等 -->
    ```
 
-   **说明：**
-   - 完成清单的每一项应反映实际完成状态（如 review 无问题则写"无需修复"）
-   - 核心交付要抓"用户最关心的东西"——CLI 新增了什么参数、API 新增了什么方法、配置怎么用
-   - 如果经验捕获（第 4 步）产生了 skill 升格，也要在报告中注明
-   - **Docs Sync** 项是新增的，列出本次同步的文档列表
+    **说明：**
+    - 完成清单的每一项应反映实际完成状态（如 review 无问题则写"无需修复"）
+    - 核心交付要抓"用户最关心的东西"——CLI 新增了什么参数、API 新增了什么方法、配置怎么用
+    - 如果 docs-curator 在报告中标注了经验升格建议，也要在报告中注明
+    - **Docs Curator** 项：docs-curator subagent 在 code-reviewer 通过后自动运行，涵盖 README 同步、architecture-overview 检查、知识层维护（bugs/lessons/change-index/INDEX.md/domains）、经验捕获。详情见 subagent 返回的结构化报告。
 
 ---
 

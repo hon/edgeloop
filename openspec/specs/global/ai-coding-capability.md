@@ -37,6 +37,7 @@
 | **Security Scanner** | subagent | `.opencode/agent/security-scanner.md` | 硬编码凭证、敏感日志、未认证路由、SQL 注入等安全漏洞检测 | `/opsx-apply` 每任务完成后自动运行 |
 | **Code Reviewer** | subagent | `.opencode/agent/code-reviewer.md` | 聚合安全+架构报告，执行 TSDoc/类型安全/错误处理/性能/风格 7 维审查 | `/opsx-apply` 全部任务完成后自动运行 |
 | **Test Quality** | subagent | `.opencode/agent/test-quality.md` | 测试边界覆盖/flaky风险/mock质量/断言强度/RxJS规范 5 维评估 + A~F 评分 | `/opsx-apply` 全部任务完成后运行，或定期全量扫描 |
+| **Docs Curator** | subagent | `.opencode/agent/docs-curator.md` | 变更后文档同步 + knowledge/ 层维护 + 经验捕获，输出结构化维护报告 | code-reviewer 通过后、archive 前由 CTO 自动调用 |
 
 ### 2.2 Skill（可加载技能）
 
@@ -129,8 +130,9 @@
     │   │  │   ├─ verification-before-completion
     │   │  │   ├─ arch-guardian ←← 每次变更边界检查
     │   │  │   ├─ security-scanner ←← 每任务后安全检查 (P0 ✅)
-    │   │  │   ├─ code-reviewer ←← 全部完成后聚合审查 (P0 ✅)
-    │   │  │   └─ test-quality ←← 全部完成后测试质量评估 (P0 ✅)
+     │   │  │   ├─ code-reviewer ←← 全部完成后聚合审查 (P0 ✅)
+     │   │  │   ├─ docs-curator ←← 全部完成后文档同步+知识层 (🆕)
+     │   │  │   └─ test-quality ←← 全部完成后测试质量评估 (P0 ✅)
     │   │  ├─ requesting-code-review
     │   │  └─ /opsx-archive ── openspec-archive-change
     │   └─ capability-bootstrap ←← 创建 agent/skill/command 时加载
@@ -145,7 +147,8 @@
 - Security Scanner 在 `/opsx-apply` 每任务完成后的 `verification-before-completion` 步骤中运行
 - Code Reviewer 在 `/opsx-apply` 全部任务完成后聚合 security-scanner + arch-guardian 报告，加独立 7 维审查
 - Test Quality 在 code-reviewer 之后运行，对变更关联的测试文件执行 5 维质量评估
-- 经验捕获在 Bug 修复完成或功能归档前统一执行
+- Docs Curator 在 code-reviewer 通过后运行，执行 README 同步、architecture-overview 检查、knowledge/ 层维护、经验捕获，输出结构化报告
+- 经验捕获在 Bug 修复完成或功能归档前统一执行（已整合到 Docs Curator 流程中）
 
 ---
 
@@ -252,6 +255,18 @@
 | **触发时机** | 涉及数据类型定义或数据转换时加载 |
 | **设计草案** | 提供 branded type 校验函数 → 检查新代码中裸 `string`/`number` 是否应替换为 branded type → 检查数据序列化/反序列化边界是否正确处理格式化。 |
 
+#### 3.3.5 `docs-curator` agent（文档维护者） ✅ 已构建
+
+| 项目 | 内容 |
+|------|------|
+| **类型** | subagent |
+| **状态** | ✅ 已完成 — `agent/docs-curator.md` + `skills/docs-curator/SKILL.md`（2026-06-16） |
+| **职责** | 变更实施后一站式同步 README、architecture-overview、knowledge/ 层（bugs/lessons/change-index/INDEX.md/domains），捕获经验，输出结构化维护报告 |
+| **输入** | 变更名称 + 修改文件列表 + code-reviewer 报告 |
+| **输出** | 文档维护报告（含已更新文件清单和无需变更项） |
+| **触发时机** | code-reviewer 通过后、archive 前由 CTO 自动调用 |
+| **设计草案** | 5 步工作流：README 同步 → 架构总览检查 → 知识层维护 → 经验捕获 → 输出结构化报告。每步有明确的判定标准和操作指令。 |
+
 ### 3.4 缺口热力图
 
 ```
@@ -333,11 +348,11 @@
 /opsx-apply ──────┬── 每任务完成 → [arch-guardian]（已有）
                   ├── 每任务完成 → [security-scanner]（✅ P0 已构建）
                   ├── 全部完成   → [code-reviewer]（✅ P0 已构建）
+                  ├── 全部完成   → [docs-curator]（🆕 文档同步 + 知识层维护）
                   └── 全部完成   → [test-quality]（✅ P0 已构建）
      │
      ▼
-/opsx-archive ────┬── 归档前     → [experience 捕获]（已有）
-                  └── 归档后     → [release-manager]（计划新增 P2 — 手动触发）
+/opsx-archive ────┬── 归档后     → [release-manager]（计划新增 P2 — 手动触发）
 ```
 
 ### 5.2 推荐集成方式
@@ -347,6 +362,7 @@
 | `/opsx-apply` 每个任务后 | arch-guardian | 现有集成，保持不变 |
 | `/opsx-apply` 每个任务后 | security-scanner | 在 verification-before-completion 步骤中插入安全扫描 ✅ |
 | `/opsx-apply` 全部完成后 | code-reviewer | 在合并到 main 前自动运行 ✅ |
+| `/opsx-apply` 全部完成后 | docs-curator | 在 code-reviewer 通过后自动运行，同步文档 + 维护知识层 ✅ |
 | `/opsx-apply` 全部完成后 | test-quality | 在 code-reviewer 之后运行 ✅ |
 | `/opsx-archive` 完成后 | release-manager | 新增：通过 `/opsx-release` 手动触发（不自动运行） |
 

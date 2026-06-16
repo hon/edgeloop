@@ -389,17 +389,19 @@ cto-orchestrate 集成完成后，以下维护操作由 CTO agent 在工作流�
 | 架构级变更归档后 | 检查是否满足 `meta/change-index.md` 入选标准 → 满足则追加条目 |
 | 新增业务域或 spec | 更新 INDEX.md 和 `domains/` 对应文件 |
 
-### 11.3 经验迁移（v1.2）
+### 11.3 经验迁移（v1.2） ✅ 已完成
 
-将 `.opencode/experiences/` 中的 11 条经验迁移至 `knowledge/lessons/`：
+11 条经验已从 `.opencode/experiences/` 迁移至 `knowledge/lessons/lesson-index.md`，按 7 个话题分类，每条标注关联领域。
 
-| # | 步骤 |
-|---|------|
-| 1 | 按话题分类（architecture、build、network、react、testing 等） |
-| 2 | 每条经验保留原有内容，增加"关联领域"元信息，写入 `lessons/lesson-index.md` |
-| 3 | 在对应领域条目的「已知陷阱」小节追加链接 |
-| 4 | 迁移完成后 `.opencode/experiences/INDEX.md` 改为指向 `knowledge/lessons/lesson-index.md` 的重定向 |
-| 5 | 同步更新 AGENTS.md 的经验加载指令 |
+| # | 步骤 | 状态 |
+|---|------|------|
+| 1 | 按话题分类（网络/代理、扫描/重试、测试、React/Hooks、构建/工具链、架构/模式） | ✅ |
+| 2 | 每条经验增加"关联领域"元信息，写入 `lessons/lesson-index.md` | ✅ |
+| 3 | `knowledge/INDEX.md` 中 4 个领域条目的「已知陷阱」已更新为实际链接 | ✅ |
+| 4 | `.opencode/experiences/INDEX.md` 改为重定向页 | ✅ |
+| 5 | `AGENTS.md` 步骤 4 经验加载路径已更新 | ✅ |
+
+> 原始经验文件（`2026-06-*.md`）保留在 `.opencode/experiences/` 作为详细参考。 |
 
 ### 11.4 远期增强（v2）
 

@@ -162,17 +162,39 @@ export class SyncStateManager {
   }
 
   /**
-   * 检查某个标的的所有指定周期是否都已同步完成。
+   * 检查某个标的的所有指定周期是否都已同步完成且未到期。
+   *
+   * 一个 interval 被视为"已完成"的条件：
+   * 1. 存在 lastTimestamp > 0（至少同步过数据）
+   * 2. lastTimestamp + 一个周期 > 当前时间（下一根 K 线还未到时间，无需刷新）
+   *
+   * 如果某个 interval 已到期（如日线 2 天前同步的），视为未完成，需要重新同步。
    *
    * @param exchange - 交易所名称
    * @param symbol - 标的 ID
    * @param intervals - 需要确认的 K 线周期列表
-   * @returns 所有周期都有 lastTimestamp > 0 时返回 true
+   * @returns 所有周期都已同步且未到期时返回 true
    */
   hasCompletedIntervals(exchange: string, symbol: string, intervals: string[]): boolean {
     const exSessions = this.state.sessions[exchange]?.[symbol]
     if (!exSessions) return false
-    return intervals.every(inv => (exSessions[inv]?.lastTimestamp ?? 0) > 0)
+    return intervals.every(inv => {
+      const lastTs = exSessions[inv]?.lastTimestamp ?? 0
+      if (lastTs <= 0) return false
+      // 将周期字符串转为毫秒（如 '1h' → 3600000）
+      const m = inv.match(/^(\d+)([mhdw])$/)
+      if (!m) return false
+      const num = parseInt(m[1], 10)
+      let intervalMs: number
+      switch (m[2]) {
+        case 'm': intervalMs = num * 60_000; break
+        case 'h': intervalMs = num * 3_600_000; break
+        case 'd': intervalMs = num * 86_400_000; break
+        case 'w': intervalMs = num * 604_800_000; break
+        default: return false
+      }
+      return lastTs + intervalMs > Date.now()
+    })
   }
 
   /**

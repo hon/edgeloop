@@ -10,7 +10,7 @@
 1. 搜索 `"trading-agents"` 获取最近的会话摘要
 2. 搜索 `"project status"` 或 `"design decision"` 获取项目状态和架构决策
 3. 搜索 `"change"` 或 `"propose"` 获取最近的变更记录
-4. **读取 `.opencode/experiences/INDEX.md` 获取经验索引，了解项目积累的工程经验**
+4. **读取 `knowledge/lessons/lesson-index.md` 获取经验索引，了解项目积累的工程经验（已从 `.opencode/experiences/` 迁移）**
 5. **加载 `knowledge/INDEX.md`** 获取全域领域上下文——5 个业务域的核心 Specs、数据流、代码入口、已知陷阱。后续所有 Bug 排查和功能开发均以此索引为语义入口
 6. 将关键信息纳入当前上下文，避免重复决策
 

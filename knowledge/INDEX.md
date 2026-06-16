@@ -1,0 +1,237 @@
+# 项目知识索引
+
+> AI 排查 Bug 时的语义入口。**排查任何 Bug 前，先阅读本索引命中相关领域条目，获取该领域的完整上下文。**
+>
+> 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
+>
+> 最后更新: 2026-06-16
+
+---
+
+## 领域速查表
+
+| Bug 关键词 | 命中领域 |
+|-----------|---------|
+| 行情、K线、tick、OHLCV、ws-subscription、数据源、交易所、代理、proxy、fetch | [行情数据](#领域行情数据-market-data) |
+| 扫描、信号、规则、RSI、MACD、技术指标、scanner、重试、retry | [策略信号](#领域策略信号-strategy-signal) |
+| 订单、下单、交易、风控、仓位、执行、成交 | [订单执行](#领域订单执行-order-execution) |
+| 同步、syncing、DuckDB、本地数据、pytdx、Okx、TickFlow | [数据管道](#领域数据管道-data-pipeline) |
+| 编排、路由、API、Fastify、gRPC、Agent、LLM、Dashboard | [编排与AI](#领域编排与-ai-orchestration) |
+| 架构、分层、依赖、编译、部署、进程、构建、tsup、worktree | [架构总览](./architecture/system-overview.md) |
+| 时间戳、交易对、K线周期、branded type、数据格式 | 见 [AGENTS.md](../AGENTS.md) 数据格式规范 |
+
+---
+
+## 领域：行情数据 (Market Data)
+
+> 多源行情数据的获取、标准化、实时订阅、历史查询。系统数据的起点。
+
+### 核心 Specs
+
+- `market-interface--data--local-data-store.md` — 本地数据存储抽象（LocalDataStore）
+- `data-storage--sync-engine--pytdx-source.md` — 通达信数据源集成
+
+### 数据流
+
+```
+各平台 API ──→ sync-engine (OkxAdapter / TickFlowAdapter / PytdxAdapter) ──→ DuckDB ──→ LocalDataStore ──→ 消费者
+```
+
+两表设计：Canonical 层（`kline_a` 统一 Schema + `data_source` 列区分来源）、Provider-Native 层。
+
+### 关键决策
+
+- *暂无 ADR，待后续补充*
+
+### 已知陷阱
+
+- [lesson-001](./lessons/lesson-index.md#lesson-001nodejs-原生-fetch-不支持-https_proxy)：Node.js 原生 fetch 不走系统代理，需手撸 CONNECT 隧道
+- [lesson-002](./lessons/lesson-index.md#lesson-002http-connect-代理隧道应复用连接)：代理连接不复用导致扫描中断（ECONNRESET）
+
+### 代码入口
+
+| 路径 | 职责 | 关键入口 |
+|------|------|---------|
+| `src/market-interface/data/` | 市场数据抽象层 | `LocalDataStore` 类 |
+| `src/data-storage/sync-engine/` | 历史数据同步引擎 | `OkxAdapter`, `TickFlowAdapter`, `PytdxAdapter` |
+
+### 相关领域
+
+- [数据管道](#领域数据管道-data-pipeline) — sync-engine 是行情数据的消费管道
+- [策略信号](#领域策略信号-strategy-signal) — 行情数据是策略信号的输入
+
+---
+
+## 领域：策略信号 (Strategy & Signal)
+
+> 策略注册、信号计算、技术形态识别。Scanner 当前是已实现核心。
+
+### 核心 Specs
+
+- `strategy-signal--scanner--*` — Scanner 扫描服务
+- `strategy-signal--rules--*` — 内置扫描规则
+
+### 数据流
+
+```
+LocalDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ──→ Dashboard 展示
+```
+
+### 关键决策
+
+- *暂无 ADR，待后续补充*
+
+### 已知陷阱
+
+- [lesson-003](./lessons/lesson-index.md#lesson-003瞬态网络错误应重试而非直接失败)：单个合约网络错误不应终止整个扫描流程
+
+### 代码入口
+
+| 路径 | 职责 | 关键入口 |
+|------|------|---------|
+| `src/strategy-signal/scanner/` | Scanner 后端服务 | 扫描请求处理 |
+| `src/strategy-signal/rules/` | 7 条内置扫描规则 | RSI、MACD 等技术指标 |
+
+### 相关领域
+
+- [行情数据](#领域行情数据-market-data) — 数据输入源
+- [编排与AI](#领域编排与-ai-orchestration) — Scanner 通过编排层暴露 API
+
+---
+
+## 领域：订单执行 (Order Execution)
+
+> 订单管理、风控检查、执行路由。当前为占位阶段。
+
+### 核心 Specs
+
+- `trading-engine--*` — 核心交易引擎（待建设）
+
+### 数据流（设计预期）
+
+```
+编排层 ──(gRPC)──→ 风控检查链 ──→ 订单状态机 ──→ Broker Gateway ──→ 交易所
+```
+
+### 关键设计决策
+
+- 订单状态机：PENDING → SUBMITTED → FILLED/REJECTED/CANCELLED
+- 风控三级：预交易检查（阻塞式）、盘中监控（异步）、事后审计（分析）
+
+详见 [architecture-overview.md](../openspec/specs/global/architecture-overview.md) §4
+
+### 已知陷阱
+
+- *暂无已知 Bug 模式，待实际实现后积累*
+
+### 代码入口
+
+| 路径 | 职责 | 关键入口 |
+|------|------|---------|
+| `src/trading-engine/` | 核心交易引擎 | Phase 2.2 建设，当前仅 README 占位 |
+
+---
+
+## 领域：数据管道 (Data Pipeline)
+
+> 历史数据同步引擎、本地持久化、数据 API。
+
+### 核心 Specs
+
+- `data-storage--sync-engine--*` — 同步引擎设计
+- `global/sync-engine-resilience.md` — 同步引擎容错设计
+- `global/data-pipeline-restructure.md` — 数据管道重构
+
+### 数据流
+
+```
+外部 API ──→ adapters ──(标准化映射)──→ Canonical 表 (kline_a) ──→ 消费者
+```
+
+### 关键决策与约束
+
+- 适配器模式：`SyncSource` 接口统一
+- 多源数据架构：Canonical + Provider-Native 两层
+- 分页规范：Offset-based / Cursor-based
+
+### 已知陷阱
+
+- [lesson-004](./lessons/lesson-index.md#lesson-004外部-api-交互必须有真实冒烟测试)：mock 测试通过 ≠ 真实环境能跑通，外部 API 必须有冒烟测试
+
+### 代码入口
+
+| 路径 | 职责 | 关键入口 |
+|------|------|---------|
+| `src/data-storage/sync-engine/` | 同步引擎 | `SyncSource` 接口、各 adapter |
+| `src/data-storage/local-db/` | 本地数据库封装 | DuckDB 连接管理 |
+
+---
+
+## 领域：编排与 AI (Orchestration & AI)
+
+> 跨层调度的普通编排 → 渐进引入 AI。当前 Phase 2：Fastify 服务 + 硬编码路由。
+
+### 核心 Specs
+
+- `global/ai-orchestrator-foundation.md` — 编排层基础
+- `apps--dashboard--*` — Dashboard 应用
+
+### 数据流
+
+```
+Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Market)
+
+未来 Phase 4：LLM → Agent 循环 → 工具注册表 → 下游工具
+```
+
+### 关键设计决策
+
+- **演化策略**：Phase 2 普通编排 → Phase 4 渐进引入 AI
+- **工具化接口**：`ToolDefinition` 从 Day 1 按最终形态定义
+
+### 已知陷阱
+
+- [lesson-005](./lessons/lesson-index.md#lesson-005react-19-中-act-不自动-flush-settimeout)：React 19 测试中的 macrotask 问题
+- [lesson-006](./lessons/lesson-index.md#lesson-006useref--usecallback-避免-stale-closure)：React stale closure 的标准解决方案
+- [lesson-007](./lessons/lesson-index.md#lesson-007callback--promise-桥接丢失错误元数据)：回调到 Promise 桥接时丢失结构化错误信息
+- [lesson-011](./lessons/lesson-index.md#lesson-011编排层-phase-22-实施决策经验)：proto 做契约 / 传输层按 Phase 适配 / 安全扫描不可跳过
+
+### 代码入口
+
+| 路径 | 职责 | 关键入口 |
+|------|------|---------|
+| `src/ai-orchestrator/` | 编排层 | Phase 2.2 建设 `server/` |
+| `src/apps/dashboard/` | Dashboard 应用 | 前端 `web/` + 后端 `server/` |
+
+---
+
+## 快速参考
+
+### 全局约定
+
+| 约定 | 规范 |
+|------|------|
+| 时间戳 | Unix 毫秒 (`number`) |
+| 交易对格式 | `EXCHANGE:BASE/QUOTE` |
+| K线周期 | 日线以下小写 (`5m`)、日线以上大写 (`1D`) |
+| 包命名 | `market-data-{source}-plugin` |
+
+### 架构原则
+
+| 维度 | 一句话 |
+|------|--------|
+| 安全 | 不发生不该发生的事 |
+| 可恢复 | 出事后能回到正确状态 |
+| 可扩展 | 新能力不破坏旧能力 |
+| 性能 | 快在正确的地方 |
+| 可验证 | 正确性可被证明 |
+
+### 依赖规则
+
+```
+apps → ai-orchestrator → strategy-signal → trading-engine → market-interface
+                                                            ↘→ data-storage
+```
+
+- 上层可 import 下层，下层不能 import 上层
+- `shared/` 被所有层引用，不引用任何业务层

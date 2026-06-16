@@ -1,0 +1,40 @@
+# 关键变更索引
+
+> **目的**：按领域精选「影响深远的架构级变更」。
+> **入选标准**：确立了新的架构模式/跨模块契约/关键设计决策的变更。
+>
+> 源文件：`openspec/changes/archive/`
+> 最后更新: 2026-06-16
+
+## 行情数据域
+
+| 变更 | 日期 | 为什么重要 |
+|------|------|-----------|
+| [`2026-06-06-add-okx-plugin`](../../openspec/changes/archive/2026-06-06-add-okx-plugin/) | 06-06 | 确立**数据源插件模式**：`SyncSource` 接口 + 命名规范 |
+| [`2026-06-13-pytdx-source-integration`](../../openspec/changes/archive/2026-06-13-pytdx-source-integration/) | 06-13 | 引入 **Python 子进程集成模式** |
+
+## 策略信号域
+
+| 变更 | 日期 | 为什么重要 |
+|------|------|-----------|
+| [`2026-06-06-add-ta-rules`](../../openspec/changes/archive/2026-06-06-add-ta-rules/) | 06-06 | 确立**规则插件模式** |
+
+## 数据管道域
+
+| 变更 | 日期 | 为什么重要 |
+|------|------|-----------|
+| [`2026-06-10-sync-pagination`](../../openspec/changes/archive/2026-06-10-sync-pagination/) | 06-10 | 确立**数据源分页规范** |
+| [`2026-06-12-data-pipeline-restructure`](../../openspec/changes/archive/2026-06-12-data-pipeline-restructure/) | 06-12 | **数据管道重构** |
+| [`2026-06-12-sync-engine-resilience`](../../openspec/changes/archive/2026-06-12-sync-engine-resilience/) | 06-12 | 确立**同步引擎容错设计** |
+
+## 编排与 AI 域
+
+| 变更 | 日期 | 为什么重要 |
+|------|------|-----------|
+| [`2026-06-14-ai-orchestrator-foundation`](../../openspec/changes/archive/2026-06-14-ai-orchestrator-foundation/) | 06-14 | 确立**编排层演化策略** |
+
+## 应用层
+
+| 变更 | 日期 | 为什么重要 |
+|------|------|-----------|
+| [`2026-06-07-scanner-ui`](../../openspec/changes/archive/2026-06-07-scanner-ui/) | 06-07 | 确立**首个 Dashboard 应用模式** |

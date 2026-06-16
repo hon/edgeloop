@@ -145,7 +145,7 @@ export class PytdxAdapter implements SyncSource {
         try {
           const sec = JSON.parse(line) as { code: string; name: string }
           if (sec.code && this.passFilter(sec, exchange)) {
-            allCodes.push(sec.code)
+            codeSet.add(sec.code)
             this.symbolNames.set(sec.code, sec.name)
             passed++
           }

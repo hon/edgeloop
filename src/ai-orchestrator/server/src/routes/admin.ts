@@ -84,6 +84,11 @@ interface SyncSession {
   startedAt: number
   abortController: AbortController
   stateManager?: SyncStateManager
+  /**
+   * 标记旧 run-stream handler 仍在清理资源（DuckDB close 等）。
+   * true 时 acquireLock() 拒绝新同步请求，防止并发 DuckDB 访问。
+   */
+  cleaningUp: boolean
 }
 
 let currentSession: SyncSession | null = null
@@ -91,17 +96,23 @@ let lingerTimer: ReturnType<typeof setTimeout> | null = null
 
 /**
  * 尝试获取同步执行锁。
+ *
+ * 阻断条件：存在正在运行的 session，或上一轮 session 仍在清理资源（DuckDB close 等）。
+ * 暂停状态允许获取锁（此时已在 pause handler 中完成 abort + checkpoint 保存，
+ * run-stream handler 的 cleanup 也已执行完毕）。
+ *
  * @param params - 同步参数
  * @returns true 表示获取成功，false 表示已有同步在执行中
  */
 function acquireLock(params: SyncSessionParams): boolean {
-  if (currentSession && currentSession.state === 'running') return false
+  if (currentSession && (currentSession.state === 'running' || currentSession.cleaningUp)) return false
   currentSession = {
     id: `session_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     params,
     state: 'running',
     startedAt: Date.now(),
     abortController: new AbortController(),
+    cleaningUp: false,
   }
   return true
 }
@@ -266,11 +277,16 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       return reply.send({ reports, duration })
     } catch (err) {
       const message = err instanceof Error ? err.message : '未知错误'
+      try { db.close() } catch { /* 忽略 */ }
       return reply.status(500).send({
         code: ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code,
         message: `同步失败: ${message}`,
       })
     } finally {
+      if (currentSession) {
+        // 非 SSE 端点不支持 pause/resume，完成后统一释放
+        currentSession.state = 'completed'
+      }
       releaseLock()
     }
   })
@@ -357,6 +373,7 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
               console.error('[sync] linger timeout save failed:', e instanceof Error ? e.message : e)
             }
             currentSession.state = 'paused'
+            currentSession.cleaningUp = true
             // 重置 AbortController 供后续 resume 使用
             currentSession.abortController = new AbortController()
             currentSession.stateManager = undefined
@@ -389,6 +406,11 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       state.save()
       db.close()
 
+      // DuckDB 已安全关闭，标记清理完成，允许后续 resume
+      if (currentSession) {
+        currentSession.cleaningUp = false
+      }
+
       // 同步自然完成 → 清除 linger
       if (lingerTimer) {
         clearTimeout(lingerTimer)
@@ -403,14 +425,26 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
         sendEvent('complete', { status: 'ok', totalRows, durationMs: duration })
       }
 
-      // 同步完成后释放 session
+      // 同步完成 → 释放 session
+      // 若 session 被 pause handler 标记为 paused，保留会话供前端查询和 resume
       if (currentSession) {
-        currentSession.state = 'completed'
+        if (currentSession.state === 'running') {
+          currentSession.state = 'completed'
+          releaseLock()
+        }
+        // state 为 paused 时不释放 — 保留会话供 resume
+      } else {
+        releaseLock()
       }
-      releaseLock()
     } catch (err) {
       const message = err instanceof Error ? err.message : '未知错误'
       try { sendEvent('complete', { status: 'error', message }) } catch { /* 连接已断开，忽略 */ }
+
+      // 确保 DuckDB 连接在异常时也被关闭，避免资源泄漏
+      try { db.close() } catch { /* DuckDB close 可能因之前的状态无效而失败，忽略 */ }
+      if (currentSession) {
+        currentSession.cleaningUp = false
+      }
 
       // 异常结束时如果 linger 还活着则保留 session，否则释放
       if (!lingerTimer) {
@@ -463,6 +497,7 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       return reply.send({ reports, duration })
     } catch (err) {
       const message = err instanceof Error ? err.message : '未知错误'
+      try { db.close() } catch { /* 忽略 */ }
       return reply.status(500).send({
         code: ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code,
         message: `自动同步失败: ${message}`,
@@ -500,6 +535,8 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
     }
 
     currentSession.state = 'paused'
+    // 标记清理中，阻止新 sync 在旧 run-stream handler 关闭 DuckDB 前启动
+    currentSession.cleaningUp = true
     // 重置 AbortController 供后续 resume 使用
     currentSession.abortController = new AbortController()
     currentSession.stateManager = undefined

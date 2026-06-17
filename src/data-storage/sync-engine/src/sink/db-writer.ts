@@ -10,10 +10,27 @@ export type { CryptoKlineRow, AKlineRow }
 export class DuckDBWriter {
   private db: Database.Database
   private conn: Database.Connection
+  /** 写互斥锁：序列化并发写入，避免 DuckDB 单连接 commit 冲突 */
+  private writeLock: Promise<void> = Promise.resolve()
 
   constructor(dbPath: string) {
     this.db = new Database.Database(dbPath)
     this.conn = this.db.connect()
+  }
+
+  /**
+   * 获取写锁，返回释放函数。
+   *
+   * 使用 Promise 链实现互斥：每个调用者等待前一个写入完成，
+   * 确保同一时刻只有一个写操作在执行。
+   */
+  private async acquireWriteLock(): Promise<() => void> {
+    let release: () => void
+    const next = new Promise<void>(resolve => { release = resolve })
+    const prev = this.writeLock
+    this.writeLock = prev.then(() => next)
+    await prev
+    return release!
   }
 
   /** 初始化表结构（含自动迁移） */
@@ -37,27 +54,32 @@ export class DuckDBWriter {
    */
   async insertCrypto(rows: CryptoKlineRow[]): Promise<void> {
     if (rows.length === 0) return
-    for (const row of rows) {
-      try {
-        await this.runRaw(
-          `INSERT INTO kline_crypto
-            (exchange, symbol, "interval", timestamp_start,
-             open, high, low, close, volume,
-             quote_volume, trades_count, taker_buy_volume, taker_buy_quote,
-             open_interest, is_complete)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          row.exchange, row.symbol, row.interval, row.timestampStart,
-          row.open, row.high, row.low, row.close, row.volume,
-          row.quoteVolume, row.tradesCount, row.takerBuyVolume, row.takerBuyQuote,
-          row.openInterest, row.isComplete,
-        )
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err)
-        if (/duplicate|unique|constraint/i.test(msg)) {
-          continue
+    const release = await this.acquireWriteLock()
+    try {
+      for (const row of rows) {
+        try {
+          await this.runRaw(
+            `INSERT INTO kline_crypto
+              (exchange, symbol, "interval", timestamp_start,
+               open, high, low, close, volume,
+               quote_volume, trades_count, taker_buy_volume, taker_buy_quote,
+               open_interest, is_complete)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            row.exchange, row.symbol, row.interval, row.timestampStart,
+            row.open, row.high, row.low, row.close, row.volume,
+            row.quoteVolume, row.tradesCount, row.takerBuyVolume, row.takerBuyQuote,
+            row.openInterest, row.isComplete,
+          )
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err)
+          if (/duplicate|unique|constraint/i.test(msg)) {
+            continue
+          }
+          throw err
         }
-        throw err
       }
+    } finally {
+      release()
     }
   }
 
@@ -73,25 +95,30 @@ export class DuckDBWriter {
    */
   async insertAStock(rows: AKlineRow[]): Promise<void> {
     if (rows.length === 0) return
-    for (const row of rows) {
-      try {
-        await this.runRaw(
-          `INSERT INTO kline_a
-            (instrument_id, data_source, "interval", date_closed,
-             open, high, low, close, volume, amount,
-             adjust_flag, change_ratio, turnover_rate, trade_days)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          row.instrumentId, row.dataSource, row.interval, row.dateClosed,
-          row.open, row.high, row.low, row.close, row.volume, row.amount,
-          row.adjustFlag, row.changeRatio, row.turnoverRate, row.tradeDays,
-        )
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err)
-        if (/duplicate|unique|constraint/i.test(msg)) {
-          continue
+    const release = await this.acquireWriteLock()
+    try {
+      for (const row of rows) {
+        try {
+          await this.runRaw(
+            `INSERT INTO kline_a
+              (instrument_id, data_source, "interval", date_closed,
+               open, high, low, close, volume, amount,
+               adjust_flag, change_ratio, turnover_rate, trade_days)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            row.instrumentId, row.dataSource, row.interval, row.dateClosed,
+            row.open, row.high, row.low, row.close, row.volume, row.amount,
+            row.adjustFlag, row.changeRatio, row.turnoverRate, row.tradeDays,
+          )
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err)
+          if (/duplicate|unique|constraint/i.test(msg)) {
+            continue
+          }
+          throw err
         }
-        throw err
       }
+    } finally {
+      release()
     }
   }
 

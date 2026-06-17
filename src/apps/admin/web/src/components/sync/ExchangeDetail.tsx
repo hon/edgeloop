@@ -267,6 +267,8 @@ export function ExchangeDetail() {
       setSyncResult('⏸️ 同步已暂停，可点击"继续同步"续传')
     } catch (err) {
       setSyncResult(`❌ 暂停失败：${err instanceof Error ? err.message : '未知错误'}`)
+      // 暂停失败时重置状态，避免按钮永久卡在"暂停同步"
+      setSyncState('error')
     }
   }, [])
 

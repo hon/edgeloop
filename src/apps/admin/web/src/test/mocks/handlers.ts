@@ -65,4 +65,22 @@ export const handlers = [
       ],
     })
   }),
+
+  // 同步记录列表
+  http.get('/api/v1/admin/sync/records', () => {
+    return HttpResponse.json({
+      records: [
+        {
+          id: 'session_test_1',
+          userId: null,
+          params: { exchange: 'OKX', mode: 'full', dataType: 'kline', intervals: ['1h'] },
+          state: 'paused',
+          startedAt: Date.now() - 60000,
+          updatedAt: Date.now() - 10000,
+          progress: { totalRows: 500, durationMs: 12000 },
+        },
+      ],
+      lastUpdated: new Date().toISOString(),
+    })
+  }),
 ]

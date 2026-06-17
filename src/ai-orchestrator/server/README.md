@@ -46,6 +46,7 @@ pnpm orchestrator:start
 | `POST` | `/api/v1/admin/sync/run-auto` | API Key | 触发自动同步模式 |
 | `POST` | `/api/v1/admin/sync/pause` | API Key | 暂停当前同步（保存 checkpoint） |
 | `GET` | `/api/v1/admin/sync/session` | API Key | 查询当前同步会话状态 |
+| `GET` | `/api/v1/admin/sync/records` | API Key | 获取所有同步会话记录（支持前端 paused 匹配） |
 | `GET` | `/api/v1/admin/sync/status` | API Key | 查询整体同步状态概览 |
 | `GET` | `/api/v1/admin/sync/status/:exchange` | API Key | 查询指定数据源同步详情 |
 | `GET` | `/api/v1/admin/sync/sources` | API Key | 列出已注册数据源 |

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { fetchSyncSources, fetchSyncConfig, runSyncStream, pauseSync, fetchSyncSession } from '../../api/sync'
+import { fetchSyncSources, fetchSyncConfig, runSyncStream, pauseSync, fetchSyncRecords } from '../../api/sync'
 import { useApiCall } from '../../hooks/useApiCall'
-import type { SyncConfigResponse } from '../../types'
+import type { SyncConfigResponse, SyncRecordResponse } from '../../types'
 
 /** 日志条目 */
 interface LogEntry {
@@ -34,8 +34,8 @@ const MAX_LOG_LINES = 2000
  *
  * 支持：
  * - 三态状态机：idle → syncing → paused → syncing → ...
+ * - 表单变化时实时匹配同步记录，动态判定"继续同步"还是"开始同步"
  * - beforeunload 保护（同步中关闭页面时弹窗确认）
- * - 挂载时自动检测未完成的同步会话并恢复
  */
 export function ExchangeDetail() {
   const sourcesCall = useApiCall(fetchSyncSources)
@@ -51,10 +51,12 @@ export function ExchangeDetail() {
   const [logs, setLogs] = useState<LogEntry[]>([])
   const [syncState, setSyncState] = useState<SyncState>('idle')
   const [syncResult, setSyncResult] = useState<string | null>(null)
-  const [sessionRunning, setSessionRunning] = useState(true) // 初始 true，检测完成后改为 false
   const abortRef = useRef<AbortController | null>(null)
   const logEndRef = useRef<HTMLDivElement>(null)
   const nextLogId = useRef(0)
+
+  // 同步记录快照（挂载时拉取，供本地匹配使用）
+  const recordsRef = useRef<SyncRecordResponse[]>([])
 
   // ── 可用时间周期（根据选中数据源从配置中提取）─────────
   const [availableIntervals, setAvailableIntervals] = useState<string[]>([])
@@ -99,54 +101,67 @@ export function ExchangeDetail() {
     }
   }, [])
 
-  // ── 挂载时检测未完成的 session ─────────────────────────
+  // ── 深度比较两个 params 对象（前端版本，与后端 admin.ts deepEqualParams 相同实现）──
+  /**
+   * 深度比较两个 params 对象的所有 key-value。
+   * 不写死字段名，支持未来扩缩条件。数组按顺序内容相等判断。
+   */
+  function deepEqualParams(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+    const keysA = Object.keys(a).filter(k => a[k] !== undefined)
+    const keysB = Object.keys(b).filter(k => b[k] !== undefined)
+    if (keysA.length !== keysB.length) return false
+    return keysA.every(key => {
+      if (!(key in b)) return false
+      const va = a[key]
+      const vb = b[key]
+      if (Array.isArray(va) && Array.isArray(vb)) {
+        return va.length === vb.length && va.every((v, i) => v === vb[i])
+      }
+      return va === vb
+    })
+  }
+
+  // ── 挂载时拉取 records ─────────────────────────────────
   useEffect(() => {
     let cancelled = false
-    let pollTimer: ReturnType<typeof setTimeout> | null = null
 
-    setSessionRunning(true) // 检测期间禁用按钮
+    fetchSyncRecords().then(res => {
+      if (!cancelled) {
+        recordsRef.current = res.records
+      }
+    }).catch(() => {
+      // records 拉取失败不阻断页面渲染，按无 paused 记录处理
+    })
 
-    const checkSession = () => {
-      fetchSyncSession().then(session => {
-        if (cancelled) return
-
-        if (session.hasSession && session.state === 'running') {
-          // session 仍在运行中（处于 linger 窗口内）→ 轮询等待
-          setSyncResult('⏳ 上一轮同步仍在后台运行，正在等待…')
-          pollTimer = setTimeout(checkSession, 2_000)
-          return
-        }
-
-        // 非 running：结束等待
-        setSessionRunning(false)
-
-        if (session.hasSession && session.state === 'paused' && session.params) {
-          if (session.params.exchange) {
-            setSelectedExchange(session.params.exchange)
-          }
-          if (session.params.intervals?.length) {
-            setSelectedIntervals(session.params.intervals)
-          }
-          setSyncMode(session.params.mode)
-          setSyncState('paused')
-          setSyncResult('⏸️ 有已暂停的同步会话，点击"继续同步"续传')
-          return
-        }
-
-        // completed 或无 session → 保持 idle
-        setSyncState('idle')
-      }).catch(() => {
-        if (!cancelled) setSessionRunning(false)
-      })
-    }
-
-    checkSession()
-
-    return () => {
-      cancelled = true
-      if (pollTimer) clearTimeout(pollTimer)
-    }
+    return () => { cancelled = true }
   }, [])
+
+  // ── 表单变化时实时匹配 paused 记录 ─────────────────────
+  useEffect(() => {
+    // 同步执行中不改变状态
+    if (syncState === 'syncing') return
+
+    const formParams: Record<string, unknown> = {
+      exchange: selectedExchange || undefined,
+      mode: syncMode,
+      dataType: 'kline',
+      intervals: selectedIntervals,
+    }
+
+    const matched = recordsRef.current.some(r =>
+      (r.state === 'paused' || r.state === 'running') &&
+      deepEqualParams(r.params as Record<string, unknown>, formParams),
+    )
+
+    if (matched && syncState !== 'paused') {
+      setSyncState('paused')
+      setSyncResult('⏸️ 有已暂停的同步会话，点击"继续同步"续传')
+    } else if (!matched && syncState === 'paused') {
+      // 之前是 paused，现在条件不匹配了 → 回到 idle
+      setSyncState('idle')
+      setSyncResult(null)
+    }
+  }, [selectedExchange, syncMode, selectedIntervals]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── beforeunload 保护 ─────────────────────────────────
   useEffect(() => {
@@ -165,7 +180,6 @@ export function ExchangeDetail() {
   // ── 开始/继续同步 ─────────────────────────────────────
   const handleStartSync = useCallback(async () => {
     if (!selectedExchange || selectedIntervals.length === 0) return
-    if (sessionRunning) return // 后端 session 还在运行中，不可发起新同步
 
     // 暂停状态续传时不清除日志，保留上下文
     if (syncState !== 'paused') {
@@ -186,6 +200,7 @@ export function ExchangeDetail() {
         exchange: selectedExchange,
         intervals: selectedIntervals,
         mode: syncMode,
+        dataType: 'kline',
       }, abortController.signal)
 
       for await (const event of generator) {
@@ -259,16 +274,6 @@ export function ExchangeDetail() {
 
   // ── 按钮属性 ─────────────────────────────────────────
   const getButtonProps = () => {
-    // session 检测中或 running → 按钮禁用
-    if (sessionRunning) {
-      return {
-        text: '⏳ 等待中…',
-        disabled: true,
-        onClick: () => {},
-        bgColor: '#9e9e9e',
-      }
-    }
-
     switch (syncState) {
       case 'syncing':
         return {

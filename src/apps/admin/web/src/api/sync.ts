@@ -16,6 +16,7 @@ import type {
   SseEvent,
   PauseSyncResponse,
   SyncSessionResponse,
+  SyncRecordsListResponse,
 } from '../types'
 
 const API_BASE = '/api/v1/admin'
@@ -142,6 +143,16 @@ export function pauseSync(): Promise<PauseSyncResponse> {
  */
 export function fetchSyncSession(): Promise<SyncSessionResponse> {
   return apiFetch<SyncSessionResponse>(`${API_BASE}/sync/session`)
+}
+
+/**
+ * 获取所有同步会话记录。
+ *
+ * 用于页面挂载时拉取 records 供前端本地匹配使用。
+ * @returns 包含 records 数组和 lastUpdated 时间戳的响应
+ */
+export function fetchSyncRecords(): Promise<SyncRecordsListResponse> {
+  return apiFetch<SyncRecordsListResponse>(`${API_BASE}/sync/records`)
 }
 
 // ─── SSE 流式同步 ────────────────────────────────────────

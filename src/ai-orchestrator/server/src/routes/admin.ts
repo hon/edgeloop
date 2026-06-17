@@ -66,6 +66,7 @@ export const SYNC_CONFIG_PATH = resolve(PROJECT_ROOT, 'data/market-data-sync/syn
 const STATE_PATH = resolve(PROJECT_ROOT, 'data/market-data-sync/sync.state.json')
 export const DB_PATH = resolve(PROJECT_ROOT, 'data/market-data-sync/kline.db')
 const LOGS_DIR = resolve(PROJECT_ROOT, 'data/market-data-sync/logs')
+const RECORDS_PATH = resolve(PROJECT_ROOT, 'data/market-data-sync/sync.records.json')
 
 // ─── Session 管理 ────────────────────────────────────────
 
@@ -74,6 +75,30 @@ interface SyncSessionParams {
   exchange?: string
   intervals?: string[]
   mode: 'full' | 'incremental'
+  /** 数据种类，如 'kline'。可选，默认为 undefined（兼容旧客户端） */
+  dataType?: string
+}
+
+/** 持久化的单条同步记录（sync.records.json 中的一条） */
+interface SyncRecord {
+  id: string
+  /** 预留多用户字段，当前为 null */
+  userId: string | null
+  params: SyncSessionParams
+  state: 'running' | 'paused' | 'completed' | 'error'
+  startedAt: number
+  updatedAt: number
+  progress?: {
+    totalRows: number
+    durationMs: number
+  }
+}
+
+/** sync.records.json 顶层结构 */
+interface SyncRecordsFile {
+  version: 1
+  lastUpdated: string
+  records: SyncRecord[]
 }
 
 /** 同步会话 */
@@ -93,6 +118,138 @@ interface SyncSession {
 
 let currentSession: SyncSession | null = null
 let lingerTimer: ReturnType<typeof setTimeout> | null = null
+
+// ─── 同步记录持久化管理 ─────────────────────────────────
+
+/**
+ * 深度比较两个 params 对象的所有 key-value。
+ *
+ * 不写死字段名，遍历 key 集合比较，支持未来扩缩条件。
+ * 数组按顺序内容相等判断。
+ *
+ * @param a - 第一个 params 对象
+ * @param b - 第二个 params 对象
+ * @returns 所有 key-value 匹配时返回 true
+ */
+function deepEqualParams(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  const keysA = Object.keys(a).filter(k => a[k] !== undefined)
+  const keysB = Object.keys(b).filter(k => b[k] !== undefined)
+  if (keysA.length !== keysB.length) return false
+  return keysA.every(key => {
+    if (!(key in b)) return false
+    const va = a[key]
+    const vb = b[key]
+    if (Array.isArray(va) && Array.isArray(vb)) {
+      return va.length === vb.length && va.every((v, i) => v === vb[i])
+    }
+    return va === vb
+  })
+}
+
+/**
+ * 同步记录持久化管理器。
+ *
+ * 管理 `sync.records.json` 文件的读写和 upsert 操作。
+ * 记录为会话级元数据，与 `sync.state.json`（逐标进度）互补。
+ */
+class SyncRecordManager {
+  private data: SyncRecordsFile
+
+  /**
+   * @param path - 记录文件的存储路径
+   */
+  constructor(private path: string) {
+    this.data = this.load()
+  }
+
+  /** 从磁盘加载记录文件，不存在时返回空结构 */
+  private load(): SyncRecordsFile {
+    try {
+      if (!existsSync(this.path)) {
+        return { version: 1, lastUpdated: new Date().toISOString(), records: [] }
+      }
+      const raw = readFileSync(this.path, 'utf-8')
+      return JSON.parse(raw) as SyncRecordsFile
+    } catch {
+      return { version: 1, lastUpdated: new Date().toISOString(), records: [] }
+    }
+  }
+
+  /**
+   * 持久化到磁盘（同步写入）。
+   *
+   * 权衡：records 文件极小（&lt; 5KB），同步操作仅在上层管理操作时触发，
+   * 非热路径。后续若文件增大或调用频率上升，可改为异步写入。
+   */
+  private save(): void {
+    try {
+      this.data.lastUpdated = new Date().toISOString()
+      writeFileSync(this.path, JSON.stringify(this.data, null, 2), 'utf-8')
+    } catch (e) {
+      console.error('[sync] records save failed:', e instanceof Error ? e.message : e)
+    }
+  }
+
+  /**
+   * Upsert 一条记录：相同 params 则覆盖，否则追加。
+   *
+   * @param params - 同步会话参数
+   * @returns 创建或更新的记录
+   */
+  upsert(params: SyncSessionParams): SyncRecord {
+    const existing = this.data.records.find(r =>
+      deepEqualParams(r.params as Record<string, unknown>, params as Record<string, unknown>),
+    )
+    const now = Date.now()
+    if (existing) {
+      existing.id = `session_${now}_${Math.random().toString(36).slice(2, 8)}`
+      existing.state = 'running'
+      existing.startedAt = now
+      existing.updatedAt = now
+      delete existing.progress
+      this.save()
+      return existing
+    }
+    const record: SyncRecord = {
+      id: `session_${now}_${Math.random().toString(36).slice(2, 8)}`,
+      userId: null,
+      params,
+      state: 'running',
+      startedAt: now,
+      updatedAt: now,
+    }
+    this.data.records.push(record)
+    this.save()
+    return record
+  }
+
+  /**
+   * 更新指定记录的状态和可选进度。
+   *
+   * @param id - 记录唯一标识
+   * @param state - 新状态
+   * @param progress - 可选进度信息
+   */
+  updateState(id: string, state: SyncRecord['state'], progress?: SyncRecord['progress']): void {
+    const record = this.data.records.find(r => r.id === id)
+    if (!record) return
+    record.state = state
+    record.updatedAt = Date.now()
+    if (progress) record.progress = progress
+    this.save()
+  }
+
+  /**
+   * 获取所有同步记录。
+   *
+   * @returns 所有同步记录的快照数组
+   */
+  getAll(): SyncRecord[] {
+    return this.data.records
+  }
+}
+
+const recordManager = new SyncRecordManager(RECORDS_PATH)
 
 /**
  * 尝试获取同步执行锁。
@@ -306,9 +463,10 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       intervals?: string[]
       symbols?: string[]
       mode?: 'full' | 'incremental'
+      dataType?: string
     }
   }>('/api/v1/admin/sync/run-stream', { preHandler: requireAuth }, async (request, reply) => {
-    const { exchange, intervals, symbols, mode } = request.body
+    const { exchange, intervals, symbols, mode, dataType } = request.body
     const syncMode = mode ?? 'incremental'
     if (!acquireLock({ exchange, intervals, mode: syncMode })) {
       return reply.status(409).send({
@@ -316,6 +474,14 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
         message: '同步正在执行中，请稍后重试',
       })
     }
+
+    // 写入同步会话记录（供前端匹配使用）
+    const currentRecord = recordManager.upsert({
+      exchange,
+      intervals,
+      mode: syncMode,
+      dataType,
+    })
 
     // 设置 SSE 响应头
     reply.raw.writeHead(200, {
@@ -377,6 +543,17 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
             // 重置 AbortController 供后续 resume 使用
             currentSession.abortController = new AbortController()
             currentSession.stateManager = undefined
+
+            // 更新持久化记录为 paused
+            const lingerRecord = recordManager.getAll().find(
+              r => r.state === 'running' && deepEqualParams(
+                r.params as Record<string, unknown>,
+                currentSession!.params as Record<string, unknown>,
+              ),
+            )
+            if (lingerRecord) {
+              recordManager.updateState(lingerRecord.id, 'paused')
+            }
           }
           // 不从 currentSession = null 释放锁 — session 保持 paused 状态供查询
           lingerTimer = null
@@ -425,6 +602,9 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
         sendEvent('complete', { status: 'ok', totalRows, durationMs: duration })
       }
 
+      // 更新持久化记录为 completed
+      recordManager.updateState(currentRecord.id, 'completed', { totalRows, durationMs: duration })
+
       // 同步完成 → 释放 session
       // 若 session 被 pause handler 标记为 paused，保留会话供前端查询和 resume
       if (currentSession) {
@@ -448,10 +628,12 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
 
       // 异常结束时如果 linger 还活着则保留 session，否则释放
       if (!lingerTimer) {
+        recordManager.updateState(currentRecord.id, 'error')
         releaseLock()
       } else if (currentSession?.state === 'running') {
         // 异常发生在 close 事件设置 linger 之后 — 将 session 标记为 paused
         // 避免 30s 内所有新同步请求都返回 409 的死锁
+        recordManager.updateState(currentRecord.id, 'paused')
         currentSession.state = 'paused'
       }
     } finally {
@@ -541,6 +723,17 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
     currentSession.abortController = new AbortController()
     currentSession.stateManager = undefined
 
+    // 更新持久化记录为 paused
+    const pausedRecord = recordManager.getAll().find(
+      r => r.state === 'running' && deepEqualParams(
+        r.params as Record<string, unknown>,
+        currentSession!.params as Record<string, unknown>,
+      ),
+    )
+    if (pausedRecord) {
+      recordManager.updateState(pausedRecord.id, 'paused')
+    }
+
     return reply.send({ status: 'paused', message: '同步已暂停' })
   })
 
@@ -560,6 +753,22 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       state: currentSession.state,
       params: currentSession.params,
       startedAt: currentSession.startedAt,
+    })
+  })
+
+  /**
+   * GET /api/v1/admin/sync/records
+   *
+   * 返回 sync.records.json 中的所有同步会话记录，供前端匹配使用。
+   */
+  app.get('/api/v1/admin/sync/records', { preHandler: requireAuth }, async (_request, reply) => {
+    const records = recordManager.getAll()
+    const maxUpdatedAt = records.length > 0
+      ? Math.max(...records.map(r => r.updatedAt))
+      : Date.now()
+    return reply.send({
+      records,
+      lastUpdated: new Date(maxUpdatedAt).toISOString(),
     })
   })
 
@@ -864,3 +1073,6 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
     return reply.status(statusCode).send(result)
   })
 }
+
+// 导出供测试使用
+export { deepEqualParams, SyncRecordManager }

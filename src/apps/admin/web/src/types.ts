@@ -14,6 +14,8 @@ export interface RunSyncStreamRequest {
   exchange: string
   intervals: string[]
   mode: 'full' | 'incremental'
+  /** 数据种类，如 'kline' */
+  dataType?: string
 }
 
 /** SSE 日志事件数据 */
@@ -167,12 +169,41 @@ export interface SyncSessionResponse {
   id?: string
   /** 会话状态：running 运行中 / paused 已暂停 / completed 已完成 */
   state?: 'running' | 'paused' | 'completed'
-  /** 同步参数（exchange、intervals、mode） */
+  /** 同步参数（exchange、intervals、mode、dataType） */
   params?: {
     exchange?: string
     intervals?: string[]
     mode: 'full' | 'incremental'
+    /** 数据种类，如 'kline' */
+    dataType?: string
   }
   /** 会话开始时间戳（Unix 毫秒） */
   startedAt?: number
+}
+
+// ─── 同步记录 ──────────────────────────────────────────
+
+/** 同步会话记录（来自 GET /sync/records） */
+export interface SyncRecordResponse {
+  id: string
+  userId: string | null
+  params: {
+    exchange?: string
+    intervals?: string[]
+    mode: 'full' | 'incremental'
+    dataType?: string
+  }
+  state: 'running' | 'paused' | 'completed' | 'error'
+  startedAt: number
+  updatedAt: number
+  progress?: {
+    totalRows: number
+    durationMs: number
+  }
+}
+
+/** 同步记录列表响应 */
+export interface SyncRecordsListResponse {
+  records: SyncRecordResponse[]
+  lastUpdated: string
 }

@@ -31,7 +31,7 @@ vi.mock('@hon/trading-agents/market-data-sync', () => ({
 
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs')>()
-  return { ...actual, existsSync: vi.fn(() => true), writeFileSync: vi.fn(), renameSync: vi.fn(), readFileSync: vi.fn((path: string) => { if (typeof path === 'string' && path.includes('sync.config.json')) return JSON.stringify({ exchanges: { OKX: { enabled: true, intervals: ['1h', '1D'], symbols: 'all', backfill: { batchSize: 100, maxConcurrent: 2 } } } }); if (typeof path === 'string' && path.includes('sync.state.json')) return JSON.stringify({ version: 1, lastUpdated: '', sessions: {} }); return '' }), readdirSync: vi.fn(() => ['test.log']), statSync: vi.fn(() => ({ size: 1024, mtime: new Date() })), mkdirSync: vi.fn() }
+  return { ...actual, existsSync: vi.fn(() => true), writeFileSync: vi.fn(), renameSync: vi.fn(), readFileSync: vi.fn((path: string) => { if (typeof path === 'string' && path.includes('sync.config.json')) return JSON.stringify({ exchanges: { OKX: { enabled: true, intervals: ['1h', '1D'], symbols: 'all', backfill: { batchSize: 100, maxConcurrent: 2 } } } }); if (typeof path === 'string' && path.includes('sync.state.json')) return JSON.stringify({ version: 1, lastUpdated: '', sessions: {} }); if (typeof path === 'string' && path.includes('sync.records.json')) return JSON.stringify({ version: 1, lastUpdated: new Date().toISOString(), records: [] }); return '' }), readdirSync: vi.fn(() => ['test.log']), statSync: vi.fn(() => ({ size: 1024, mtime: new Date() })), mkdirSync: vi.fn() }
 })
 
 import { registerAdminRoutes } from '../routes/admin'
@@ -58,6 +58,12 @@ describe('Admin API — 端到端冒烟测试 (e2e)', () => {
 
     const configRes = await app.inject({ method: 'GET', url: '/api/v1/admin/sync/config' })
     expect(configRes.statusCode).toBe(200)
+
+    const recordsRes = await app.inject({ method: 'GET', url: '/api/v1/admin/sync/records' })
+    expect(recordsRes.statusCode).toBe(200)
+    const recordsBody = JSON.parse(recordsRes.body)
+    expect(recordsBody.records).toBeInstanceOf(Array)
+    expect(recordsBody.lastUpdated).toBeDefined()
 
     const logsRes = await app.inject({ method: 'GET', url: '/api/v1/admin/sync/logs' })
     expect(logsRes.statusCode).toBe(200)

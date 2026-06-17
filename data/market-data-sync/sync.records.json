@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "lastUpdated": "2026-06-17T07:30:47.981Z",
+  "lastUpdated": "2026-06-17T07:36:54.501Z",
   "records": [
     {
-      "id": "session_1781681133073_holjvh",
+      "id": "session_1781681814272_uouwz2",
       "userId": null,
       "params": {
         "exchange": "PYTDX",
@@ -14,11 +14,11 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1781681133073,
-      "updatedAt": 1781681161185,
+      "startedAt": 1781681814272,
+      "updatedAt": 1781681814501,
       "progress": {
-        "totalRows": 5438,
-        "durationMs": 28084
+        "totalRows": 0,
+        "durationMs": 182
       }
     },
     {

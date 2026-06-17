@@ -175,6 +175,12 @@ export function ExchangeDetail() {
     return () => window.removeEventListener('beforeunload', handler)
   }, [syncState])
 
+  // 同步进行中标记（供 App 层 SPA 导航拦截使用）
+  useEffect(() => {
+    (window as any).__syncRunning = syncState === 'syncing'
+    return () => { (window as any).__syncRunning = false }
+  }, [syncState])
+
   const sources = sourcesCall.state.data?.sources ?? []
 
   // ── 开始/继续同步 ─────────────────────────────────────
@@ -199,7 +205,8 @@ export function ExchangeDetail() {
       const generator = runSyncStream({
         exchange: selectedExchange,
         intervals: selectedIntervals,
-        mode: syncMode,
+        // 续传时强制走增量模式，从 checkpoint 断点续传
+        mode: syncState === 'paused' ? 'incremental' : syncMode,
         dataType: 'kline',
       }, abortController.signal)
 

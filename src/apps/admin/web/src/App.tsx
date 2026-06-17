@@ -38,6 +38,11 @@ export default function App() {
   }, [currentPath, navigate])
 
   const handleNavigate = (pageKey: string) => {
+    // 同步执行中跳转页面时弹窗确认
+    if ((window as any).__syncRunning) {
+      const confirmed = window.confirm('同步任务正在进行中，离开后后台会自动暂停同步')
+      if (!confirmed) return
+    }
     // 从 MENU_CONFIG 中找到对应的 path 并导航
     for (const item of MENU_CONFIG) {
       if (item.page === pageKey) { navigate(item.path); return }

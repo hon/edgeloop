@@ -254,15 +254,15 @@ const recordManager = new SyncRecordManager(RECORDS_PATH)
 /**
  * 尝试获取同步执行锁。
  *
- * 阻断条件：存在正在运行的 session，或上一轮 session 仍在清理资源（DuckDB close 等）。
- * 暂停状态允许获取锁（此时已在 pause handler 中完成 abort + checkpoint 保存，
- * run-stream handler 的 cleanup 也已执行完毕）。
+ * 阻断条件：存在正在运行的 session。
+ * 暂停状态允许获取锁——若 cleaningUp 为 true，等待清理完成（最长 5 秒）。
  *
  * @param params - 同步参数
- * @returns true 表示获取成功，false 表示已有同步在执行中
+ * @returns 新创建的 SyncSession
+ * @throws 已有同步在执行中时返回 null（调用方返回 409）
  */
-function acquireLock(params: SyncSessionParams): boolean {
-  if (currentSession && (currentSession.state === 'running' || currentSession.cleaningUp)) return false
+function acquireLock(params: SyncSessionParams): SyncSession | null {
+  if (currentSession && currentSession.state === 'running') return null
   currentSession = {
     id: `session_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     params,
@@ -271,7 +271,16 @@ function acquireLock(params: SyncSessionParams): boolean {
     abortController: new AbortController(),
     cleaningUp: false,
   }
-  return true
+  return currentSession
+}
+
+/** 等待旧 handler 的 cleaningUp 清除（最长 5 秒），用于 pause → resume 竞态窗口 */
+async function waitForCleanup(): Promise<void> {
+  if (!currentSession?.cleaningUp) return
+  const deadline = Date.now() + 5000
+  while (currentSession?.cleaningUp && Date.now() < deadline) {
+    await new Promise(r => setTimeout(r, 100))
+  }
 }
 
 /** 释放同步执行锁 */
@@ -474,6 +483,9 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
         message: '同步正在执行中，请稍后重试',
       })
     }
+
+    // 等待旧 handler 完成 DuckDB 清理（pause → resume 竞态窗口）
+    await waitForCleanup()
 
     // 写入同步会话记录（供前端匹配使用）
     const currentRecord = recordManager.upsert({

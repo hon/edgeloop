@@ -9,6 +9,8 @@
 
 定义项目在 AI 编程辅助方面武装到什么程度，缺口在哪，怎么补。
 
+> 📋 **配套文档**：[`skill-governance.md`](./skill-governance.md) — 定义 Skill 的治理规则：怎么产生、怎么组织、怎么演化、怎么废弃、怎么验证。本能力文档聚焦**有什么**，治理文档聚焦**怎么管**。
+
 ### 1.2 设计原则
 
 | 原则 | 含义 |
@@ -37,9 +39,11 @@
 | **Security Scanner** | subagent | `.opencode/agent/security-scanner.md` | 硬编码凭证、敏感日志、未认证路由、SQL 注入等安全漏洞检测 | `/opsx-apply` 每任务完成后自动运行 |
 | **Code Reviewer** | subagent | `.opencode/agent/code-reviewer.md` | 聚合安全+架构报告，执行 TSDoc/类型安全/错误处理/性能/风格 7 维审查 | `/opsx-apply` 全部任务完成后自动运行 |
 | **Test Quality** | subagent | `.opencode/agent/test-quality.md` | 测试边界覆盖/flaky风险/mock质量/断言强度/RxJS规范 5 维评估 + A~F 评分 | `/opsx-apply` 全部任务完成后运行，或定期全量扫描 |
-| **Docs Curator** | subagent | `.opencode/agent/docs-curator.md` | 变更后文档同步 + knowledge/ 层维护 + 经验捕获，输出结构化维护报告 | code-reviewer 通过后、archive 前由 CTO 自动调用 |
+| **Knowledge Curator** | subagent | `.opencode/agent/knowledge-curator.md` | 变更后文档同步 + knowledge/ 层维护 + 经验捕获 + 轻型治理扫描，输出结构化维护报告 | code-reviewer 通过后、archive 前由 CTO 自动调用 |
 
 ### 2.2 Skill（可加载技能）
+
+> **分类体系**：Skill 按 [`skill-governance.md` §2](./skill-governance.md) 定义的 7 分类标签（`library-api-reference` / `product-verification` / `data-fetching-analysis` / `code-scaffolding` / `code-quality-review` / `ci-cd-deployment` / `runbooks`）归类。每个 Skill 的 `category` 字段写入 frontmatter。
 
 #### 项目定制 Skill
 
@@ -53,6 +57,7 @@
 | **code-reviewer** | `skills/code-reviewer/SKILL.md` | 7 维代码审查（安全聚合 / 架构聚合 / TSDoc / 类型安全 / 错误处理 / 性能 / 风格）+ 项目专属约定检查 | Code Reviewer agent |
 | **test-quality** | `skills/test-quality/SKILL.md` | 5 维测试质量评估（边界条件 / Flaky 风险 / Mock 质量 / 断言质量 / RxJS 规范）+ A~F 评分 + 阻断规则 | Test Quality agent |
 | **error-handling-guide** | `skills/error-handling-guide/SKILL.md` | 5 章错误处理模式指南（错误类型体系 / 错误传播 / 重试策略 / 回调桥接 / 异步错误处理）+ 决策流程图 | 涉及错误处理代码时加载 |
+| **knowledge-curator** 🆕 | `skills/knowledge-curator/SKILL.md` | 文档同步 + knowledge/ 层维护 + 经验捕获 + 轻型治理扫描（docs-curator 改名并扩展） | Knowledge Curator agent |
 
 #### OpenSpec 标准 Skill
 
@@ -84,6 +89,9 @@
 | `/opsx-apply` | openspec-apply-change | 在隔离 worktree 中逐任务实施变更 |
 | `/opsx-archive` | openspec-archive-change | 归档变更：同步 spec → 移动到 archive/ |
 | `/opsx-explore` | openspec-explore | 进入探索模式（自由思考，不写代码） |
+| `/knowledge-govern` 🆕 | knowledge-curator（全量模式） | 手动触发全量知识体系治理扫描，输出 governance 报告（规划中） |
+| `/knowledge-govern --light <change-name>` 🆕 | knowledge-curator（轻型模式） | CTO 在变更后自动调用，输出轻型报告嵌入完工报告（规划中） |
+| `/knowledge-govern --check <skill-name>` 🆕 | knowledge-curator | 手动检查单个 Skill 的健康状况（规划中） |
 
 ### 2.4 知识层
 
@@ -103,7 +111,7 @@
 
 #### 升格机制
 
-经验被第二次遇到 → 询问是否升格为 skill → 使用 `writing-skills` skill 执行升格 → 原经验保留。
+> 详见 [`skill-governance.md` §5 知识升格链](./skill-governance.md) — 定义了 lesson → pattern → skill → agent 四级升格模型、判定标准、消费者规则、升格后资产保留策略。
 
 ### 2.5 集成拓扑
 
@@ -113,8 +121,8 @@
    ┌──────────────────────────┼──────────────────────────┐
    ▼                          ▼                          ▼
 ┌──────┐              ┌──────────────┐           ┌──────────────┐
-│  CTO │              │ Arch Guardian │           │ experiences/ │
-│agent │              │   (subagent)  │           │  (长时记忆)   │
+│ **CTO** │              │ Arch Guardian │           │knowledge/lessons/│
+│ agent   │              │  (subagent)   │           │   (经验仓库)      │
 └──┬───┘              └──────┬───────┘           └──────────────┘
    │                         │
     ├─ cto-orchestrate        │
@@ -133,7 +141,7 @@
     │   │  │   ├─ arch-guardian ←← 每次变更边界检查
     │   │  │   ├─ security-scanner ←← 每任务后安全检查 (P0 ✅)
      │   │  │   ├─ code-reviewer ←← 全部完成后聚合审查 (P0 ✅)
-     │   │  │   ├─ docs-curator ←← 全部完成后文档同步+知识层 (🆕)
+      │   │  │   ├─ knowledge-curator ←← 全部完成后文档同步+知识层+轻型治理 (🆕)
      │   │  │   └─ test-quality ←← 全部完成后测试质量评估 (P0 ✅)
     │   │  ├─ requesting-code-review
     │   │  └─ /opsx-archive ── openspec-archive-change
@@ -149,8 +157,8 @@
 - Security Scanner 在 `/opsx-apply` 每任务完成后的 `verification-before-completion` 步骤中运行
 - Code Reviewer 在 `/opsx-apply` 全部任务完成后聚合 security-scanner + arch-guardian 报告，加独立 7 维审查
 - Test Quality 在 code-reviewer 之后运行，对变更关联的测试文件执行 5 维质量评估
-- Docs Curator 在 code-reviewer 通过后运行，执行 README 同步、architecture-overview 检查、knowledge/ 层维护、经验捕获，输出结构化报告
-- 经验捕获在 Bug 修复完成或功能归档前统一执行（已整合到 Docs Curator 流程中）
+- Knowledge Curator 在 code-reviewer 通过后运行，执行 README 同步、architecture-overview 检查、knowledge/ 层维护、经验捕获、轻型治理扫描，输出结构化报告
+- 经验捕获在 Bug 修复完成或功能归档前统一执行（已整合到 Knowledge Curator 流程中）
 
 ---
 
@@ -257,17 +265,17 @@
 | **触发时机** | 涉及数据类型定义或数据转换时加载 |
 | **设计草案** | 提供 branded type 校验函数 → 检查新代码中裸 `string`/`number` 是否应替换为 branded type → 检查数据序列化/反序列化边界是否正确处理格式化。 |
 
-#### 3.3.5 `docs-curator` agent（文档维护者） ✅ 已构建
+#### 3.3.5 `knowledge-curator` agent（知识维护者） ✅ 已构建
 
 | 项目 | 内容 |
 |------|------|
 | **类型** | subagent |
-| **状态** | ✅ 已完成 — `agent/docs-curator.md` + `skills/docs-curator/SKILL.md`（2026-06-16） |
-| **职责** | 变更实施后一站式同步 README、architecture-overview、knowledge/ 层（bugs/lessons/change-index/INDEX.md/domains），捕获经验，输出结构化维护报告 |
+| **状态** | ✅ 已完成 — `agent/knowledge-curator.md` + `skills/knowledge-curator/SKILL.md`（2026-06-16，docs-curator 改名而成） |
+| **职责** | 变更实施后一站式同步 README、architecture-overview、knowledge/ 层（bugs/lessons/change-index/INDEX.md/domains），捕获经验，执行轻型治理扫描（stale 检测、Gotcha 新鲜度），输出结构化维护报告 |
 | **输入** | 变更名称 + 修改文件列表 + code-reviewer 报告 |
-| **输出** | 文档维护报告（含已更新文件清单和无需变更项） |
+| **输出** | 文档维护报告（含已更新文件清单和无需变更项）+ 轻型治理报告 |
 | **触发时机** | code-reviewer 通过后、archive 前由 CTO 自动调用 |
-| **设计草案** | 5 步工作流：README 同步 → 架构总览检查 → 知识层维护 → 经验捕获 → 输出结构化报告。每步有明确的判定标准和操作指令。 |
+| **设计草案** | 5 步工作流：README 同步 → 架构总览检查 → 知识层维护 → 经验捕获 → 轻型治理扫描。每步有明确的判定标准和操作指令。 |
 
 ### 3.4 缺口热力图
 
@@ -350,7 +358,7 @@
 /opsx-apply ──────┬── 每任务完成 → [arch-guardian]（已有）
                   ├── 每任务完成 → [security-scanner]（✅ P0 已构建）
                   ├── 全部完成   → [code-reviewer]（✅ P0 已构建）
-                  ├── 全部完成   → [docs-curator]（🆕 文档同步 + 知识层维护）
+                  ├── 全部完成   → [knowledge-curator]（🆕 文档同步 + 知识层维护 + 轻型治理）
                   └── 全部完成   → [test-quality]（✅ P0 已构建）
      │
      ▼
@@ -364,7 +372,7 @@
 | `/opsx-apply` 每个任务后 | arch-guardian | 现有集成，保持不变 |
 | `/opsx-apply` 每个任务后 | security-scanner | 在 verification-before-completion 步骤中插入安全扫描 ✅ |
 | `/opsx-apply` 全部完成后 | code-reviewer | 在合并到 main 前自动运行 ✅ |
-| `/opsx-apply` 全部完成后 | docs-curator | 在 code-reviewer 通过后自动运行，同步文档 + 维护知识层 ✅ |
+| `/opsx-apply` 全部完成后 | knowledge-curator | 在 code-reviewer 通过后自动运行，同步文档 + 维护知识层 + 轻型治理扫描 ✅ |
 | `/opsx-apply` 全部完成后 | test-quality | 在 code-reviewer 之后运行 ✅ |
 | `/opsx-archive` 完成后 | release-manager | 新增：通过 `/opsx-release` 手动触发（不自动运行） |
 
@@ -391,16 +399,4 @@
 
 ### 6.3 升格规则（经验 → Skill → Agent）
 
-```
-experience（经验文件）
-    │  同一话题第 2 次遇到 → 询问升格
-    ▼
-skill（可加载技能）
-    │  触发频率高 + 需要自动执行 → 考虑升格为 agent
-    ▼
-agent（自动运行的智能体）
-```
-
-- 升格为 skill 必须使用 `writing-skills` skill 执行
-- 升格为 agent 需要走完整 OpenSpec 流程（/opsx-propose → apply → archive）
-- 升格后原 experience/skill 保留作为详细参考
+> 详见 [`skill-governance.md` §5 知识升格链](./skill-governance.md)。升格必须走完整 OpenSpec 流程（`/opsx-propose → apply → archive`），升格后原资产保留。

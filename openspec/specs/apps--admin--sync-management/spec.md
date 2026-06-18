@@ -368,6 +368,12 @@ interface ExchangeSyncSummary {
    *  注：取所有 (symbol, interval) 会话中 lastTimestamp 的最大值，
    *  由 SyncStateManager 的 sessions 树聚合计算，无需查询 DuckDB。 */
   lastDataTime: number | null
+
+  /** 已同步周期的详细状态列表（新增） */
+  intervals: IntervalSyncStatus[]
+
+  /** 配置文件中启用的全部周期名称（新增，含未同步的周期，用于前端区分已同步/未同步） */
+  configuredIntervals: string[]
 }
 ```
 
@@ -401,6 +407,11 @@ interface IntervalSyncStatus {
 
   /** 该周期同步到的最后数据时间戳 (Unix ms) */
   lastTimestamp: number
+
+  /** 自上次同步后预估缺失的 K 线根数（新增）。
+   *  计算公式: max(0, floor((Date.now() - lastTimestamp) / 周期毫秒数))
+   *  仅在 lastTimestamp > 0 时计算，否则为 0。 */
+  estimatedMissingBars: number
 }
 ```
 

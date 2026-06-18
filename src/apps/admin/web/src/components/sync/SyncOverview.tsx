@@ -12,7 +12,7 @@ import type { ExchangeSyncSummary, HealthResponse, IntervalSyncStatus } from '..
  * @returns 周期对应的毫秒数，无法解析时返回 0
  */
 function intervalToMs(interval: string): number {
-  const m = interval.match(/^(\d+)([smhdwM])$/)
+  const m = interval.match(/^(\d+)([smhdwMDW])$/)
   if (!m) return 0
   const num = parseInt(m[1], 10)
   switch (m[2]) {

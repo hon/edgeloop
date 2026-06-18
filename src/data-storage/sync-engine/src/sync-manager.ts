@@ -30,14 +30,16 @@ function formatDuration(ms: number): string {
 }
 
 function parseIntervalMs(interval: string): number | undefined {
-  const m = interval.match(/^(\d+)([mhdw])$/)
+  const m = interval.match(/^(\d+)([smhdwMDW])$/)
   if (!m) return undefined
   const num = parseInt(m[1], 10)
   switch (m[2]) {
+    case 's': return num * 1000
     case 'm': return num * 60_000
     case 'h': return num * 3_600_000
-    case 'd': return num * 86_400_000
-    case 'w': return num * 604_800_000
+    case 'd': case 'D': return num * 86_400_000
+    case 'w': case 'W': return num * 604_800_000
+    case 'M': return num * 2_592_000_000
   }
 }
 

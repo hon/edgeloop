@@ -7,6 +7,10 @@ metadata:
   author: openspec
   version: "1.0"
   generatedBy: "1.3.1"
+category: code-scaffolding
+status: active
+created: unknown
+updated: 2026-06-18
 ---
 
 Archive a completed change in the experimental workflow.
@@ -151,3 +155,7 @@ All artifacts complete. All tasks complete.
 - Show clear summary of what happened
 - If sync is requested, use openspec-sync-specs approach (agent-driven)
 - If delta specs exist, always run the sync assessment and show the combined summary before prompting
+
+## Gotchas
+
+<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->

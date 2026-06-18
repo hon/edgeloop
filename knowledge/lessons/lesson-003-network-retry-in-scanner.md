@@ -1,9 +1,11 @@
 ---
-tags: [scanner, network, retry, TLS, proxy, okx]
-related: [apps/scanner/server/scanner-service.ts, packages/market-data-okx-plugin/src/client.ts]
-date: 2026-06-08
-importance: medium
-domain: [策略信号]
+topic: "network-retry"
+gotcha: "单合约网络错误不应终止整个扫描流程，单个合约失败应跳过并继续"
+related_skills: ["error-handling-guide"]
+domain: "strategy-signal"
+lesson_number: 3
+created: 2026-06-08
+updated: 2026-06-18
 ---
 
 # 扫描过程中瞬态网络错误应重试而非直接失败

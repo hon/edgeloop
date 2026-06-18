@@ -1,6 +1,10 @@
 ---
 name: capability-bootstrap
 description: 当用户想要创建/修改 AI 编码智能体（agent）、技能（skill）或命令（command）时使用。由 CTO agent 加载，引导完成从能力文档查阅、类型判定、文件生成到 OpenSpec 提交流程的全链路。
+category: code-scaffolding
+status: active
+created: 2026-06-11
+updated: 2026-06-18
 ---
 
 # 能力引导技能（Capability Bootstrap）

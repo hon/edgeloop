@@ -1,6 +1,10 @@
 ---
 name: code-reviewer
 description: Use when code changes are ready for review after implementation — before merging to main or archiving a change. Use after security-scanner and arch-guardian have run. Use when TSDoc completeness, type safety, error handling, performance, and code style need systematic verification.
+category: code-quality-review
+status: active
+created: 2026-06-11
+updated: 2026-06-18
 ---
 
 # 代码审查守门员

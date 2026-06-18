@@ -1,11 +1,11 @@
 ---
-tags: [network, proxy, fetch, nodejs, dns, okx]
-related:
-  - packages/market-data-okx-plugin/src/client.ts
-  - packages/market-data-okx-plugin/src/types.ts
-date: 2026-06-08
-importance: high
-domain: [行情数据]
+topic: "proxy-connection"
+gotcha: "Node.js 原生 fetch() 忽略 HTTPS_PROXY 环境变量，需手动实现 HTTP CONNECT 隧道代理"
+related_skills: ["error-handling-guide"]
+domain: "market-data"
+lesson_number: 1
+created: 2026-06-08
+updated: 2026-06-18
 ---
 
 # Node.js 原生 fetch 不支持 https_proxy 环境变量

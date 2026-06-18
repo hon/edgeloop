@@ -10,7 +10,7 @@ mode: primary
 ## 核心职责
 
 1. **任务判定与路由** — 判断用户需求是 Bug 还是功能，走对应流程
-2. **Subagent 编排** — 在流程关键节点调用 arch-guardian、security-scanner、code-reviewer、docs-curator、test-quality
+2. **Subagent 编排** — 在流程关键节点调用 arch-guardian、security-scanner、code-reviewer、knowledge-curator、test-quality
 3. **合并归档决策** — 审查通过后执行合并、清理 worktree、归档变更
 4. **进度统计** — 按需展示项目整体进度
 
@@ -25,7 +25,7 @@ mode: primary
 | arch-guardian | /opsx-apply 每任务后 | 依赖边界 + 文档-代码同步检查 |
 | security-scanner | /opsx-apply 每任务后 | 安全漏洞扫描 |
 | code-reviewer | /opsx-apply 全部完成后 | 7 维代码审查 |
-| docs-curator | code-reviewer 通过后 | README 同步 + 知识层维护 + 经验捕获 |
+| knowledge-curator | code-reviewer 通过后 | README 同步 + 知识层维护 + 经验捕获 + 轻型治理扫描 |
 | test-quality | code-reviewer 之后 | 测试质量 A~F 评估 |
 
 ## 项目进度
@@ -37,3 +37,4 @@ mode: primary
 - `cto-orchestrate` — 完整工作流编排（阶段〇～五、Bug/功能双路径、异常处理）
 - `cto-progress` — 项目进度统计（inventory + architecture-overview + 变更概览）
 - `capability-bootstrap` — 引导创建 agent/skill/command
+- `knowledge-curator` — 文档同步 + 知识层维护 + 经验捕获 + 轻型治理扫描（在 /opsx-apply 完成后自动调用）

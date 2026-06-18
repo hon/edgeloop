@@ -7,6 +7,10 @@ metadata:
   author: openspec
   version: "1.0"
   generatedBy: "1.3.1"
+category: code-scaffolding
+status: active
+created: unknown
+updated: 2026-06-18
 ---
 
 Enter explore mode. Think deeply. Visualize freely. Follow the conversation wherever it goes.
@@ -286,3 +290,7 @@ But this summary is optional. Sometimes the thinking IS the value.
 - **Do visualize** - A good diagram is worth many paragraphs
 - **Do explore the codebase** - Ground discussions in reality
 - **Do question assumptions** - Including the user's and your own
+
+## Gotchas
+
+<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->

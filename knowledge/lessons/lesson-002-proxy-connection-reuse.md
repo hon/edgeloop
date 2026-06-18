@@ -1,9 +1,11 @@
 ---
-tags: [network, proxy, keep-alive, okx, scanner, TLS, performance]
-related: [packages/market-data-okx-plugin/src/client.ts]
-date: 2026-06-08
-importance: high
-domain: [行情数据]
+topic: "proxy-connection"
+gotcha: "HTTP CONNECT 代理隧道不复用导致频繁 ECONNRESET，扫描中断"
+related_skills: ["error-handling-guide"]
+domain: "market-data"
+lesson_number: 2
+created: 2026-06-08
+updated: 2026-06-18
 ---
 
 # HTTP CONNECT 代理隧道应复用连接而非每次新建

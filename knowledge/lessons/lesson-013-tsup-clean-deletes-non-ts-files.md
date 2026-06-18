@@ -1,9 +1,11 @@
 ---
-tags: [tsup, build, python, pytdx, fetcher.py, clean, build-tooling, non-ts-files]
-related: [src/data-storage/sync-engine/tsup.config.ts, src/data-storage/sync-engine/src/sources/pytdx/fetcher.py]
-date: 2026-06-17
-importance: medium
-domain: [数据管道]
+topic: "build-tooling"
+gotcha: "tsup clean: true 无差别删除 dist/，非 TS 静态资源需 onSuccess 钩子补回"
+related_skills: []
+domain: "data-pipeline"
+lesson_number: 13
+created: 2026-06-17
+updated: 2026-06-18
 ---
 
 # tsup clean 会删除非 TS 文件，需 onSuccess 钩子补回

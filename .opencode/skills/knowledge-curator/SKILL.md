@@ -1,9 +1,13 @@
 ---
-name: docs-curator
-description: 文档维护者 — 变更实施后自动同步 README、架构总览、知识层，捕获经验。code-reviewer 通过后由 CTO 调用。
+name: knowledge-curator
+description: 当代码变更实施完成后需要同步文档、维护知识层、捕获经验、执行轻型治理扫描时使用
+category: code-quality-review
+status: active
+created: 2026-06-16
+updated: 2026-06-18
 ---
 
-# 文档维护者 Skill
+# 知识维护者 Skill
 
 ## 概述
 
@@ -18,7 +22,7 @@ description: 文档维护者 — 变更实施后自动同步 README、架构总�
 
 ## 输入
 
-- `changeName`：变更名称（如 `add-docs-curator-agent`）
+- `changeName`：变更名称（如 `skill-governance-batch1`）
 - `modifiedFiles`：变更修改的文件列表
 - `codeReviewReport`：code-reviewer 的结构化报告（可选，用于判断是否涉及架构级变更）
 
@@ -166,7 +170,7 @@ description: 文档维护者 — 变更实施后自动同步 README、架构总�
 将步骤 1-4 的结果汇总为以下格式，返回给 CTO：
 
 ```markdown
-## 📚 Docs Curator 报告 — `<change-name>`
+## 📚 Knowledge Curator 报告 — `<change-name>`
 
 ### 概要
 
@@ -190,5 +194,11 @@ description: 文档维护者 — 变更实施后自动同步 README、架构总�
 
 **原则**：
 - 概要表用于 CTO 判断"本次是否有文档维护产出"
-- 详情表用于嵌入完工报告的「核心交付」或「Docs Curator」段落
+- 详情表用于嵌入完工报告的「核心交付」或「Knowledge Curator」段落
 - 无变更的项目写"无需变更"而非省略，让 CTO 确信已检查而非遗漏
+
+---
+
+## Gotchas
+
+<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->

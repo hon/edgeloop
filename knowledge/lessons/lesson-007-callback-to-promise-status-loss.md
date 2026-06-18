@@ -1,9 +1,11 @@
 ---
-tags: [callback, promise, error-handling, status-code, bridge]
-related: [apps/scanner/web/src/hooks/useApiCall.ts, apps/scanner/web/src/api/scan.ts]
-date: 2026-06-08
-importance: high
-domain: [编排与AI]
+topic: "error-bridge"
+gotcha: "回调到 Promise 桥接时，只传字符串导致 Promise 端结构化错误信息（status/headers）丢失"
+related_skills: ["error-handling-guide"]
+domain: "orchestration-ai"
+lesson_number: 7
+created: 2026-06-08
+updated: 2026-06-18
 ---
 
 # Callback → Promise 桥接时错误状态码信息丢失

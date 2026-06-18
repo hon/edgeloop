@@ -1,9 +1,11 @@
 ---
-tags: [error-handling, decorator, retry, pattern, infrastructure, design]
-related: [packages/market-data/src/retry.ts, openspec/specs/error-handling/spec.md]
-date: 2026-06-08
-importance: high
-domain: [架构总览]
+topic: "error-handling-pattern"
+gotcha: "基础设施层错误处理用装饰器模式：不改接口、不侵入插件、消费者可选的最小侵入方案"
+related_skills: ["error-handling-guide"]
+domain: "architecture"
+lesson_number: 10
+created: 2026-06-08
+updated: 2026-06-18
 ---
 
 # 基础设施层错误处理使用装饰器模式而非修改接口

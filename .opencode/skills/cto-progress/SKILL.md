@@ -1,6 +1,10 @@
 ---
 name: cto-progress
-description: 项目进度统计与展示。当 CTO agent 需要展示项目整体进度、变更状态、任务完成率、规范覆盖率时使用。
+description: 当需要展示项目整体进度、变更状态、规范覆盖率时使用
+category: code-quality-review
+status: active
+created: 2026-06-10
+updated: 2026-06-18
 ---
 
 # CTO 项目进度统计
@@ -157,3 +161,7 @@ pnpm test
 
 本 skill 包含以下文件：
 - `scripts/sync-inventory.ts` — inventory 同步工具（status/update/list/arch-status/check）
+
+## Gotchas
+
+<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->

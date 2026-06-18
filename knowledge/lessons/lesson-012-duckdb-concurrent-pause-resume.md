@@ -1,9 +1,11 @@
 ---
-tags: [duckdb, concurrency, sync-engine, pause-resume, race-condition, index-corruption]
-related: [src/ai-orchestrator/server/src/routes/admin.ts, src/data-storage/sync-engine/, src/data-storage/local-db/]
-date: 2026-06-16
-importance: critical
-domain: [数据管道, 编排与AI]
+topic: "duckdb-concurrency"
+gotcha: "pause/resume 竞态导致两个 DuckDB 连接并发打开同一文件，索引损坏（DuckDB 单写入者模型）"
+related_skills: ["cto-orchestrate"]
+domain: "data-pipeline"
+lesson_number: 12
+created: 2026-06-16
+updated: 2026-06-18
 ---
 
 # DuckDB pause/resume 竞态导致索引损坏

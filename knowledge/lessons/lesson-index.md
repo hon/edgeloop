@@ -6,21 +6,21 @@
 
 ## 经验索引
 
-| # | 标题 | 一句话 | 领域 |
-|---|------|--------|------|
-| 001 | [Node.js 原生 fetch 不支持 https_proxy](./lesson-001-node-fetch-proxy.md) | Node 内置 fetch 不走系统代理，需手撸 CONNECT 隧道 | 行情数据 |
-| 002 | [HTTP CONNECT 代理隧道应复用连接](./lesson-002-proxy-connection-reuse.md) | 每次新建连接导致扫描中断，应 keep-alive 复用 | 行情数据 |
-| 003 | [瞬态网络错误应重试而非直接失败](./lesson-003-network-retry-in-scanner.md) | 单合约网络错误不应终止整个扫描流程 | 策略信号 |
-| 004 | [外部 API 交互必须有真实冒烟测试](./lesson-004-external-api-smoke-test.md) | mock 测试通过 ≠ 真实环境能跑通 | 数据管道 |
-| 005 | [React 19 中 act() 不 flush setTimeout](./lesson-005-react19-act-settimeout-test.md) | React 19 收紧 act 实现，macrotask 状态需显式等待 | 编排与AI |
-| 006 | [useRef + useCallback 避免 stale closure](./lesson-006-useref-staleness-pattern.md) | 稳定回调引用 + 永远拿到最新值的标准模式 | 编排与AI |
-| 007 | [Callback → Promise 桥接丢失错误元数据](./lesson-007-callback-to-promise-status-loss.md) | 回调只传字符串导致 Promise 端 status 丢失 | 编排与AI |
-| 008 | [tsup DTS 构建需显式配置 types: ["node"]](./lesson-008-tsup-dts-types-node.md) | tsup DTS worker 不自动加载 @types/node | 架构总览 |
-| 009 | [worktree 合并后构建产物和未提交修改易丢失](./lesson-009-worktree-merge-lost-changes.md) | git worktree remove --force 导致未提交代码永久丢失 | 架构总览 |
-| 010 | [基础设施层错误处理用装饰器模式](./lesson-010-decorator-retry-pattern.md) | 不改接口、不侵入插件、消费者可选的最小侵入方案 | 架构总览 |
-| 011 | [编排层 Phase 2.2 实施决策经验](./lesson-011-orchestrator-foundation-http-not-grpc.md) | proto 做契约 / HTTP 过渡 / 安全扫描不可跳过 | 编排与AI |
-| 012 | [DuckDB pause/resume 竞态导致索引损坏](./lesson-012-duckdb-concurrent-pause-resume.md) | pause handler 返回 200 时旧 handler 未完成清理，两连接并发打开同一 .duckdb 文件 | 数据管道 |
-| 013 | [tsup clean 会删除非 TS 文件](./lesson-013-tsup-clean-deletes-non-ts-files.md) | clean: true 无差别删除 dist/，静态资源需 onSuccess 钩子补回 | 数据管道 |
+| # | 标题 | topic | 一句话 | 领域 |
+|---|------|-------|--------|------|
+| 001 | [Node.js 原生 fetch 不支持 https_proxy](./lesson-001-node-fetch-proxy.md) | proxy-connection | Node 内置 fetch 不走系统代理，需手撸 CONNECT 隧道 | market-data |
+| 002 | [HTTP CONNECT 代理隧道应复用连接](./lesson-002-proxy-connection-reuse.md) | proxy-connection | 每次新建连接导致扫描中断，应 keep-alive 复用 | market-data |
+| 003 | [瞬态网络错误应重试而非直接失败](./lesson-003-network-retry-in-scanner.md) | network-retry | 单合约网络错误不应终止整个扫描流程 | strategy-signal |
+| 004 | [外部 API 交互必须有真实冒烟测试](./lesson-004-external-api-smoke-test.md) | integration-testing | mock 测试通过 ≠ 真实环境能跑通 | data-pipeline |
+| 005 | [React 19 中 act() 不 flush setTimeout](./lesson-005-react19-act-settimeout-test.md) | react-testing | React 19 收紧 act 实现，macrotask 状态需显式等待 | orchestration-ai |
+| 006 | [useRef + useCallback 避免 stale closure](./lesson-006-useref-staleness-pattern.md) | react-stale-closure | 稳定回调引用 + 永远拿到最新值的标准模式 | orchestration-ai |
+| 007 | [Callback → Promise 桥接丢失错误元数据](./lesson-007-callback-to-promise-status-loss.md) | error-bridge | 回调只传字符串导致 Promise 端 status 丢失 | orchestration-ai |
+| 008 | [tsup DTS 构建需显式配置 types: ["node"]](./lesson-008-tsup-dts-types-node.md) | build-tooling | tsup DTS worker 不自动加载 @types/node | architecture |
+| 009 | [worktree 合并后构建产物和未提交修改易丢失](./lesson-009-worktree-merge-lost-changes.md) | worktree-safety | git worktree remove --force 导致未提交代码永久丢失 | architecture |
+| 010 | [基础设施层错误处理用装饰器模式](./lesson-010-decorator-retry-pattern.md) | error-handling-pattern | 不改接口、不侵入插件、消费者可选的最小侵入方案 | architecture |
+| 011 | [编排层 Phase 2.2 实施决策经验](./lesson-011-orchestrator-foundation-http-not-grpc.md) | orchestrator-design | proto 做契约 / HTTP 过渡 / 安全扫描不可跳过 | orchestration-ai |
+| 012 | [DuckDB pause/resume 竞态导致索引损坏](./lesson-012-duckdb-concurrent-pause-resume.md) | duckdb-concurrency | pause handler 返回 200 时旧 handler 未完成清理，两连接并发打开同一 .duckdb 文件 | data-pipeline |
+| 013 | [tsup clean 会删除非 TS 文件](./lesson-013-tsup-clean-deletes-non-ts-files.md) | build-tooling | clean: true 无差别删除 dist/，静态资源需 onSuccess 钩子补回 | data-pipeline |
 
 ## 添加规则
 

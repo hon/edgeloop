@@ -1,9 +1,11 @@
 ---
-tags: [react, hooks, useRef, closure, stale-closure, useCallback]
-related: [apps/scanner/web/src/hooks/useApiCall.ts]
-date: 2026-06-08
-importance: medium
-domain: [编排与AI]
+topic: "react-stale-closure"
+gotcha: "useRef + useCallback 稳定回调引用 + 永远拿到最新值的标准模式"
+related_skills: []
+domain: "orchestration-ai"
+lesson_number: 6
+created: 2026-06-08
+updated: 2026-06-18
 ---
 
 # useRef + useCallback 避免 stale closure 的模式

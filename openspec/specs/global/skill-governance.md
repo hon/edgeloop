@@ -728,17 +728,17 @@ code-reviewer    arch-guardian
 
 ## §11 实施路线图
 
-### 第一批：治理基础（立即）
+### 第一批：治理基础 ✅ 已完成（2026-06-18）
 
-| 交付物 | 说明 |
-|--------|------|
-| 本文档定稿 | `openspec/specs/global/skill-governance.md` 发布 |
-| docs-curator → knowledge-curator 改名 | agent + skill 文件改名 + 职责扩展（合并文档同步 + 经验捕获 + 轻型治理） |
-| lesson frontmatter 升级 | 13 条现有 lesson 追加 `topic` / `gotcha` / `related_skills` 字段 |
-| Skill frontmatter 补全 | 所有 13 个 Skill 增加 `category` / `status` / `created` / `updated` 字段 |
-| `## Gotchas` 段补全 | 所有 Skill 增加 `## Gotchas` 段（初期可为占位注释） |
-| `description` 格式修正 | `arch-guardian` / `cto-progress` 等摘要式 description 统一为"当 XX 时使用"格式 |
-| ai-coding-capability.md 更新 | 反映 knowledge-curator 改名、新增 skill-governance 引用 |
+| 交付物 | 说明 | 完成情况 |
+|--------|------|---------|
+| 本文档定稿 | `openspec/specs/global/skill-governance.md` 发布 | ✅ 已发布 |
+| docs-curator → knowledge-curator 改名 | agent + skill 文件改名 + 职责扩展（合并文档同步 + 经验捕获 + 轻型治理） | ✅ 已重命名（变更 `skill-governance-batch1`） |
+| lesson frontmatter 升级 | 13 条现有 lesson 追加 `topic` / `gotcha` / `related_skills` 字段 | ✅ 13/13 已完成 |
+| Skill frontmatter 补全 | 所有 13 个 Skill 增加 `category` / `status` / `created` / `updated` 字段 | ✅ 13/13 已完成 |
+| `## Gotchas` 段补全 | 所有 Skill 增加 `## Gotchas` 段（初期可为占位注释） | ✅ 13/13 覆盖（8 标准名 + 5 等效段，等效段重命名推迟到 knowledge-curator 轻型模式落地） |
+| `description` 格式修正 | `arch-guardian` / `cto-progress` 等摘要式 description 统一为"当 XX 时使用"格式 | ✅ 3/3 摘要式已修正（其余 10 个本已是触发句式） |
+| ai-coding-capability.md 更新 | 反映 knowledge-curator 改名、新增 skill-governance 引用 | ✅ 已同步 |
 
 ### 第二批：自动化扫描（1-2 周）
 

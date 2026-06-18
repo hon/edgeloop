@@ -27,7 +27,7 @@ import {
   loadConfig,
   loadConfigFromString,
 } from '@hon/trading-agents/market-data-sync'
-import type { SyncConfig } from '@hon/trading-agents/market-data-sync'
+import type { SyncConfig, AutoSyncConfig } from '@hon/trading-agents/market-data-sync'
 
 /**
  * 计算项目根目录（trading-agents 仓库根路径）。
@@ -319,16 +319,69 @@ function intervalToMs(interval: string): number {
 }
 
 /**
+ * 获取用于计算 estimatedMissingBars 的"有效当前时间"。
+ *
+ * 对于 7×24 市场（crypto）直接使用真实当前时间。
+ * 对于有收盘时间的市场（A-stock），在收盘后不再额外生成 bar，
+ * 因此将有效时间截断为当天收盘时间（UTC），避免多算"待同步"。
+ * 周末也截断到上周五收盘。
+ *
+ * @param autoSync - 自动同步配置（含市场类型、收盘时间、时区）
+ * @returns 有效当前时间戳（毫秒）
+ */
+function getEffectiveNow(autoSync?: AutoSyncConfig): number {
+  if (autoSync?.marketType !== 'a-stock') return Date.now()
+
+  const closeHour = autoSync.closeHour ?? 15
+  const closeMinute = autoSync.closeMinute ?? 0
+  // Asia/Shanghai = UTC+8，timezoneOffsetMin 默认 480 分钟
+  const tzOffsetMs = 480 * 60_000
+  const DAY_MS = 86_400_000
+
+  const now = Date.now()
+  const localNowMs = now + tzOffsetMs
+  const dayOfWeek = new Date(localNowMs).getUTCDay()
+
+  // 周末：回退到上周五收盘
+  if (dayOfWeek === 0 || dayOfWeek === 6) {
+    const daysToFriday = dayOfWeek === 0 ? 2 : 1
+    const fridayLocal = localNowMs - daysToFriday * DAY_MS
+    const fridayDate = new Date(fridayLocal)
+    const fridayCloseLocal = new Date(Date.UTC(
+      fridayDate.getUTCFullYear(),
+      fridayDate.getUTCMonth(),
+      fridayDate.getUTCDate(),
+      closeHour, closeMinute, 0, 0,
+    )).getTime()
+    return fridayCloseLocal - tzOffsetMs
+  }
+
+  // 今天收盘时间（本地 → UTC）
+  const todayLocal = new Date(localNowMs)
+  const todayCloseLocal = new Date(Date.UTC(
+    todayLocal.getUTCFullYear(),
+    todayLocal.getUTCMonth(),
+    todayLocal.getUTCDate(),
+    closeHour, closeMinute, 0, 0,
+  )).getTime()
+  const todayCloseUTC = todayCloseLocal - tzOffsetMs
+
+  return Math.min(now, todayCloseUTC)
+}
+
+/**
  * 聚合 sessions 树，生成按 exchange 维度的同步概览。
  *
  * @param sessions - SyncStateManager 的 sessions 树
  * @param registeredSources - 已注册的数据源名称列表
  * @param configuredIntervals - 各数据源在 sync.config.json 中配置的周期列表
+ * @param exchangeAutoSync - 各数据源的 autoSync 配置，用于修正 estimatedMissingBars
  */
 function aggregateExchangeStatus(
   sessions: Record<string, Record<string, Record<string, { lastTimestamp: number; lastFetched: string; totalRows: number }>>>,
   registeredSources: string[],
   configuredIntervals?: Record<string, string[]>,
+  exchangeAutoSync?: Record<string, AutoSyncConfig>,
 ) {
   return registeredSources.map(exchange => {
     const exSessions = sessions[exchange]
@@ -373,7 +426,7 @@ function aggregateExchangeStatus(
       totalRows,
       lastSyncTime,
       lastDataTime,
-      intervals: aggregateIntervalStatus(exchange, sessions),
+      intervals: aggregateIntervalStatus(exchange, sessions, exchangeAutoSync?.[exchange]),
       configuredIntervals: configured,
     }
   })
@@ -381,10 +434,15 @@ function aggregateExchangeStatus(
 
 /**
  * 聚合指定 exchange 的 sessions，生成按周期维度的详细状态。
+ *
+ * @param exchange - 数据源名称
+ * @param sessions - SyncStateManager 的 sessions 树
+ * @param autoSync - 该数据源的 autoSync 配置，用于修正 estimatedMissingBars 的计算
  */
 function aggregateIntervalStatus(
   exchange: string,
   sessions: Record<string, Record<string, Record<string, { lastTimestamp: number; lastFetched: string; totalRows: number }>>>,
+  autoSync?: AutoSyncConfig,
 ) {
   const exSessions = sessions[exchange]
   if (!exSessions) {
@@ -422,8 +480,9 @@ function aggregateIntervalStatus(
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([interval, entry]) => {
       const ms = intervalToMs(interval)
+      const effectiveNow = getEffectiveNow(autoSync)
       const estimatedMissingBars = ms > 0 && entry.lastTimestamp > 0
-        ? Math.max(0, Math.floor((Date.now() - entry.lastTimestamp) / ms))
+        ? Math.max(0, Math.floor((effectiveNow - entry.lastTimestamp) / ms))
         : 0
       return {
         interval,
@@ -841,20 +900,24 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       const lastUpdated = state.getLastUpdated()
       const registeredSources = SyncManager.getRegisteredSources()
 
-      // 从配置中提取各数据源的启用周期列表
+      // 从配置中提取各数据源的启用周期列表和 autoSync 配置
       let configuredIntervals: Record<string, string[]> = {}
+      let exchangeAutoSync: Record<string, AutoSyncConfig> = {}
       try {
         const config = loadConfig(SYNC_CONFIG_PATH)
         for (const [exchange, exConfig] of Object.entries(config.exchanges)) {
           if (exConfig.enabled) {
             configuredIntervals[exchange] = exConfig.intervals
+            if (exConfig.autoSync) {
+              exchangeAutoSync[exchange] = exConfig.autoSync
+            }
           }
         }
       } catch {
-        // 配置文件不可读时，configuredIntervals 留空
+        // 配置文件不可读时，留空
       }
 
-      const exchanges = aggregateExchangeStatus(sessions, registeredSources, configuredIntervals)
+      const exchanges = aggregateExchangeStatus(sessions, registeredSources, configuredIntervals, exchangeAutoSync)
 
       return reply.send({ exchanges, lastUpdated })
     } catch (err) {

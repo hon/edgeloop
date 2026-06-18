@@ -27,6 +27,24 @@ function intervalToMs(interval: string): number {
 }
 
 /**
+ * 将毫秒数格式化为可读的时长字符串。
+ *
+ * @param ms - 毫秒数
+ * @returns 格式化后字符串，如 "3小时23分52秒"
+ */
+function formatDuration(ms: number): string {
+  const totalSec = Math.floor(ms / 1000)
+  const hours = Math.floor(totalSec / 3600)
+  const minutes = Math.floor((totalSec % 3600) / 60)
+  const seconds = totalSec % 60
+  const parts: string[] = []
+  if (hours > 0) parts.push(`${hours}小时`)
+  if (minutes > 0) parts.push(`${minutes}分`)
+  parts.push(`${seconds}秒`)
+  return parts.join('')
+}
+
+/**
  * 按时间从低到高排序周期列表。
  *
  * @param intervals - 周期字符串数组
@@ -71,7 +89,7 @@ export function SyncOverview() {
         full: fullMode,
       })
       const totalRows = res.reports.reduce((s, r) => s + r.totalRowsInserted, 0)
-      setSyncResult(`同步完成：${res.reports.length} 个数据源，共插入 ${totalRows} 行，耗时 ${(res.duration / 1000).toFixed(1)}秒`)
+      setSyncResult(`同步完成：${res.reports.length} 个数据源，共插入 ${totalRows} 行，耗时 ${formatDuration(res.duration)}`)
       statusCall.execute()
     } catch (err) {
       setSyncResult(`同步失败：${err instanceof Error ? err.message : '未知错误'}`)

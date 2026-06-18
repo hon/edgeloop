@@ -27,6 +27,24 @@ const DATA_TYPES = [
 const MAX_LOG_LINES = 2000
 
 /**
+ * 将毫秒数格式化为可读的时长字符串。
+ *
+ * @param ms - 毫秒数
+ * @returns 格式化后字符串，如 "3小时23分52秒"
+ */
+function formatDuration(ms: number): string {
+  const totalSec = Math.floor(ms / 1000)
+  const hours = Math.floor(totalSec / 3600)
+  const minutes = Math.floor((totalSec % 3600) / 60)
+  const seconds = totalSec % 60
+  const parts: string[] = []
+  if (hours > 0) parts.push(`${hours}小时`)
+  if (minutes > 0) parts.push(`${minutes}分`)
+  parts.push(`${seconds}秒`)
+  return parts.join('')
+}
+
+/**
  * 同步详情页面。
  *
  * 提供完整的同步操作面板：数据源、同步模式、数据种类、时间周期选择，
@@ -259,8 +277,7 @@ export function ExchangeDetail() {
           case 'complete': {
             const { data } = event
             if (data.status === 'ok') {
-              const durationSec = ((data.durationMs ?? 0) / 1000).toFixed(1)
-              setSyncResult(`✅ 同步完成：插入 ${data.totalRows} 行，耗时 ${durationSec} 秒`)
+              setSyncResult(`✅ 同步完成：插入 ${data.totalRows} 行，耗时 ${formatDuration(data.durationMs ?? 0)}`)
               setSyncState('completed')
             } else {
               setSyncResult(`❌ 同步失败：${data.message ?? '未知错误'}`)

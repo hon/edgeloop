@@ -57,7 +57,7 @@
 | **code-reviewer** | `skills/code-reviewer/SKILL.md` | 7 维代码审查（安全聚合 / 架构聚合 / TSDoc / 类型安全 / 错误处理 / 性能 / 风格）+ 项目专属约定检查 | Code Reviewer agent |
 | **test-quality** | `skills/test-quality/SKILL.md` | 5 维测试质量评估（边界条件 / Flaky 风险 / Mock 质量 / 断言质量 / RxJS 规范）+ A~F 评分 + 阻断规则 | Test Quality agent |
 | **error-handling-guide** | `skills/error-handling-guide/SKILL.md` | 5 章错误处理模式指南（错误类型体系 / 错误传播 / 重试策略 / 回调桥接 / 异步错误处理）+ 决策流程图 | 涉及错误处理代码时加载 |
-| **knowledge-curator** 🆕 | `skills/knowledge-curator/SKILL.md` | 文档同步 + knowledge/ 层维护 + 经验捕获 + 轻型治理扫描（docs-curator 改名并扩展） | Knowledge Curator agent |
+| **knowledge-curator** | `skills/knowledge-curator/SKILL.md` | 文档同步 + knowledge/ 层维护 + 经验捕获 + 轻型治理扫描 | Knowledge Curator agent |
 
 #### OpenSpec 标准 Skill
 
@@ -141,7 +141,7 @@
     │   │  │   ├─ arch-guardian ←← 每次变更边界检查
     │   │  │   ├─ security-scanner ←← 每任务后安全检查 (P0 ✅)
      │   │  │   ├─ code-reviewer ←← 全部完成后聚合审查 (P0 ✅)
-      │   │  │   ├─ knowledge-curator ←← 全部完成后文档同步+知识层+轻型治理 (🆕)
+      │   │  │   ├─ knowledge-curator ←← 全部完成后文档同步+知识层+轻型治理
      │   │  │   └─ test-quality ←← 全部完成后测试质量评估 (P0 ✅)
     │   │  ├─ requesting-code-review
     │   │  └─ /opsx-archive ── openspec-archive-change
@@ -270,7 +270,7 @@
 | 项目 | 内容 |
 |------|------|
 | **类型** | subagent |
-| **状态** | ✅ 已完成 — `agent/knowledge-curator.md` + `skills/knowledge-curator/SKILL.md`（2026-06-16，docs-curator 改名而成） |
+| **状态** | ✅ 已完成 — `agent/knowledge-curator.md` + `skills/knowledge-curator/SKILL.md`（2026-06-18，docs-curator 改名并扩展职责，纳入轻型治理扫描） |
 | **职责** | 变更实施后一站式同步 README、architecture-overview、knowledge/ 层（bugs/lessons/change-index/INDEX.md/domains），捕获经验，执行轻型治理扫描（stale 检测、Gotcha 新鲜度），输出结构化维护报告 |
 | **输入** | 变更名称 + 修改文件列表 + code-reviewer 报告 |
 | **输出** | 文档维护报告（含已更新文件清单和无需变更项）+ 轻型治理报告 |

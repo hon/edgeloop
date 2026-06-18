@@ -288,19 +288,19 @@ knowledge/
 
 ### 8.4 维护责任归属
 
-知识层由 **docs-curator agent**（subagent）在 code-reviewer 通过后、归档前自动维护，CTO agent 在会话启动时加载索引：
+知识层由 **knowledge-curator agent**（subagent）在 code-reviewer 通过后、归档前自动维护，CTO agent 在会话启动时加载索引：
 
 | 工作流节点 | 负责 agent | 应执行的操作 |
 |-----------|-----------|-------------|
-| Bug 修复完成后 | docs-curator | 判断根因是否属于可复现模式 → 若是，在 `bugs/pattern-index.md` 和对应领域条目中追加 |
-| 功能开发产生新经验 | docs-curator | 判断是否值得记录 → 若是，写入 `lessons/lesson-index.md` 并关联领域 |
-| 架构级变更归档后 | docs-curator | 自动检查是否满足 `meta/change-index.md` 入选标准 → 满足则追加条目 |
-| 新增业务域 | docs-curator | 在 `INDEX.md` 新增领域条目 + `domains/` 新增对应文件 |
-| 新增/废弃 spec | docs-curator | 更新涉及的领域条目的「核心 Specs」小节 |
-| 新增 ADR | docs-curator | 在涉及的领域条目追加决策链接 + `decisions/` 创建文件 |
+| Bug 修复完成后 | knowledge-curator | 判断根因是否属于可复现模式 → 若是，在 `bugs/pattern-index.md` 和对应领域条目中追加 |
+| 功能开发产生新经验 | knowledge-curator | 判断是否值得记录 → 若是，写入 `lessons/lesson-index.md` 并关联领域 |
+| 架构级变更归档后 | knowledge-curator | 自动检查是否满足 `meta/change-index.md` 入选标准 → 满足则追加条目 |
+| 新增业务域 | knowledge-curator | 在 `INDEX.md` 新增领域条目 + `domains/` 新增对应文件 |
+| 新增/废弃 spec | knowledge-curator | 更新涉及的领域条目的「核心 Specs」小节 |
+| 新增 ADR | knowledge-curator | 在涉及的领域条目追加决策链接 + `decisions/` 创建文件 |
 | 会话启动 | CTO | 加载 `knowledge/INDEX.md` 获取全域上下文 |
 
-> **原则**：docs-curator agent 在 code-reviewer 通过后自动执行文档同步与知识层维护，CTO agent 在会话启动时加载 INDEX.md 获取上下文。两 agent 分工明确，不重叠。
+> **原则**：knowledge-curator agent 在 code-reviewer 通过后自动执行文档同步与知识层维护，CTO agent 在会话启动时加载 INDEX.md 获取上下文。两 agent 分工明确，不重叠。
 
 ---
 
@@ -362,7 +362,7 @@ AI 在排查前已获得该领域的完整上下文（specs、设计决策、已
 
 ### 11.1 立即行动 — cto-orchestrate 集成（变更 `integrate-knowledge-layer`） ✅ 已完成
 
-`integrate-knowledge-layer` 变更已实施并归档（`2026-06-16-integrate-knowledge-layer`），`docs-curator` agent 已创建并集成到 cto-orchestrate 工作流中。
+`integrate-knowledge-layer` 变更已实施并归档（`2026-06-16-integrate-knowledge-layer`），`knowledge-curator` agent（原 `docs-curator`）已创建并集成到 cto-orchestrate 工作流中。
 
 | 步骤 | 内容 | 状态 |
 |------|------|------|
@@ -375,14 +375,14 @@ AI 在排查前已获得该领域的完整上下文（specs、设计决策、已
 
 ### 11.2 随工作流自然积累（v1.1） ✅ 已完成
 
-`integrate-knowledge-layer` 和 `add-docs-curator-agent` 均已完成。docs-curator agent 已集成到 cto-orchestrate 工作流中，在 code-reviewer 通过后自动执行文档同步与知识层维护。以下维护操作随日常 Bug/功能工作流自动触发：
+`integrate-knowledge-layer` 和 `add-docs-curator-agent` 均已完成（knowledge-curator 为 docs-curator 改名并扩展）。knowledge-curator agent 已集成到 cto-orchestrate 工作流中，在 code-reviewer 通过后自动执行文档同步与知识层维护。以下维护操作随日常 Bug/功能工作流自动触发：
 
 | 工作流节点 | 负责 agent | 操作 |
 |-----------|-----------|------|
-| Bug 修复完成 | docs-curator | 判断根因是否属于可复现模式 → 若是，写入 `bugs/pattern-index.md` + 更新对应领域条目的「已知陷阱」 |
-| 功能开发产生新经验 | docs-curator | 判断是否值得记录 → 若是，写入 `lessons/lesson-index.md` |
-| 架构级变更归档后 | docs-curator | 检查是否满足 `meta/change-index.md` 入选标准 → 满足则追加条目 |
-| 新增业务域或 spec | docs-curator | 更新 INDEX.md 和 `domains/` 对应文件 |
+| Bug 修复完成 | knowledge-curator | 判断根因是否属于可复现模式 → 若是，写入 `bugs/pattern-index.md` + 更新对应领域条目的「已知陷阱」 |
+| 功能开发产生新经验 | knowledge-curator | 判断是否值得记录 → 若是，写入 `lessons/lesson-index.md` |
+| 架构级变更归档后 | knowledge-curator | 检查是否满足 `meta/change-index.md` 入选标准 → 满足则追加条目 |
+| 新增业务域或 spec | knowledge-curator | 更新 INDEX.md 和 `domains/` 对应文件 |
 
 > `bugs/pattern-index.md` 为空壳、`meta/change-index.md` 已填充 9 条历史关键变更。内容在首次 Bug/功能流程触发后开始自动积累。
 

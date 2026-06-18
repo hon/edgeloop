@@ -7,6 +7,10 @@ metadata:
   author: openspec
   version: "1.0"
   generatedBy: "1.3.1"
+category: code-scaffolding
+status: active
+created: unknown
+updated: 2026-06-18
 ---
 
 Implement tasks from an OpenSpec change.
@@ -183,3 +187,7 @@ This skill supports the "actions on a change" model:
 
 - **Can be invoked anytime**: Before all artifacts are done (if tasks exist), after partial implementation, interleaved with other actions
 - **Allows artifact updates**: If implementation reveals design issues, suggest updating artifacts - not phase-locked, work fluidly
+
+## Gotchas
+
+<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->

@@ -1,9 +1,11 @@
 ---
-tags: [testing, integration-test, external-api, pytdx, data-sync]
-related: [src/data-storage/sync-engine/src/sources/pytdx/, src/data-storage/sync-engine/src/sources/pytdx/mappers.ts]
-date: 2026-06-13
-importance: high
-domain: [数据管道]
+topic: "integration-testing"
+gotcha: "mock 测试通过 ≠ 真实环境能跑通，外部 API 集成必须有真实冒烟测试"
+related_skills: ["test-quality"]
+domain: "data-pipeline"
+lesson_number: 4
+created: 2026-06-13
+updated: 2026-06-18
 ---
 
 # 与外部 API 交互必须用真实数据验证连通性和格式

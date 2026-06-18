@@ -1,6 +1,10 @@
 ---
 name: arch-guardian
-description: 项目架构守护者 - 跨技术栈检查 Monorepo 依赖边界合规性、文档-代码结构同步、README 完整性
+description: 当代码变更需要检查依赖边界合规性和文档-代码同步时使用
+category: code-quality-review
+status: active
+created: 2026-06-07
+updated: 2026-06-18
 ---
 
 # 架构守护者 Skill
@@ -147,3 +151,7 @@ techStacks: {
 ```
 
 改完后立即生效，下次 `/arch-guardian` 使用新配置。
+
+## Gotchas
+
+<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->

@@ -1,6 +1,10 @@
 ---
 name: security-scanner
 description: Use when code changes need security review before merging. Use during /opsx-apply task completion or before PR merge.
+category: code-quality-review
+status: active
+created: 2026-06-11
+updated: 2026-06-18
 ---
 
 # 安全扫描器

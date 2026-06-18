@@ -18,7 +18,7 @@
 
 定义 Skill 全生命周期的治理规则：怎么产生、怎么组织、怎么演化、怎么废弃、怎么验证。`knowledge-curator` 智能体作为自动化执行者。
 
-> ⚠️ **当前状态**：本文档描述**目标状态**。`knowledge-curator` 的轻型模式和全量模式尚在开发中，当前由 `docs-curator` 提供部分能力（文档同步 + 知识层维护 + 经验捕获）。Lesson frontmatter 新字段（`topic`/`gotcha`/`related_skills`）尚未迁移。详见 [§11 实施路线图](#11-实施路线图)。
+> ⚠️ **当前状态**：`knowledge-curator` agent 已创建（原 `docs-curator` 改名并扩展职责 — 2026-06-18），轻型模式和全量模式尚在开发中，当前提供文档同步 + 知识层维护 + 经验捕获能力。Lesson frontmatter 已按新字段（`topic`/`gotcha`/`related_skills`）完成迁移（2026-06-18）。详见 [§11 实施路线图](#11-实施路线图)。
 
 ### 1.2 与 `ai-coding-capability.md` 的关系
 

@@ -1,6 +1,10 @@
 ---
 name: test-quality
 description: Use when test files exist and need quality evaluation beyond pass/fail — checking boundary condition coverage, flaky test risks, mock quality, assertion strength, and RxJS subscription hygiene. Use after /opsx-apply task completion or periodically on the full test suite.
+category: code-quality-review
+status: active
+created: 2026-06-11
+updated: 2026-06-18
 ---
 
 # 测试质量守护者

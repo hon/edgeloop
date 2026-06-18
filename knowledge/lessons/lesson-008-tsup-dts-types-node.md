@@ -1,9 +1,11 @@
 ---
-tags: [tsup, dts, build, typescript, node, types]
-related: [packages/market-data/tsconfig.json, packages/market-data/package.json]
-date: 2026-06-08
-importance: medium
-domain: [架构总览]
+topic: "build-tooling"
+gotcha: "tsup DTS worker 不自动加载 @types/node，需显式配置 types: ['node']"
+related_skills: []
+domain: "architecture"
+lesson_number: 8
+created: 2026-06-08
+updated: 2026-06-18
 ---
 
 # tsup DTS 构建需要 tsconfig 中显式配置 types: ["node"]

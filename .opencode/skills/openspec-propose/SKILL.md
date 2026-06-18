@@ -7,6 +7,10 @@ metadata:
   author: openspec
   version: "1.0"
   generatedBy: "1.3.1"
+category: code-scaffolding
+status: active
+created: unknown
+updated: 2026-06-18
 ---
 
 Propose a new change - create the change and generate all artifacts in one step.
@@ -114,3 +118,7 @@ After completing all artifacts, summarize:
 - If context is critically unclear, ask the user - but prefer making reasonable decisions to keep momentum
 - If a change with that name already exists, ask if user wants to continue it or create a new one
 - Verify each artifact file exists after writing before proceeding to next
+
+## Gotchas
+
+<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->

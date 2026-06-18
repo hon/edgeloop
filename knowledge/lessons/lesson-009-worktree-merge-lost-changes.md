@@ -1,12 +1,11 @@
 ---
-tags: [worktree, git, merge, build, frontend]
-related:
-  - apps/scanner/web/
-  - apps/scanner/server/
-  - .opencode/skills/finishing-a-development-branch
-date: 2026-06-08
-importance: high
-domain: [架构总览]
+topic: "worktree-safety"
+gotcha: "git worktree remove --force 导致未提交代码永久丢失，合并前必须确认无未提交变更"
+related_skills: ["cto-orchestrate"]
+domain: "architecture"
+lesson_number: 9
+created: 2026-06-08
+updated: 2026-06-18
 ---
 
 # worktree 合并到主分支后，构建产物和未提交修改容易丢失

@@ -1,9 +1,11 @@
 ---
-tags: [orchestrator, architecture, http, grpc, phase-planning, security, review]
-related: [src/ai-orchestrator/server/, src/shared/errors/, openspec/specs/global/ai-orchestrator-foundation.md]
-date: 2026-06-14
-importance: high
-domain: [编排与AI]
+topic: "orchestrator-design"
+gotcha: "编排层 Phase 2.2：proto 做契约 / 传输层按 Phase 适配 / 安全扫描不可跳过"
+related_skills: ["cto-orchestrate"]
+domain: "orchestration-ai"
+lesson_number: 11
+created: 2026-06-14
+updated: 2026-06-18
 ---
 
 # Phase 2.2 编排层基础设施建设经验

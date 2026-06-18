@@ -1,6 +1,10 @@
 ---
 name: error-handling-guide
 description: Use when writing or reviewing error handling code — catching, throwing, retrying, bridging callbacks to Promises, or designing error types. Use when creating new modules, adding network calls, or refactoring error paths.
+category: library-api-reference
+status: active
+created: 2026-06-11
+updated: 2026-06-18
 ---
 
 # 错误处理模式指南
@@ -362,3 +366,7 @@ stream$.pipe(
 - [装饰器模式用于基础设施层错误处理](../../knowledge/lessons/lesson-010-decorator-retry-pattern.md)
 - [Callback → Promise 桥接时错误状态码信息丢失](../../knowledge/lessons/lesson-007-callback-to-promise-status-loss.md)
 - [扫描过程中瞬态网络错误应重试而非直接失败](../../knowledge/lessons/lesson-003-network-retry-in-scanner.md)
+
+## Gotchas
+
+<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->

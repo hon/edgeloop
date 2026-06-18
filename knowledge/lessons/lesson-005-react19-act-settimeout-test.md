@@ -1,9 +1,11 @@
 ---
-tags: [react, testing, act, setTimeout, vitest, react-19, test]
-related: [apps/scanner/web/src/hooks/useApiCall.test.ts]
-date: 2026-06-08
-importance: medium
-domain: [编排与AI]
+topic: "react-testing"
+gotcha: "React 19 中 act() 不自动 flush setTimeout，macrotask 状态需显式等待"
+related_skills: ["test-quality"]
+domain: "orchestration-ai"
+lesson_number: 5
+created: 2026-06-08
+updated: 2026-06-18
 ---
 
 # React 19 中 act() 不 flush setTimeout 的 macrotask 状态更新

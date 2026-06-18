@@ -1,6 +1,10 @@
 ---
 name: cto-orchestrate
 description: 当用户提出功能需求、改动请求、新功能想法或报告 Bug 时使用。CTO 必须先加载本 skill 判断路径，再决定走功能开发流程还是 Bug 修复流程。
+category: code-quality-review
+status: active
+created: 2026-06-08
+updated: 2026-06-18
 ---
 
 # CTO 工作流编排
@@ -123,12 +127,12 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
    - 删除临时分支：`git branch -d <branch-name>`
    - 如果使用了 worktree，确认 worktree 已清理
 4. **经验捕获与知识层维护**（修复完成后）
-    - 调用 `docs-curator` subagent 执行经验捕获 + 知识层维护：
+    - 调用 `knowledge-curator` subagent 执行经验捕获 + 知识层维护：
       ```
-      subagent: docs-curator
+      subagent: knowledge-curator
       prompt: 对 Bug 修复 <bug-description> 执行经验捕获与知识层维护。修改文件列表：[列出]，根因：[简述]。
       ```
-    - docs-curator 将判断是否需要记录经验（→ `knowledge/lessons/`）、是否需要记录 Bug 模式（→ `bugs/pattern-index.md`）
+    - knowledge-curator 将判断是否需要记录经验（→ `knowledge/lessons/`）、是否需要记录 Bug 模式（→ `bugs/pattern-index.md`）
 
 ## Bug → 功能缺失 切换规则
 
@@ -221,12 +225,12 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
 
 2. **文档同步与知识层维护**（审查通过后、合并前执行）
 
-   调用 `docs-curator` subagent 执行文档同步 + 知识层维护 + 经验捕获：
+   调用 `knowledge-curator` subagent 执行文档同步 + 知识层维护 + 经验捕获：
    ```
-   subagent: docs-curator
+   subagent: knowledge-curator
    prompt: 对变更 <change-name> 执行文档同步与知识层维护。变更文件列表：[列出修改的文件]，code-reviewer 报告：[引用审查结果]。
    ```
-   docs-curator 将返回结构化报告，涵盖 README 同步、架构总览检查、知识层维护（bugs/lessons/change-index/INDEX.md/domains）、经验捕获的详细结果。
+   knowledge-curator 将返回结构化报告，涵盖 README 同步、架构总览检查、知识层维护（bugs/lessons/change-index/INDEX.md/domains）、经验捕获的详细结果。
 
 3. **合并与归档**
    - 文档同步完成后，合并到主分支：`git checkout main && git merge <branch> --no-ff`
@@ -252,7 +256,7 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
    | 💻 **Implementation** — N 个文件修改，N 行新增 | ✅ |
    | 🧪 **Tests** — N tests, N passed | ✅ |
      | 🔍 **Code Review** — N Critical + N Important + N Minor | 全部修复/无需修复 |
-     | 📚 **Docs Curator** — 文档同步 + 知识层维护报告 | 见下方详情 |
+     | 📚 **Knowledge Curator** — 文档同步 + 知识层维护 + 轻型治理扫描 | 见下方详情 |
      | 🔀 **Merge** — `opsx/<name>` → `main` | ✅ |
     | 🧹 **Cleanup** — 本地分支/远程分支/worktree | ✅ |
     | 📦 **Archive** — 已归档到 `openspec/changes/archive/YYYY-MM-DD-<name>/` | ✅ |
@@ -265,8 +269,8 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
     **说明：**
     - 完成清单的每一项应反映实际完成状态（如 review 无问题则写"无需修复"）
     - 核心交付要抓"用户最关心的东西"——CLI 新增了什么参数、API 新增了什么方法、配置怎么用
-    - 如果 docs-curator 在报告中标注了经验升格建议，也要在报告中注明
-    - **Docs Curator** 项：docs-curator subagent 在 code-reviewer 通过后自动运行，涵盖 README 同步、architecture-overview 检查、知识层维护（bugs/lessons/change-index/INDEX.md/domains）、经验捕获。详情见 subagent 返回的结构化报告。
+    - 如果 knowledge-curator 在报告中标注了经验升格建议，也要在报告中注明
+    - **Knowledge Curator** 项：knowledge-curator subagent 在 code-reviewer 通过后自动运行，涵盖 README 同步、architecture-overview 检查、知识层维护（bugs/lessons/change-index/INDEX.md/domains）、经验捕获。详情见 subagent 返回的结构化报告。
 
 ---
 

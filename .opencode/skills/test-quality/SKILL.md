@@ -198,7 +198,7 @@ find src -name "*.test.ts" -o -name "*.spec.ts" -o -name "*.test.tsx"
 find src -name "*.test.ts" -o -name "*.spec.ts" | xargs <test-quality-eval>
 ```
 
-## 常见遗漏（Red Flags）
+## Gotchas
 
 | 信号 | 应该检查什么 |
 |------|-------------|

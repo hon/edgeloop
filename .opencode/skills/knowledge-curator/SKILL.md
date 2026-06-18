@@ -11,7 +11,7 @@ updated: 2026-06-18
 
 ## 概述
 
-在代码变更实施完成、code-reviewer 审查通过后，一站式完成文档同步、知识层维护和经验捕获。确保项目文档与代码保持同步，让 CTO agent 从文档杂务中解放出来。
+在代码变更实施完成、code-reviewer 审查通过后，一站式完成文档同步、知识层维护、经验捕获、Evolution 触发式检查和 Gotcha 推送。确保项目文档与代码保持同步，让 CTO agent 从文档杂务中解放出来。
 
 ## 何时加载
 
@@ -146,7 +146,114 @@ updated: 2026-06-18
 
 ---
 
-### 步骤 4：经验捕获
+### 步骤 4：Evolution 触发式检查
+
+**目标**：利用已标准化的 frontmatter 数据，自动检测知识升格候选和 Gotcha 新鲜度。
+
+---
+
+#### 4a. Topic 聚合扫描
+
+**操作**：
+
+1. 遍历 `knowledge/lessons/lesson-*.md`，读取每个 lesson 的 frontmatter 字段：
+   - `topic`：归一化话题标签
+   - `related_skills`：关联 Skill 名列表
+   - `gotcha`：陷阱警示
+
+2. 按 `topic` 分组统计：
+   - 创建 `Map<topic, { lessons: string[], consumers: string[] }>`
+   - `consumers` = 所有 lesson 的 `related_skills` 的并集
+
+3. 对每个 topic：
+   - `lessons.length ≥ 2` 且 `consumers.length > 0` → **标记 EVOLUTION_READY**：
+     ```
+     EVOLUTION_READY: <topic> → pattern candidate
+       来源 lessons: <lesson-NNN>, <lesson-NNN>
+       下游消费者: <skill-a>, <skill-b>
+     ```
+   - `lessons.length ≥ 2` 且 `consumers` 为空 → 记录：
+     ```
+     等待消费者: <topic> 有 2+ lessons 但无下游 Skill 引用
+     ```
+   - `lessons.length < 2` → 跳过
+
+4. 记录结果：[标记 N 个 EVOLUTION_READY / 无升格候选]
+
+**示例**（基于当前 lesson 数据）：
+
+```
+EVOLUTION_READY: proxy-connection → pattern candidate
+  来源 lessons: lesson-001, lesson-002
+  下游消费者: error-handling-guide
+
+EVOLUTION_READY: build-tooling → pattern candidate
+  来源 lessons: lesson-008, lesson-013
+  下游消费者: (无，等待消费者引用)
+```
+
+---
+
+#### 4b. Gotcha 反向推送
+
+**目标**：将 lesson 的 `gotcha` 字段推送到对应 Skill 的 `## Gotchas` 段。
+
+**操作**：
+
+1. 遍历 lessons，建立 `Map<skillName, gotchaTexts[]>`：
+   - 读取 lesson 的 `related_skills` 和 `gotcha`
+   - 对每个 `related_skills` 中的 Skill，追加 `{ lessonNumber, gotcha }` 到映射
+
+2. 对每个 Skill：
+   a. 读取 `SKILL.md` 的 `## Gotchas` 段（或等效段）
+   b. **等效段重命名**：如果段标题为 `## 常见陷阱（Red Flags）` 或 `## 常见遗漏（Red Flags）` → 替换为 `## Gotchas`（保留原标题下所有内容）
+   c. **占位替换**：如果 Gotchas 段只有占位注释 `<!-- 暂无 Gotchas...` → 替换为实际 gotcha 列表
+   d. **内容追加**：如果已有内容 → 逐条检查待推送 gotcha 是否已存在（文本相似度 > 80% 视为重复）
+      - 不重复 → 追加为 `- <gotcha>（from <lesson-NNN>）`
+      - 重复 → 跳过
+
+3. 记录结果：列出每个 Skill 的 Gotchas 段变更（已推送 N 条 / 等效段已重命名 / 无需变更）
+
+**示例**（基于当前数据）：
+
+```
+error-handling-guide/SKILL.md:
+  占位 → 已推送 3 条 gotcha:
+  - Node.js 原生 fetch() 忽略 HTTPS_PROXY 环境变量，需手动实现 HTTP CONNECT 隧道代理（from lesson-001）
+  - HTTP CONNECT 代理隧道不复用导致频繁 ECONNRESET，扫描中断（from lesson-002）
+  - 单合约网络错误不应终止整个扫描流程，单个合约失败应跳过并继续（from lesson-003）
+```
+
+---
+
+#### 4c. Stale 检测（WARN 级别）
+
+**目标**：检测长期未维护的 Skill，发出维护提醒。
+
+**操作**：
+
+1. 扫描 `.opencode/skills/*/SKILL.md` 的 frontmatter：
+   - 读取 `status` 和 `updated` 字段
+
+2. 对每个 Skill：
+   - `status != active` → 跳过
+   - **Subagent Skill 豁免**：`arch-guardian`、`code-reviewer`、`security-scanner`、`test-quality`、`knowledge-curator` → 跳过（由 agent 自动加载，引用计数不反映实际使用）
+   - **命令映射 Skill 豁免**：`openspec-propose`、`openspec-apply-change`、`openspec-archive-change`、`openspec-explore` → 跳过（通过 `/opsx-*` 命令间接触发）
+   - **Advisory Skill**：`error-handling-guide`、`cto-orchestrate`、`cto-progress`、`capability-bootstrap` → 正常判定
+   - 计算天数：`today - updated`
+   - 若 > 90 天 → `WARN: stale-skill <name> — last updated <N> days ago`
+
+3. 记录结果：[无 stale / 发现 N 个 stale]
+
+> **当前状态**：所有 Skill 的 `updated` 日期为 2026-06-18（第一批统一设置），最早 stale 触发约为 2026-09-18。当前不会产生 stale 警告。
+
+---
+
+4. 汇总步骤 4a/b/c 的结果，用于嵌入步骤 6 的报告中。
+
+---
+
+### 步骤 5：经验捕获
 
 **目标**：判断是否值得写入 `knowledge/lessons/`。
 
@@ -165,9 +272,9 @@ updated: 2026-06-18
 
 ---
 
-### 步骤 5：输出结构化报告
+### 步骤 6：输出结构化报告
 
-将步骤 1-4 的结果汇总为以下格式，返回给 CTO：
+将步骤 1-5 的结果汇总为以下格式，返回给 CTO：
 
 ```markdown
 ## 📚 Knowledge Curator 报告 — `<change-name>`
@@ -183,6 +290,9 @@ updated: 2026-06-18
 | lessons/lesson-index | <已追加 / 无需变更> |
 | INDEX.md / domains | <已更新 / 无需变更> |
 | 经验捕获 | <已记录 / 无需记录> |
+| Evolution 检查 | <N 个 EVOLUTION_READY / 无需操作> |
+| Gotcha 推送 | <N 个 Skill 已更新 / 无需变更> |
+| Stale 检测 | <N 个 stale WARN / 无 stale> |
 
 ### 详情
 

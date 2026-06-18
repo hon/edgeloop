@@ -210,7 +210,7 @@ openspec status → 安全扫描 → 检查 task 完成度 → ...
 - **密钥文件路径**：检查 `readFileSync`/`readFile` 调用，若路径中包含 `key`、`pem`、`secret` 且路径为字符串常量（非 `path.join` 动态拼接），标记为 HIGH
 - **`.env` 文件提交**：检查 `git diff --cached --name-only` 中是否包含 `.env` 文件（非 `.env.example`），若有 → CRITICAL
 
-## 常见遗漏（Red Flags）
+## Gotchas
 
 扫描时容易忽略的问题，遇到以下信号应停下来复查：
 

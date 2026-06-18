@@ -740,13 +740,15 @@ code-reviewer    arch-guardian
 | `description` 格式修正 | `arch-guardian` / `cto-progress` 等摘要式 description 统一为"当 XX 时使用"格式 |
 | ai-coding-capability.md 更新 | 反映 knowledge-curator 改名、新增 skill-governance 引用 |
 
-### 第二批：自动化扫描（1-2 周）
+### 第二批：自动化扫描 ✅ 已完成（2026-06-18）
 
-| 交付物 | 说明 |
-|--------|------|
-| knowledge-curator 轻型模式 | 实现 §8.2 的 5 步工作流（含 stale 检测） |
-| Skill 文件夹化试点 | `code-reviewer` + `arch-guardian` 先行改造为标准目录结构（`references/` + `scripts/` 按需） |
-| OpenCode 平台适配确认 | 确认 OpenCode 的持久化数据目录路径（等价 Claude Code `${CLAUDE_PLUGIN_DATA}`）和触发统计 hook 机制 |
+| 交付物 | 说明 | 完成情况 |
+|--------|------|---------|
+| knowledge-curator 轻型模式 | 实现 §8.2 的 5 步工作流（含 stale 检测） | ✅ 已实现（变更 `skill-governance-batch2`）：新增步骤 4（Topic 聚合 + Gotcha 推送 + Stale 检测），等效段统一重命名 |
+| Skill 文件夹化试点 | `code-reviewer` + `arch-guardian` 先行改造为标准目录结构（`references/` + `scripts/` 按需） | ✅ 已完成：`code-reviewer`(255→148行) + `arch-guardian`(157→100行)，提取 5 个 `references/` 文件 |
+| OpenCode 平台适配确认 | 确认持久化数据目录和触发统计 hook 机制 | ✅ 已调研：持久化路径=`~/.local/share/opencode/`(XDG_DATA_HOME)；**PreToolUse hook 不存在**，保持代理指标方案 |
+
+> **调研结论**：OpenCode 使用 XDG 标准（`~/.local/share/opencode/`）作为持久化数据目录，可通过 `XDG_DATA_HOME` 自定义，project 数据在 `<data>/project/<slug>/storage/`。Skill 加载通过 `skill` 工具按需触发，**无 PreToolUse hook 等价机制**——Skill 触发统计在当前 OpenCode 版本中不可用，继续使用变更引用计数作为代理指标，待未来版本支持后切换。
 
 ### 第三批：完整闭环（≥ 20 Skill 后触发）
 

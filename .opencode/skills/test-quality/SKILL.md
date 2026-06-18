@@ -218,3 +218,8 @@ find src -name "*.test.ts" -o -name "*.spec.ts" | xargs <test-quality-eval>
 | 把 Happy Path Only 的纯工具函数标记为边界缺失 | 工具函数如 `add(a,b)` 确实需要边界测试 | 检查函数复杂度：简单算术可以放宽，涉及金融计算必须严格 |
 | tests 被标记为 D 但整体代码质量高 | 评分过于严格 | 看上下文：新项目初始阶段可以宽松，成熟项目必须严格 |
 
+### 从经验沉淀中提取的 Gotchas
+
+- mock 测试通过 ≠ 真实环境能跑通，外部 API 集成必须有真实冒烟测试（from lesson-004）
+- React 19 中 act() 不自动 flush setTimeout，macrotask 状态需显式等待（from lesson-005）
+

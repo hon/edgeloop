@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-06-18T02:44:37.868Z",
+  "lastUpdated": "2026-06-18T12:19:43.022Z",
   "records": [
     {
       "id": "session_1781684053718_qz70c5",
@@ -91,6 +91,82 @@
       "progress": {
         "totalRows": 543451,
         "durationMs": 4238431
+      }
+    },
+    {
+      "id": "session_1781767923239_u2dma2",
+      "userId": null,
+      "params": {
+        "exchange": "OKX",
+        "intervals": [
+          "1D"
+        ],
+        "mode": "incremental",
+        "dataType": "kline"
+      },
+      "state": "completed",
+      "startedAt": 1781767923239,
+      "updatedAt": 1781768333017,
+      "progress": {
+        "totalRows": 2043,
+        "durationMs": 409745
+      }
+    },
+    {
+      "id": "session_1781768971286_joeek1",
+      "userId": null,
+      "params": {
+        "exchange": "OKX",
+        "intervals": [
+          "4h"
+        ],
+        "mode": "full",
+        "dataType": "kline"
+      },
+      "state": "completed",
+      "startedAt": 1781768971286,
+      "updatedAt": 1781772614526,
+      "progress": {
+        "totalRows": 406296,
+        "durationMs": 3643173
+      }
+    },
+    {
+      "id": "session_1781778364077_2znuv2",
+      "userId": null,
+      "params": {
+        "exchange": "PYTDX",
+        "intervals": [
+          "1h"
+        ],
+        "mode": "full",
+        "dataType": "kline"
+      },
+      "state": "completed",
+      "startedAt": 1781778364077,
+      "updatedAt": 1781785183022,
+      "progress": {
+        "totalRows": 19941920,
+        "durationMs": 6818899
+      }
+    },
+    {
+      "id": "session_1781777237886_p12o4r",
+      "userId": null,
+      "params": {
+        "exchange": "PYTDX",
+        "intervals": [
+          "1h"
+        ],
+        "mode": "incremental",
+        "dataType": "kline"
+      },
+      "state": "completed",
+      "startedAt": 1781777237886,
+      "updatedAt": 1781777260951,
+      "progress": {
+        "totalRows": 0,
+        "durationMs": 23028
       }
     }
   ]

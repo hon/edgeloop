@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-06-16
+> 最后更新: 2026-06-18
 
 ## 经验索引
 
@@ -21,6 +21,8 @@
 | 011 | [编排层 Phase 2.2 实施决策经验](./lesson-011-orchestrator-foundation-http-not-grpc.md) | orchestrator-design | proto 做契约 / HTTP 过渡 / 安全扫描不可跳过 | orchestration-ai |
 | 012 | [DuckDB pause/resume 竞态导致索引损坏](./lesson-012-duckdb-concurrent-pause-resume.md) | duckdb-concurrency | pause handler 返回 200 时旧 handler 未完成清理，两连接并发打开同一 .duckdb 文件 | data-pipeline |
 | 013 | [tsup clean 会删除非 TS 文件](./lesson-013-tsup-clean-deletes-non-ts-files.md) | build-tooling | clean: true 无差别删除 dist/，静态资源需 onSuccess 钩子补回 | data-pipeline |
+| 014 | [金融市场时间计算需考虑市场本地规则](./lesson-014-market-aware-time.md) | market-aware-time | 用 Date.now() 估算待同步 bar 对有收盘时间的市场（A 股）产生过多"待同步" | orchestration-ai |
+| 015 | [面向用户的耗时必须 humanize 格式化](./lesson-015-duration-formatting.md) | duration-formatting | 原始毫秒值 toFixed(1) 显示秒数不直观，必须按"X小时Y分Z秒"格式化 | orchestration-ai |
 
 ## 添加规则
 

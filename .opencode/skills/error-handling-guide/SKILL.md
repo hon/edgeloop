@@ -369,4 +369,9 @@ stream$.pipe(
 
 ## Gotchas
 
-<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->
+- Node.js 原生 fetch() 忽略 HTTPS_PROXY 环境变量，需手动实现 HTTP CONNECT 隧道代理（from lesson-001）
+- HTTP CONNECT 代理隧道不复用导致频繁 ECONNRESET，扫描中断（from lesson-002）
+- 单合约网络错误不应终止整个扫描流程，单个合约失败应跳过并继续（from lesson-003）
+- 回调到 Promise 桥接时，只传字符串导致 Promise 端结构化错误信息（status/headers）丢失（from lesson-007）
+- 基础设施层错误处理用装饰器模式：不改接口、不侵入插件、消费者可选的最小侵入方案（from lesson-010）
+- 用 Date.now() 计算金融市场的待同步 bar 数，对有收盘时间的市场会在收盘后多算待同步 bar，必须根据市场类型截断有效时间（from lesson-014）

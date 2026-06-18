@@ -4,7 +4,7 @@
 >
 > 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
 >
-> 最后更新: 2026-06-16
+> 最后更新: 2026-06-18
 
 ---
 
@@ -201,6 +201,8 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 - [lesson-007](./lessons/lesson-index.md#lesson-007callback--promise-桥接丢失错误元数据)：回调到 Promise 桥接时丢失结构化错误信息
 - [lesson-011](./lessons/lesson-index.md#lesson-011编排层-phase-22-实施决策经验)：proto 做契约 / 传输层按 Phase 适配 / 安全扫描不可跳过
 - [lesson-012](./lessons/lesson-index.md#lesson-012duckdb-pauseresume-竞态导致索引损坏)：Admin 路由中 pause/resume 操作的 DuckDB 并发安全问题（跨域影响数据管道）
+- [lesson-014](./lessons/lesson-index.md#lesson-014金融市场时间计算需考虑市场本地规则)：用 `Date.now()` 估算待同步 bar 对有收盘时间的市场（A 股）收盘后多算
+- [lesson-015](./lessons/lesson-index.md#lesson-015面向用户的耗时必须-humanize-格式化)：原始毫秒值直接显示秒数不直观，必须 humanize 格式化
 
 ### 代码入口
 

@@ -101,11 +101,11 @@ export class DuckDBWriter {
         try {
           await this.runRaw(
             `INSERT INTO kline_a
-              (instrument_id, data_source, "interval", timestamp_start, date_closed,
+              (instrument_id, data_source, "interval", date_closed,
                open, high, low, close, volume, amount,
                adjust_flag, change_ratio, turnover_rate, trade_days)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            row.instrumentId, row.dataSource, row.interval, row.timestampStart, row.dateClosed,
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            row.instrumentId, row.dataSource, row.interval, row.dateClosed,
             row.open, row.high, row.low, row.close, row.volume, row.amount,
             row.adjustFlag, row.changeRatio, row.turnoverRate, row.tradeDays,
           )
@@ -189,33 +189,9 @@ export class DuckDBWriter {
   }
 
   /**
-   * 获取数据库中指定表的所有唯一索引详情。
-   *
-   * @param tableName - 表名
-   * @returns 索引名到其表达式的映射（表达式如 `[instrument_id, date_closed]`）
-   */
-  private async getTableUniqueIndexes(tableName: string): Promise<Map<string, string[]>> {
-    const rows = await this.query<{ index_name: string; expressions: string }>(
-      `SELECT index_name, expressions FROM duckdb_indexes() WHERE table_name = ? AND is_unique = true`,
-      tableName,
-    )
-    const result = new Map<string, string[]>()
-    for (const row of rows) {
-      // expressions 格式: [col1, col2, ...] — 按 DuckDB 的 varchar[] 输出
-      // 去掉方括号、引号（DuckDB 可能给关键字加引号如 "interval"）
-      const cols = row.expressions
-        .replace(/^\[|\]$/g, '')  // 去掉方括号
-        .split(',')
-        .map(c => c.trim().replace(/^"|"$/g, '').replace(/^'|'$/g, ''))
-      result.set(row.index_name, cols)
-    }
-    return result
-  }
-
-  /**
    * 迁移数据库表结构，使其与 schema.ts 定义对齐。
    *
-   * 自动补充缺失列、替换已变更的唯一索引约束，保证幂等。
+   * 自动补充缺失列和唯一索引/约束，保证幂等。
    */
   private async migrateSchema(): Promise<void> {
     const expected = parseExpectedSchema(SCHEMA_SQL)
@@ -236,32 +212,8 @@ export class DuckDBWriter {
         }
       }
 
-      // 重新读取列信息（补充后）
-      const updatedCols = await this.getTableColumns(tableName)
-      const existingIndexes = await this.getTableUniqueIndexes(tableName)
-
-      // 维护唯一索引：先 drop 已变更的旧索引，再创建新索引
+      // 补充缺失唯一索引（DuckDB 的 IF NOT EXISTS 保证幂等性）
       for (const constraint of def.uniqueConstraints) {
-        // 从 CREATE UNIQUE INDEX SQL 中解析索引名和列
-        const nameMatch = constraint.sql.match(/INDEX\s+(?:IF NOT EXISTS\s+)?(\w+)/i)
-        const colMatch = constraint.sql.match(/ON\s+\w+\s+\(([^)]+)\)/)
-        const indexName = nameMatch ? nameMatch[1] : constraint.name
-        const expectedCols = colMatch
-          ? colMatch[1].split(',').map(c => c.trim().replace(/^"|"$/g, ''))
-          : []
-
-        // 检查是否存在同名索引但列定义不同 → 需要替换
-        const existingCols = existingIndexes.get(indexName)
-        if (existingCols && expectedCols.length > 0) {
-          const oldColsStr = existingCols.join(',')
-          const newColsStr = expectedCols.join(',')
-          if (oldColsStr !== newColsStr) {
-            console.log(`[migrate] ${tableName}: 索引 ${indexName} 列定义变更 (${oldColsStr}) → (${newColsStr})，替换`)
-            await this.runRaw(`DROP INDEX IF EXISTS ${indexName}`)
-            existingIndexes.delete(indexName) // 从缓存中移除
-          }
-        }
-
         try {
           await this.runRaw(constraint.sql)
         } catch (err: unknown) {

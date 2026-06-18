@@ -15,6 +15,12 @@ export const handlers = [
           totalRows: 5000,
           lastSyncTime: '2026-06-14T10:00:00.000Z',
           lastDataTime: 1718000000000,
+          intervals: [
+            { interval: '1h', symbolCount: 10, totalRows: 2000, lastSyncTime: '2026-06-14T09:00:00Z', lastTimestamp: 1718000000000, estimatedMissingBars: 0 },
+            { interval: '1D', symbolCount: 10, totalRows: 3000, lastSyncTime: '2026-06-13T00:00:00Z', lastTimestamp: 1717900000000, estimatedMissingBars: 2 },
+            { interval: '3m', symbolCount: 5, totalRows: 500, lastSyncTime: '2026-06-14T10:00:00Z', lastTimestamp: 1718000000000, estimatedMissingBars: 0 },
+          ],
+          configuredIntervals: ['3m', '1h', '4h', '1D'],
         },
       ],
       lastUpdated: '2026-06-14T10:00:00.000Z',
@@ -27,8 +33,8 @@ export const handlers = [
     return HttpResponse.json({
       exchange,
       intervals: [
-        { interval: '1h', symbolCount: 10, totalRows: 2000, lastSyncTime: '2026-06-14T09:00:00Z', lastTimestamp: 1718000000000 },
-        { interval: '1D', symbolCount: 10, totalRows: 3000, lastSyncTime: '2026-06-13T00:00:00Z', lastTimestamp: 1717900000000 },
+        { interval: '1h', symbolCount: 10, totalRows: 2000, lastSyncTime: '2026-06-14T09:00:00Z', lastTimestamp: 1718000000000, estimatedMissingBars: 0 },
+        { interval: '1D', symbolCount: 10, totalRows: 3000, lastSyncTime: '2026-06-13T00:00:00Z', lastTimestamp: 1717900000000, estimatedMissingBars: 2 },
       ],
     })
   }),

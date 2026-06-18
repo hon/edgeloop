@@ -1,12 +1,46 @@
 import { useState, useEffect, useCallback } from 'react'
 import { fetchSyncStatus, fetchSyncSources, runSync, fetchSyncHealth } from '../../api/sync'
 import { useApiCall } from '../../hooks/useApiCall'
-import type { ExchangeSyncSummary, HealthResponse } from '../../types'
+import type { ExchangeSyncSummary, HealthResponse, IntervalSyncStatus } from '../../types'
+
+/**
+ * 解析 K 线周期字符串为毫秒数，用于排序。
+ *
+ * 支持的格式: {number}{unit}，如 1m、5m、1h、1D。
+ *
+ * @param interval - K 线周期字符串
+ * @returns 周期对应的毫秒数，无法解析时返回 0
+ */
+function intervalToMs(interval: string): number {
+  const m = interval.match(/^(\d+)([smhdwM])$/)
+  if (!m) return 0
+  const num = parseInt(m[1], 10)
+  switch (m[2]) {
+    case 's': return num * 1000
+    case 'm': return num * 60_000
+    case 'h': return num * 3_600_000
+    case 'd': case 'D': return num * 86_400_000
+    case 'w': case 'W': return num * 604_800_000
+    case 'M': return num * 2_592_000_000
+    default: return 0
+  }
+}
+
+/**
+ * 按时间从低到高排序周期列表。
+ *
+ * @param intervals - 周期字符串数组
+ * @returns 排序后的周期数组
+ */
+function sortIntervals(intervals: string[]): string[] {
+  return [...intervals].sort((a, b) => intervalToMs(a) - intervalToMs(b))
+}
 
 /**
  * 同步总览页面。
  *
  * 展示各数据源状态卡片、快速同步操作面板和健康状态。
+ * 支持点击已同步周期标签切换聚合/单周期视图。
  */
 export function SyncOverview() {
   const [health, setHealth] = useState<HealthResponse | null>(null)
@@ -18,6 +52,9 @@ export function SyncOverview() {
   const [fullMode, setFullMode] = useState(false)
   const [syncResult, setSyncResult] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
+
+  /** 各数据源选中的周期（null = 聚合视图） */
+  const [selectedIntervals, setSelectedIntervals] = useState<Record<string, string | null>>({})
 
   useEffect(() => {
     statusCall.execute()
@@ -42,6 +79,32 @@ export function SyncOverview() {
       setSyncing(false)
     }
   }, [selectedExchange, fullMode, statusCall])
+
+  /**
+   * 处理周期标签点击：切换选中状态。
+   * 已选中 → 取消选中（聚合），未选中 → 选中该周期（单周期）。
+   */
+  const handleIntervalClick = useCallback((exchange: string, interval: string) => {
+    setSelectedIntervals(prev => {
+      const current = prev[exchange]
+      if (current === interval) {
+        return { ...prev, [exchange]: null }
+      }
+      return { ...prev, [exchange]: interval }
+    })
+  }, [])
+
+  /**
+   * 根据选中状态获取卡片统计数据。
+   * - 未选中周期 → 聚合视图（标的、行数、最近同步，不含待同步）
+   * - 选中已同步周期 → 该周期视图（含待同步估算）
+   * - 选中但无数据 → null（不渲染异常状态）
+   */
+  function getCardStats(ex: ExchangeSyncSummary): IntervalSyncStatus | null {
+    const selected = selectedIntervals[ex.exchange]
+    if (!selected) return null
+    return ex.intervals.find(i => i.interval === selected) ?? null
+  }
 
   const exchanges = statusCall.state.data?.exchanges ?? []
   const sources = sourcesCall.state.data?.sources ?? []
@@ -100,19 +163,63 @@ export function SyncOverview() {
       {statusCall.state.error && <p style={{ color: '#f44336' }}>加载失败：{statusCall.state.error}</p>}
 
       <div style={styles.grid}>
-        {exchanges.map((ex: ExchangeSyncSummary) => (
-          <div key={ex.exchange} style={styles.statusCard}>
-            <h4 style={styles.exchangeName}>{ex.exchange}</h4>
-            <div style={styles.stats}>
-              <div>周期：{ex.intervalCount}</div>
-              <div>标的：{ex.symbolCount}</div>
-              <div>行数：{ex.totalRows.toLocaleString()}</div>
-              <div style={{ color: ex.lastSyncTime ? '#4caf50' : '#9e9e9e' }}>
-                {ex.lastSyncTime ? `最近同步：${new Date(ex.lastSyncTime).toLocaleString('zh-CN')}` : '未同步'}
+        {exchanges.map((ex: ExchangeSyncSummary) => {
+          const syncedIntervals = sortIntervals(ex.intervals.map(i => i.interval))
+          const configuredButNotSynced = sortIntervals(
+            ex.configuredIntervals.filter(i => !syncedIntervals.includes(i)),
+          )
+          const selectedInterval = selectedIntervals[ex.exchange]
+          const cardStats = getCardStats(ex)
+
+          return (
+            <div key={ex.exchange} style={styles.statusCard}>
+              <h4 style={styles.exchangeName}>{ex.exchange}</h4>
+
+              {/* 周期标签条 */}
+              {syncedIntervals.length > 0 && (
+                <div style={styles.tagRow}>
+                  <span style={styles.tagLabel}>已同步：</span>
+                  {syncedIntervals.map(interval => (
+                    <button
+                      key={interval}
+                      onClick={() => handleIntervalClick(ex.exchange, interval)}
+                      style={{
+                        ...styles.tagActive,
+                        ...(selectedInterval === interval ? styles.tagSelected : {}),
+                      }}
+                    >
+                      {interval}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {configuredButNotSynced.length > 0 && (
+                <div style={styles.tagRow}>
+                  <span style={styles.tagLabel}>未同步：</span>
+                  {configuredButNotSynced.map(interval => (
+                    <span key={interval} style={styles.tagDisabled}>
+                      {interval}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* 统计数据 */}
+              <div style={styles.stats}>
+                <div>标的：{cardStats ? cardStats.symbolCount.toLocaleString() : ex.symbolCount.toLocaleString()}</div>
+                {cardStats && (
+                  <div>待同步：≈ {cardStats.estimatedMissingBars.toLocaleString()}</div>
+                )}
+                <div>行数：{cardStats ? cardStats.totalRows.toLocaleString() : ex.totalRows.toLocaleString()}</div>
+                <div style={{ color: (cardStats ? cardStats.lastSyncTime : ex.lastSyncTime) ? '#4caf50' : '#9e9e9e' }}>
+                  {(cardStats ? cardStats.lastSyncTime : ex.lastSyncTime)
+                    ? `最近同步：${new Date((cardStats ? cardStats.lastSyncTime : ex.lastSyncTime)!).toLocaleString('zh-CN')}`
+                    : '未同步'}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
         {!statusCall.state.loading && exchanges.length === 0 && (
           <p style={{ color: '#999' }}>暂无数据源状态。请先注册数据源并执行同步。</p>
         )}
@@ -152,7 +259,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   grid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
     gap: '16px',
   },
   statusCard: {
@@ -162,5 +269,37 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '16px',
   },
   exchangeName: { margin: '0 0 8px', fontSize: '18px', fontWeight: 600 },
+  tagRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+    marginBottom: '8px',
+    flexWrap: 'wrap',
+  },
+  tagLabel: { fontSize: '12px', color: '#999', minWidth: '48px' },
+  tagActive: {
+    padding: '2px 8px',
+    fontSize: '12px',
+    backgroundColor: '#e3f2fd',
+    color: '#1976d2',
+    border: '1px solid #bbdefb',
+    borderRadius: '10px',
+    cursor: 'pointer',
+    fontWeight: 500,
+  },
+  tagSelected: {
+    backgroundColor: '#1976d2',
+    color: '#fff',
+    border: '1px solid #1565c0',
+  },
+  tagDisabled: {
+    padding: '2px 8px',
+    fontSize: '12px',
+    backgroundColor: '#f5f5f5',
+    color: '#bdbdbd',
+    border: '1px solid #e0e0e0',
+    borderRadius: '10px',
+    cursor: 'not-allowed',
+  },
   stats: { display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '13px', color: '#666' },
 }

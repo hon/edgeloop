@@ -295,14 +295,44 @@ function releaseLock(): void {
 // ─── 辅助函数 ──────────────────────────────────────────
 
 /**
+ * 解析 K 线周期字符串为毫秒数。
+ *
+ * 支持的格式: {number}{unit}，如 1m、5m、15m、1h、4h、1D、1W、1M。
+ * 不支持的格式返回 0。
+ *
+ * @param interval - K 线周期字符串
+ * @returns 周期对应的毫秒数，无法解析时返回 0
+ */
+function intervalToMs(interval: string): number {
+  const m = interval.match(/^(\d+)([smhdwM])$/)
+  if (!m) return 0
+  const num = parseInt(m[1], 10)
+  switch (m[2]) {
+    case 's': return num * 1000
+    case 'm': return num * 60_000
+    case 'h': return num * 3_600_000
+    case 'd': case 'D': return num * 86_400_000
+    case 'w': case 'W': return num * 604_800_000
+    case 'M': return num * 2_592_000_000
+    default: return 0
+  }
+}
+
+/**
  * 聚合 sessions 树，生成按 exchange 维度的同步概览。
+ *
+ * @param sessions - SyncStateManager 的 sessions 树
+ * @param registeredSources - 已注册的数据源名称列表
+ * @param configuredIntervals - 各数据源在 sync.config.json 中配置的周期列表
  */
 function aggregateExchangeStatus(
   sessions: Record<string, Record<string, Record<string, { lastTimestamp: number; lastFetched: string; totalRows: number }>>>,
   registeredSources: string[],
+  configuredIntervals?: Record<string, string[]>,
 ) {
   return registeredSources.map(exchange => {
     const exSessions = sessions[exchange]
+    const configured = configuredIntervals?.[exchange] ?? []
     if (!exSessions) {
       return {
         exchange,
@@ -311,6 +341,8 @@ function aggregateExchangeStatus(
         totalRows: 0,
         lastSyncTime: null,
         lastDataTime: null,
+        intervals: [],
+        configuredIntervals: configured,
       }
     }
 
@@ -341,6 +373,8 @@ function aggregateExchangeStatus(
       totalRows,
       lastSyncTime,
       lastDataTime,
+      intervals: aggregateIntervalStatus(exchange, sessions),
+      configuredIntervals: configured,
     }
   })
 }
@@ -386,10 +420,17 @@ function aggregateIntervalStatus(
 
   return Array.from(intervalMap.entries())
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([interval, entry]) => ({
-      interval,
-      ...entry,
-    }))
+    .map(([interval, entry]) => {
+      const ms = intervalToMs(interval)
+      const estimatedMissingBars = ms > 0 && entry.lastTimestamp > 0
+        ? Math.max(0, Math.floor((Date.now() - entry.lastTimestamp) / ms))
+        : 0
+      return {
+        interval,
+        ...entry,
+        estimatedMissingBars,
+      }
+    })
 }
 
 /**
@@ -800,7 +841,20 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       const lastUpdated = state.getLastUpdated()
       const registeredSources = SyncManager.getRegisteredSources()
 
-      const exchanges = aggregateExchangeStatus(sessions, registeredSources)
+      // 从配置中提取各数据源的启用周期列表
+      let configuredIntervals: Record<string, string[]> = {}
+      try {
+        const config = loadConfig(SYNC_CONFIG_PATH)
+        for (const [exchange, exConfig] of Object.entries(config.exchanges)) {
+          if (exConfig.enabled) {
+            configuredIntervals[exchange] = exConfig.intervals
+          }
+        }
+      } catch {
+        // 配置文件不可读时，configuredIntervals 留空
+      }
+
+      const exchanges = aggregateExchangeStatus(sessions, registeredSources, configuredIntervals)
 
       return reply.send({ exchanges, lastUpdated })
     } catch (err) {

@@ -237,7 +237,7 @@ error-handling-guide/SKILL.md:
 
 2. 对每个 Skill：
    - `status != active` → 跳过
-   - **Subagent Skill 豁免**：`arch-guardian`、`code-reviewer`、`security-scanner`、`test-quality`、`knowledge-curator` → 跳过（由 agent 自动加载，引用计数不反映实际使用）
+   - **Subagent Skill 豁免**：\`arch-guardian\`、\`code-reviewer\`、\`security-scanner\`、\`test-quality\`、\`knowledge-curator\`、\`skill-reviewer\`（由 knowledge-curator agent 加载，引用计数不反映实际使用） → 跳过（由 agent 自动加载，引用计数不反映实际使用）
    - **命令映射 Skill 豁免**：`openspec-propose`、`openspec-apply-change`、`openspec-archive-change`、`openspec-explore` → 跳过（通过 `/opsx-*` 命令间接触发）
    - **Advisory Skill**：`error-handling-guide`、`cto-orchestrate`、`cto-progress`、`capability-bootstrap` → 正常判定
    - 计算天数：`today - updated`
@@ -249,11 +249,38 @@ error-handling-guide/SKILL.md:
 
 ---
 
-4. 汇总步骤 4a/b/c 的结果，用于嵌入步骤 6 的报告中。
+4. 汇总步骤 4a/b/c 的结果，用于嵌入步骤 7 的报告中。
 
 ---
 
-### 步骤 5：经验捕获
+### 步骤 5：Skill 质量审查 🆕
+
+**目标**：检查本次变更涉及的 Skill 是否存在编号混乱、逻辑重复、跨 Skill 合约破裂等问题。
+
+**前置条件**：仅当 `modifiedFiles` 包含 `.opencode/skills/**/SKILL.md` 时触发。否则跳过。
+
+**操作**：
+
+1. 从 `modifiedFiles` 提取受影响 Skill 名称列表：
+   - 匹配模式：`.opencode/skills/<name>/SKILL.md`
+   - 提取 `<name>` 部分，去重
+   - 若无匹配 → 跳过，记录「本次变更不涉及 Skill 文件，跳过质量审查」
+2. 通过 Task 工具加载 `skill-reviewer` skill，传入以下参数：
+   - `targetSkills`: `<步骤 1 提取的名称列表>`
+   - 等待 skill-reviewer 返回结构化审查报告
+3. 接收审查报告，提取结果：
+   - CRITICAL 项 → 纳入步骤 7 整体报告的「概要」表新增行
+   - WARN 项 → 纳入步骤 7 整体报告的「概要」表新增行
+   - 在「详情」段追加 Skill 质量审查的变更说明
+
+**跳过条件**：
+- 本次变更不涉及任何 `.opencode/skills/` 文件 → 记录「无需审查」
+
+> **设计理由**：质量审查放在 Evolution 之后、经验捕获之前——Evolution 关心「该不该升级」，Quality 关心「写没写对」，两者正交。仅当 Skill 文件被修改时才触发，避免无效扫描。
+
+---
+
+### 步骤 6：经验捕获
 
 **目标**：判断是否值得写入 `knowledge/lessons/`。
 
@@ -272,9 +299,9 @@ error-handling-guide/SKILL.md:
 
 ---
 
-### 步骤 6：输出结构化报告
+### 步骤 7：输出结构化报告
 
-将步骤 1-5 的结果汇总为以下格式，返回给 CTO：
+将步骤 1-6 的结果汇总为以下格式，返回给 CTO：
 
 ```markdown
 ## 📚 Knowledge Curator 报告 — `<change-name>`
@@ -293,6 +320,7 @@ error-handling-guide/SKILL.md:
 | Evolution 检查 | <N 个 EVOLUTION_READY / 无需操作> |
 | Gotcha 推送 | <N 个 Skill 已更新 / 无需变更> |
 | Stale 检测 | <N 个 stale WARN / 无 stale> |
+| Skill 质量审查 | <审查 N 个 Skill / CRITICAL M 项 / WARN K 项 / 跳过> |
 
 ### 详情
 

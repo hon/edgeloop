@@ -508,7 +508,15 @@ knowledge-curator 全量模式下的判定：
   │   └─ 是 → 推送 gotcha 到 Skill 的 ## Gotchas 段
   └─ 记录: [升格建议 / 无需操作]
 
-步骤 5: 输出轻型报告
+步骤 5: Skill 质量审查（⑤ 🆕）
+  ├─ 识别受影响 Skill — 从 modifiedFiles 中提取 .opencode/skills/<name>/ 路径
+  │   └─ 若本次变更不涉及 Skill 文件 → 跳过
+  ├─ 加载 skill-reviewer skill
+  ├─ 执行 §A 机械规则 (A1~A7)
+  ├─ 执行 §B 审查原则 (B1~B4)
+  └─ 记录: [审查 N 个 Skill / CRITICAL M 项 / WARN K 项 / 跳过]
+
+步骤 6: 输出轻型报告
   └─ 嵌入 CTO 完工报告的 "Knowledge Curator" 段落
 ```
 
@@ -620,6 +628,13 @@ knowledge-curator 全量模式下的判定：
 - 最多引用 Skill: <name> (被 N 条 lesson 引用)
 ```
 
+### SKILL_QUALITY (N 项) — Skill 内容质量 🆕
+
+| 级别 | 数量 | 说明 |
+|------|------|------|
+| CRITICAL | N | 编号跳号 / 引用死链 / 跨 Skill 合约破裂 |
+| WARN | N | 内部重复 / 内部矛盾 / Anthropic 合规 / 信息密度 |
+
 ### 9.2 审查规则
 
 知识治理系统**报告问题，不阻断创新**。Anthropic 文章的核心经验是：Skill 从几条和一条 Gotcha 起步，在实战使用中自然成长。治理系统的职责是提高问题可见度，而非设置准入门槛。
@@ -665,6 +680,7 @@ knowledge-curator 全量模式下的判定：
 | 测试质量 | test-quality | 边界覆盖、flaky 风险、断言质量 | 每次变更 |
 | 安全 | security-scanner | 凭证泄露、注入风险、敏感日志 | 每次变更 |
 | **知识体系** | **knowledge-curator** | **Skill 生命周期、Gotcha 新鲜度、升格链** | **轻型每次变更 + 全量周期性** |
+| **Skill 质量** | **skill-reviewer (skill)** | **编号连续性、内部一致性、跨 Skill 合约、Anthropic 合规** | **轻型每次变更 + 全量周期性** |
 
 ### 10.2 不重叠原则
 

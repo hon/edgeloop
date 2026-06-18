@@ -139,7 +139,11 @@ mode: subagent
 ```markdown
 ---
 name: {name}
-description: {英文描述，说明何时使用}
+description: {触发句式描述，中文用「当…时使用」开头，英文用「When…use」开头}
+category: {按 skill-governance.md §2.1 七分类选择}
+status: draft
+created: {YYYY-MM-DD}
+updated: {YYYY-MM-DD}
 ---
 
 # {中文标题}
@@ -155,13 +159,19 @@ description: {英文描述，说明何时使用}
 ## 流程 / 工作流
 
 {分步骤的详细工作流，可包含决策树、检查清单、模板等}
+
+## Gotchas
+
+<!-- TODO: 在实际使用中积累 Gotchas。创建时可为占位，skill-reviewer 将跟踪填充情况 -->
 ```
 
 **格式要求**：
-- 前 3 行是 YAML frontmatter（`name` + `description`）
+- YAML frontmatter 必填六字段：`name`、`description`（触发句式）、`category`、`status: draft`、`created`、`updated`
 - 正文用中文
 - 如果 skill 有规则配置，可在同目录下放 `{name}.json`
 - 工作流步骤清晰，包含具体的命令、工具调用、检查点
+- `## Gotchas` 段必含，初建时可占位 `<!-- TODO: 在实际使用中积累 Gotchas -->`
+- 若含 `references/` 目录，SKILL.md 必须声明其中所有文件及用途
 
 ---
 
@@ -207,6 +217,22 @@ description: {一句话英文描述}
 
 用户确认后，再进入下一步。
 
+#### 4-a. Skill 质量自查（创建前）
+
+在向用户展示文件清单之前，创建者应对 SKILL.md 执行以下 5 条轻量自查：
+
+| # | 自查项 | 检查方法 |
+|---|--------|---------|
+| 1 | 有序列表是否连续无跳号？ | 肉眼扫一遍 1. 2. 3. |
+| 2 | 引用的其他 skill/agent 是否存在？ | 确认 `.opencode/skills/` 下目标文件在 |
+| 3 | 是否有明显重复的段落？ | 搜索关键动词，看是否出现两次 |
+| 4 | 是否教了模型已知的通用知识？ | 搜「什么是」「基础语法」「for 循环」—有就删 |
+| 5 | 行数是否在 80~200？ | 超过 200 考虑拆到 references/；低于 60 可能缺失关键指令 |
+
+> **这不是准入关卡**。自查是帮助创建者避免低级错误。不可判定的项（跨 Skill 合约、内部矛盾）标记为「待 skill-reviewer 审查」，后续由 knowledge-curator 步骤 5 正式处理。
+>
+> 符合 `skill-quality-guide.md` 的「先放行后观察」理念：Skill 从几条规则起步，在实战使用中自然成长。
+
 ### 步骤 5：走 OpenSpec 流程
 
 > **所有 agent 和 skill 的新增/修改必须走 OpenSpec 工作流。**
@@ -224,6 +250,19 @@ description: {一句话英文描述}
 3. **审查归档**：
    - code-reviewer + test-quality 自动运行
    - 通过后 `/opsx-archive` 归档
+
+#### 5-a. 【可选】深度质量审查
+
+在走 OpenSpec 流程前，创建者可选地加载 `skill-reviewer` skill 做完整 A1~A7 + B1~B4 审查：
+
+> 通过 Task 工具加载 `skill-reviewer` skill，传入 `targetSkills: <当前 skill 名>`。
+> skill-reviewer 将加载 `openspec/specs/global/skill-quality-guide.md` 为审查标准，输出结构化审查报告。
+
+- 若发现 CRITICAL 项 → 建议修复后再走 OpenSpec
+- 若仅有 WARN 项 → 可先走流程，后续迭代修复
+- 若无问题 → 进入步骤 6（更新能力文档）
+
+> 此步骤是**可选的**，不强制。`knowledge-curator` 步骤 5 在每次涉及 Skill 的变更后会自动执行完整审查。
 
 ### 步骤 6：更新能力文档
 

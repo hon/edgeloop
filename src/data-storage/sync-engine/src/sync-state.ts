@@ -182,15 +182,17 @@ export class SyncStateManager {
       const lastTs = exSessions[inv]?.lastTimestamp ?? 0
       if (lastTs <= 0) return false
       // 将周期字符串转为毫秒（如 '1h' → 3600000）
-      const m = inv.match(/^(\d+)([mhdw])$/)
+      const m = inv.match(/^(\d+)([smhdwMDW])$/)
       if (!m) return false
       const num = parseInt(m[1], 10)
       let intervalMs: number
       switch (m[2]) {
+        case 's': intervalMs = num * 1000; break
         case 'm': intervalMs = num * 60_000; break
         case 'h': intervalMs = num * 3_600_000; break
-        case 'd': intervalMs = num * 86_400_000; break
-        case 'w': intervalMs = num * 604_800_000; break
+        case 'd': case 'D': intervalMs = num * 86_400_000; break
+        case 'w': case 'W': intervalMs = num * 604_800_000; break
+        case 'M': intervalMs = num * 2_592_000_000; break
         default: return false
       }
       return lastTs + intervalMs > Date.now()

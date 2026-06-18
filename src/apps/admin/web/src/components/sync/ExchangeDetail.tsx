@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { fetchSyncSources, fetchSyncConfig, runSyncStream, pauseSync, fetchSyncRecords } from '../../api/sync'
+import { fetchSyncSources, fetchSyncConfig, runSyncStream, pauseSync, fetchSyncRecords, fetchExchangeStatus } from '../../api/sync'
 import { useApiCall } from '../../hooks/useApiCall'
-import type { SyncConfigResponse, SyncRecordResponse } from '../../types'
+import type { SyncConfigResponse, SyncRecordResponse, IntervalSyncStatus } from '../../types'
 
 /** 日志条目 */
 interface LogEntry {
@@ -36,6 +36,7 @@ const MAX_LOG_LINES = 2000
  * - 三态状态机：idle → syncing → paused → syncing → ...
  * - 表单变化时实时匹配同步记录，动态判定"继续同步"还是"开始同步"
  * - beforeunload 保护（同步中关闭页面时弹窗确认）
+ * - 同步状态预览：选择数据源和周期后自动展示该周期已同步数据概况
  */
 export function ExchangeDetail() {
   const sourcesCall = useApiCall(fetchSyncSources)
@@ -62,6 +63,10 @@ export function ExchangeDetail() {
   const [availableIntervals, setAvailableIntervals] = useState<string[]>([])
   const [configData, setConfigData] = useState<SyncConfigResponse | null>(null)
 
+  // ── 同步状态预览 ──────────────────────────────────────
+  const [previewData, setPreviewData] = useState<IntervalSyncStatus | null>(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
+
   useEffect(() => {
     sourcesCall.execute()
     configCall.execute()
@@ -85,6 +90,32 @@ export function ExchangeDetail() {
       setSelectedIntervals([])
     }
   }, [selectedExchange, configData])
+
+  // ── 同步状态预览：监听数据源和周期变化 ──────────────
+  useEffect(() => {
+    if (!selectedExchange || selectedIntervals.length === 0) {
+      setPreviewData(null)
+      return
+    }
+
+    let cancelled = false
+    setPreviewLoading(true)
+
+    fetchExchangeStatus(selectedExchange)
+      .then(res => {
+        if (cancelled) return
+        const matched = res.intervals.find(i => i.interval === selectedIntervals[0])
+        setPreviewData(matched ?? null)
+      })
+      .catch(() => {
+        if (!cancelled) setPreviewData(null)
+      })
+      .finally(() => {
+        if (!cancelled) setPreviewLoading(false)
+      })
+
+    return () => { cancelled = true }
+  }, [selectedExchange, selectedIntervals])
 
   // 日志自动滚动到底部
   useEffect(() => {
@@ -391,6 +422,44 @@ export function ExchangeDetail() {
         </div>
       </div>
 
+      {/* 卡片：同步状态预览（选择数据源和周期后自动展示） */}
+      {selectedExchange && selectedIntervals.length > 0 && (
+        <div style={styles.card}>
+          <h3 style={styles.cardTitle}>同步状态</h3>
+          {previewLoading && <p style={{ color: '#999' }}>加载中…</p>}
+          {!previewLoading && !previewData && (
+            <p style={{ color: '#999' }}>该周期尚未同步</p>
+          )}
+          {!previewLoading && previewData && (
+            <div style={styles.previewGrid}>
+              <div style={styles.previewItem}>
+                <span style={styles.previewLabel}>标的</span>
+                <span style={styles.previewValue}>{previewData.symbolCount.toLocaleString()}</span>
+              </div>
+              <div style={styles.previewItem}>
+                <span style={styles.previewLabel}>待同步</span>
+                <span style={styles.previewValue}>≈ {previewData.estimatedMissingBars.toLocaleString()}</span>
+              </div>
+              <div style={styles.previewItem}>
+                <span style={styles.previewLabel}>行数</span>
+                <span style={styles.previewValue}>{previewData.totalRows.toLocaleString()}</span>
+              </div>
+              <div style={styles.previewItem}>
+                <span style={styles.previewLabel}>最近同步</span>
+                <span style={{
+                  ...styles.previewValue,
+                  color: previewData.lastSyncTime ? '#4caf50' : '#9e9e9e',
+                }}>
+                  {previewData.lastSyncTime
+                    ? new Date(previewData.lastSyncTime).toLocaleString('zh-CN')
+                    : '—'}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* 卡片 2：同步日志（同步开始后显示） */}
       {syncState !== 'idle' && (
         <div style={styles.card}>
@@ -455,6 +524,26 @@ const styles: Record<string, React.CSSProperties> = {
   btnDisabled: {
     opacity: 0.6,
     cursor: 'not-allowed',
+  },
+  // 同步状态预览网格
+  previewGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
+    gap: '12px',
+  },
+  previewItem: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+  },
+  previewLabel: {
+    fontSize: '12px',
+    color: '#999',
+  },
+  previewValue: {
+    fontSize: '18px',
+    fontWeight: 600,
+    color: '#333',
   },
   logContent: {
     margin: 0,

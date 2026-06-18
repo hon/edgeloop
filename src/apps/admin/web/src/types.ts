@@ -70,6 +70,10 @@ export interface ExchangeSyncSummary {
   totalRows: number
   lastSyncTime: string | null
   lastDataTime: number | null
+  /** 已同步周期的详细状态列表 */
+  intervals: IntervalSyncStatus[]
+  /** 配置文件中启用的全部周期名称（含未同步的） */
+  configuredIntervals: string[]
 }
 
 export interface SyncStatusResponse {
@@ -83,6 +87,8 @@ export interface IntervalSyncStatus {
   totalRows: number
   lastSyncTime: string | null
   lastTimestamp: number
+  /** 自上次同步后预估缺失的 K 线根数 */
+  estimatedMissingBars: number
 }
 
 export interface ExchangeStatusResponse {

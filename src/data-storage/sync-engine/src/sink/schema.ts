@@ -33,6 +33,7 @@ export const A_STOCK_COLUMNS = [
   'instrument_id',
   'data_source',
   'interval',
+  'timestamp_start',
   'date_closed',
   'open',
   'high',
@@ -73,6 +74,7 @@ CREATE TABLE IF NOT EXISTS kline_a (
     instrument_id   VARCHAR         NOT NULL,
     data_source     VARCHAR         NOT NULL DEFAULT 'TICKFLOW',
     "interval"      VARCHAR         NOT NULL,
+    timestamp_start BIGINT          NOT NULL,
     date_closed     DATE            NOT NULL,
     open            DECIMAL(20,4)   NOT NULL,
     high            DECIMAL(20,4)   NOT NULL,
@@ -85,7 +87,7 @@ CREATE TABLE IF NOT EXISTS kline_a (
     turnover_rate   DECIMAL(12,4),
     trade_days      BIGINT,
     fetched_at      TIMESTAMP       DEFAULT now(),
-    UNIQUE (instrument_id, "interval", date_closed, adjust_flag, data_source)
+    UNIQUE (instrument_id, "interval", timestamp_start, adjust_flag, data_source)
 );
 
 CREATE TABLE IF NOT EXISTS adjust_factor_a (
@@ -245,6 +247,8 @@ export interface AKlineRow {
   dataSource: string
   /** K 线周期 */
   interval: string
+  /** K 线起始时间戳（Unix 毫秒），用于精确区分日内周期 bar */
+  timestampStart: number
   /** 交易日（YYYY-MM-DD） */
   dateClosed: string
   /** 开盘价 */

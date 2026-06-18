@@ -32,7 +32,7 @@ describe('Schema 集中管理', () => {
     })
 
     it('kline_a UNIQUE 约束包含 data_source', () => {
-      expect(SCHEMA_SQL).toContain('UNIQUE (instrument_id, "interval", date_closed, adjust_flag, data_source)')
+      expect(SCHEMA_SQL).toContain('UNIQUE (instrument_id, "interval", timestamp_start, adjust_flag, data_source)')
     })
   })
 
@@ -68,6 +68,7 @@ describe('Schema 集中管理', () => {
       expect(A_STOCK_COLUMNS).toContain('instrument_id')
       expect(A_STOCK_COLUMNS).toContain('data_source')
       expect(A_STOCK_COLUMNS).toContain('interval')
+      expect(A_STOCK_COLUMNS).toContain('timestamp_start')
       expect(A_STOCK_COLUMNS).toContain('date_closed')
       expect(A_STOCK_COLUMNS).toContain('open')
       expect(A_STOCK_COLUMNS).toContain('high')
@@ -100,7 +101,8 @@ describe('Schema 集中管理', () => {
       expect(cols?.has('data_source')).toBe(true)
       expect(cols?.has('instrument_id')).toBe(true)
       expect(cols?.has('interval')).toBe(true)
-      expect(cols?.size).toBe(15)
+      expect(cols?.has('timestamp_start')).toBe(true)
+      expect(cols?.size).toBe(16)
     })
 
     it('kline_crypto 列集合不包含 data_source', () => {
@@ -165,6 +167,7 @@ describe('Schema 集中管理', () => {
         instrumentId: '600519',
         dataSource: 'TICKFLOW',
         interval: '1D',
+        timestampStart: 1700000000000,
         dateClosed: '2023-11-15',
         open: 1800,
         high: 1820,

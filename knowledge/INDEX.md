@@ -43,8 +43,9 @@
 
 ### 关键决策
 
-- [ADR-001](./decisions/ADR-001-duckdb-as-local-store.md) — 为什么选 DuckDB 而非 SQLite
+- [ADR-001](./decisions/ADR-001-duckdb-as-local-store.md) — 为什么选 DuckDB（已被 ADR-004 取代）
 - [ADR-002](./decisions/ADR-002-canonical-provider-native-tables.md) — 为什么用 Canonical + Provider-Native 两层表设计
+- [ADR-004](./decisions/ADR-004-postgresql-timescaledb-migration.md) — 迁移到 PG + TimescaleDB 统一存储
 
 ### 已知陷阱
 
@@ -83,8 +84,9 @@ PgDataStore    ──→ (DB_KIND=postgresql 时切换)
 
 ### 关键决策
 
-- [ADR-001](./decisions/ADR-001-duckdb-as-local-store.md) — 为什么选 DuckDB 而非 SQLite
+- [ADR-001](./decisions/ADR-001-duckdb-as-local-store.md) — 为什么选 DuckDB（已被 ADR-004 取代）
 - [ADR-002](./decisions/ADR-002-canonical-provider-native-tables.md) — 为什么用 Canonical + Provider-Native 两层表设计
+- [ADR-004](./decisions/ADR-004-postgresql-timescaledb-migration.md) — 迁移到 PG + TimescaleDB 统一存储
 
 ### 已知陷阱
 

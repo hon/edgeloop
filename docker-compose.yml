@@ -1,0 +1,21 @@
+version: '3.9'
+services:
+  postgres:
+    image: timescale/timescaledb:latest-pg17
+    container_name: ta-postgres
+    environment:
+      POSTGRES_DB: trading_agents
+      POSTGRES_USER: ta
+      POSTGRES_PASSWORD: ta_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ta -d trading_agents"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  pgdata:

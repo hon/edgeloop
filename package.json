@@ -29,15 +29,21 @@
     "inventory:status": "npx tsx .opencode/skills/cto-progress/scripts/sync-inventory.ts status",
     "inventory:update": "npx tsx .opencode/skills/cto-progress/scripts/sync-inventory.ts update",
     "inventory:list": "npx tsx .opencode/skills/cto-progress/scripts/sync-inventory.ts list",
+    "db:up": "docker compose up -d postgres && pnpm db:wait && pnpm db:migrate",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d postgres && pnpm db:wait",
+    "db:wait": "until docker compose exec -T postgres pg_isready -U ta -d trading_agents; do echo '等待 PG 就绪...'; sleep 1; done",
+    "db:migrate": "docker compose exec -T postgres psql -U ta -d trading_agents < src/data-storage/sync-engine/migrations/001-init.sql",
     "dashboard": "npx serve . -l 4000",
     "setup-hooks": "bash scripts/git-hooks/install-hooks.sh",
-    "admin:dev":"pnpm --filter @hon/trading-agents/admin dev",
-    "admin:build":"pnpm --filter @hon/trading-agents/admin build"
+    "admin:dev": "pnpm --filter @hon/trading-agents/admin dev",
+    "admin:build": "pnpm --filter @hon/trading-agents/admin build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.16",
     "glob": "^13.0.6",
     "pm2": "^7.0.1",
+    "postgres": "^3.4.9",
     "tsup": "^8.5.1",
     "typescript": "^6.0.3",
     "vitest": "^4.1.8"

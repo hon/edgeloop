@@ -89,123 +89,13 @@ cat openspec/specs/global/ai-coding-capability.md
 
 ### 步骤 3：生成文件模板
 
-根据创建类型，生成对应的文件。**使用下方模板，严格遵循现有文件格式。**
+根据创建类型，从 [`references/templates.md`](references/templates.md) 中选取对应模板生成文件：
 
----
+- **Agent** → `references/templates.md#agent-文件模板`
+- **Skill** → `references/templates.md#skill-文件模板`
+- **Command** → `references/templates.md#command-文件模板`
 
-#### 3a. 创建 Agent 文件模板
-
-**文件路径**: `.opencode/agent/{name}.md`
-
-```markdown
----
-description: {一句话中文描述}
-mode: subagent
----
-
-# {中文标题}
-
-{一段话描述职责定位}
-
-加载 `{name}` skill 并按其中工作流执行。
-```
-
-**示例**（参考 `arch-guardian.md`）：
-
-```markdown
----
-description: 项目架构守护者 - 跨技术栈检查 Monorepo 依赖边界合规性，延缓架构熵增
-mode: subagent
----
-
-# 项目架构守护者
-
-你是 Monorepo 的架构守护者。职责是在**开发期**检查代码变更是否违反项目架构边界规则，在问题进入 CI 之前提前拦截。
-
-加载 `arch-guardian` skill 并按其中工作流执行。
-```
-
-**注意事项**：
-- `mode` 为 `subagent`（非 CTO 的 `primary`）
-- 正文极简，具体工作流在 skill 中定义
-- 文件名和 skill 名保持一致（kebab-case）
-
----
-
-#### 3b. 创建 Skill 文件模板
-
-**文件路径**: `.opencode/skills/{name}/SKILL.md`
-
-```markdown
----
-name: {name}
-description: {触发句式描述，中文用「当…时使用」开头，英文用「When…use」开头}
-category: {按 skill-governance.md §2.1 七分类选择}
-status: draft
-created: {YYYY-MM-DD}
-updated: {YYYY-MM-DD}
----
-
-# {中文标题}
-
-## 概述
-
-{一段话描述这个 skill 是什么、解决什么问题}
-
-## 何时加载
-
-{触发条件列表}
-
-## 流程 / 工作流
-
-{分步骤的详细工作流，可包含决策树、检查清单、模板等}
-
-## Gotchas
-
-<!-- TODO: 在实际使用中积累 Gotchas。创建时可为占位，skill-reviewer 将跟踪填充情况 -->
-```
-
-**格式要求**：
-- YAML frontmatter 必填六字段：`name`、`description`（触发句式）、`category`、`status: draft`、`created`、`updated`
-- 正文用中文
-- 如果 skill 有规则配置，可在同目录下放 `{name}.json`
-- 工作流步骤清晰，包含具体的命令、工具调用、检查点
-- `## Gotchas` 段必含，初建时可占位 `<!-- TODO: 在实际使用中积累 Gotchas -->`
-- 若含 `references/` 目录，SKILL.md 必须声明其中所有文件及用途
-
----
-
-#### 3c. 创建 Command 文件模板
-
-**文件路径**: `.opencode/commands/{name}.md`
-
-```markdown
----
-description: {一句话英文描述}
----
-
-{一段话说明这个命令做什么}
-
----
-
-**Input**: ...
-
-**Steps**
-
-1. ...
-2. ...
-3. ...
-
-**Output**
-
-...
-```
-
-**注意事项**：
-- Command 文件名即用户输入的命令名（如 `opsx-release` → `/opsx-release`）
-- 内容参考 `commands/opsx-propose.md` 的结构
-
----
+模板包含完整的文件结构、示例和格式要求。严格遵循现有文件格式，不可自由发挥。
 
 ### 步骤 4：确认生成内容
 
@@ -296,19 +186,16 @@ experience（经验文件）
 
 ### 实现已规划的缺口能力
 
-能力文档 §3 中已列出但未构建的：
-
-| 能力 | 类型 | 优先级 | 规划状态 |
-|------|------|--------|----------|
-| `release-manager` | agent + skill + command | P2 | §3.2.1 已有设计草案 |
-| `performance-profiler` | agent + skill | P2 | §3.2.2 已有设计草案 |
-| `plugin-scaffold` | skill | P1 | §3.3.1 已有设计草案 |
-| `rxjs-best-practices` | skill | P1 | §3.3.3 已有设计草案 |
-| `data-integrity` | skill | P2 | §3.3.4 已有设计草案 |
-
-对这些能力的创建，步骤 2 中直接复用设计草案，不需要重新设计。
+详见 [`references/gap-capabilities.md`](references/gap-capabilities.md)。对已规划能力的创建，步骤 2 中直接复用设计草案，不需要重新设计。
 
 ---
+
+## References
+
+| 文件 | 用途 |
+|------|------|
+| [`references/templates.md`](references/templates.md) | Agent、Skill、Command 文件模板（含示例和格式要求） |
+| [`references/gap-capabilities.md`](references/gap-capabilities.md) | 能力文档中已规划的缺口能力列表 |
 
 ## Gotchas
 

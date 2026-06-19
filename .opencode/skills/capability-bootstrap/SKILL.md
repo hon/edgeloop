@@ -251,18 +251,18 @@ description: {一句话英文描述}
    - code-reviewer + test-quality 自动运行
    - 通过后 `/opsx-archive` 归档
 
-#### 5-a. 【可选】深度质量审查
+#### 5-a. 【强制】深度质量审查
 
-在走 OpenSpec 流程前，创建者可选地加载 `skill-reviewer` skill 做完整 A1~A7 + B1~B4 审查：
+在走 OpenSpec 流程前，创建者**必须**加载 `skill-reviewer` skill 做完整 A1~A7 + B1~B4 审查：
 
 > 通过 Task 工具加载 `skill-reviewer` skill，传入 `targetSkills: <当前 skill 名>`。
 > skill-reviewer 将加载 `openspec/specs/global/skill-quality-guide.md` 为审查标准，输出结构化审查报告。
 
-- 若发现 CRITICAL 项 → 建议修复后再走 OpenSpec
+- 若发现 CRITICAL 项 → 必须修复后再走 OpenSpec
 - 若仅有 WARN 项 → 可先走流程，后续迭代修复
 - 若无问题 → 进入步骤 6（更新能力文档）
 
-> 此步骤是**可选的**，不强制。`knowledge-curator` 步骤 5 在每次涉及 Skill 的变更后会自动执行完整审查。
+> **注意：** 此步骤已从可选升格为强制。任何涉及 `.opencode/skills/` 下文件新增或修改的变更，合并前必须通过 skill-reviewer 检查。`knowledge-curator` 步骤 5 的自动审查作为第二道防线，两者缺一不可。
 
 ### 步骤 6：更新能力文档
 

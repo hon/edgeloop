@@ -294,8 +294,9 @@ updated: 2026-06-18
    > | 3 | code-reviewer 已运行？ | 任务输出中有审查报告 |
    > | 4 | Critical + Important 已修复？ | 审查报告中无未修复的 Critical/Important |
    > | 5 | knowledge-curator 已运行？ | 任务输出中有知识层维护报告 |
+   > | 6 | **若变更涉及 `.opencode/skills/` 文件**：skill-reviewer 已运行？ | 任务输出中有 Skill 质量审查报告 |
    >
-   > **以上 5 项全部 ✅ 才允许执行 `git merge`。任意一项未完成 → 禁止合并，补齐后再来。**
+   > **以上全部 ✅ 才允许执行 `git merge`。任意一项未完成 → 禁止合并，补齐后再来。**
    > 此检查清单是强制门禁，不得跳过、不得延后、不得以"改动小"为借口绕过。
 
    - 文档同步完成后，合并到主分支：`git checkout main && git merge <branch> --no-ff`

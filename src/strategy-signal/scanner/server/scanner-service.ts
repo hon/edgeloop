@@ -8,10 +8,10 @@ import type { MatchedSymbol, ScanRequest, ScanResponse } from './types'
 /**
  * 执行扫描。
  *
- * 对每个 symbol 从 LocalDataStore 拉取历史 K 线，顺序执行所有规则（AND 逻辑），
+ * 对每个 symbol 从数据存储拉取历史 K 线，顺序执行所有规则（AND 逻辑），
  * 返回全部规则通过的标的列表。
  *
- * @param store - LocalDataStore 实例
+ * @param store - 数据存储实例（LocalDataStore 或 PgDataStore）
  * @param request - 扫描请求（不含 source 字段）
  * @returns 扫描结果
  */
@@ -76,7 +76,7 @@ export interface SSEEmitter {
 /**
  * 使用 SSE 发射器执行扫描，每处理完一个 symbol 推送一次进度。
  *
- * @param store - LocalDataStore 实例
+ * @param store - 数据存储实例（LocalDataStore 或 PgDataStore）
  * @param request - 扫描请求（不含 source 字段）
  * @param emitter - SSE 事件发射器回调
  * @returns 匹配的标的总数

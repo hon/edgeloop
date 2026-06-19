@@ -18,7 +18,7 @@ interface ScanAllRequest {
 /**
  * 注册全市场扫描路由到 Fastify 实例。
  *
- * 从 LocalDataStore 的 `getAvailableSymbols()` 获取全部可用标的，
+ * 从数据存储的 getAvailableSymbols() 获取全部可用标的，
  * 然后依次执行扫描规则。
  *
  * @param app - Fastify 实例

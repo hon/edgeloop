@@ -198,7 +198,7 @@ export class PgDataStore {
       const crypto = filter?.source
         ? await this.sql`SELECT DISTINCT exchange, symbol FROM kline_crypto WHERE exchange = ${filter.source}`
         : await this.sql`SELECT DISTINCT exchange, symbol FROM kline_crypto`
-      for (const r of crypto as unknown as unknown as Array<{ exchange: string; symbol: string }>) {
+      for (const r of crypto as unknown as Array<{ exchange: string; symbol: string }>) {
         results.push({ exchange: r.exchange, base: r.symbol })
       }
     }
@@ -251,9 +251,12 @@ export class PgDataStore {
   }
 
   /**
-   * 执行原始 SQL 查询（用于健康检查等内部用途）。
+   * 执行原始 SQL 查询（仅限内部健康检查等受控用途）。
    *
-   * @param sqlStr - SQL 语句
+   * ⚠️ 此方法使用 sql.unsafe() 绕过参数化，调用方必须确保 SQL 来源可信。
+   * 不接受任何外部用户输入作为 SQL 片段。
+   *
+   * @param sqlStr - 硬编码的 SQL 语句（不可来自用户输入）
    * @returns 查询结果行数组
    */
   async queryRaw<T = Record<string, unknown>>(sqlStr: string): Promise<T[]> {

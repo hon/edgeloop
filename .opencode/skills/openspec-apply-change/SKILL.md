@@ -120,8 +120,9 @@ Implement tasks from an OpenSpec change.
          - `security-scanner` 已运行？
          - `code-reviewer` 已运行？Critical + Important 已修复？
          - `knowledge-curator` 已运行？
+         - **若变更涉及 `.opencode/skills/` 文件**：`skill-reviewer` 已运行？
          - 以上全部 ✅ → 继续步骤 3。任意一项 ❌ → 禁止提示合并，改为显示：
-           `"## ⛔ 合并被阻断 — 审查未完成。请先补齐 arch-guardian → security-scanner → code-reviewer → knowledge-curator。"`
+           `"## ⛔ 合并被阻断 — 审查未完成。请先补齐 arch-guardian → security-scanner → code-reviewer → [skill-reviewer] → knowledge-curator。"`
       3. Ask user: merge `opsx/<change-name>` → `main` and delete worktree, or keep worktree for review
       4. If merge confirmed: `git checkout main && git merge opsx/<change-name> && git push origin main && git worktree remove .worktrees/opsx-<change-name>/`
       5. Then suggest archive with `/opsx-archive`

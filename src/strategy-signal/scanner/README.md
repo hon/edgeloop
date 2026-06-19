@@ -1,12 +1,16 @@
 # @hon/trading-agents/scanner
 
-交易扫描器后端服务。基于 Fastify，通过 `LocalDataStore` 读取本地 K 线数据，对每个标的顺序执行规则（AND 逻辑），返回全部规则通过的标的列表。
+交易扫描器后端服务。基于 Fastify，通过 `LocalDataStore`（DuckDB）或 `PgDataStore`（PostgreSQL+TimescaleDB）读取 K 线数据，对每个标的顺序执行规则（AND 逻辑），返回全部规则通过的标的列表。通过 `DB_KIND` 环境变量切换数据后端。
 
 ## 快速开始
 
 ```bash
-# 启动扫描服务（默认端口 3000）
+# 默认 DuckDB 后端
 pnpm --filter @hon/trading-agents/scanner dev
+
+# PostgreSQL + TimescaleDB 后端（需先启动 PG 容器）
+DB_KIND=postgresql DATABASE_URL=postgres://ta:ta_dev@localhost:5432/trading_agents \
+  pnpm --filter @hon/trading-agents/scanner dev
 
 # 执行扫描（需服务运行中）
 curl -X POST http://localhost:3000/scan \
@@ -33,9 +37,14 @@ curl http://localhost:3000/api/rules
 
 ```ts
 import { performScan } from '@hon/trading-agents/scanner'
-import { LocalDataStore } from '@hon/trading-agents/market-data'
+import { LocalDataStore, PgDataStore } from '@hon/trading-agents/market-data'
 
+// DuckDB 后端
 const store = new LocalDataStore('data/market-data-sync/kline.db')
+
+// 或 PG 后端
+// const store = new PgDataStore('postgres://ta:ta_dev@localhost:5432/trading_agents')
+
 const result = await performScan(store, {
   symbols: ['OKX:BTC-USDT-SWAP', 'OKX:ETH-USDT-SWAP'],
   interval: '1h',
@@ -60,11 +69,11 @@ console.log(`匹配 ${result.matched.length} 个标的`)
 
 ### `performScan(store, request)`
 
-核心扫描函数。对每个 symbol 从 `LocalDataStore` 拉取历史 K 线，顺序执行所有规则（AND），返回全部通过的标的。
+核心扫描函数。对每个 symbol 从数据存储拉取历史 K 线，顺序执行所有规则（AND），返回全部通过的标的。`store` 支持 `LocalDataStore | PgDataStore` union 类型。
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
-| `store` | `LocalDataStore` | 本地数据读取入口 |
+| `store` | `LocalDataStore \| PgDataStore` | 数据读取入口（DuckDB 或 PG） |
 | `request.symbols` | `string[]` | 待扫描的交易对列表 |
 | `request.interval` | `string` | K 线周期（`'1m'`, `'5m'`, `'1h'`, `'1D'` 等） |
 | `request.from` | `number` | 起始时间戳 (Unix ms) |
@@ -102,4 +111,5 @@ import { registerRule, getRule, ruleRegistry } from '@hon/trading-agents/scanner
 ## 关联文档
 
 - [扫描器设计与实现规范](../../../openspec/specs/strategy-signal--scanner/spec.md)
+- [PostgreSQL + TimescaleDB 迁移设计 §6.2](../../../openspec/specs/global/postgresql-timescaledb-migration.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

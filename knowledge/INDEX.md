@@ -28,13 +28,15 @@
 
 ### 核心 Specs
 
-- `market-interface--data--local-data-store.md` — 本地数据存储抽象（LocalDataStore）
+- `market-interface--data--local-data-store.md` — 本地数据存储抽象（LocalDataStore + PgDataStore 双后端）
 - `data-storage--sync-engine--pytdx-source.md` — 通达信数据源集成
+- `global/postgresql-timescaledb-migration.md` — PostgreSQL + TimescaleDB 迁移设计（Phase 2 完成）
 
 ### 数据流
 
 ```
-各平台 API ──→ sync-engine (OkxAdapter / TickFlowAdapter / PytdxAdapter) ──→ DuckDB ──→ LocalDataStore ──→ 消费者
+各平台 API ──→ sync-engine ──→ DuckDB ──→ LocalDataStore ──→ 消费者
+                              ──→ PG+TimescaleDB ──→ PgDataStore ──→ 消费者（DB_KIND 路由切换）
 ```
 
 两表设计：Canonical 层（`kline_a` 统一 Schema + `data_source` 列区分来源）、Provider-Native 层。
@@ -53,7 +55,7 @@
 
 | 路径 | 职责 | 关键入口 |
 |------|------|---------|
-| `src/market-interface/data/` | 市场数据抽象层 | `LocalDataStore` 类 |
+| `src/market-interface/data/` | 市场数据抽象层 | `LocalDataStore` 类（DuckDB）、`PgDataStore` 类（PG） |
 | `src/data-storage/sync-engine/` | 历史数据同步引擎 | `OkxAdapter`, `TickFlowAdapter`, `PytdxAdapter` |
 
 ### 相关领域
@@ -76,6 +78,7 @@
 
 ```
 LocalDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ──→ Dashboard 展示
+PgDataStore    ──→ (DB_KIND=postgresql 时切换)
 ```
 
 ### 关键决策
@@ -91,7 +94,7 @@ LocalDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ─�
 
 | 路径 | 职责 | 关键入口 |
 |------|------|---------|
-| `src/strategy-signal/scanner/` | Scanner 后端服务 | 扫描请求处理 |
+| `src/strategy-signal/scanner/` | Scanner 后端服务 | 扫描请求处理，`DB_KIND` 路由 PG/DuckDB |
 | `src/strategy-signal/rules/` | 7 条内置扫描规则 | RSI、MACD 等技术指标 |
 
 ### 相关领域
@@ -154,7 +157,7 @@ LocalDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ─�
                                          └──→ DuckDBWriter ──→ DuckDB
 ```
 
-**迁移中（Phase 2 待开发 → Phase 3 全量切换）：**
+**迁移中（Phase 2 ✅ → Phase 3 全量切换待开发）：**
 
 ```
 外部 API ──→ adapters ──→ PgWriter ──→ PG+TimescaleDB ──→ PgDataStore (Phase 2) ──→ 消费者
@@ -183,7 +186,9 @@ LocalDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ─�
 | `src/data-storage/sync-engine/` | 同步引擎 | `SyncSource` 接口、各 adapter、`DbWriter` 接口 |
 | `src/data-storage/sync-engine/src/sink/` | 写入端 | `PgWriter`（postgres.js）、`DuckDBWriter`（适配 DbWriter） |
 | `src/data-storage/sync-engine/migrations/` | PG 迁移 DDL | `001-init.sql`（7 表 + Hypertable） |
-| `src/ai-orchestrator/server/` | 编排层 | admin 路由根据 `DB_KIND` 选择 writer |
+| `src/market-interface/data/` | 读取端 | `LocalDataStore`（DuckDB）、`PgDataStore`（PG） |
+| `src/ai-orchestrator/server/` | 编排层 | admin 路由根据 `DB_KIND` 选择 writer，health check 自适应后端 |
+| `src/strategy-signal/scanner/server/` | Scanner | `DB_KIND` 路由 DuckDB/PG 读取端 |
 | `src/data-storage/local-db/` | 本地数据库封装 | DuckDB 连接管理（迁移至 PG 后废弃） |
 | `scripts/phase0-verify.ts` | Phase 0 验证 | 6 项 PG schema 兼容性检查 |
 | `docker-compose.yml` | PG 开发环境 | `timescale/timescaledb:latest-pg17` |

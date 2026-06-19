@@ -28,6 +28,7 @@
 | [`2026-06-12-sync-engine-resilience`](../../openspec/changes/archive/2026-06-12-sync-engine-resilience/) | 06-12 | 确立**同步引擎容错设计** |
 | [`pg-migration-phase0`](../../openspec/changes/pg-migration-phase0/) | 06-19 | 确立**PostgreSQL+TimescaleDB 迁移基础设施**（Docker Compose、7 表 DDL、Hypertable 分区策略、数据验证框架） |
 | [`pg-migration-phase1`](../../openspec/changes/pg-migration-phase1/) | 06-19 | 确立 **`DbWriter` 接口抽象模式**：SyncManager 通过接口注入写入端，DuckDB/PG 双实现；引入 `DB_KIND` 环境变量路由 |
+| [`pg-migration-phase2`](../../openspec/changes/pg-migration-phase2/) | 06-19 | 确立 **双后端消费者模式**：`PgDataStore` 查询层实现，Scanner/Orchestrator 通过 `DB_KIND` 和 union 类型松耦合切换 DuckDB/PG 读取端 |
 
 ## 编排与 AI 域
 

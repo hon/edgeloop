@@ -88,7 +88,7 @@ trading-agents/
 │   │   └── README.md              ← 当前仅占位
 │   │
 │   ├── market-interface/
-│   │   ├── data/                  ✅ 市场数据抽象层 (含 LocalDataStore)
+│   │   ├── data/                  ✅ 市场数据抽象层 (含 LocalDataStore + PgDataStore 双后端)
 │   │   ├── ws-subscription/       📋 实时行情订阅 (Rust 独立进程)
 │   │   └── simulator/             🔲 仿真撮合 (占位)
 │   │
@@ -123,13 +123,13 @@ trading-agents/
 各平台 API ──→ sync-engine (OkxAdapter / TickFlowAdapter / PytdxAdapter) ──→ DuckDB ──→ LocalDataStore ──→ 消费者
 ```
 
-**迁移中（Phase 0 ✅ → Phase 1 ✅ → Phase 2 待开发 → Phase 3 全量切换）：**
+**迁移中（Phase 0 ✅ → Phase 1 ✅ → Phase 2 ✅ → Phase 3 全量切换待开发）：**
 
 ```
 各平台 API ──→ sync-engine ──→ DbWriter 接口 ──┬──→ PgWriter ──→ PostgreSQL + TimescaleDB
                                         └──→ DuckDBWriter ──→ DuckDB (Phase 3 移除)
                                                      │
-                                    PgDataStore (Phase 2) ──→ 消费者
+                                    PgDataStore (Phase 2) ──→ 消费者 (Scanner / Orchestrator)
 ```
 
 迁移详情见 [`postgresql-timescaledb-migration.md`](./postgresql-timescaledb-migration.md)。
@@ -676,9 +676,9 @@ LLM 理解意图 → 规划工具调用 →
 | strategy-signal | Scanner + 7 条规则 | ✅ 已实现 |
 | strategy-signal | Agent Engine (决策引擎) | 📋 Phase 2.1 |
 | trading-engine | 订单管理 + Paper Broker + 风控 | 📋 Phase 2.2 |
-| market-interface | 数据抽象 + LocalDataStore | ✅ 已实现 |
+| market-interface | 数据抽象 + LocalDataStore + PgDataStore | ✅ 已实现 Dual Backend |
 | market-interface | ws-subscription (实时行情) | 🟡 接口预留 |
-| data-storage | sync-engine + local-db (DuckDB) + PG 迁移 Phase 0-1 | ✅ + 🟡 双写过渡中 |
+| data-storage | sync-engine + local-db (DuckDB) + PG 迁移 Phase 0-2 | ✅ + 🟡 读写双后端就绪 |
 | shared | core-types + telemetry | ✅ 已实现 |
 | shared | proto / errors / utils | 📋 待建设 |
 
@@ -703,7 +703,7 @@ LLM 理解意图 → 规划工具调用 →
 |------|------|------|
 | Phase 0 | Schema 兼容性预验证（Docker Compose、DDL、Hypertable、验证脚本） | ✅ 已完成 |
 | Phase 1 | PgWriter + DbWriter 接口 + DuckDBWriter 适配 + DB_KIND 路由 | ✅ 已完成 |
-| Phase 2 | PgDataStore + Scanner 切换 | 📋 待开发 |
+| Phase 2 | PgDataStore + Scanner 切换 | ✅ 已完成 |
 | Phase 3 | DuckDB 数据迁移 + 旧代码清理 | 📋 待开发 |
 
 ### Phase 2 — 核心交易链路（TS 优先）

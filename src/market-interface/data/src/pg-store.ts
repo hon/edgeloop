@@ -128,7 +128,6 @@ export class PgDataStore {
         AND "interval" = ${interval}
         AND timestamp_start >= ${from}
         AND timestamp_start < ${to}
-        AND is_complete = TRUE
       ORDER BY timestamp_start ASC
     `
     return rows.map(r => toCandleEvent(exchange, symbol, r))

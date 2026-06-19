@@ -55,7 +55,7 @@ pnpm orchestrator:start
 | `POST` | `/api/v1/admin/sync/reset` | API Key | 重置指定会话同步状态 |
 | `GET` | `/api/v1/admin/sync/logs` | API Key | 列出同步日志文件 |
 | `GET` | `/api/v1/admin/sync/logs/:filename` | API Key | 查看日志文件尾部内容 |
-| `GET` | `/api/v1/admin/sync/health` | API Key | sync-engine 专属健康检查（DuckDB + 配置） |
+| `GET` | `/api/v1/admin/sync/health` | API Key | sync-engine 专属健康检查（数据库连通性随 DB_KIND 自适应 + 配置文件可读性） |
 
 ### 认证
 

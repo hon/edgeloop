@@ -153,7 +153,8 @@ export interface LogContentResponse {
 
 export interface HealthResponse {
   status: string
-  duckdb?: string | { error: string }
+  database?: string | { error: string }
+  backend?: string
   config?: string | { error: string }
 }
 

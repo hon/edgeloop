@@ -4,6 +4,9 @@
  * 将 7 张表的数据从 DuckDB 全量迁移到 PostgreSQL + TimescaleDB。
  * 使用 INSERT ... ON CONFLICT DO NOTHING 保证幂等（可中断重跑）。
  *
+ * **DECIMAL 精度处理** (§3.4): DuckDB 的 DOUBLE 列迁移到 PG 的 DECIMAL 列时，
+ * 使用 ROUND(value, N) 显式截断，确保精度与 PG DECIMAL(N, M) 一致。
+ *
  * 用法:
  *   DATABASE_URL=postgres://ta:ta_dev@localhost:5432/trading_agents \
  *   DUCKDB_PATH=data/market-data-sync/kline.db \
@@ -32,13 +35,17 @@ const MIGRATIONS: TableMigration[] = [
   },
   {
     name: 'kline_a',
-    duckSQL: 'SELECT instrument_id, data_source, "interval", date_closed, open, high, low, close, volume, amount, adjust_flag, change_ratio, turnover_rate, trade_days, fetched_at FROM kline_a',
+    duckSQL: `SELECT instrument_id, data_source, "interval", date_closed,
+      ROUND(open, 4) AS open, ROUND(high, 4) AS high, ROUND(low, 4) AS low, ROUND(close, 4) AS close,
+      volume, ROUND(amount, 4) AS amount,
+      adjust_flag, change_ratio, turnover_rate, trade_days, fetched_at FROM kline_a`,
     pgColumns: ['instrument_id', 'data_source', 'interval', 'date_closed', 'open', 'high', 'low', 'close', 'volume', 'amount', 'adjust_flag', 'change_ratio', 'turnover_rate', 'trade_days'],
     conflictColumns: 'instrument_id, "interval", date_closed, adjust_flag, data_source',
   },
   {
     name: 'adjust_factor_a',
-    duckSQL: 'SELECT instrument_id, data_source, date, adj_factor FROM adjust_factor_a',
+    duckSQL: `SELECT instrument_id, data_source, date,
+      ROUND(adj_factor, 8) AS adj_factor FROM adjust_factor_a`,
     pgColumns: ['instrument_id', 'data_source', 'date', 'adj_factor'],
     conflictColumns: 'instrument_id, date, data_source',
   },
@@ -50,13 +57,18 @@ const MIGRATIONS: TableMigration[] = [
   },
   {
     name: 'pytdx_financial',
-    duckSQL: 'SELECT instrument_id, data_source, report_date, eps, roe, profit_yoy, gross_margin, debt_ratio FROM pytdx_financial',
+    duckSQL: `SELECT instrument_id, data_source, report_date,
+      ROUND(eps, 4) AS eps, ROUND(roe, 4) AS roe, ROUND(profit_yoy, 4) AS profit_yoy,
+      ROUND(gross_margin, 4) AS gross_margin, ROUND(debt_ratio, 4) AS debt_ratio
+      FROM pytdx_financial`,
     pgColumns: ['instrument_id', 'data_source', 'report_date', 'eps', 'roe', 'profit_yoy', 'gross_margin', 'debt_ratio'],
     conflictColumns: 'instrument_id, report_date',
   },
   {
     name: 'pytdx_xdxr',
-    duckSQL: 'SELECT instrument_id, data_source, ex_date, category, fenghong_before, fenghong_after FROM pytdx_xdxr',
+    duckSQL: `SELECT instrument_id, data_source, ex_date, category,
+      ROUND(fenghong_before, 4) AS fenghong_before, ROUND(fenghong_after, 4) AS fenghong_after
+      FROM pytdx_xdxr`,
     pgColumns: ['instrument_id', 'data_source', 'ex_date', 'category', 'fenghong_before', 'fenghong_after'],
     conflictColumns: 'instrument_id, ex_date, category',
   },

@@ -46,7 +46,7 @@ export const handlers = [
 
   // 健康检查
   http.get('/api/v1/admin/sync/health', () => {
-    return HttpResponse.json({ status: 'ok', duckdb: 'connected', config: 'readable' })
+    return HttpResponse.json({ status: 'ok', database: 'connected', backend: 'postgresql', config: 'readable' })
   }),
 
   // 同步配置读取

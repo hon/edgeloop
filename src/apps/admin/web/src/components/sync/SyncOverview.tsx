@@ -171,7 +171,7 @@ export function SyncOverview() {
       {health && (
         <div style={{ ...styles.card, borderLeft: `4px solid ${health.status === 'ok' ? '#4caf50' : '#ff9800'}` }}>
           <strong>系统状态：</strong>{health.status === 'ok' ? '✅ 正常' : '⚠️ 降级'}
-          {typeof health.duckdb === 'string' && <span> | DB: {health.duckdb}</span>}
+          {typeof health.database === 'string' && <span> | DB: {health.database} ({health.backend || 'unknown'})</span>}
           {typeof health.config === 'string' && <span> | Config: {health.config}</span>}
         </div>
       )}

@@ -1,7 +1,5 @@
 import { PassThrough } from 'node:stream'
-import type { LocalDataStore, PgDataStore } from '@hon/trading-agents/market-data'
-
-type DataStore = LocalDataStore | PgDataStore
+import type { PgDataStore } from '@hon/trading-agents/market-data'
 import type { FastifyInstance } from 'fastify'
 import { performScan, performScanStreamed } from './scanner-service'
 import type { SSEEmitter } from './scanner-service'
@@ -26,7 +24,7 @@ interface ScanAllRequest {
  */
 export async function registerScannerAllRoutes(
   app: FastifyInstance,
-  store: DataStore,
+  store: PgDataStore,
 ): Promise<void> {
   app.post<{ Body: ScanAllRequest }>('/api/scan-all', async (request, reply) => {
     const {

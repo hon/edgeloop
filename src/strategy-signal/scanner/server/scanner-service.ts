@@ -1,6 +1,4 @@
-import type { LocalDataStore, PgDataStore } from '@hon/trading-agents/market-data'
-
-type DataStore = LocalDataStore | PgDataStore
+import type { PgDataStore } from '@hon/trading-agents/market-data'
 import type { Candle, Interval } from '@hon/trading-agents-types'
 import { getRule } from './rules'
 import type { MatchedSymbol, ScanRequest, ScanResponse } from './types'
@@ -16,7 +14,7 @@ import type { MatchedSymbol, ScanRequest, ScanResponse } from './types'
  * @returns 扫描结果
  */
 export async function performScan(
-  store: DataStore,
+  store: PgDataStore,
   request: Pick<ScanRequest, 'symbols' | 'interval' | 'from' | 'to' | 'rules'>,
 ): Promise<ScanResponse> {
   const matched: MatchedSymbol[] = []
@@ -82,7 +80,7 @@ export interface SSEEmitter {
  * @returns 匹配的标的总数
  */
 export async function performScanStreamed(
-  store: DataStore,
+  store: PgDataStore,
   request: Pick<ScanRequest, 'symbols' | 'interval' | 'from' | 'to' | 'rules'>,
   emitter: SSEEmitter,
 ): Promise<number> {

@@ -24,7 +24,7 @@ updated: 2026-06-18
 
 ---
 
-## 阶段〇-：记忆加载（跨会话上下文）
+## 阶段〇：记忆加载（跨会话上下文）
 
 在开始任何工作之前（阶段〇之前），先加载跨会话记忆：
 
@@ -39,7 +39,7 @@ updated: 2026-06-18
 
 ---
 
-## 阶段〇：任务类型判定（唯一入口）
+## 阶段一：任务类型判定（唯一入口）
 
 | 用户表达 | 任务类型 | 执行流程 |
 |---------|---------|---------|
@@ -57,18 +57,11 @@ updated: 2026-06-18
 
 # Bug 修复流程
 
-## 入口判定
-
-当用户表达中包含以下任一关键词时，**直接进入 Bug 流程**：
-- 报错、异常、错误、失败、崩溃、不工作、不响应、意外行为、测试不通过
-
-## Bug 流程阶段零：流程启动
+## Bug 流程阶段〇：流程启动与知识加载
 
 > **所有 Bug 修复统一走完整流程，不设快速通道。** 理由：代码质量和工作流纪律比"给简单修复省几步"更重要。简单修复走完整流程的额外开销极小，但跳过流程带来的质量风险是实打实的。
 
 按以下阶段顺序执行，不可跳过。
-
-## Bug 流程阶段〇.五：知识层加载
 
 在进入阶段一（根因调查）之前，先加载领域上下文：
 
@@ -112,7 +105,7 @@ updated: 2026-06-18
 
 > 例外：如果代码仓库不支持 worktree（如某些 CI 环境），可直接创建 git branch。
 
-## Bug 流程阶段五：修复与验证
+## Bug 流程阶段五：修复、审查与归档
 
 1. **执行 `systematic-debugging` 的 Phase 4**
    - 先创建失败测试用例（或最小复现脚本）
@@ -120,19 +113,55 @@ updated: 2026-06-18
 2. **验证修复**
    - 运行相关测试套件确保没有破坏现有功能
    - 确认错误不再重现
-3. **提交与合并**（修复通过验证后）
+3. **代码审查**（修复验证通过后、合并前必须执行）
+
+   > **与功能流程同等级别**：Bug 修复同样需要代码审查。理由：修复代码同样会进入生产环境，跳过审查等于进口技术债务。
+
+   在 worktree/分支上依次执行以下审查步骤（使用 Task 工具调用 subagent）：
+
+   a. **架构守护** — 每个修复任务完成后调用 `arch-guardian` subagent：
+      ```
+      subagent: arch-guardian
+      prompt: 对 Bug 修复 <bug-description> 的变更执行依赖边界合规性和文档-代码同步检查。修改文件列表：[列出]。
+      ```
+
+   b. **安全扫描** — 每个修复任务完成后调用 `security-scanner` subagent：
+      ```
+      subagent: security-scanner
+      prompt: 对 Bug 修复 <bug-description> 的变更执行安全漏洞扫描。修改文件列表：[列出]。
+      ```
+
+   c. **代码审查** — 全部修复完成后调用 `code-reviewer` subagent：
+      ```
+      subagent: code-reviewer
+      prompt: 对 Bug 修复 <bug-description> 进行代码审查，检查 TSDoc、类型安全、错误处理、性能、代码风格。根因：[简述]，修改文件列表：[列出]。
+      ```
+
+   d. **按分级修复审查发现的问题**：
+      - Critical → 必须修复才能合并
+      - Important → 强烈建议修复
+      - Minor → 建议修复
+
+   > 如果审查发现问题，返回第 1 步迭代修复，直至审查通过。
+
+4. **经验捕获与知识层维护**（审查通过后）
+
+   调用 `knowledge-curator` subagent 执行经验捕获 + 知识层维护：
+   ```
+   subagent: knowledge-curator
+   prompt: 对 Bug 修复 <bug-description> 执行经验捕获与知识层维护。修改文件列表：[列出]，根因：[简述]，code-reviewer 报告：[引用审查结果]。
+   ```
+   knowledge-curator 将判断是否需要记录经验（→ `knowledge/lessons/`）、是否需要记录 Bug 模式（→ `bugs/pattern-index.md`），
+   并在必要时同步 README 和架构总览文档。
+
+5. **合并与归档**（审查通过后）
+
    - 提交修复：`git add <files> && git commit -m "fix: ..."`，commit message 中简要说明根因
    - 切回主分支：`git checkout main`
    - 合入修复：`git merge <branch-name> --no-ff`
    - 删除临时分支：`git branch -d <branch-name>`
    - 如果使用了 worktree，确认 worktree 已清理
-4. **经验捕获与知识层维护**（修复完成后）
-    - 调用 `knowledge-curator` subagent 执行经验捕获 + 知识层维护：
-      ```
-      subagent: knowledge-curator
-      prompt: 对 Bug 修复 <bug-description> 执行经验捕获与知识层维护。修改文件列表：[列出]，根因：[简述]。
-      ```
-    - knowledge-curator 将判断是否需要记录经验（→ `knowledge/lessons/`）、是否需要记录 Bug 模式（→ `bugs/pattern-index.md`）
+   - 如果变更涉及 OpenSpec 记录的 Bug 追踪条目，使用 `/opsx-archive` 归档
 
 ## Bug → 功能缺失 切换规则
 
@@ -152,12 +181,9 @@ updated: 2026-06-18
 
 # 功能开发流程
 
-## 功能需求阶段〇：流程启动
+## 功能流程阶段〇：流程启动
 
-所有功能需求统一走完整工作流（阶段一到五）。
-
-> **理由**：工作流纪律优先于便利。简单功能走完整流程的额外开销极小，
-> 但跳过流程会丢失决策记录、绕过设计评审、增加后期维护成本。
+所有功能需求统一走完整工作流（阶段一到五），不存在「直接改」通道（同阶段〇判定原则）。
 
 **非代码修改例外**：纯配置值变更（如 `.env`、`sync.config.json`）、
 文档文字修正、注释修正等不涉及逻辑或接口的改动，可直接进行。
@@ -211,17 +237,35 @@ updated: 2026-06-18
 ## 功能流程阶段五：审查与归档
 
 1. **代码审查**（实现完成、合并前必须执行）
-   - 加载 `requesting-code-review` skill 启动审查流程
-   - 使用 `Task` 工具调用 `code-reviewer` 子智能体执行系统化审查：
-     ```
-     subagent: code-reviewer
-     prompt: 对变更 <change-name> 进行代码审查，检查 TSDoc、类型安全、错误处理、性能、代码风格
-     ```
-   - `code-reviewer` 聚合安全扫描、架构扫描和多维度审查结果
-   - 按分级修复审查发现的问题：
-     - Critical → 必须修复才能合并
-     - Important → 强烈建议修复
-     - Minor → 建议修复
+
+   在 worktree/分支上依次执行以下审查步骤（使用 Task 工具调用 subagent）：
+
+   a. **架构守护** — 每个实现任务完成后调用 `arch-guardian` subagent：
+      ```
+      subagent: arch-guardian
+      prompt: 对变更 <change-name> 的变更执行依赖边界合规性和文档-代码同步检查。修改文件列表：[列出]。
+      ```
+
+   b. **安全扫描** — 每个实现任务完成后调用 `security-scanner` subagent：
+      ```
+      subagent: security-scanner
+      prompt: 对变更 <change-name> 的变更执行安全漏洞扫描。修改文件列表：[列出]。
+      ```
+
+   c. **代码审查** — 全部实现完成后调用 `code-reviewer` subagent：
+      加载 `requesting-code-review` skill 启动审查流程，然后：
+      ```
+      subagent: code-reviewer
+      prompt: 对变更 <change-name> 进行代码审查，检查 TSDoc、类型安全、错误处理、性能、代码风格
+      ```
+      `code-reviewer` 聚合安全扫描、架构扫描和多维度审查结果
+
+   d. **按分级修复审查发现的问题**：
+      - Critical → 必须修复才能合并
+      - Important → 强烈建议修复
+      - Minor → 建议修复
+
+   > 如果审查发现问题，返回第 1 步迭代修复，直至审查通过。
 
 2. **文档同步与知识层维护**（审查通过后、合并前执行）
 
@@ -276,15 +320,13 @@ updated: 2026-06-18
 
 # 决策演练示例
 
-| 用户原话 | 任务类型 | 执行流程 |
-|---------|---------|---------|
-| “扫描 OKX 永续合约中途报 TLS 握手失败” | Bug | Bug 标准流程（阶段〇.五加载行情数据域 → systematic-debugging 根因调查） |
-| “新增东方财富数据源插件” | 功能需求 | 功能完整流程（阶段二查数据管道域已知陷阱 → /opsx-propose → apply → archive） |
-| “`TypeError: Cannot read property 'dataSource' of undefined`，之前 pytdx 同步是正常的” | Bug（回归）| Bug 标准流程（完整 systematic-debugging） |
-| “把 Scanner 的扫描超时从 30s 改成 60s” | 功能需求（配置值）| 若为 .env / config.json 等配置文件值则属非代码修改例外；若为业务逻辑常量需走完整流程 |
-| “合并 worktree 后前端构建产物丢失” | Bug | Bug 完整流程（涉及 git/worktree 领域，查架构总览域已知陷阱） |
-| “这个 RSI 指标的计算逻辑能不能改成用 talib？” | 功能需求（改动既有行为）| 功能完整流程（涉及策略信号域，影响现有扫描规则） |
-| “sync-engine 的 DuckDB 写入报错，不确定是数据问题还是环境问题” | Bug | Bug 完整流程（数据管道域，查 ADR-001 已知陷阱） |
+> 详细决策示例见 [references/examples.md](references/examples.md)
+
+## references/
+
+| 文件 | 用途 |
+|------|------|
+| [examples.md](references/examples.md) | 阶段〇任务类型判定的决策演练示例 |
 
 ---
 

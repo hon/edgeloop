@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS kline_crypto (
 );
 
 SELECT create_hypertable('kline_crypto', 'timestamp_start',
-    chunk_time_interval => 86400000 * 30,
+    chunk_time_interval => 86400000::bigint * 30,
     if_not_exists => TRUE);
 
 -- ============================================================

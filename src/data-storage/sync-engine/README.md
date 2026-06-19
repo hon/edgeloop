@@ -1,6 +1,6 @@
 # @hon/trading-agents/market-data-sync
 
-历史数据同步引擎。通过 `OkxAdapter` / `TickFlowAdapter` / `PytdxAdapter` 从各平台 API 拉取 K 线数据，写入本地 DuckDB，供消费者（Scanner 等）通过 `LocalDataStore` 读取。
+历史数据同步引擎。通过 `OkxAdapter` / `TickFlowAdapter` / `PytdxAdapter` 从各平台 API 拉取 K 线数据，通过 `DbWriter` 接口写入 DuckDB 或 PostgreSQL + TimescaleDB（双写过渡中），供消费者（Scanner 等）通过 `LocalDataStore` 读取。
 
 ## 快速开始
 
@@ -25,6 +25,8 @@ npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --status
 
 ### 程序化使用
 
+#### DuckDB 模式（默认）
+
 ```ts
 import { SyncManager, SyncStateManager, DuckDBWriter, loadConfig, OkxAdapter } from '@hon/trading-agents/market-data-sync'
 
@@ -44,11 +46,22 @@ await db.initialize()
 // 3. 执行同步
 const manager = new SyncManager(config, state, db)
 const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
+```
 
-// 4. 查看结果
-for (const report of reports) {
-  console.log(`[${report.exchange}] 插入 ${report.totalRowsInserted} 行`)
-}
+#### PostgreSQL 模式（Phase 1+，需先 `pnpm db:up`）
+
+```ts
+import { SyncManager, SyncStateManager, PgWriter, loadConfig, OkxAdapter } from '@hon/trading-agents/market-data-sync'
+
+SyncManager.registerSource('OKX', () => new OkxAdapter({ /* ... */ }))
+
+const config = loadConfig('data/market-data-sync/sync.config.json')
+const state = new SyncStateManager('data/market-data-sync/sync.state.json')
+const pg = new PgWriter(process.env.DATABASE_URL!)
+await pg.initialize() // 自动建表 + 连接重试
+
+const manager = new SyncManager(config, state, pg)
+const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
 ```
 
 ## API 概览
@@ -75,16 +88,54 @@ for (const report of reports) {
 | `save()` | 将状态写入磁盘 |
 | `getEarliestIntervalSync(exchange, interval)` | 获取某交易所某周期最早的同步时间戳 |
 
-### `DuckDBWriter`
+### `DbWriter` 接口（抽象层）
+
+> 定义写入端的统一契约，`SyncManager` 通过此接口解耦具体存储实现。
+
+| 方法 | 说明 |
+|------|------|
+| `initialize()` | 执行建表迁移，确保 Schema 就绪 |
+| `insertCrypto(rows)` | 批量插入加密货币 K 线（`kline_crypto`） |
+| `insertAStock(rows)` | 批量插入 A 股 K 线（`kline_a`） |
+| `insertAdjustFactor(rows)` | 批量插入复权因子（`adjust_factor_a`） |
+| `insertStockInfo(rows)` | 批量插入股票基本信息（`stock_info`） |
+| `insertPytdxFinancial(rows)` | 批量插入通达信财务数据（`pytdx_financial`） |
+| `insertPytdxXdxr(rows)` | 批量插入除权除息数据（`pytdx_xdxr`） |
+| `insertPytdxCategory(rows)` | 批量插入通达信分类数据（`pytdx_category`） |
+| `close()` | 释放数据库连接 |
+
+类型：`DbWriterKind = 'duckdb' \| 'postgresql'`
+
+### `PgWriter` ← 实现 `DbWriter`
+
+> PostgreSQL + TimescaleDB 写入器，基于 `postgres.js`。支持批量写入（`postgres.js` 多行 VALUES）、`ON CONFLICT DO NOTHING` 幂等、camelCase→snake_case 字段名映射、连接重试（5 次）。
+
+| 方法 | 说明 |
+|------|------|
+| `constructor(connectionString)` | 传入 PG 连接串（如 `postgres://ta:ta_dev@localhost:5432/trading_agents`），内部自动连接就绪检查 |
+| `initialize()` | 执行 `migrations/001-init.sql`，含 Hypertable 分区创建 |
+| `close()` | 调用 `sql.end()` 释放连接 |
+
+### `DuckDBWriter` ← 实现 `DbWriter`
 
 DuckDB 数据库写入器。初始化表结构、批量插入 K 线数据。
 
 | 方法 | 说明 |
 |------|------|
-| `initialize()` | 建表（kline_crypto, kline_a, adjust_factor_a, stock_info） |
-| `insertCrypto(rows)` | 批量插入加密货币 K 线 |
+| `constructor(dbPath)` | 传入 `.duckdb` 文件路径 |
+| `initialize()` | 建表（kline_crypto, kline_a, adjust_factor_a, stock_info） + 自动 schema 迁移 |
+| `insertCrypto(rows)` | 批量插入加密货币 K 线（逐行 try-catch 跳过 UNIQUE 冲突） |
 | `insertAStock(rows)` | 批量插入 A 股 K 线 |
-| `close()` | 释放数据库连接 |
+| `insertAdjustFactor(rows)` | 批量插入复权因子 |
+| `insertStockInfo(rows)` | 批量插入股票基本信息 |
+| `insertPytdxFinancial(rows)` | 批量插入通达信财务数据 |
+| `insertPytdxXdxr(rows)` | 批量插入除权除息数据 |
+| `insertPytdxCategory(rows)` | 批量插入通达信分类数据 |
+| `close()` | 释放 DuckDB 连接 |
+
+### `DuckDBWriter`（旧版）
+
+> ⚠️ 已适配 `DbWriter` 接口，原有方法继续可用，但推荐通过 `DbWriter` 接口使用。
 
 ### 数据源适配器
 
@@ -136,6 +187,34 @@ DuckDB 数据库写入器。初始化表结构、批量插入 K 线数据。
 | `--full` | 全量回填，忽略增量状态 |
 | `--status` | 查看同步状态 |
 | `--auto` | 自动同步模式 |
+
+## PostgreSQL + TimescaleDB 迁移（进行中）
+
+> **Phase 0 已完成**（2026-06-19）：Docker Compose 容器、7 表 PG DDL（含 Hypertable）、验证脚本。
+> **Phase 1 已完成**（2026-06-19）：`DbWriter` 接口、`PgWriter`（postgres.js 批量写入 + 连接重试）、`DB_KIND` 路由、DuckDBWriter 接口适配。
+> **Phase 2** 将实现 `PgDataStore` 和 Scanner 读取端切换。
+
+```bash
+# 启动 PG 环境
+pnpm db:up
+
+# 使用 PG 模式同步
+DB_KIND=postgresql npx tsx src/data-storage/sync-engine/src/cli.ts --auto
+
+# 使用 DuckDB 模式同步（默认，不变）
+npx tsx src/data-storage/sync-engine/src/cli.ts --auto
+
+# 停止 PG 环境
+pnpm db:down
+
+# 重置 PG 环境（清除数据卷）
+pnpm db:reset
+
+# 仅执行迁移（手动）
+pnpm db:migrate
+```
+
+迁移 SQL 位于 `migrations/001-init.sql`，完整迁移计划见关联文档。
 
 ## 操作注意事项
 
@@ -223,4 +302,6 @@ ls -lh data/market-data-sync/logs/
 - [标的过滤规范](../../../openspec/specs/data-storage--sync-engine--symbol-filter/spec.md)
 - [pytdx 数据源规范](../../../openspec/specs/data-storage--sync-engine--pytdx-source/spec.md)
 - [数据管道重构设计](../../../openspec/specs/global/data-pipeline-restructure.md)
+- [PostgreSQL + TimescaleDB 迁移设计](../../../openspec/specs/global/postgresql-timescaledb-migration.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)
+- [迁移 SQL](../src/data-storage/sync-engine/migrations/001-init.sql)

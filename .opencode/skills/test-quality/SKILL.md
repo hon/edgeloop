@@ -222,4 +222,5 @@ find src -name "*.test.ts" -o -name "*.spec.ts" | xargs <test-quality-eval>
 
 - mock 测试通过 ≠ 真实环境能跑通，外部 API 集成必须有真实冒烟测试（from lesson-004）
 - React 19 中 act() 不自动 flush setTimeout，macrotask 状态需显式等待（from lesson-005）
+- TimescaleDB Hypertable 写入绕过标准 PG 事务语义，传统 BEGIN/ROLLBACK 测试隔离无效，必须用独立测试数据库 + DROP DATABASE 策略（from lesson-016）
 

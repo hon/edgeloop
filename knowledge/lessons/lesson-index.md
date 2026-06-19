@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-06-18
+> 最后更新: 2026-06-19
 
 ## 经验索引
 
@@ -23,6 +23,7 @@
 | 013 | [tsup clean 会删除非 TS 文件](./lesson-013-tsup-clean-deletes-non-ts-files.md) | build-tooling | clean: true 无差别删除 dist/，静态资源需 onSuccess 钩子补回 | data-pipeline |
 | 014 | [金融市场时间计算需考虑市场本地规则](./lesson-014-market-aware-time.md) | market-aware-time | 用 Date.now() 估算待同步 bar 对有收盘时间的市场（A 股）产生过多"待同步" | orchestration-ai |
 | 015 | [面向用户的耗时必须 humanize 格式化](./lesson-015-duration-formatting.md) | duration-formatting | 原始毫秒值 toFixed(1) 显示秒数不直观，必须按"X小时Y分Z秒"格式化 | orchestration-ai |
+| 016 | [TimescaleDB Hypertable 不支持事务回滚](./lesson-016-timescaledb-hypertable-test-isolation.md) | timescaledb-testing | Hypertable 写入绕过 PG 事务语义，测试需独立数据库 + DROP DATABASE | data-pipeline |
 
 ## 添加规则
 

@@ -1,6 +1,6 @@
 # 系统架构总览
 
-> 最后更新: 2026-06-12 | 版本: v5
+> 最后更新: 2026-06-19 | 版本: v6
 
 ---
 
@@ -93,8 +93,8 @@ trading-agents/
 │   │   └── simulator/             🔲 仿真撮合 (占位)
 │   │
 │   ├── data-storage/
-│   │   ├── sync-engine/           ✅ 历史数据同步引擎（Okx / TickFlow / pytdx）
-│   │   ├── local-db/              ✅ 本地数据库封装
+│   │   ├── sync-engine/           ✅ 历史数据同步引擎（Okx / TickFlow / pytdx）+ PG 迁移 Phase 0 完成
+│   │   ├── local-db/              ✅ 本地数据库封装（DuckDB，迁移至 PG+TimescaleDB 后废弃）
 │   │   └── data-api/              🔲 历史数据 API (占位)
 │   │
 │   └── shared/
@@ -117,9 +117,22 @@ trading-agents/
 
 ### 3.1 数据同步与消费流程
 
+**当前（DuckDB）：**
+
 ```
 各平台 API ──→ sync-engine (OkxAdapter / TickFlowAdapter / PytdxAdapter) ──→ DuckDB ──→ LocalDataStore ──→ 消费者
 ```
+
+**迁移中（Phase 0 ✅ → Phase 1 ✅ → Phase 2 待开发 → Phase 3 全量切换）：**
+
+```
+各平台 API ──→ sync-engine ──→ DbWriter 接口 ──┬──→ PgWriter ──→ PostgreSQL + TimescaleDB
+                                        └──→ DuckDBWriter ──→ DuckDB (Phase 3 移除)
+                                                     │
+                                    PgDataStore (Phase 2) ──→ 消费者
+```
+
+迁移详情见 [`postgresql-timescaledb-migration.md`](./postgresql-timescaledb-migration.md)。
 
 `sync-engine`（位于 `src/data-storage/sync-engine/`）是数据入口的唯一权威。它通过实现 `SyncSource` 接口的适配器直连各平台 API 拉取 K 线数据，经统一映射后写入本地 DuckDB：
 
@@ -665,7 +678,7 @@ LLM 理解意图 → 规划工具调用 →
 | trading-engine | 订单管理 + Paper Broker + 风控 | 📋 Phase 2.2 |
 | market-interface | 数据抽象 + LocalDataStore | ✅ 已实现 |
 | market-interface | ws-subscription (实时行情) | 🟡 接口预留 |
-| data-storage | sync-engine + local-db | ✅ 已实现 |
+| data-storage | sync-engine + local-db (DuckDB) + PG 迁移 Phase 0-1 | ✅ + 🟡 双写过渡中 |
 | shared | core-types + telemetry | ✅ 已实现 |
 | shared | proto / errors / utils | 📋 待建设 |
 
@@ -679,7 +692,19 @@ LLM 理解意图 → 规划工具调用 →
 - ✅ `pnpm-workspace.yaml` 与 tsconfig paths 对齐
 - ✅ OpenTelemetry 基础设施（`src/shared/telemetry/`）：追踪、指标、Fastify 插件
 - ✅ Scanner 集成 telemetry（启动初始化 + `/metrics` 端点）
+- ✅ PostgreSQL + TimescaleDB 迁移 Phase 0（Docker Compose、DDL、Hypertable 分区、验证脚本）
 - ✅ 全量测试通过，合入 `main`
+
+### Phase 1.5 — 存储层升级 🟡 进行中
+
+> PostgreSQL + TimescaleDB 四阶段迁移，详见 `openspec/specs/global/postgresql-timescaledb-migration.md`
+
+| 阶段 | 内容 | 状态 |
+|------|------|------|
+| Phase 0 | Schema 兼容性预验证（Docker Compose、DDL、Hypertable、验证脚本） | ✅ 已完成 |
+| Phase 1 | PgWriter + DbWriter 接口 + DuckDBWriter 适配 + DB_KIND 路由 | ✅ 已完成 |
+| Phase 2 | PgDataStore + Scanner 切换 | 📋 待开发 |
+| Phase 3 | DuckDB 数据迁移 + 旧代码清理 | 📋 待开发 |
 
 ### Phase 2 — 核心交易链路（TS 优先）
 

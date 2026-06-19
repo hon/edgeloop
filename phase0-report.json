@@ -1,0 +1,193 @@
+{
+  "generatedAt": "2026-06-19T09:46:52.422Z",
+  "summary": {
+    "total": 6,
+    "pass": 4,
+    "fail": 0,
+    "skip": 0,
+    "warn": 2,
+    "totalDurationMs": 693
+  },
+  "checks": [
+    {
+      "id": "0.1",
+      "name": "Schema SQL 语法验证",
+      "status": "PASS",
+      "durationMs": 56,
+      "details": {
+        "expectedTables": [
+          "kline_crypto",
+          "kline_a",
+          "adjust_factor_a",
+          "stock_info",
+          "pytdx_financial",
+          "pytdx_xdxr",
+          "pytdx_category"
+        ],
+        "actualTables": [
+          "adjust_factor_a",
+          "kline_a",
+          "kline_crypto",
+          "pytdx_category",
+          "pytdx_financial",
+          "pytdx_xdxr",
+          "stock_info"
+        ],
+        "missingTables": [],
+        "extraTables": [],
+        "hypertableNames": [
+          "kline_a",
+          "adjust_factor_a",
+          "pytdx_financial",
+          "pytdx_xdxr",
+          "kline_crypto"
+        ],
+        "expectedHypertables": [
+          "kline_crypto",
+          "kline_a",
+          "adjust_factor_a",
+          "pytdx_financial",
+          "pytdx_xdxr"
+        ],
+        "missingHypertables": []
+      }
+    },
+    {
+      "id": "0.2",
+      "name": "BIGINT 范围查询性能",
+      "status": "WARN",
+      "durationMs": 188,
+      "details": {
+        "dataRows": 10000,
+        "minTimestamp": 1704067200000,
+        "maxTimestamp": 2567635200000,
+        "queries": {
+          "全表扫描": {
+            "duckMs": 0.5994579999999985,
+            "pgMs": 120.68341599999997,
+            "ratio": 201.32088653416966
+          },
+          "一半范围": {
+            "duckMs": 0.9267079999999623,
+            "pgMs": 5.207833999999991,
+            "ratio": 5.619714084695722
+          },
+          "小范围": {
+            "duckMs": 0.4248749999999859,
+            "pgMs": 0.5037920000000327,
+            "ratio": 1.1857416887320962
+          }
+        },
+        "maxRatio": 201.32088653416966,
+        "threshold": 3
+      }
+    },
+    {
+      "id": "0.3",
+      "name": "DECIMAL vs DOUBLE 聚合精度",
+      "status": "PASS",
+      "durationMs": 166,
+      "details": {
+        "aggregations": {
+          "SUM(volume)": {
+            "duckVal": 408923299.54246736,
+            "pgVal": 408923299.5424659,
+            "error": 3.498239098163234e-15,
+            "pass": true
+          },
+          "AVG(close)": {
+            "duckVal": 2548.518494543336,
+            "pgVal": 2548.5184945433657,
+            "error": 1.1598337571772798e-14,
+            "pass": true
+          },
+          "SUM(open_interest)": {
+            "duckVal": 19004110302175.84,
+            "pgVal": 19004110302175.953,
+            "error": 5.9608815250366864e-15,
+            "pass": true
+          },
+          "AVG(high)": {
+            "duckVal": 2559.0298290968617,
+            "pgVal": 2559.029829096891,
+            "error": 1.137299382985495e-14,
+            "pass": true
+          },
+          "COUNT(*)": {
+            "duckVal": 100000,
+            "pgVal": 100000,
+            "error": 0,
+            "pass": true
+          }
+        },
+        "threshold": 0.0001,
+        "thresholdDesc": "0.01%"
+      }
+    },
+    {
+      "id": "0.4",
+      "name": "PG 大小写敏感性",
+      "status": "WARN",
+      "durationMs": 89,
+      "details": {
+        "testCases": {
+          "双引号 \"interval\"": {
+            "pass": true
+          },
+          "无引号 data_source": {
+            "pass": true
+          },
+          "无引号 instrument_id": {
+            "pass": true
+          },
+          "无引号 timestamp_start": {
+            "pass": true
+          },
+          "无引号 date_closed": {
+            "pass": true
+          },
+          "无引号 ex_date": {
+            "pass": true
+          },
+          "无引号 report_date": {
+            "pass": true
+          },
+          "大写 INTERVAL 无引号": {
+            "pass": true
+          }
+        },
+        "expectedLowerCaseFolding": false,
+        "note": "⚠️ 大写标识符未被折叠，PG 行为异常"
+      }
+    },
+    {
+      "id": "0.5",
+      "name": "TIMESTAMPTZ 转换开销",
+      "status": "PASS",
+      "durationMs": 180,
+      "details": {
+        "rowCount": 100000,
+        "baseMs": "12.82ms (raw COUNT)",
+        "conversionMs": "67.78ms (with to_timestamp)",
+        "bigintDirectMs": "25.38ms (BIGINT direct)",
+        "overheadMs": "54.97ms",
+        "overheadVsBigintMs": "42.40ms",
+        "recommendation": "✅ 转换开销可接受"
+      }
+    },
+    {
+      "id": "0.6",
+      "name": "DuckDB kline_a OHLC 类型确认",
+      "status": "PASS",
+      "durationMs": 14,
+      "details": {
+        "ohlcColumns": [],
+        "allColumns": [],
+        "allDecimal": true,
+        "hasDouble": false,
+        "pgType": "DECIMAL(20,4)",
+        "note": "✅ kline_a OHLC 在 DuckDB 中已是 DECIMAL 类型，PG DECIMAL(20,4) 无精度差异风险"
+      }
+    }
+  ]
+}

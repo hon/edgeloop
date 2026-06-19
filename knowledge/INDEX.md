@@ -4,7 +4,7 @@
 >
 > 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
 >
-> 最后更新: 2026-06-18
+> 最后更新: 2026-06-19
 
 ---
 
@@ -143,11 +143,21 @@ LocalDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ─�
 - `data-storage--sync-engine--*` — 同步引擎设计
 - `global/sync-engine-resilience.md` — 同步引擎容错设计
 - `global/data-pipeline-restructure.md` — 数据管道重构
+- `global/postgresql-timescaledb-migration.md` — PostgreSQL + TimescaleDB 迁移设计（Phase 0 完成）
 
 ### 数据流
 
+**当前（DuckDB + PG 双写过渡，Phase 1 完成）：**
+
 ```
-外部 API ──→ adapters ──(标准化映射)──→ Canonical 表 (kline_a) ──→ 消费者
+外部 API ──→ adapters ──→ DbWriter 接口 ──┬──→ PgWriter ──→ PG+TimescaleDB
+                                         └──→ DuckDBWriter ──→ DuckDB
+```
+
+**迁移中（Phase 2 待开发 → Phase 3 全量切换）：**
+
+```
+外部 API ──→ adapters ──→ PgWriter ──→ PG+TimescaleDB ──→ PgDataStore (Phase 2) ──→ 消费者
 ```
 
 ### 关键决策与约束
@@ -157,18 +167,26 @@ LocalDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ─�
 - 分页规范：Offset-based / Cursor-based
 - [ADR-001](./decisions/ADR-001-duckdb-as-local-store.md) — 为什么选 DuckDB 而非 SQLite
 - [ADR-003](./decisions/ADR-003-python-subprocess-integration.md) — Python 子进程集成模式
+- [PG 迁移决策](../openspec/specs/global/postgresql-timescaledb-migration.md#13-决策) — 为什么选 PG17+TimescaleDB 替代 DuckDB（并发冲突、流式写入、长期演进）
 
 ### 已知陷阱
 
 - [lesson-004](./lessons/lesson-index.md#lesson-004外部-api-交互必须有真实冒烟测试)：mock 测试通过 ≠ 真实环境能跑通，外部 API 必须有冒烟测试
 - [lesson-012](./lessons/lesson-index.md#lesson-012duckdb-pauseresume-竞态导致索引损坏)：pause/resume 竞态导致两个 DuckDB 连接并发打开同一文件，索引损坏（DuckDB 单写入者模型）
+- [lesson-016](./lessons/lesson-index.md#lesson-016timescaledb-hypertable-不支持事务回滚)：TimescaleDB Hypertable 写入绕过标准 PG 事务语义，测试隔离需用独立数据库 + DROP DATABASE 策略
+- PG 迁移四阶段计划见 [postgresql-timescaledb-migration.md](../openspec/specs/global/postgresql-timescaledb-migration.md)
 
 ### 代码入口
 
 | 路径 | 职责 | 关键入口 |
 |------|------|---------|
-| `src/data-storage/sync-engine/` | 同步引擎 | `SyncSource` 接口、各 adapter |
-| `src/data-storage/local-db/` | 本地数据库封装 | DuckDB 连接管理 |
+| `src/data-storage/sync-engine/` | 同步引擎 | `SyncSource` 接口、各 adapter、`DbWriter` 接口 |
+| `src/data-storage/sync-engine/src/sink/` | 写入端 | `PgWriter`（postgres.js）、`DuckDBWriter`（适配 DbWriter） |
+| `src/data-storage/sync-engine/migrations/` | PG 迁移 DDL | `001-init.sql`（7 表 + Hypertable） |
+| `src/ai-orchestrator/server/` | 编排层 | admin 路由根据 `DB_KIND` 选择 writer |
+| `src/data-storage/local-db/` | 本地数据库封装 | DuckDB 连接管理（迁移至 PG 后废弃） |
+| `scripts/phase0-verify.ts` | Phase 0 验证 | 6 项 PG schema 兼容性检查 |
+| `docker-compose.yml` | PG 开发环境 | `timescale/timescaledb:latest-pg17` |
 
 ---
 
@@ -193,6 +211,7 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 
 - **演化策略**：Phase 2 普通编排 → Phase 4 渐进引入 AI — 详见 [ADR-004](./decisions/ADR-004-orchestrator-http-transition.md)
 - **工具化接口**：`ToolDefinition` 从 Day 1 按最终形态定义
+- **存储后端路由**：通过 `DB_KIND` 环境变量选择 `DuckDBWriter` 或 `PgWriter`，`SyncManager` 构造函数注入 `DbWriter` 接口（Phase 1）
 
 ### 已知陷阱
 

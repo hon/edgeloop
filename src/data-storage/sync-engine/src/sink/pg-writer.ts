@@ -10,6 +10,7 @@
 import postgres from 'postgres'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { DbWriter } from './types'
 import type { CryptoKlineRow, AKlineRow } from './schema'
 import type {
@@ -98,9 +99,10 @@ export class PgWriter implements DbWriter {
    * @throws 5 次重试后连接仍不可用时抛出错误
    */
   async initialize(): Promise<void> {
-    // 执行迁移 SQL
+    // 执行迁移 SQL — 计算当前模块所在目录
+    const moduleDir = path.dirname(fileURLToPath(import.meta.url))
     const migrationPath = path.resolve(
-      __dirname, '..', '..', 'migrations', '001-init.sql',
+      moduleDir, '..', '..', 'migrations', '001-init.sql',
     )
     if (fs.existsSync(migrationPath)) {
       const sql = fs.readFileSync(migrationPath, 'utf-8')

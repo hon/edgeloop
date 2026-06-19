@@ -4,7 +4,7 @@
 > **入选标准**：确立了新的架构模式/跨模块契约/关键设计决策的变更。
 >
 > 源文件：`openspec/changes/archive/`
-> 最后更新: 2026-06-16
+> 最后更新: 2026-06-19
 
 ## 行情数据域
 
@@ -26,6 +26,8 @@
 | [`2026-06-10-sync-pagination`](../../openspec/changes/archive/2026-06-10-sync-pagination/) | 06-10 | 确立**数据源分页规范** |
 | [`2026-06-12-data-pipeline-restructure`](../../openspec/changes/archive/2026-06-12-data-pipeline-restructure/) | 06-12 | **数据管道重构** |
 | [`2026-06-12-sync-engine-resilience`](../../openspec/changes/archive/2026-06-12-sync-engine-resilience/) | 06-12 | 确立**同步引擎容错设计** |
+| [`pg-migration-phase0`](../../openspec/changes/pg-migration-phase0/) | 06-19 | 确立**PostgreSQL+TimescaleDB 迁移基础设施**（Docker Compose、7 表 DDL、Hypertable 分区策略、数据验证框架） |
+| [`pg-migration-phase1`](../../openspec/changes/pg-migration-phase1/) | 06-19 | 确立 **`DbWriter` 接口抽象模式**：SyncManager 通过接口注入写入端，DuckDB/PG 双实现；引入 `DB_KIND` 环境变量路由 |
 
 ## 编排与 AI 域
 

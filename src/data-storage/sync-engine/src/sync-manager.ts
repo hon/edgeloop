@@ -2,7 +2,8 @@ import type { SyncSource, SyncReport, CryptoRawRow, ARawRow, SyncSourceWithBatch
 import { hasFetchKlinesBatch } from './source/base'
 import type { SyncConfig, ExchangeConfig } from './config'
 import { SyncStateManager } from './sync-state'
-import { DuckDBWriter, type CryptoKlineRow, type AKlineRow } from './sink/db-writer'
+import type { DbWriter } from './sink/types'
+import type { CryptoKlineRow, AKlineRow } from './sink/schema'
 import { getEligibleIntervals } from './sync-eligibility'
 
 /** 将 K 线周期转为毫秒，不了解的格式返回 undefined */
@@ -81,13 +82,14 @@ function formatSymbolName(source: SyncSource, symbol: string): string {
 
 /**
  * 同步管理器。
- * 协调从数据源拉取数据 → 写入 DuckDB → 更新同步进度的完整流程。
+ * 协调从数据源拉取数据 → 写入数据库 → 更新同步进度的完整流程。
+ * 支持通过 DbWriter 接口注入 DuckDB 或 PostgreSQL 写入后端。
  */
 export class SyncManager {
   /**
    * @param config - 同步配置
    * @param state - 同步状态管理器
-   * @param db - DuckDB 写入器
+   * @param db - 数据库写入器（DbWriter 接口，支持 DuckDB/PostgreSQL）
    * @param onLog - 可选，每次输出日志行时触发的回调，用于实时流式输出（如 SSE）
    * @param abortSignal - 可选，外部 AbortSignal。当 signal.aborted 为 true 时，
    *                       SyncManager 会在当前批次处理完成后安全停止并保存 checkpoint。
@@ -95,7 +97,7 @@ export class SyncManager {
   constructor(
     private config: SyncConfig,
     private state: SyncStateManager,
-    private db: DuckDBWriter,
+    private db: DbWriter,
     private onLog?: (line: string) => void,
     private abortSignal?: AbortSignal,
   ) {}

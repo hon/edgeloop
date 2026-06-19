@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { SyncManager } from '../src/sync-manager'
 import { SyncStateManager } from '../src/sync-state'
 import { DuckDBWriter } from '../src/sink/db-writer'
+import type { DbWriter } from '../src/sink/types'
 import type { SyncSource, CryptoRawRow } from '../src/source/base'
 import type { SyncConfig } from '../src/config'
 
@@ -12,7 +13,7 @@ describe('SyncManager', () => {
   let tmpDir: string
   let dbPath: string
   let statePath: string
-  let writer: DuckDBWriter
+  let writer: DbWriter
   let state: SyncStateManager
   let config: SyncConfig
 

@@ -11,11 +11,12 @@ import { registerAdminRoutes, DB_PATH } from './routes/admin'
 import {
   SyncManager,
   DuckDBWriter,
+  PgWriter,
   OkxAdapter,
   TickFlowAdapter,
   PytdxAdapter,
 } from '@hon/trading-agents/market-data-sync'
-import type { SyncSource } from '@hon/trading-agents/market-data-sync'
+import type { SyncSource, DbWriter } from '@hon/trading-agents/market-data-sync'
 
 // 兼容 CJS/ESM 双模式：CJS 用 __dirname，ESM 用 import.meta.url
 const currentDir = typeof __dirname !== 'undefined'
@@ -29,17 +30,17 @@ const PORT = Number(process.env.PORT) || 4000
 const HOST = process.env.HOST || '0.0.0.0'
 
 /**
- * 模块级 DuckDB 实例，供路由共享使用。
- * 在 `initDuckDB()` 中初始化后设置。
+ * 模块级数据库实例，供路由共享使用。
+ * 在 initDB() 中初始化后设置。
  */
-let duckDB: DuckDBWriter | undefined
+let db: DbWriter | undefined
 
 /**
- * 获取当前 DuckDB 实例。
- * @returns DuckDB 实例，未初始化时为 undefined
+ * 获取当前数据库实例。
+ * @returns DbWriter 实例，未初始化时为 undefined
  */
-export function getDuckDB(): DuckDBWriter | undefined {
-  return duckDB
+export function getDb(): DbWriter | undefined {
+  return db
 }
 
 /**
@@ -87,14 +88,25 @@ function registerDataSources(): void {
 }
 
 /**
- * 初始化 DuckDB 数据库连接。
- *
- * 在 orchestrator 启动时创建 DuckDBWriter 实例并执行表结构迁移。
- * 数据库文件路径与 sync-engine CLI 共用。
+ * 根据环境变量创建数据库写入器实例。
  */
-async function initDuckDB(): Promise<void> {
-  duckDB = new DuckDBWriter(DB_PATH)
-  await duckDB.initialize()
+function createDbWriter(): DbWriter {
+  const dbKind = process.env.DB_KIND || 'duckdb'
+  if (dbKind === 'postgresql') {
+    const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+    return new PgWriter(pgUrl)
+  }
+  return new DuckDBWriter(DB_PATH)
+}
+
+/**
+ * 初始化数据库连接。
+ *
+ * 在 orchestrator 启动时根据 DB_KIND 创建 DuckDBWriter/PgWriter 实例并执行表结构迁移。
+ */
+async function initDB(): Promise<void> {
+  db = createDbWriter()
+  await db.initialize()
 }
 
 async function main(): Promise<void> {
@@ -138,9 +150,9 @@ async function main(): Promise<void> {
   // 注册数据源工厂（在服务启动前）
   registerDataSources()
 
-  // 初始化 DuckDB
-  await initDuckDB()
-  app.log.info('DuckDB 初始化完成')
+  // 初始化数据库
+  await initDB()
+  app.log.info('数据库初始化完成')
 
   // 路由注册
   await registerScannerRoutes(app)

@@ -1,0 +1,46 @@
+## ADDED Requirements
+
+### Requirement: PgWriter 批量写入 kline_crypto
+PgWriter SHALL use postgres.js 批量插入语法写入 `kline_crypto` 表，使用 `INSERT ... ON CONFLICT DO NOTHING` 处理重复数据。
+
+#### Scenario: 批量写入 1000 行
+- **WHEN** `insertCrypto(rows)` 被调用，传入 1000 条 CryptoKlineRow
+- **THEN** PG 中新增 1000 行数据
+- **THEN** 重复写入同一批数据不产生额外行（幂等）
+
+#### Scenario: 空数组写入
+- **WHEN** `insertCrypto([])` 被调用
+- **THEN** 不执行任何数据库操作，直接返回
+
+### Requirement: PgWriter 覆盖全部 7 张表
+PgWriter SHALL 为以下每张表实现对应的 insert 方法：`kline_crypto`、`kline_a`、`adjust_factor_a`、`stock_info`、`pytdx_financial`、`pytdx_xdxr`、`pytdx_category`。
+
+#### Scenario: 每张表写入成功
+- **WHEN** 对每张表调用对应的 insert 方法
+- **THEN** 数据写入对应 PG 表
+- **THEN** ON CONFLICT 子句覆盖对应表的 UNIQUE 约束
+
+### Requirement: PgWriter 初始化时执行迁移
+PgWriter SHALL 在 `initialize()` 中执行 `migrations/001-init.sql`，确保表结构存在且 TimescaleDB Hypertable 已注册。
+
+#### Scenario: 首次初始化建表
+- **WHEN** PG 中不存在 trading_agents 库的表
+- **THEN** `initialize()` 后 7 张表和 5 个 Hypertable 全部创建
+
+#### Scenario: 重复初始化幂等
+- **WHEN** 表已存在时再次调用 `initialize()`
+- **THEN** 不报错（IF NOT EXISTS 保证）
+
+### Requirement: PgWriter 连接就绪检查
+PgWriter SHALL 在 `initialize()` 中执行 `SELECT 1` 验证 PG 连接可用，失败时重试最多 5 次。
+
+#### Scenario: PG 未就绪时重试
+- **WHEN** PG 容器未启动
+- **THEN** `initialize()` 等待并重试，5 次后抛出明确错误
+
+### Requirement: PgWriter 资源释放
+PgWriter SHALL 在 `close()` 中释放 postgres.js 连接。
+
+#### Scenario: close 后不可写入
+- **WHEN** `close()` 被调用
+- **THEN** 后续 insert 调用应抛出连接已关闭错误

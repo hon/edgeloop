@@ -156,6 +156,11 @@ updated: 2026-06-18
 
 5. **合并与归档**（审查通过后）
 
+   > ### ⛔ 合并前置检查（不可跳过）
+   >
+   > 在执行合并前，必须逐项确认审查链已完整执行（arch-guardian → security-scanner → code-reviewer → knowledge-curator），
+   > 全部 ✅ 才允许合并。详见上方功能流程「合并前置检查」清单。
+
    - 提交修复：`git add <files> && git commit -m "fix: ..."`，commit message 中简要说明根因
    - 切回主分支：`git checkout main`
    - 合入修复：`git merge <branch-name> --no-ff`
@@ -277,6 +282,22 @@ updated: 2026-06-18
    knowledge-curator 将返回结构化报告，涵盖 README 同步、架构总览检查、知识层维护（bugs/lessons/change-index/INDEX.md/domains）、经验捕获的详细结果。
 
 3. **合并与归档**
+
+   > ### ⛔ 合并前置检查（不可跳过）
+   >
+   > 在执行合并前，必须逐项确认审查链已完整执行：
+   >
+   > | # | 检查项 | 如何确认 |
+   > |---|--------|---------|
+   > | 1 | arch-guardian 已运行？ | 任务输出中有架构检查报告 |
+   > | 2 | security-scanner 已运行？ | 任务输出中有安全扫描报告 |
+   > | 3 | code-reviewer 已运行？ | 任务输出中有审查报告 |
+   > | 4 | Critical + Important 已修复？ | 审查报告中无未修复的 Critical/Important |
+   > | 5 | knowledge-curator 已运行？ | 任务输出中有知识层维护报告 |
+   >
+   > **以上 5 项全部 ✅ 才允许执行 `git merge`。任意一项未完成 → 禁止合并，补齐后再来。**
+   > 此检查清单是强制门禁，不得跳过、不得延后、不得以"改动小"为借口绕过。
+
    - 文档同步完成后，合并到主分支：`git checkout main && git merge <branch> --no-ff`
    - 推送主分支和功能分支到远程：`git push origin main && git push origin <branch>`
    - 使用 `/opsx-archive` 归档变更（归档时会自动清理本地/远程分支和 worktree）
@@ -354,9 +375,11 @@ updated: 2026-06-18
 | “我先调研一下，调研完如果简单就直接改” | 调研完“简单”时你已经投入了沉默成本，会倾向绕过流程。先走阶段〇。 |
 | “之前这么做过没问题” | 每次都走流程。 |
 | “修复很简单，不用开分支” | Bug 修复也要分支/ worktree 隔离，这是工作纪律，不是按大小决定的。 |
+| “审查太慢了，先合并后面再补” | 合并前置检查（arch → security → code-review → knowledge-curator）缺一不可合。跳过审查 = 进口技术债务。 |
 
 ### 从经验沉淀中提取的 Gotchas
 
 - git worktree remove --force 导致未提交代码永久丢失，合并前必须确认无未提交变更（from lesson-009）
 - 编排层 Phase 2.2：proto 做契约 / 传输层按 Phase 适配 / 安全扫描不可跳过（from lesson-011）
 - pause/resume 竞态导致两个 DuckDB 连接并发打开同一文件，索引损坏（DuckDB 单写入者模型）（from lesson-012）
+- 阶段五审查链未完整执行就合并，导致文档过期、问题后补。5 项必检清单缺一不可合（arch-guardian → security-scanner → code-reviewer → knowledge-curator）（from Phase 2-3 review gap）

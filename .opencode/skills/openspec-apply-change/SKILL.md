@@ -114,10 +114,17 @@ Implement tasks from an OpenSpec change.
    - Tasks completed this session
    - Overall progress: "N/M tasks complete"
    - If all done:
-     1. Load `verification-before-completion` once more for a full project-wide build/test
-     2. Ask user: merge `opsx/<change-name>` → `main` and delete worktree, or keep worktree for review
-     3. If merge confirmed: `git checkout main && git merge opsx/<change-name> && git push origin main && git worktree remove .worktrees/opsx-<change-name>/`
-     4. Then suggest archive with `/opsx-archive`
+      1. Load `verification-before-completion` once more for a full project-wide build/test
+      2. **⛔ 合并阻断检查** — 逐项确认审查链已完整执行：
+         - `arch-guardian` 已运行？
+         - `security-scanner` 已运行？
+         - `code-reviewer` 已运行？Critical + Important 已修复？
+         - `knowledge-curator` 已运行？
+         - 以上全部 ✅ → 继续步骤 3。任意一项 ❌ → 禁止提示合并，改为显示：
+           `"## ⛔ 合并被阻断 — 审查未完成。请先补齐 arch-guardian → security-scanner → code-reviewer → knowledge-curator。"`
+      3. Ask user: merge `opsx/<change-name>` → `main` and delete worktree, or keep worktree for review
+      4. If merge confirmed: `git checkout main && git merge opsx/<change-name> && git push origin main && git worktree remove .worktrees/opsx-<change-name>/`
+      5. Then suggest archive with `/opsx-archive`
    - If paused: explain why and wait for guidance
 
 **Output During Implementation**
@@ -190,4 +197,4 @@ This skill supports the "actions on a change" model:
 
 ## Gotchas
 
-<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->
+- 合并前必须确认审查链（arch-guardian → security-scanner → code-reviewer → knowledge-curator）已完整执行。跳过审查直接提示合并是违规操作，必须显示阻断信息而非合并选项。<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->

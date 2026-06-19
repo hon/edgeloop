@@ -208,6 +208,9 @@ find src -name "*.test.ts" -o -name "*.spec.ts" | xargs <test-quality-eval>
 | 测试文件中 `any` 很多 | 检查 mock 类型是否不完整 |
 | `beforeAll` 而不是 `beforeEach` | 检查状态是否在测试间泄漏 |
 | 测试名是 "should work" / "should not fail" | 标记为 Minor — 名称应描述行为 |
+| mock 通过但未验证真实环境 | 外部 API 集成必须有真实冒烟测试，mock 通过不代表真实环境能跑通（from lesson-004） |
+| React 测试中使用 `setTimeout` 等 macrotask | React 19 中 `act()` 不自动 flush setTimeout，需显式 `vi.advanceTimers`（from lesson-005） |
+| 使用 TimescaleDB Hypertable 的测试 | Hypertable 写入绕过事务回滚，传统 BEGIN/ROLLBACK 无效，必须独立测试数据库 + DROP DATABASE（from lesson-016） |
 
 ## 常见误报与对策
 

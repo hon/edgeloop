@@ -1,6 +1,6 @@
 # @hon/trading-agents/market-data-sync
 
-历史数据同步引擎。通过 `OkxAdapter` / `TickFlowAdapter` / `PytdxAdapter` 从各平台 API 拉取 K 线数据，通过 `DbWriter` 接口写入 DuckDB 或 PostgreSQL + TimescaleDB（双写过渡中），供消费者（Scanner 等）通过 `LocalDataStore` 读取。
+历史数据同步引擎。通过 `OkxAdapter` / `TickFlowAdapter` / `PytdxAdapter` 从各平台 API 拉取 K 线数据，通过 `PgWriter`（实现 `DbWriter` 接口）写入 PostgreSQL + TimescaleDB，供消费者（Scanner 等）通过 `PgDataStore` 读取。
 
 ## 快速开始
 
@@ -25,35 +25,14 @@ npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --status
 
 ### 程序化使用
 
-#### DuckDB 模式（默认）
-
 ```ts
-import { SyncManager, SyncStateManager, DuckDBWriter, loadConfig, OkxAdapter } from '@hon/trading-agents/market-data-sync'
+import { SyncManager, SyncStateManager, PgWriter, loadConfig, OkxAdapter } from '@hon/trading-agents/market-data-sync'
 
-// 1. 注册数据源
 SyncManager.registerSource('OKX', () => new OkxAdapter({
   apiKey: process.env.OKX_API_KEY,
   secretKey: process.env.OKX_SECRET_KEY,
   passphrase: process.env.OKX_PASSPHRASE,
 }))
-
-// 2. 初始化
-const config = loadConfig('data/market-data-sync/sync.config.json')
-const state = new SyncStateManager('data/market-data-sync/sync.state.json')
-const db = new DuckDBWriter('data/market-data-sync/kline.db')
-await db.initialize()
-
-// 3. 执行同步
-const manager = new SyncManager(config, state, db)
-const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
-```
-
-#### PostgreSQL 模式（Phase 1+，需先 `pnpm db:up`）
-
-```ts
-import { SyncManager, SyncStateManager, PgWriter, loadConfig, OkxAdapter } from '@hon/trading-agents/market-data-sync'
-
-SyncManager.registerSource('OKX', () => new OkxAdapter({ /* ... */ }))
 
 const config = loadConfig('data/market-data-sync/sync.config.json')
 const state = new SyncStateManager('data/market-data-sync/sync.state.json')
@@ -104,7 +83,7 @@ const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
 | `insertPytdxCategory(rows)` | 批量插入通达信分类数据（`pytdx_category`） |
 | `close()` | 释放数据库连接 |
 
-类型：`DbWriterKind = 'duckdb' \| 'postgresql'`
+`SyncManager` 通过 `DbWriter` 接口注入，当前唯实现为 `PgWriter`。
 
 ### `PgWriter` ← 实现 `DbWriter`
 
@@ -115,27 +94,6 @@ const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
 | `constructor(connectionString)` | 传入 PG 连接串（如 `postgres://ta:ta_dev@localhost:5432/trading_agents`），内部自动连接就绪检查 |
 | `initialize()` | 执行 `migrations/001-init.sql`，含 Hypertable 分区创建 |
 | `close()` | 调用 `sql.end()` 释放连接 |
-
-### `DuckDBWriter` ← 实现 `DbWriter`
-
-DuckDB 数据库写入器。初始化表结构、批量插入 K 线数据。
-
-| 方法 | 说明 |
-|------|------|
-| `constructor(dbPath)` | 传入 `.duckdb` 文件路径 |
-| `initialize()` | 建表（kline_crypto, kline_a, adjust_factor_a, stock_info） + 自动 schema 迁移 |
-| `insertCrypto(rows)` | 批量插入加密货币 K 线（逐行 try-catch 跳过 UNIQUE 冲突） |
-| `insertAStock(rows)` | 批量插入 A 股 K 线 |
-| `insertAdjustFactor(rows)` | 批量插入复权因子 |
-| `insertStockInfo(rows)` | 批量插入股票基本信息 |
-| `insertPytdxFinancial(rows)` | 批量插入通达信财务数据 |
-| `insertPytdxXdxr(rows)` | 批量插入除权除息数据 |
-| `insertPytdxCategory(rows)` | 批量插入通达信分类数据 |
-| `close()` | 释放 DuckDB 连接 |
-
-### `DuckDBWriter`（旧版）
-
-> ⚠️ 已适配 `DbWriter` 接口，原有方法继续可用，但推荐通过 `DbWriter` 接口使用。
 
 ### 数据源适配器
 
@@ -188,21 +146,16 @@ DuckDB 数据库写入器。初始化表结构、批量插入 K 线数据。
 | `--status` | 查看同步状态 |
 | `--auto` | 自动同步模式 |
 
-## PostgreSQL + TimescaleDB 迁移（进行中）
+## PostgreSQL + TimescaleDB
 
-> **Phase 0 已完成**（2026-06-19）：Docker Compose 容器、7 表 PG DDL（含 Hypertable）、验证脚本。
-> **Phase 1 已完成**（2026-06-19）：`DbWriter` 接口、`PgWriter`（postgres.js 批量写入 + 连接重试）、`DB_KIND` 路由、DuckDBWriter 接口适配。
-> **Phase 2** 将实现 `PgDataStore` 和 Scanner 读取端切换。
+> **迁移已全部完成**（2026-06-19）：Phase 0（Schema 预验证）→ Phase 1（PgWriter 写入端）→ Phase 2（PgDataStore 读取端）→ Phase 3（移除 DuckDB）。PG 是唯一存储后端。
 
 ```bash
 # 启动 PG 环境
 pnpm db:up
 
-# 使用 PG 模式同步
-DB_KIND=postgresql npx tsx src/data-storage/sync-engine/src/cli.ts --auto
-
-# 使用 DuckDB 模式同步（默认，不变）
-npx tsx src/data-storage/sync-engine/src/cli.ts --auto
+# 同步数据
+pnpm sync
 
 # 停止 PG 环境
 pnpm db:down
@@ -253,7 +206,6 @@ TICKFLOW 和 PYTDX 使用完全相同的过滤规则（定义在 `cli.ts`）：
 | 文件 | 路径 | 说明 |
 |------|------|------|
 | 同步状态 | `data/market-data-sync/sync.state.json` | 追踪每个 (exchange, symbol, interval) 的同步进度 |
-| DuckDB 数据库 | `data/market-data-sync/kline.db` | 所有 K 线数据 |
 | 同步配置 | `data/market-data-sync/sync.config.json` | 交易所启用开关、周期、限流参数 |
 
 全量回填前删除状态文件可让同步从最早时间开始。

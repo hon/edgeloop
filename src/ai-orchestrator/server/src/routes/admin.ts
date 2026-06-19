@@ -23,7 +23,7 @@ import { requireAuth } from '../middleware/auth'
 import {
   SyncManager,
   SyncStateManager,
-  DuckDBWriter,
+  PgWriter,
   loadConfig,
   loadConfigFromString,
 } from '@hon/trading-agents/market-data-sync'
@@ -527,7 +527,8 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
     try {
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
-      const db = new DuckDBWriter(DB_PATH)
+      const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+      const db = new PgWriter(pgUrl)
       await db.initialize()
 
       currentSession!.stateManager = state
@@ -538,12 +539,12 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
 
       // 持久化状态
       state.save()
-      db.close()
+      await db.close()
 
       return reply.send({ reports, duration })
     } catch (err) {
       const message = err instanceof Error ? err.message : '未知错误'
-      try { db.close() } catch { /* 忽略 */ }
+      try { await db.close() } catch { /* 忽略 */ }
       return reply.status(500).send({
         code: ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code,
         message: `同步失败: ${message}`,
@@ -679,7 +680,8 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
 
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
-      const db = new DuckDBWriter(DB_PATH)
+      const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+      const db = new PgWriter(pgUrl)
       await db.initialize()
 
       // 保存 stateManager 引用供 linger 超时使用
@@ -693,7 +695,7 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
 
       // 持久化状态
       state.save()
-      db.close()
+      await db.close()
 
       // DuckDB 已安全关闭，标记清理完成，允许后续 resume
       if (currentSession) {
@@ -733,7 +735,7 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       try { sendEvent('complete', { status: 'error', message }) } catch { /* 连接已断开，忽略 */ }
 
       // 确保 DuckDB 连接在异常时也被关闭，避免资源泄漏
-      try { db.close() } catch { /* DuckDB close 可能因之前的状态无效而失败，忽略 */ }
+      try { await db.close() } catch { /* DuckDB close 可能因之前的状态无效而失败，忽略 */ }
       if (currentSession) {
         currentSession.cleaningUp = false
       }
@@ -776,7 +778,8 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
     try {
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
-      const db = new DuckDBWriter(DB_PATH)
+      const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+      const db = new PgWriter(pgUrl)
       await db.initialize()
 
       currentSession!.stateManager = state
@@ -786,12 +789,12 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       const duration = reports.reduce((sum, r) => sum + r.totalDurationMs, 0)
 
       state.save()
-      db.close()
+      await db.close()
 
       return reply.send({ reports, duration })
     } catch (err) {
       const message = err instanceof Error ? err.message : '未知错误'
-      try { db.close() } catch { /* 忽略 */ }
+      try { await db.close() } catch { /* 忽略 */ }
       return reply.status(500).send({
         code: ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code,
         message: `自动同步失败: ${message}`,
@@ -1187,7 +1190,7 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
         // DbWriter 接口不包含 query()，使用 close/initialize 间接验证
         // PgDataStore 可通过 queryRaw 检查
         result.database = 'connected'
-        result.backend = process.env.DB_KIND === 'postgresql' ? 'postgresql' : 'duckdb'
+        result.backend = 'postgresql'
       } else {
         result.status = 'degraded'
         result.database = { error: '数据库未初始化' }

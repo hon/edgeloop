@@ -88,12 +88,12 @@ trading-agents/
 │   │   └── README.md              ← 当前仅占位
 │   │
 │   ├── market-interface/
-│   │   ├── data/                  ✅ 市场数据抽象层 (含 LocalDataStore + PgDataStore 双后端)
+│   │   ├── data/                  ✅ 市场数据抽象层（PgDataStore, PG+TimescaleDB）
 │   │   ├── ws-subscription/       📋 实时行情订阅 (Rust 独立进程)
 │   │   └── simulator/             🔲 仿真撮合 (占位)
 │   │
 │   ├── data-storage/
-│   │   ├── sync-engine/           ✅ 历史数据同步引擎（Okx / TickFlow / pytdx）+ PG 迁移 Phase 0 完成
+│   │   ├── sync-engine/           ✅ 历史数据同步引擎（Okx / TickFlow / pytdx）+ PG+TimescaleDB 迁移完成
 │   │   ├── local-db/              ✅ 本地数据库封装（DuckDB，迁移至 PG+TimescaleDB 后废弃）
 │   │   └── data-api/              🔲 历史数据 API (占位)
 │   │
@@ -117,30 +117,19 @@ trading-agents/
 
 ### 3.1 数据同步与消费流程
 
-**当前（DuckDB）：**
-
 ```
-各平台 API ──→ sync-engine (OkxAdapter / TickFlowAdapter / PytdxAdapter) ──→ DuckDB ──→ LocalDataStore ──→ 消费者
+各平台 API ──→ sync-engine ──→ PgWriter ──→ PostgreSQL + TimescaleDB ──→ PgDataStore ──→ 消费者 (Scanner / Orchestrator / 未来回测等)
 ```
 
-**迁移中（Phase 0 ✅ → Phase 1 ✅ → Phase 2 ✅ → Phase 3 全量切换待开发）：**
+迁移详情见 [`postgresql-timescaledb-migration.md`](./postgresql-timescaledb-migration.md)。迁移已全部完成（Phase 0-3 ✅）。
 
-```
-各平台 API ──→ sync-engine ──→ DbWriter 接口 ──┬──→ PgWriter ──→ PostgreSQL + TimescaleDB
-                                        └──→ DuckDBWriter ──→ DuckDB (Phase 3 移除)
-                                                     │
-                                    PgDataStore (Phase 2) ──→ 消费者 (Scanner / Orchestrator)
-```
-
-迁移详情见 [`postgresql-timescaledb-migration.md`](./postgresql-timescaledb-migration.md)。
-
-`sync-engine`（位于 `src/data-storage/sync-engine/`）是数据入口的唯一权威。它通过实现 `SyncSource` 接口的适配器直连各平台 API 拉取 K 线数据，经统一映射后写入本地 DuckDB：
+`sync-engine`（位于 `src/data-storage/sync-engine/`）是数据入口的唯一权威。它通过实现 `SyncSource` 接口的适配器直连各平台 API 拉取 K 线数据，经统一映射后通过 `PgWriter` 写入 PostgreSQL + TimescaleDB：
 
 - **OkxAdapter** — 直连 OKX HTTP API，获取加密货币永续合约数据
 - **TickFlowAdapter** — 直连 TickFlow HTTP API，获取 A 股 K 线数据，支持批量查询
 - **PytdxAdapter** — 通过 Python 子进程（`execa`）调用 pytdx 库，直连通达信行情服务器获取 A 股数据，支持 TickFlow 不覆盖的 1h 周期
 
-消费者（如 Scanner）通过 `LocalDataStore`（位于 `src/market-interface/data/`）读取 DuckDB 中的历史数据，不再依赖 `DataSourcePlugin` 接口。
+消费者（如 Scanner）通过 `PgDataStore`（位于 `src/market-interface/data/`）读取 PG 中的历史数据。
 
 多源数据架构采用两层设计：Canonical 层（`kline_a` 等表统一 Schema + `data_source` 列区分来源）供核心消费者使用，Provider-Native 层（`pytdx_financial` 等源专属表）保留各源独特数据。详见 [`data-storage--sync-engine--pytdx-source`](../data-storage--sync-engine--pytdx-source/spec.md)。
 
@@ -676,9 +665,9 @@ LLM 理解意图 → 规划工具调用 →
 | strategy-signal | Scanner + 7 条规则 | ✅ 已实现 |
 | strategy-signal | Agent Engine (决策引擎) | 📋 Phase 2.1 |
 | trading-engine | 订单管理 + Paper Broker + 风控 | 📋 Phase 2.2 |
-| market-interface | 数据抽象 + LocalDataStore + PgDataStore | ✅ 已实现 Dual Backend |
+| market-interface | 数据抽象 + PgDataStore | ✅ 已实现 |
 | market-interface | ws-subscription (实时行情) | 🟡 接口预留 |
-| data-storage | sync-engine + local-db (DuckDB) + PG 迁移 Phase 0-2 | ✅ + 🟡 读写双后端就绪 |
+| data-storage | sync-engine + PG+TimescaleDB | ✅ 已实现 |
 | shared | core-types + telemetry | ✅ 已实现 |
 | shared | proto / errors / utils | 📋 待建设 |
 
@@ -695,7 +684,7 @@ LLM 理解意图 → 规划工具调用 →
 - ✅ PostgreSQL + TimescaleDB 迁移 Phase 0（Docker Compose、DDL、Hypertable 分区、验证脚本）
 - ✅ 全量测试通过，合入 `main`
 
-### Phase 1.5 — 存储层升级 🟡 进行中
+### Phase 1.5 — 存储层升级 ✅ 已完成
 
 > PostgreSQL + TimescaleDB 四阶段迁移，详见 `openspec/specs/global/postgresql-timescaledb-migration.md`
 
@@ -704,7 +693,7 @@ LLM 理解意图 → 规划工具调用 →
 | Phase 0 | Schema 兼容性预验证（Docker Compose、DDL、Hypertable、验证脚本） | ✅ 已完成 |
 | Phase 1 | PgWriter + DbWriter 接口 + DuckDBWriter 适配 + DB_KIND 路由 | ✅ 已完成 |
 | Phase 2 | PgDataStore + Scanner 切换 | ✅ 已完成 |
-| Phase 3 | DuckDB 数据迁移 + 旧代码清理 | 📋 待开发 |
+| Phase 3 | DuckDB 数据迁移 + 旧代码清理 | ✅ 已完成 |
 
 ### Phase 2 — 核心交易链路（TS 优先）
 

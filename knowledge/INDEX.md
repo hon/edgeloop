@@ -28,15 +28,14 @@
 
 ### 核心 Specs
 
-- `market-interface--data--local-data-store.md` — 本地数据存储抽象（LocalDataStore + PgDataStore 双后端）
+- `market-interface--data--local-data-store.md` — 本地数据存储抽象（PgDataStore, PG+TimescaleDB）
 - `data-storage--sync-engine--pytdx-source.md` — 通达信数据源集成
-- `global/postgresql-timescaledb-migration.md` — PostgreSQL + TimescaleDB 迁移设计（Phase 2 完成）
+- `global/postgresql-timescaledb-migration.md` — PostgreSQL + TimescaleDB 迁移设计（✅ 全部完成）
 
 ### 数据流
 
 ```
-各平台 API ──→ sync-engine ──→ DuckDB ──→ LocalDataStore ──→ 消费者
-                              ──→ PG+TimescaleDB ──→ PgDataStore ──→ 消费者（DB_KIND 路由切换）
+各平台 API ──→ sync-engine ──→ PG+TimescaleDB ──→ PgDataStore ──→ 消费者
 ```
 
 两表设计：Canonical 层（`kline_a` 统一 Schema + `data_source` 列区分来源）、Provider-Native 层。
@@ -56,7 +55,7 @@
 
 | 路径 | 职责 | 关键入口 |
 |------|------|---------|
-| `src/market-interface/data/` | 市场数据抽象层 | `LocalDataStore` 类（DuckDB）、`PgDataStore` 类（PG） |
+| `src/market-interface/data/` | 市场数据抽象层 | `PgDataStore` 类（PG+TimescaleDB） |
 | `src/data-storage/sync-engine/` | 历史数据同步引擎 | `OkxAdapter`, `TickFlowAdapter`, `PytdxAdapter` |
 
 ### 相关领域
@@ -78,8 +77,7 @@
 ### 数据流
 
 ```
-LocalDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ──→ Dashboard 展示
-PgDataStore    ──→ (DB_KIND=postgresql 时切换)
+PgDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ──→ Dashboard 展示
 ```
 
 ### 关键决策
@@ -96,7 +94,7 @@ PgDataStore    ──→ (DB_KIND=postgresql 时切换)
 
 | 路径 | 职责 | 关键入口 |
 |------|------|---------|
-| `src/strategy-signal/scanner/` | Scanner 后端服务 | 扫描请求处理，`DB_KIND` 路由 PG/DuckDB |
+| `src/strategy-signal/scanner/` | Scanner 后端服务 | 扫描请求处理，通过 PgDataStore 读取 PG |
 | `src/strategy-signal/rules/` | 7 条内置扫描规则 | RSI、MACD 等技术指标 |
 
 ### 相关领域
@@ -148,21 +146,12 @@ PgDataStore    ──→ (DB_KIND=postgresql 时切换)
 - `data-storage--sync-engine--*` — 同步引擎设计
 - `global/sync-engine-resilience.md` — 同步引擎容错设计
 - `global/data-pipeline-restructure.md` — 数据管道重构
-- `global/postgresql-timescaledb-migration.md` — PostgreSQL + TimescaleDB 迁移设计（Phase 0 完成）
+- `global/postgresql-timescaledb-migration.md` — PostgreSQL + TimescaleDB 迁移设计（✅ 全部完成）
 
 ### 数据流
 
-**当前（DuckDB + PG 双写过渡，Phase 1 完成）：**
-
 ```
-外部 API ──→ adapters ──→ DbWriter 接口 ──┬──→ PgWriter ──→ PG+TimescaleDB
-                                         └──→ DuckDBWriter ──→ DuckDB
-```
-
-**迁移中（Phase 2 ✅ → Phase 3 全量切换待开发）：**
-
-```
-外部 API ──→ adapters ──→ PgWriter ──→ PG+TimescaleDB ──→ PgDataStore (Phase 2) ──→ 消费者
+外部 API ──→ adapters ──→ PgWriter ──→ PG+TimescaleDB ──→ PgDataStore ──→ 消费者
 ```
 
 ### 关键决策与约束
@@ -179,6 +168,7 @@ PgDataStore    ──→ (DB_KIND=postgresql 时切换)
 - [lesson-004](./lessons/lesson-index.md#lesson-004外部-api-交互必须有真实冒烟测试)：mock 测试通过 ≠ 真实环境能跑通，外部 API 必须有冒烟测试
 - [lesson-012](./lessons/lesson-index.md#lesson-012duckdb-pauseresume-竞态导致索引损坏)：pause/resume 竞态导致两个 DuckDB 连接并发打开同一文件，索引损坏（DuckDB 单写入者模型）
 - [lesson-016](./lessons/lesson-index.md#lesson-016timescaledb-hypertable-不支持事务回滚)：TimescaleDB Hypertable 写入绕过标准 PG 事务语义，测试隔离需用独立数据库 + DROP DATABASE 策略
+- [lesson-017](./lessons/lesson-index.md#lesson-017postgresql-迁移实施的常见陷阱)：PG 迁移实战中的 3 个常见陷阱（端口冲突、ESM __dirname、chunk_time_interval 溢出、postgres.js 类型兼容）
 - PG 迁移四阶段计划见 [postgresql-timescaledb-migration.md](../openspec/specs/global/postgresql-timescaledb-migration.md)
 
 ### 代码入口
@@ -186,13 +176,11 @@ PgDataStore    ──→ (DB_KIND=postgresql 时切换)
 | 路径 | 职责 | 关键入口 |
 |------|------|---------|
 | `src/data-storage/sync-engine/` | 同步引擎 | `SyncSource` 接口、各 adapter、`DbWriter` 接口 |
-| `src/data-storage/sync-engine/src/sink/` | 写入端 | `PgWriter`（postgres.js）、`DuckDBWriter`（适配 DbWriter） |
+| `src/data-storage/sync-engine/src/sink/` | 写入端 | `PgWriter`（postgres.js 批量写入） |
 | `src/data-storage/sync-engine/migrations/` | PG 迁移 DDL | `001-init.sql`（7 表 + Hypertable） |
-| `src/market-interface/data/` | 读取端 | `LocalDataStore`（DuckDB）、`PgDataStore`（PG） |
-| `src/ai-orchestrator/server/` | 编排层 | admin 路由根据 `DB_KIND` 选择 writer，health check 自适应后端 |
-| `src/strategy-signal/scanner/server/` | Scanner | `DB_KIND` 路由 DuckDB/PG 读取端 |
-| `src/data-storage/local-db/` | 本地数据库封装 | DuckDB 连接管理（迁移至 PG 后废弃） |
-| `scripts/phase0-verify.ts` | Phase 0 验证 | 6 项 PG schema 兼容性检查 |
+| `src/market-interface/data/` | 读取端 | `PgDataStore`（PG 连接池查询） |
+| `src/ai-orchestrator/server/` | 编排层 | admin 路由通过 PgWriter 管理同步，health check PG 连通性 |
+| `src/strategy-signal/scanner/server/` | Scanner | 通过 PgDataStore 读取 PG |
 | `docker-compose.yml` | PG 开发环境 | `timescale/timescaledb:latest-pg17` |
 
 ---
@@ -218,7 +206,7 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 
 - **演化策略**：Phase 2 普通编排 → Phase 4 渐进引入 AI — 详见 [ADR-004](./decisions/ADR-004-orchestrator-http-transition.md)
 - **工具化接口**：`ToolDefinition` 从 Day 1 按最终形态定义
-- **存储后端路由**：通过 `DB_KIND` 环境变量选择 `DuckDBWriter` 或 `PgWriter`，`SyncManager` 构造函数注入 `DbWriter` 接口（Phase 1）
+- **存储后端**：`PgWriter` 为 `DbWriter` 接口唯一实现，`SyncManager` 构造函数注入（Phase 1-3 完成）
 
 ### 已知陷阱
 

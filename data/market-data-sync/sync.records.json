@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-06-18T12:19:43.022Z",
+  "lastUpdated": "2026-06-19T13:11:50.836Z",
   "records": [
     {
       "id": "session_1781684053718_qz70c5",
@@ -94,7 +94,7 @@
       }
     },
     {
-      "id": "session_1781767923239_u2dma2",
+      "id": "session_1781874276990_co039i",
       "userId": null,
       "params": {
         "exchange": "OKX",
@@ -105,11 +105,11 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1781767923239,
-      "updatedAt": 1781768333017,
+      "startedAt": 1781874276990,
+      "updatedAt": 1781874710835,
       "progress": {
-        "totalRows": 2043,
-        "durationMs": 409745
+        "totalRows": 392,
+        "durationMs": 433717
       }
     },
     {

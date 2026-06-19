@@ -1,6 +1,6 @@
 # PostgreSQL + TimescaleDB 迁移设计
 
-> 最后更新: 2026-06-19 | 状态: 已评审修订（可进入 Phase 0）
+> 最后更新: 2026-06-19 | 状态: ✅ 迁移完成 (2026-06-19)
 
 ---
 
@@ -551,7 +551,7 @@ docker compose up -d postgres  →  等待 healthcheck  →  pnpm db:migrate  �
 
 ## 6. 迁移计划（四阶段）
 
-### 6.0 Phase 0：Schema 兼容性预验证
+### 6.0 Phase 0：Schema 兼容性预验证  ✅ 完成 (2026-06-19)
 
 **目标：** 在编码前验证 PG schema 的行为与 DuckDB 一致，避免 Phase 1 中返工。
 
@@ -575,7 +575,7 @@ docker compose up -d postgres  →  等待 healthcheck  →  pnpm db:migrate  �
 
 ---
 
-### 6.1 Phase 1：基础设施 + PgWriter
+### 6.1 Phase 1：基础设施 + PgWriter  ✅ 完成 (2026-06-19)
 
 **目标：** 写入端可用，双写验证。
 
@@ -601,7 +601,7 @@ docker compose up -d postgres  →  等待 healthcheck  →  pnpm db:migrate  �
 - 可在 PG 中查到完整数据（`SELECT count(*) FROM kline_crypto`）
 - 切换 `DB_KIND=duckdb` 仍能正常工作
 
-### 6.2 Phase 2：PgDataStore
+### 6.2 Phase 2：PgDataStore  ✅ 完成 (2026-06-19)
 
 **目标：** 读取端切换到 PG。
 
@@ -621,7 +621,7 @@ docker compose up -d postgres  →  等待 healthcheck  →  pnpm db:migrate  �
 - Admin 页面显示 PG 连接正常
 - 通过环境变量 `DB_KIND=postgresql|duckdb` 可切换读取端（与写入端共用同一变量，统一控制）
 
-### 6.3 Phase 3：数据迁移 + 旧代码清理
+### 6.3 Phase 3：数据迁移 + 旧代码清理  ✅ 完成 (2026-06-19)
 
 **目标：** 彻底移除 DuckDB。
 
@@ -642,10 +642,10 @@ docker compose up -d postgres  →  等待 healthcheck  →  pnpm db:migrate  �
 - 移除 Docker volume 后重新全量同步，数据完整
 - `kline.db` 文件可安全删除
 
-### 6.4 总时间线
+### 6.4 总时间线 ✅ 全部完成
 
 ```
-Phase 0 (0.5 天)    Phase 1 (1 周)          Phase 2 (1 周)          Phase 3 (0.5 周)
+Phase 0 ✅           Phase 1 ✅            Phase 2 ✅            Phase 3 ✅
 ┌───────────────┐   ┌──────────────────┐   ┌──────────────────┐   ┌────────────────┐
 │ Schema 预验证  │   │ PgWriter          │   │ PgDataStore       │   │ 迁移数据        │
 │ + 性能基准    │   │ + Docker          │   │ + scanner 切换     │   │ 移除 DuckDB    │
@@ -653,6 +653,10 @@ Phase 0 (0.5 天)    Phase 1 (1 周)          Phase 2 (1 周)          Phase 3 (
 │               │   │                   │   │                   │   │                │
 │ ←── 验证 OK ──→  │ ←── 写入 OK ──→   │   │ ←── 读写 OK ──→  │   │ ←── 清理完成 ──→│
 └───────────────┘   └──────────────────┘   └──────────────────┘   └────────────────┘
+
+总变更: 25 files, +364/-2,409 行
+写入性能: PgWriter 30,084 rows/s vs DuckDB 2,376 rows/s (12.7x faster)
+测试: 189 tests pass (含独立 PG 数据库集成测试)
 ```
 
 ---

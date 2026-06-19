@@ -167,6 +167,9 @@ importers:
       execa:
         specifier: ^9.6.1
         version: 9.6.1
+      postgres:
+        specifier: ^3.4.9
+        version: 3.4.9
       rxjs:
         specifier: ^7.8.0
         version: 7.8.2

@@ -1,5 +1,13 @@
 import Database from 'duckdb'
 import { SCHEMA_SQL, parseExpectedSchema, type CryptoKlineRow, type AKlineRow } from './schema'
+import type { DbWriter } from './types'
+import type {
+  AdjustFactorRow,
+  StockInfoRow,
+  PytdxFinancialRow,
+  PytdxXdxrRow,
+  PytdxCategoryRow,
+} from './types'
 
 // 重新导出类型以保持向后兼容（已在 schema.ts 中定义为权威来源）
 export type { CryptoKlineRow, AKlineRow }
@@ -7,7 +15,7 @@ export type { CryptoKlineRow, AKlineRow }
 /**
  * DuckDB 数据库写入器。
  */
-export class DuckDBWriter {
+export class DuckDBWriter implements DbWriter {
   private db: Database.Database
   private conn: Database.Connection
   /** 写互斥锁：序列化并发写入，避免 DuckDB 单连接 commit 冲突 */
@@ -154,9 +162,155 @@ export class DuckDBWriter {
     })
   }
 
-  close(): void {
+  async close(): Promise<void> {
     this.conn.close()
     this.db.close()
+  }
+
+  /**
+   * 批量插入复权因子。
+   *
+   * @param rows - 复权因子行数组
+   */
+  async insertAdjustFactor(rows: AdjustFactorRow[]): Promise<void> {
+    if (rows.length === 0) return
+    const release = await this.acquireWriteLock()
+    try {
+      for (const row of rows) {
+        try {
+          await this.runRaw(
+            `INSERT INTO adjust_factor_a
+              (instrument_id, data_source, date, adj_factor)
+             VALUES (?, ?, ?, ?)`,
+            row.instrumentId, row.dataSource, row.date, row.adjFactor,
+          )
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err)
+          if (/duplicate|unique|constraint/i.test(msg)) continue
+          throw err
+        }
+      }
+    } finally {
+      release()
+    }
+  }
+
+  /**
+   * 批量插入股票基本信息。
+   *
+   * @param rows - 股票信息行数组
+   */
+  async insertStockInfo(rows: StockInfoRow[]): Promise<void> {
+    if (rows.length === 0) return
+    const release = await this.acquireWriteLock()
+    try {
+      for (const row of rows) {
+        try {
+          await this.runRaw(
+            `INSERT INTO stock_info
+              (instrument_id, data_source, stock_name,
+               list_date, delist_date, market, industry, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            row.instrumentId, row.dataSource, row.stockName,
+            row.listDate, row.delistDate, row.market, row.industry, row.status,
+          )
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err)
+          if (/duplicate|unique|constraint/i.test(msg)) continue
+          throw err
+        }
+      }
+    } finally {
+      release()
+    }
+  }
+
+  /**
+   * 批量插入财务数据。
+   *
+   * @param rows - 财务数据行数组
+   */
+  async insertPytdxFinancial(rows: PytdxFinancialRow[]): Promise<void> {
+    if (rows.length === 0) return
+    const release = await this.acquireWriteLock()
+    try {
+      for (const row of rows) {
+        try {
+          await this.runRaw(
+            `INSERT INTO pytdx_financial
+              (instrument_id, data_source, report_date,
+               eps, roe, profit_yoy, gross_margin, debt_ratio)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            row.instrumentId, row.dataSource, row.reportDate,
+            row.eps, row.roe, row.profitYoy, row.grossMargin, row.debtRatio,
+          )
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err)
+          if (/duplicate|unique|constraint/i.test(msg)) continue
+          throw err
+        }
+      }
+    } finally {
+      release()
+    }
+  }
+
+  /**
+   * 批量插入除权除息数据。
+   *
+   * @param rows - 除权除息行数组
+   */
+  async insertPytdxXdxr(rows: PytdxXdxrRow[]): Promise<void> {
+    if (rows.length === 0) return
+    const release = await this.acquireWriteLock()
+    try {
+      for (const row of rows) {
+        try {
+          await this.runRaw(
+            `INSERT INTO pytdx_xdxr
+              (instrument_id, data_source, ex_date,
+               category, fenghong_before, fenghong_after)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            row.instrumentId, row.dataSource, row.exDate,
+            row.category, row.fenghongBefore, row.fenghongAfter,
+          )
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err)
+          if (/duplicate|unique|constraint/i.test(msg)) continue
+          throw err
+        }
+      }
+    } finally {
+      release()
+    }
+  }
+
+  /**
+   * 批量插入行业分类数据。
+   *
+   * @param rows - 行业分类行数组
+   */
+  async insertPytdxCategory(rows: PytdxCategoryRow[]): Promise<void> {
+    if (rows.length === 0) return
+    const release = await this.acquireWriteLock()
+    try {
+      for (const row of rows) {
+        try {
+          await this.runRaw(
+            `INSERT INTO pytdx_category
+              (instrument_id, data_source, category_name, category_type)
+             VALUES (?, ?, ?, ?)`,
+            row.instrumentId, row.dataSource, row.categoryName, row.categoryType,
+          )
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err)
+          if (/duplicate|unique|constraint/i.test(msg)) continue
+          throw err
+        }
+      }
+    } finally {
+      release()
+    }
   }
 
   // ─── Schema 迁移 ────────────────────────────────────────

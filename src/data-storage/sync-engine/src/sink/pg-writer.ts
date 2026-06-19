@@ -1,0 +1,319 @@
+/**
+ * PgWriter — PostgreSQL + TimescaleDB 批量写入器
+ *
+ * 使用 postgres.js 驱动，通过 INSERT ... ON CONFLICT DO NOTHING
+ * 实现批量幂等写入，替换 DuckDB 的逐行 try-catch 模式。
+ *
+ * @see {@link ./types.ts | DbWriter 接口}
+ * @see {@link ../../../../openspec/specs/global/postgresql-timescaledb-migration.md | 迁移设计 §4.1}
+ */
+import postgres from 'postgres'
+import * as fs from 'node:fs'
+import * as path from 'node:path'
+import type { DbWriter } from './types'
+import type { CryptoKlineRow, AKlineRow } from './schema'
+import type {
+  AdjustFactorRow,
+  StockInfoRow,
+  PytdxFinancialRow,
+  PytdxXdxrRow,
+  PytdxCategoryRow,
+} from './types'
+
+/** kline_crypto 插入列名（与 PG schema 字段顺序一致） */
+const CRYPTO_COLUMNS = [
+  'exchange', 'symbol', 'interval', 'timestamp_start',
+  'open', 'high', 'low', 'close', 'volume',
+  'quote_volume', 'trades_count', 'taker_buy_volume', 'taker_buy_quote',
+  'open_interest', 'is_complete',
+] as const
+
+/** kline_a 插入列名 */
+const A_STOCK_COLUMNS = [
+  'instrument_id', 'data_source', 'interval', 'date_closed',
+  'open', 'high', 'low', 'close', 'volume',
+  'amount', 'adjust_flag', 'change_ratio', 'turnover_rate', 'trade_days',
+] as const
+
+/** adjust_factor_a 插入列名 */
+const ADJUST_FACTOR_COLUMNS = [
+  'instrument_id', 'data_source', 'date', 'adj_factor',
+] as const
+
+/** stock_info 插入列名 */
+const STOCK_INFO_COLUMNS = [
+  'instrument_id', 'data_source', 'stock_name',
+  'list_date', 'delist_date', 'market', 'industry', 'status',
+] as const
+
+/** pytdx_financial 插入列名 */
+const PYTDX_FINANCIAL_COLUMNS = [
+  'instrument_id', 'data_source', 'report_date',
+  'eps', 'roe', 'profit_yoy', 'gross_margin', 'debt_ratio',
+] as const
+
+/** pytdx_xdxr 插入列名 */
+const PYTDX_XDXR_COLUMNS = [
+  'instrument_id', 'data_source', 'ex_date',
+  'category', 'fenghong_before', 'fenghong_after',
+] as const
+
+/** pytdx_category 插入列名 */
+const PYTDX_CATEGORY_COLUMNS = [
+  'instrument_id', 'data_source', 'category_name', 'category_type',
+] as const
+
+/**
+ * PostgreSQL + TimescaleDB 写入器。
+ *
+ * 实现 {@link DbWriter} 接口，使用 postgres.js 驱动进行批量写入。
+ * 通过 INSERT ... ON CONFLICT DO NOTHING 保证幂等性。
+ *
+ * @example
+ * ```ts
+ * const writer = new PgWriter('postgres://ta:ta_dev@localhost:5432/trading_agents')
+ * await writer.initialize()
+ * await writer.insertCrypto([{ exchange: 'OKX', symbol: 'BTC/USDT', ... }])
+ * await writer.close()
+ * ```
+ */
+export class PgWriter implements DbWriter {
+  private sql: postgres.Sql
+
+  /**
+   * @param connectionString - PostgreSQL 连接字符串
+   */
+  constructor(connectionString: string) {
+    this.sql = postgres(connectionString, {
+      max: 1, // sync-engine 单线程写入，单连接足够
+    })
+  }
+
+  /**
+   * 初始化表结构并验证连接可用性。
+   *
+   * 1. 执行 migrations/001-init.sql（幂等建表）
+   * 2. 执行 SELECT 1 验证连接（最多重试 5 次）
+   *
+   * @throws 5 次重试后连接仍不可用时抛出错误
+   */
+  async initialize(): Promise<void> {
+    // 执行迁移 SQL
+    const migrationPath = path.resolve(
+      __dirname, '..', '..', 'migrations', '001-init.sql',
+    )
+    if (fs.existsSync(migrationPath)) {
+      const sql = fs.readFileSync(migrationPath, 'utf-8')
+      await this.sql.unsafe(sql)
+    } else {
+      // 回退：可能从不同工作目录运行
+      const altPath = path.resolve(process.cwd(), 'src', 'data-storage', 'sync-engine', 'migrations', '001-init.sql')
+      if (fs.existsSync(altPath)) {
+        const sql = fs.readFileSync(altPath, 'utf-8')
+        await this.sql.unsafe(sql)
+      } else {
+        console.warn('[PgWriter] 找不到 001-init.sql，跳过自动迁移')
+      }
+    }
+
+    // 连接就绪检查（重试）
+    await this.ensureConnection()
+  }
+
+  /**
+   * 连接就绪检查，失败时重试。
+   *
+   * @param retries - 最大重试次数
+   * @param delayMs - 每次重试间隔（毫秒）
+   * @throws 重试耗尽后抛出错误
+   */
+  private async ensureConnection(retries = 5, delayMs = 2000): Promise<void> {
+    for (let i = 0; i < retries; i++) {
+      try {
+        await this.sql`SELECT 1`
+        return
+      } catch (err) {
+        if (i === retries - 1) {
+          throw new Error(`PG 连接失败（已重试 ${retries} 次）: ${String(err)}`)
+        }
+        console.warn(`[PgWriter] 连接重试 ${i + 1}/${retries}...`)
+        await new Promise(resolve => setTimeout(resolve, delayMs))
+      }
+    }
+  }
+
+  /**
+   * 批量插入 crypto K 线数据。
+   *
+   * 使用 INSERT ... ON CONFLICT DO NOTHING，重复写入不产生副作用。
+   *
+   * @param rows - K 线行数组（camelCase 属性）
+   */
+  async insertCrypto(rows: CryptoKlineRow[]): Promise<void> {
+    if (rows.length === 0) return
+    const values = rows.map(r => ({
+      exchange: r.exchange,
+      symbol: r.symbol,
+      interval: r.interval,
+      timestamp_start: r.timestampStart,
+      open: r.open,
+      high: r.high,
+      low: r.low,
+      close: r.close,
+      volume: r.volume,
+      quote_volume: r.quoteVolume,
+      trades_count: r.tradesCount,
+      taker_buy_volume: r.takerBuyVolume,
+      taker_buy_quote: r.takerBuyQuote,
+      open_interest: r.openInterest,
+      is_complete: r.isComplete,
+    }))
+    await this.sql`
+      INSERT INTO kline_crypto ${this.sql(values, ...CRYPTO_COLUMNS)}
+      ON CONFLICT (exchange, symbol, "interval", timestamp_start) DO NOTHING
+    `
+  }
+
+  /**
+   * 批量插入 A 股 K 线数据。
+   *
+   * @param rows - A 股 K 线行数组（camelCase 属性）
+   */
+  async insertAStock(rows: AKlineRow[]): Promise<void> {
+    if (rows.length === 0) return
+    const values = rows.map(r => ({
+      instrument_id: r.instrumentId,
+      data_source: r.dataSource,
+      interval: r.interval,
+      date_closed: r.dateClosed,
+      open: r.open,
+      high: r.high,
+      low: r.low,
+      close: r.close,
+      volume: r.volume,
+      amount: r.amount,
+      adjust_flag: r.adjustFlag,
+      change_ratio: r.changeRatio,
+      turnover_rate: r.turnoverRate,
+      trade_days: r.tradeDays,
+    }))
+    await this.sql`
+      INSERT INTO kline_a ${this.sql(values, ...A_STOCK_COLUMNS)}
+      ON CONFLICT (instrument_id, "interval", date_closed, adjust_flag, data_source) DO NOTHING
+    `
+  }
+
+  /**
+   * 批量插入复权因子。
+   *
+   * @param rows - 复权因子行数组（camelCase 属性）
+   */
+  async insertAdjustFactor(rows: AdjustFactorRow[]): Promise<void> {
+    if (rows.length === 0) return
+    const values = rows.map(r => ({
+      instrument_id: r.instrumentId,
+      data_source: r.dataSource,
+      date: r.date,
+      adj_factor: r.adjFactor,
+    }))
+    await this.sql`
+      INSERT INTO adjust_factor_a ${this.sql(values, ...ADJUST_FACTOR_COLUMNS)}
+      ON CONFLICT (instrument_id, date, data_source) DO NOTHING
+    `
+  }
+
+  /**
+   * 批量插入股票基本信息。
+   *
+   * @param rows - 股票信息行数组（camelCase 属性）
+   */
+  async insertStockInfo(rows: StockInfoRow[]): Promise<void> {
+    if (rows.length === 0) return
+    const values = rows.map(r => ({
+      instrument_id: r.instrumentId,
+      data_source: r.dataSource,
+      stock_name: r.stockName,
+      list_date: r.listDate,
+      delist_date: r.delistDate,
+      market: r.market,
+      industry: r.industry,
+      status: r.status,
+    }))
+    await this.sql`
+      INSERT INTO stock_info ${this.sql(values, ...STOCK_INFO_COLUMNS)}
+      ON CONFLICT (instrument_id, data_source) DO NOTHING
+    `
+  }
+
+  /**
+   * 批量插入财务数据。
+   *
+   * @param rows - 财务数据行数组（camelCase 属性）
+   */
+  async insertPytdxFinancial(rows: PytdxFinancialRow[]): Promise<void> {
+    if (rows.length === 0) return
+    const values = rows.map(r => ({
+      instrument_id: r.instrumentId,
+      data_source: r.dataSource,
+      report_date: r.reportDate,
+      eps: r.eps,
+      roe: r.roe,
+      profit_yoy: r.profitYoy,
+      gross_margin: r.grossMargin,
+      debt_ratio: r.debtRatio,
+    }))
+    await this.sql`
+      INSERT INTO pytdx_financial ${this.sql(values, ...PYTDX_FINANCIAL_COLUMNS)}
+      ON CONFLICT (instrument_id, report_date) DO NOTHING
+    `
+  }
+
+  /**
+   * 批量插入除权除息数据。
+   *
+   * @param rows - 除权除息行数组（camelCase 属性）
+   */
+  async insertPytdxXdxr(rows: PytdxXdxrRow[]): Promise<void> {
+    if (rows.length === 0) return
+    const values = rows.map(r => ({
+      instrument_id: r.instrumentId,
+      data_source: r.dataSource,
+      ex_date: r.exDate,
+      category: r.category,
+      fenghong_before: r.fenghongBefore,
+      fenghong_after: r.fenghongAfter,
+    }))
+    await this.sql`
+      INSERT INTO pytdx_xdxr ${this.sql(values, ...PYTDX_XDXR_COLUMNS)}
+      ON CONFLICT (instrument_id, ex_date, category) DO NOTHING
+    `
+  }
+
+  /**
+   * 批量插入行业分类数据。
+   *
+   * @param rows - 行业分类行数组（camelCase 属性）
+   */
+  async insertPytdxCategory(rows: PytdxCategoryRow[]): Promise<void> {
+    if (rows.length === 0) return
+    const values = rows.map(r => ({
+      instrument_id: r.instrumentId,
+      data_source: r.dataSource,
+      category_name: r.categoryName,
+      category_type: r.categoryType,
+    }))
+    await this.sql`
+      INSERT INTO pytdx_category ${this.sql(values, ...PYTDX_CATEGORY_COLUMNS)}
+      ON CONFLICT (instrument_id, category_name, category_type) DO NOTHING
+    `
+  }
+
+  /**
+   * 关闭数据库连接。
+   *
+   * 调用后不可再执行写入操作。
+   */
+  async close(): Promise<void> {
+    await this.sql.end()
+  }
+}

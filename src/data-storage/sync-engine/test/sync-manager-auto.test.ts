@@ -6,13 +6,19 @@ import { SyncManager } from '../src/sync-manager'
 import { SyncStateManager } from '../src/sync-state'
 import { loadConfigFromString } from '../src/config'
 import type { SyncSource, SyncReport } from '../src/source/base'
+import type { DbWriter } from '../src/sink/types'
 
-/** Mock DuckDBWriter 避免加载原生 duckdb.node 绑定 */
-class MockDuckDBWriter {
-  initialize = vi.fn().mockResolvedValue(undefined)
-  close = vi.fn()
-  insertCrypto = vi.fn().mockResolvedValue(undefined)
-  insertAStock = vi.fn().mockResolvedValue(undefined)
+/** Mock DbWriter 避免加载原生 duckdb.node 绑定 */
+const mockDbWriter: DbWriter = {
+  initialize: vi.fn().mockResolvedValue(undefined),
+  close: vi.fn().mockResolvedValue(undefined),
+  insertCrypto: vi.fn().mockResolvedValue(undefined),
+  insertAStock: vi.fn().mockResolvedValue(undefined),
+  insertAdjustFactor: vi.fn().mockResolvedValue(undefined),
+  insertStockInfo: vi.fn().mockResolvedValue(undefined),
+  insertPytdxFinancial: vi.fn().mockResolvedValue(undefined),
+  insertPytdxXdxr: vi.fn().mockResolvedValue(undefined),
+  insertPytdxCategory: vi.fn().mockResolvedValue(undefined),
 }
 
 class MockCryptoSource implements SyncSource {
@@ -51,7 +57,7 @@ describe('SyncManager.runAuto', () => {
       },
     }))
     const state = new SyncStateManager(statePath)
-    const db = new MockDuckDBWriter() as any
+    const db = mockDbWriter
     SyncManager.registerSource('MOCK', () => new MockCryptoSource())
     const manager = new SyncManager(config, state, db)
     const reports = await manager.runAuto()
@@ -72,7 +78,7 @@ describe('SyncManager.runAuto', () => {
       },
     }))
     const state = new SyncStateManager(statePath)
-    const db = new MockDuckDBWriter() as any
+    const db = mockDbWriter
     await db.initialize()
     SyncManager.registerSource('MOCK', () => new MockCryptoSource())
     const manager = new SyncManager(config, state, db)

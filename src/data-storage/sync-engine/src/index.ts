@@ -2,6 +2,15 @@ export { SyncManager } from './sync-manager'
 export { SyncStateManager } from './sync-state'
 export { type SyncConfig, type ExchangeConfig, type AutoSyncConfig, loadConfig, loadConfigFromString } from './config'
 export { DuckDBWriter } from './sink/db-writer'
+export { PgWriter } from './sink/pg-writer'
+export { type DbWriter, type DbWriterKind } from './sink/types'
+export type {
+  AdjustFactorRow,
+  StockInfoRow,
+  PytdxFinancialRow,
+  PytdxXdxrRow,
+  PytdxCategoryRow,
+} from './sink/types'
 export { type CryptoKlineRow, type AKlineRow } from './sink/db-writer'
 export { OkxAdapter } from './sources/okx/okx-adapter'
 export { TickFlowAdapter } from './sources/tickflow/tickflow-adapter'

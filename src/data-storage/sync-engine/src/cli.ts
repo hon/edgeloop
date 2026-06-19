@@ -9,6 +9,8 @@ import type { Writable } from 'node:stream'
 import { SyncManager } from './sync-manager'
 import { SyncStateManager } from './sync-state'
 import { DuckDBWriter } from './sink/db-writer'
+import { PgWriter } from './sink/pg-writer'
+import type { DbWriter } from './sink/types'
 import { loadConfig } from './config'
 import type { SymbolFilter } from './config'
 import { OkxAdapter } from './sources/okx/okx-adapter'
@@ -150,6 +152,25 @@ function parseArgs(): CliArgs {
   return args
 }
 
+/**
+ * 根据环境变量创建数据库写入器。
+ *
+ * - `DB_KIND=postgresql` → 使用 PgWriter（连接 DATABASE_URL）
+ * - 其他 / 未设置 → 使用 DuckDBWriter（保持向后兼容）
+ *
+ * @returns DbWriter 实例
+ */
+function createWriter(): DbWriter {
+  const dbKind = process.env.DB_KIND || 'duckdb'
+  if (dbKind === 'postgresql') {
+    const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+    console.log(`[CLI] 使用 PostgreSQL 写入端: ${pgUrl.replace(/\/\/.*@/, '//***@')}`)
+    return new PgWriter(pgUrl)
+  }
+  console.log(`[CLI] 使用 DuckDB 写入端: ${DB_PATH}`)
+  return new DuckDBWriter(DB_PATH)
+}
+
 async function main(): Promise<void> {
   const args = parseArgs()
 
@@ -178,7 +199,7 @@ async function main(): Promise<void> {
     }
     const config = loadConfig(CONFIG_PATH)
     const state = new SyncStateManager(STATE_PATH)
-    const db = new DuckDBWriter(DB_PATH)
+    const db = createWriter()
 
     try {
       await db.initialize()
@@ -213,7 +234,7 @@ async function main(): Promise<void> {
 
   const config = loadConfig(CONFIG_PATH)
   const state = new SyncStateManager(STATE_PATH)
-  const db = new DuckDBWriter(DB_PATH)
+  const db = createWriter()
 
   try {
     await db.initialize()

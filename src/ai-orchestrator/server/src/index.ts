@@ -10,7 +10,6 @@ import { registerEngineRoutes } from './routes/engine'
 import { registerAdminRoutes, DB_PATH } from './routes/admin'
 import {
   SyncManager,
-  DuckDBWriter,
   PgWriter,
   OkxAdapter,
   TickFlowAdapter,
@@ -88,21 +87,15 @@ function registerDataSources(): void {
 }
 
 /**
- * 根据环境变量创建数据库写入器实例。
+ * 创建数据库写入器（PostgreSQL + TimescaleDB）。
  */
 function createDbWriter(): DbWriter {
-  const dbKind = process.env.DB_KIND || 'duckdb'
-  if (dbKind === 'postgresql') {
-    const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
-    return new PgWriter(pgUrl)
-  }
-  return new DuckDBWriter(DB_PATH)
+  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+  return new PgWriter(pgUrl)
 }
 
 /**
- * 初始化数据库连接。
- *
- * 在 orchestrator 启动时根据 DB_KIND 创建 DuckDBWriter/PgWriter 实例并执行表结构迁移。
+ * 初始化数据库连接（PostgreSQL + TimescaleDB）。
  */
 async function initDB(): Promise<void> {
   db = createDbWriter()

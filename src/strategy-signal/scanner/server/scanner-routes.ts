@@ -1,10 +1,7 @@
-import type { LocalDataStore, PgDataStore } from '@hon/trading-agents/market-data'
+import type { PgDataStore } from '@hon/trading-agents/market-data'
 import type { FastifyInstance } from 'fastify'
 import { performScan } from './scanner-service'
 import type { ScanRequest } from './types'
-
-/** Scanner 可用的数据存储类型 */
-type DataStore = LocalDataStore | PgDataStore
 
 /**
  * 注册 Scanner 路由到 Fastify 实例。
@@ -12,11 +9,11 @@ type DataStore = LocalDataStore | PgDataStore
  * 提供 POST /scan（单个交易对扫描）和 POST /scan/batch（批量扫描）。
  *
  * @param app - Fastify 实例
- * @param store - 可选，数据存储实例
+ * @param store - 可选，PgDataStore 实例
  */
 export async function registerScannerRoutes(
   app: FastifyInstance,
-  store?: DataStore,
+  store?: PgDataStore,
 ): Promise<void> {
   /**
    * 执行扫描。

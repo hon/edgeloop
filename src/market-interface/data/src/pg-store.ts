@@ -10,7 +10,7 @@
 import postgres from 'postgres'
 import type { SymbolDescriptor, Interval, MarketDataEvent, Candle, EventMeta } from '@hon/trading-agents-types'
 import { parseSymbol } from '@hon/trading-agents-types'
-import type { QueryOptions, SyncStatus } from './local-store'
+import type { QueryOptions, SyncStatus } from './types'
 
 /** A 股交易所标识集合（与 LocalDataStore 共用） */
 const A_STOCK_EXCHANGES = new Set(['TICKFLOW', 'PYTDX'])

@@ -49,8 +49,6 @@
     "vitest": "^4.1.8"
   },
   "pnpm": {
-    "onlyBuiltDependencies": [
-      "duckdb"
-    ]
+    "onlyBuiltDependencies": []
   }
 }

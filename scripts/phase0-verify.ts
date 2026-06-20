@@ -585,7 +585,7 @@ function writeMarkdownReport(report: VerificationReport): string {
 async function main(): Promise<void> {
   const config = parseArgs()
   const dbPath = process.env.DUCKDB_PATH || path.resolve(process.cwd(), 'data', 'kline.db')
-  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
 
   console.log('Phase 0 验证脚本')
   console.log(`  DuckDB: ${dbPath}`)

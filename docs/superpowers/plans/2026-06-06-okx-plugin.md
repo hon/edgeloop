@@ -2,7 +2,7 @@
 
 > **给 agentic worker:** 使用 `subagent-driven-development`（推荐）或 `executing-plans` skill 按任务逐步实施。步骤使用复选框 `- [ ]` 语法跟踪。
 
-**目标:** 实现 `@hon/trading-agents/market-data-okx-plugin` 包，通过 `DataSourcePlugin` 接口提供 OKX 永续合约 K 线数据。
+**目标:** 实现 `@hon/edgeloop/market-data-okx-plugin` 包，通过 `DataSourcePlugin` 接口提供 OKX 永续合约 K 线数据。
 
 **架构:** `OkxClient`（HMAC 签名 REST 客户端）→ `Mappers`（OKX 数组转 Candle）→ `OkxPlugin`（DataSourcePlugin 实现）
 
@@ -23,7 +23,7 @@
 
 ```json
 {
-  "name": "@hon/trading-agents/market-data-okx-plugin",
+  "name": "@hon/edgeloop/market-data-okx-plugin",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -48,8 +48,8 @@
     "rxjs": "^7.8.0"
   },
   "devDependencies": {
-    "@hon/trading-agents-types": "workspace:*",
-    "@hon/trading-agents/market-data": "workspace:*",
+    "@hon/edgeloop-types": "workspace:*",
+    "@hon/edgeloop/market-data": "workspace:*",
     "@types/node": "^22.19.20",
     "tsup": "^8.4.0",
     "typescript": "^6.0.0",
@@ -142,7 +142,7 @@ cd packages/market-data-okx-plugin && npx tsc --noEmit
 // mappers.test.ts
 import { describe, it, expect } from 'vitest'
 import { okxCandleRowToCandle, intervalToOkxBar, parseSymbol } from './mappers'
-import { interval } from '@hon/trading-agents-types'
+import { interval } from '@hon/edgeloop-types'
 
 describe('parseSymbol', () => {
   it('extracts instId from OKX:BTC-USDT-SWAP', () => {
@@ -192,7 +192,7 @@ cd packages/market-data-okx-plugin && npx vitest run src/mappers.test.ts
 
 ```typescript
 // mappers.ts
-import type { Candle, Interval } from '@hon/trading-agents-types'
+import type { Candle, Interval } from '@hon/edgeloop-types'
 
 export function parseSymbol(symbol: string): string {
   const parts = symbol.split(':')
@@ -478,7 +478,7 @@ git commit -m "feat(okx): implement OkxClient with HMAC signing"
 // plugin.test.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { OkxPlugin } from './plugin'
-import { interval } from '@hon/trading-agents-types'
+import { interval } from '@hon/edgeloop-types'
 
 const mockFetch = vi.fn()
 globalThis.fetch = mockFetch
@@ -598,8 +598,8 @@ cd packages/market-data-okx-plugin && npx vitest run src/plugin.test.ts
 ```typescript
 // plugin.ts
 import { Observable } from 'rxjs'
-import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
-import type { MarketDataEvent, HistoricalQuery, SymbolDescriptor } from '@hon/trading-agents-types'
+import type { DataSourcePlugin } from '@hon/edgeloop/market-data'
+import type { MarketDataEvent, HistoricalQuery, SymbolDescriptor } from '@hon/edgeloop-types'
 import { OkxClient } from './client'
 import type { OkxClientConfig } from './types'
 import { parseSymbol, intervalToOkxBar, okxCandlesToCandles } from './mappers'
@@ -729,7 +729,7 @@ export type { OkxClientConfig } from './types'
 // integration.test.ts
 import { describe, it, expect } from 'vitest'
 import { OkxPlugin } from './plugin'
-import { interval } from '@hon/trading-agents-types'
+import { interval } from '@hon/edgeloop-types'
 
 // 需要环境变量 OKX_API_KEY, OKX_SECRET_KEY, OKX_PASSPHRASE
 // 如果未设置则跳过集成测试

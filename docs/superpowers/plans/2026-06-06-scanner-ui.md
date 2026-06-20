@@ -46,7 +46,7 @@ describe('GET /api/rules', () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @hon/trading-agents/scanner test -- src/scanner-metadata-routes.test.ts`
+Run: `pnpm --filter @hon/edgeloop/scanner test -- src/scanner-metadata-routes.test.ts`
 Expected: FAIL — `Cannot find module`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -70,7 +70,7 @@ export async function registerScannerMetadataRoutes(app: FastifyInstance): Promi
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `pnpm --filter @hon/trading-agents/scanner test -- src/scanner-metadata-routes.test.ts`
+Run: `pnpm --filter @hon/edgeloop/scanner test -- src/scanner-metadata-routes.test.ts`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -95,7 +95,7 @@ git commit -m "feat: add GET /api/rules endpoint for rule metadata"
 // scanner-all-routes.test.ts
 import Fastify from 'fastify'
 import { registerScannerAllRoutes } from './scanner-all-routes'
-import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
+import type { DataSourcePlugin } from '@hon/edgeloop/market-data'
 import { BehaviorSubject } from 'rxjs'
 
 function createMockPlugin(): DataSourcePlugin {
@@ -152,14 +152,14 @@ describe('POST /api/scan-all', () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @hon/trading-agents/scanner test -- src/scanner-all-routes.test.ts`
+Run: `pnpm --filter @hon/edgeloop/scanner test -- src/scanner-all-routes.test.ts`
 Expected: FAIL
 
 - [ ] **Step 3: Write minimal implementation**
 
 ```typescript
 // scanner-all-routes.ts
-import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
+import type { DataSourcePlugin } from '@hon/edgeloop/market-data'
 import type { FastifyInstance } from 'fastify'
 import { performScan } from './scanner-service'
 
@@ -207,12 +207,12 @@ export async function registerScannerAllRoutes(
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `pnpm --filter @hon/trading-agents/scanner test -- src/scanner-all-routes.test.ts`
+Run: `pnpm --filter @hon/edgeloop/scanner test -- src/scanner-all-routes.test.ts`
 Expected: PASS
 
 - [ ] **Step 5: Run all existing tests to confirm no regression**
 
-Run: `pnpm --filter @hon/trading-agents/scanner test`
+Run: `pnpm --filter @hon/edgeloop/scanner test`
 Expected: all 47+ tests pass
 
 - [ ] **Step 6: Commit**
@@ -233,7 +233,7 @@ git commit -m "feat: add POST /api/scan-all endpoint for full market scanning"
 - [ ] **Step 1: Add `@fastify/static` dependency**
 
 ```bash
-pnpm --filter @hon/trading-agents/scanner add @fastify/static
+pnpm --filter @hon/edgeloop/scanner add @fastify/static
 ```
 
 - [ ] **Step 2: Update `index.ts` to register new routes and static serving**
@@ -245,13 +245,13 @@ import fastifyStatic from '@fastify/static'
 import { config } from 'dotenv'
 config({ path: '../../.env' })
 import Fastify from 'fastify'
-import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
+import type { DataSourcePlugin } from '@hon/edgeloop/market-data'
 import { registerScannerRoutes } from './scanner-routes'
 import { registerScannerAllRoutes } from './scanner-all-routes'
 import { registerScannerMetadataRoutes } from './scanner-metadata-routes'
 import './rules'
-import { TickFlowPlugin } from '@hon/trading-agents/market-data-tickflow-plugin'
-import { OkxPlugin } from '@hon/trading-agents/market-data-okx-plugin'
+import { TickFlowPlugin } from '@hon/edgeloop/market-data-tickflow-plugin'
+import { OkxPlugin } from '@hon/edgeloop/market-data-okx-plugin'
 
 const PORT = Number(process.env.PORT) || 3000
 const HOST = process.env.HOST || '0.0.0.0'
@@ -327,12 +327,12 @@ main()
 
 - [ ] **Step 3: Verify server starts correctly**
 
-Run: `pnpm --filter @hon/trading-agents/scanner build`
+Run: `pnpm --filter @hon/edgeloop/scanner build`
 Expected: build succeeds
 
 - [ ] **Step 4: Run all tests**
 
-Run: `pnpm --filter @hon/trading-agents/scanner test`
+Run: `pnpm --filter @hon/edgeloop/scanner test`
 Expected: all tests pass
 
 - [ ] **Step 5: Commit**
@@ -359,7 +359,7 @@ git commit -m "feat: register scan-all and rules endpoints, add static file serv
 
 ```json
 {
-  "name": "@hon/trading-agents/scanner-ui",
+  "name": "@hon/edgeloop/scanner-ui",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -1113,7 +1113,7 @@ git commit -m "feat: wire up App.tsx with CSS styles"
 
 - [ ] **Step 1: Verify backend builds and tests pass**
 
-Run: `pnpm --filter @hon/trading-agents/scanner build && pnpm --filter @hon/trading-agents/scanner test`
+Run: `pnpm --filter @hon/edgeloop/scanner build && pnpm --filter @hon/edgeloop/scanner test`
 Expected: Build succeeds, all tests pass
 
 - [ ] **Step 2: Verify frontend builds**

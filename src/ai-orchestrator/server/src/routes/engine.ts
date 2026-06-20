@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { ErrorCodes } from '@hon/trading-agents/errors'
+import { ErrorCodes } from '@hon/edgeloop/errors'
 import { requireAuth } from '../middleware/auth'
 import { tradingEngineStub } from '../stubs/trading-engine'
 

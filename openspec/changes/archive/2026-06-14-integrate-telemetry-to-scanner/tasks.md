@@ -2,16 +2,16 @@
 
 ## 1. 添加 telemetry 依赖
 
-为 Scanner 服务添加 `@hon/trading-agents/telemetry` 运行时依赖。
+为 Scanner 服务添加 `@hon/edgeloop/telemetry` 运行时依赖。
 
 **文件：** `src/strategy-signal/scanner/package.json`
 
 在现有 `dependencies` 块中添加一行：
 ```json
-    "@hon/trading-agents/telemetry": "workspace:*",
+    "@hon/edgeloop/telemetry": "workspace:*",
 ```
 
-**验证：** `pnpm install` 后，`ls node_modules/@hon/trading-agents/telemetry` 存在。
+**验证：** `pnpm install` 后，`ls node_modules/@hon/edgeloop/telemetry` 存在。
 
 ## 2. 集成 telemetry 初始化代码
 
@@ -21,7 +21,7 @@
 
 在文件头部 imports 区域添加：
 ```typescript
-import { initialize, setupTelemetry } from '@hon/trading-agents/telemetry'
+import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
 ```
 
 在 `main()` 函数开头，创建 Fastify 实例之前添加：
@@ -41,8 +41,8 @@ async function main() {
 
 **验证：**
 ```bash
-pnpm --filter @hon/trading-agents/scanner build
-pnpm --filter @hon/trading-agents/scanner typecheck
+pnpm --filter @hon/edgeloop/scanner build
+pnpm --filter @hon/edgeloop/scanner typecheck
 ```
 
 ## 3. 验证端到端
@@ -54,13 +54,13 @@ pnpm --filter @hon/trading-agents/scanner typecheck
 pnpm install
 
 # 构建
-pnpm --filter @hon/trading-agents/scanner build
+pnpm --filter @hon/edgeloop/scanner build
 
 # 类型检查
-pnpm --filter @hon/trading-agents/scanner typecheck
+pnpm --filter @hon/edgeloop/scanner typecheck
 
 # 测试
-pnpm --filter @hon/trading-agents/scanner test
+pnpm --filter @hon/edgeloop/scanner test
 ```
 
 手动验证（可选，需启动服务）：
@@ -71,6 +71,6 @@ pnpm --filter @hon/trading-agents/scanner test
 
 - [ ] Spec 覆盖率：`specs/scanner-observability/spec.md` 中两项 Requirement 均对应代码实现
 - [ ] 无占位符：`grep -rn "TODO\|FIXME\|placeholder" src/strategy-signal/scanner/server/`
-- [ ] 类型一致性：`pnpm --filter @hon/trading-agents/scanner typecheck` 通过
+- [ ] 类型一致性：`pnpm --filter @hon/edgeloop/scanner typecheck` 通过
 - [ ] 构建通过：`pnpm build` 全量构建通过
 - [ ] 全量测试：`pnpm test` 全部通过（已知 pre-existing scanner tsconfig 无输入问题不在此范围）

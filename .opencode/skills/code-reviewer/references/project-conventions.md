@@ -1,4 +1,4 @@
-# 项目专属检查规则（trading-agents）
+# 项目专属检查规则（edgeloop）
 
 > 从 code-reviewer SKILL.md 提取。基于 AGENTS.md 的约定规范，审查时需逐项确认。
 

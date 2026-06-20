@@ -91,8 +91,8 @@
 
 | 包 | 路径 | 职责 |
 |---|------|------|
-| `@hon/trading-agents/errors` | `src/shared/errors/` | 统一错误码 + 错误类，纯类型包 |
-| `@hon/trading-agents/orchestrator` | `src/ai-orchestrator/server/` | Fastify 服务，依赖 `errors` 的类型 |
+| `@hon/edgeloop/errors` | `src/shared/errors/` | 统一错误码 + 错误类，纯类型包 |
+| `@hon/edgeloop/orchestrator` | `src/ai-orchestrator/server/` | Fastify 服务，依赖 `errors` 的类型 |
 
 `shared/proto/` 在 Phase 2 仅作为 .proto 源文件目录，**不是独立的 pnpm 包**。其对应的 TypeScript 接口类型直接定义在 `shared/core-types/` 中扩展，或放在 `ai-orchestrator/server/` 内部。Phase 3 引入 buf 后，`shared/proto/` 升级为独立包（`buf generate` 产出 TS 类型）。
 
@@ -215,7 +215,7 @@ export class AppError extends Error {
 // symbols 为空时表示全量扫描（对应 scan-all），非空时表示指定标的扫描（对应 /scan）。
 
 syntax = "proto3";
-package trading_agents.scanner;
+package edgeloop.scanner;
 
 message ScanRequest {
   string source = 1;
@@ -253,7 +253,7 @@ service Scanner {
 // src/shared/proto/engine.proto
 
 syntax = "proto3";
-package trading_agents.engine;
+package edgeloop.engine;
 
 message OrderRequest {
   string symbol = 1;

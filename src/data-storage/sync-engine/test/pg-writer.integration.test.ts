@@ -11,8 +11,8 @@ import postgres from 'postgres'
 import { PgWriter } from '../src/sink/pg-writer'
 import type { CryptoKlineRow, AKlineRow } from '../src/sink/schema'
 
-const ADMIN_URL = 'postgres://ta:ta_dev@localhost:5433/trading_agents'
-const TEST_DB = `trading_agents_test_writer_${Date.now()}_${process.pid}`
+const ADMIN_URL = 'postgres://ta:ta_dev@localhost:5433/edgeloop'
+const TEST_DB = `edgeloop_test_writer_${Date.now()}_${process.pid}`
 const TEST_DB_URL = `postgres://ta:ta_dev@localhost:5433/${TEST_DB}`
 
 let writer: PgWriter

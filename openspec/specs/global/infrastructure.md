@@ -38,14 +38,14 @@
 
 ### 需求: core-types 包发布
 
-`packages/core-types` SHALL 发布为 `@hon/trading-agents-types`。
+`packages/core-types` SHALL 发布为 `@hon/edgeloop-types`。
 
 - SHALL 导出 `openspec/specs/shared--core-types/spec.md` 中定义的所有类型
 - SHALL 是纯类型包，无运行时 JavaScript 逻辑
 
 ### 需求: market-data 包发布
 
-`packages/market-data` SHALL 发布为 `@hon/trading-agents/market-data`。
+`packages/market-data` SHALL 发布为 `@hon/edgeloop/market-data`。
 
 - SHALL 导出 `DataSourcePlugin` 接口、`registry` 对象
 - SHALL 使用 RxJS `Observable` 作为流式数据类型
@@ -56,5 +56,5 @@
 - **THEN** 所有 workspace 包的 `dist/` 目录被生成，包含 `.cjs`、`.mjs`、`.d.ts` 文件
 
 #### 场景: 运行单包测试
-- **WHEN** 执行 `pnpm test --filter @hon/trading-agents-types`
+- **WHEN** 执行 `pnpm test --filter @hon/edgeloop-types`
 - **THEN** 仅 `packages/core-types` 的测试被执行并通过

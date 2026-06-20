@@ -33,7 +33,7 @@ const als = new AsyncLocalStorage<SpanContext>()
  * ```
  */
 export function runInSpan<T>(name: string, fn: () => T): T {
-  const tracer = trace.getTracer('trading-agents')
+  const tracer = trace.getTracer('edgeloop')
   return tracer.startActiveSpan(name, (span) => {
     const traceId = span.spanContext().traceId
     const spanId = span.spanContext().spanId
@@ -102,7 +102,7 @@ export function enterSpan(span: Span): void {
  * ```
  */
 export async function runInSpanAsync<T>(name: string, fn: () => Promise<T>): Promise<T> {
-  const tracer = trace.getTracer('trading-agents')
+  const tracer = trace.getTracer('edgeloop')
   const span = tracer.startSpan(name)
   const traceId = span.spanContext().traceId
   const spanId = span.spanContext().spanId

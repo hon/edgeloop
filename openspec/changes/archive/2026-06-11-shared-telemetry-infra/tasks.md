@@ -27,7 +27,7 @@ src/shared/telemetry/
 
 ```json:package.json
 {
-  "name": "@hon/trading-agents/telemetry",
+  "name": "@hon/edgeloop/telemetry",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -103,7 +103,7 @@ export default defineConfig({
 })
 ```
 
-**验证：** `pnpm install` 安装依赖，`pnpm --filter @hon/trading-agents/telemetry build` 构建通过。
+**验证：** `pnpm install` 安装依赖，`pnpm --filter @hon/edgeloop/telemetry build` 构建通过。
 
 ---
 
@@ -238,7 +238,7 @@ describe('formatTraceParent', () => {
 })
 ```
 
-**验证：** `pnpm --filter @hon/trading-agents/telemetry test` 测试通过。
+**验证：** `pnpm --filter @hon/edgeloop/telemetry test` 测试通过。
 
 ---
 
@@ -259,7 +259,7 @@ const als = new AsyncLocalStorage<SpanContext>()
 
 /** 在当前 ALS 上下文中运行函数，自动创建 Span */
 export function runInSpan<T>(name: string, fn: () => T): T {
-  const tracer = trace.getTracer('trading-agents')
+  const tracer = trace.getTracer('edgeloop')
   return tracer.startActiveSpan(name, (span) => {
     const traceId = span.spanContext().traceId
     const spanId = span.spanContext().spanId
@@ -320,7 +320,7 @@ describe('runInSpan', () => {
 })
 ```
 
-**验证：** `pnpm --filter @hon/trading-agents/telemetry test` 测试通过。
+**验证：** `pnpm --filter @hon/edgeloop/telemetry test` 测试通过。
 
 ---
 
@@ -395,7 +395,7 @@ describe('initialize', () => {
 })
 ```
 
-**验证：** `pnpm --filter @hon/trading-agents/telemetry test` 测试通过。
+**验证：** `pnpm --filter @hon/edgeloop/telemetry test` 测试通过。
 
 ---
 
@@ -507,7 +507,7 @@ describe('enableSystemMetrics', () => {
 })
 ```
 
-**验证：** `pnpm --filter @hon/trading-agents/telemetry test` 测试通过。
+**验证：** `pnpm --filter @hon/edgeloop/telemetry test` 测试通过。
 
 ---
 
@@ -603,7 +603,7 @@ describe('fastifyTelemetryPlugin', () => {
 })
 ```
 
-**验证：** `pnpm --filter @hon/trading-agents/telemetry test` 测试通过。
+**验证：** `pnpm --filter @hon/edgeloop/telemetry test` 测试通过。
 
 ---
 
@@ -694,7 +694,7 @@ describe('createGrpcServerInterceptor', () => {
 })
 ```
 
-**验证：** `pnpm --filter @hon/trading-agents/telemetry test` 测试通过。
+**验证：** `pnpm --filter @hon/edgeloop/telemetry test` 测试通过。
 
 ---
 
@@ -710,7 +710,7 @@ export { createGrpcClientInterceptor, createGrpcServerInterceptor } from './grpc
 export type { TelemetryOptions, TraceContext, RequestLabels } from './types'
 ```
 
-**验证：** `tsc --noEmit` 类型检查通过，`pnpm --filter @hon/trading-agents/telemetry build` 构建通过。
+**验证：** `tsc --noEmit` 类型检查通过，`pnpm --filter @hon/edgeloop/telemetry build` 构建通过。
 
 ---
 
@@ -730,7 +730,7 @@ packages:
 
 注意：`src/shared/*` 已经存在，telemetry 会自动被包含。
 
-**验证：** `pnpm install && pnpm --filter @hon/trading-agents/telemetry build && pnpm --filter @hon/trading-agents/telemetry test` 全部通过。
+**验证：** `pnpm install && pnpm --filter @hon/edgeloop/telemetry build && pnpm --filter @hon/edgeloop/telemetry test` 全部通过。
 
 ---
 

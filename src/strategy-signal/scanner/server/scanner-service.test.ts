@@ -1,5 +1,5 @@
-import type { LocalDataStore } from '@hon/trading-agents/market-data'
-import type { Interval, MarketDataEvent } from '@hon/trading-agents-types'
+import type { LocalDataStore } from '@hon/edgeloop/market-data'
+import type { Interval, MarketDataEvent } from '@hon/edgeloop-types'
 import { describe, expect, it, vi } from 'vitest'
 import { performScan, performScanStreamed } from './scanner-service'
 import './rules'

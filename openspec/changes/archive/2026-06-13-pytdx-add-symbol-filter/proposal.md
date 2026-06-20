@@ -12,7 +12,7 @@ PytdxAdapter 已实现基础数据同步能力，但缺少标的过滤功能，�
 
 ### New Capabilities
 
-无新增 capability。`symbolFilter` 是 [data-storage--sync-engine--pytdx-source](https://github.com/hon/trading-agents/blob/main/openspec/specs/data-storage--sync-engine--pytdx-source/spec.md) 中已规划的 Phase 2.6 配置项，本次实现补齐。
+无新增 capability。`symbolFilter` 是 [data-storage--sync-engine--pytdx-source](https://github.com/hon/edgeloop/blob/main/openspec/specs/data-storage--sync-engine--pytdx-source/spec.md) 中已规划的 Phase 2.6 配置项，本次实现补齐。
 
 ### Modified Capabilities
 

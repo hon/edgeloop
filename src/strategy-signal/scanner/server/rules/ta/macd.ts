@@ -1,5 +1,5 @@
 import { MACD } from 'wickra'
-import type { Candle } from '@hon/trading-agents-types'
+import type { Candle } from '@hon/edgeloop-types'
 import type { ScanRule } from '../types'
 
 type MacdSignal = 'golden_cross' | 'death_cross' | 'histogram_positive' | 'histogram_negative'

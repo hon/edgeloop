@@ -14,7 +14,7 @@ export async function performScan(
 ): Promise<ScanResponse>
 
 // 变更后
-import type { LocalDataStore } from '@hon/trading-agents/market-data'
+import type { LocalDataStore } from '@hon/edgeloop/market-data'
 
 export async function performScan(
   store: LocalDataStore,
@@ -45,7 +45,7 @@ export async function registerScannerAllRoutes(
 ): Promise<void>
 
 // 变更后
-import type { LocalDataStore } from '@hon/trading-agents/market-data'
+import type { LocalDataStore } from '@hon/edgeloop/market-data'
 
 export async function registerScannerAllRoutes(
   app: FastifyInstance,

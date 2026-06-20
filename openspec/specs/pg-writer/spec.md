@@ -27,7 +27,7 @@ PgWriter SHALL 为以下每张表实现对应的 insert 方法：`kline_crypto`�
 PgWriter SHALL 在 `initialize()` 中执行 `migrations/001-init.sql`，确保表结构存在且 TimescaleDB Hypertable 已注册。
 
 #### Scenario: 首次初始化建表
-- **WHEN** PG 中不存在 trading_agents 库的表
+- **WHEN** PG 中不存在 edgeloop 库的表
 - **THEN** `initialize()` 后 7 张表和 5 个 Hypertable 全部创建
 
 #### Scenario: 重复初始化幂等

@@ -129,7 +129,7 @@ git diff --stat main...HEAD 2>/dev/null || git diff --stat --cached
 openspec status → 安全扫描 → 代码审查 → 检查 task 完成度 → ...
 ```
 
-## 项目专属检查（trading-agents）
+## 项目专属检查（edgeloop）
 
 基于 AGENTS.md 的约定规范。详细检查规则见 `references/project-conventions.md`。
 

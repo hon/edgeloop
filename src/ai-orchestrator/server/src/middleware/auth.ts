@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import { ErrorCodes } from '@hon/trading-agents/errors'
+import { ErrorCodes } from '@hon/edgeloop/errors'
 
 /**
  * 从环境变量读取的 API Key。

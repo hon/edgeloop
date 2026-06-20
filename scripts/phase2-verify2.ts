@@ -5,7 +5,7 @@ async function main() {
   // 验证1: 直接查询对比
   const params = { symbol: 'OKX:BTC/USDT', interval: '1h' as const, from: 0, to: Date.now() }
   
-  const pg = new PgDataStore('postgres://ta:ta_dev@localhost:5433/trading_agents')
+  const pg = new PgDataStore('postgres://ta:ta_dev@localhost:5433/edgeloop')
   const pgEvents = await pg.query(params)
   console.log('PG query:', pgEvents.length, 'events')
   if (pgEvents[0]) console.log('  first:', pgEvents[0].meta.symbol, pgEvents[0].payload.close)

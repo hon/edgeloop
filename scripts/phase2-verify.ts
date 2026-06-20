@@ -17,7 +17,7 @@ async function main() {
 
   // PG 端
   console.log('=== PG 端扫描 ===')
-  const pgStore = new PgDataStore('postgres://ta:ta_dev@localhost:5433/trading_agents')
+  const pgStore = new PgDataStore('postgres://ta:ta_dev@localhost:5433/edgeloop')
   const pgResults = await performScan(pgStore as any, params)
   console.log(`PG: ${pgResults.matched.length} 条匹配结果`)
   for (const r of pgResults.matched.slice(0, 3)) {

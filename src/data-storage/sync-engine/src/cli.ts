@@ -157,7 +157,7 @@ function parseArgs(): CliArgs {
  * @returns PgWriter 实例
  */
 function createWriter(): DbWriter {
-  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
   console.log(`[CLI] PostgreSQL 写入端: ${pgUrl.replace(/\/\/.*@/, '//***@')}`)
   return new PgWriter(pgUrl)
 }

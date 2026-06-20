@@ -18,8 +18,8 @@
 
 ### Requirement: 包导出
 
-`@hon/trading-agents-types` SHALL 从入口导出 `ToolDefinition` 和 `JSONSchema`。
+`@hon/edgeloop-types` SHALL 从入口导出 `ToolDefinition` 和 `JSONSchema`。
 
 #### Scenario: 导出新类型
-- **WHEN** `import { ToolDefinition, JSONSchema } from '@hon/trading-agents-types'`
+- **WHEN** `import { ToolDefinition, JSONSchema } from '@hon/edgeloop-types'`
 - **THEN** 类型可正常使用

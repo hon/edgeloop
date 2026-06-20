@@ -6,7 +6,7 @@ The system SHALL provide a Docker Compose configuration that starts a PostgreSQL
 #### Scenario: Docker environment starts successfully
 - **WHEN** developer runs `docker compose up -d`
 - **THEN** PG container is healthy within 30 seconds
-- **THEN** `pg_isready -U ta -d trading_agents` returns success
+- **THEN** `pg_isready -U ta -d edgeloop` returns success
 
 #### Scenario: Migration SQL executes without errors
 - **WHEN** `001-init.sql` is executed against the PG instance

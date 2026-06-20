@@ -107,7 +107,7 @@ DataSourcePlugin 从「解决核心矛盾的抽象」退化成了「打标签的
 
 ```typescript
 // sync-engine/src/source/okx-source.ts
-import { OkxPlugin } from '@hon/trading-agents/market-data-okx-plugin'
+import { OkxPlugin } from '@hon/edgeloop/market-data-okx-plugin'
 
 export class OkxSource implements SyncSource {
   private plugin: OkxPlugin  // ← sync-engine 依赖了本该属于消费者侧的插件
@@ -125,7 +125,7 @@ export class OkxSource implements SyncSource {
 
 `OkxPlugin` 本属于 `market-interface/plugins/`（消费者侧），但 `sync-engine/data-storage/sync-engine/` 反向依赖了它，导致：
 
-- `sync-engine` 需要将 `@hon/trading-agents/market-data-okx-plugin` 作为依赖
+- `sync-engine` 需要将 `@hon/edgeloop/market-data-okx-plugin` 作为依赖
 - 数据流多了一层无意义的打包-拆包（`RawRow → MarketDataEvent → RawRow`）
 - 职责混淆：`DataSourcePlugin` 同时扮演了「消费者统一接口」和 「sync-engine HTTP 客户端」两个角色
 
@@ -459,8 +459,8 @@ await registerScannerRoutes(app, plugins['local'] ?? plugins['tickflow'])
 
 ```diff
 // scanner-routes.ts —— 函数签名变更
-- import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
-+ import type { LocalDataStore } from '@hon/trading-agents/market-data'
+- import type { DataSourcePlugin } from '@hon/edgeloop/market-data'
++ import type { LocalDataStore } from '@hon/edgeloop/market-data'
 
 - export async function registerScannerRoutes(
 -   app: FastifyInstance,
@@ -620,11 +620,11 @@ Phase D
 
 | 包 | 改动类型 |
 |---|---------|
-| `@hon/trading-agents/market-data` | 新增 `LocalDataStore`，移除 `DataSourcePlugin` / `Registry` |
-| `@hon/trading-agents/market-data-okx-plugin` | 移除（代码迁至 `sync-engine/sources/okx/`） |
-| `@hon/trading-agents/market-data-tickflow-plugin` | 移除（代码迁至 `sync-engine/sources/tickflow/`） |
-| `@hon/trading-agents/market-data-local` | 移除（逻辑吸收进 `LocalDataStore`） |
-| `@hon/trading-agents/market-data-sync` | 新增 adapter + proxy.ts + schema.ts，移除旧 source，schema 集中化 |
+| `@hon/edgeloop/market-data` | 新增 `LocalDataStore`，移除 `DataSourcePlugin` / `Registry` |
+| `@hon/edgeloop/market-data-okx-plugin` | 移除（代码迁至 `sync-engine/sources/okx/`） |
+| `@hon/edgeloop/market-data-tickflow-plugin` | 移除（代码迁至 `sync-engine/sources/tickflow/`） |
+| `@hon/edgeloop/market-data-local` | 移除（逻辑吸收进 `LocalDataStore`） |
+| `@hon/edgeloop/market-data-sync` | 新增 adapter + proxy.ts + schema.ts，移除旧 source，schema 集中化 |
 
 ### 消费者需要修改的地方
 

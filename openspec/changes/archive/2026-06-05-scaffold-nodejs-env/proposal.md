@@ -8,8 +8,8 @@
 - 创建根 `package.json`（pnpm workspace 配置）
 - 创建 `tsconfig.json` 基础配置 + 各包的 `tsconfig.json`
 - 创建目录结构：`apps/`、`packages/`
-- 初始化 `packages/core-types`（`@hon/trading-agents-types`），实现数据类型规范
-- 初始化 `packages/market-data`（`@hon/trading-agents/market-data`），实现市场数据包规范
+- 初始化 `packages/core-types`（`@hon/edgeloop-types`），实现数据类型规范
+- 初始化 `packages/market-data`（`@hon/edgeloop/market-data`），实现市场数据包规范
 - 配置开发工具链：ESLint、测试框架
 - 确保 `pnpm build` / `pnpm test` 能运行通过
 
@@ -19,8 +19,8 @@
 - `infrastructure`: 项目工程基础设施 — monorepo 配置、TypeScript 编译、构建脚本、代码规范工具
 
 ### Modified Capabilities
-- `data-types`: 从 spec 设计文档落地为可发布的 npm 包（`@hon/trading-agents-types`），包含完整的 TypeScript 类型定义和导出
-- `market-data`: 从 spec 设计文档落地为 npm 包（`@hon/trading-agents/market-data`），包含插件接口定义、注册机制、RxJS 流式骨架
+- `data-types`: 从 spec 设计文档落地为可发布的 npm 包（`@hon/edgeloop-types`），包含完整的 TypeScript 类型定义和导出
+- `market-data`: 从 spec 设计文档落地为 npm 包（`@hon/edgeloop/market-data`），包含插件接口定义、注册机制、RxJS 流式骨架
 
 ## Impact
 

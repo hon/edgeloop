@@ -110,7 +110,7 @@ export class PytdxAdapter implements SyncSource {
 **验证方法**：
 ```bash
 # 编译检查
-cd /Users/hon/dad/work/ai-coding/trading-agents && pnpm -F @hon/trading-agents/sync-engine build 2>&1
+cd /Users/hon/dad/work/ai-coding/edgeloop && pnpm -F @hon/edgeloop/sync-engine build 2>&1
 ```
 
 ---
@@ -154,7 +154,7 @@ SyncManager.registerSource('PYTDX', () => new PytdxAdapter({
 
 **验证方法**：
 ```bash
-cd /Users/hon/dad/work/ai-coding/trading-agents && pnpm -F @hon/trading-agents/sync-engine build 2>&1
+cd /Users/hon/dad/work/ai-coding/edgeloop && pnpm -F @hon/edgeloop/sync-engine build 2>&1
 ```
 
 ---
@@ -211,14 +211,14 @@ cd /Users/hon/dad/work/ai-coding/trading-agents && pnpm -F @hon/trading-agents/s
 **验证方法**：
 ```bash
 # 确认 JSON 语法正确
-cd /Users/hon/dad/work/ai-coding/trading-agents && python3 -c "import json; json.load(open('data/market-data-sync/sync.config.json'))" && echo "JSON valid"
+cd /Users/hon/dad/work/ai-coding/edgeloop && python3 -c "import json; json.load(open('data/market-data-sync/sync.config.json'))" && echo "JSON valid"
 ```
 
 ### 3.2 运行一次验证
 
 执行 PYTDX 全量回填验证日线数据可正常同步：
 ```bash
-cd /Users/hon/dad/work/ai-coding/trading-agents && pnpm sync --exchange PYTDX --full 2>&1
+cd /Users/hon/dad/work/ai-coding/edgeloop && pnpm sync --exchange PYTDX --full 2>&1
 ```
 
 > 此命令执行全量回填（仅回填未同步过的标的），预期输出过滤统计日志和同步报告。
@@ -230,5 +230,5 @@ cd /Users/hon/dad/work/ai-coding/trading-agents && pnpm sync --exchange PYTDX --
 - [x] Spec 覆盖：所有 spec requirement 有对应实现代码
 - [x] Placeholder 扫描：无 `// TODO` 或占位实现残留
 - [x] 类型一致性：`SymbolFilter` 类型与 `config.ts` 定义一致，无重复定义
-- [x] 编译通过：`pnpm -F @hon/trading-agents/market-data-sync build` ESM/CJS 成功（DTS 的 okx 预存错误无关）
+- [x] 编译通过：`pnpm -F @hon/edgeloop/market-data-sync build` ESM/CJS 成功（DTS 的 okx 预存错误无关）
 - [x] 日志格式：过滤日志格式与 TICKFLOW 一致（`[PYTDX]` 前缀）

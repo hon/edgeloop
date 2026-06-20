@@ -2,7 +2,7 @@
 
 ## 概述
 
-股票扫描器是 trading-agents 的第一个应用层服务。它接收用户的扫描条件，从已有数据源（OKX、TickFlow）拉取 K 线数据，执行一组规则（AND 逻辑），返回所有条件全部满足的标的列表。
+股票扫描器是 edgeloop 的第一个应用层服务。它接收用户的扫描条件，从已有数据源（OKX、TickFlow）拉取 K 线数据，执行一组规则（AND 逻辑），返回所有条件全部满足的标的列表。
 
 当前为 Phase 1——单体应用，所有逻辑在 `apps/scanner/` 内实现。后续版本再抽取为可复用的 Fastify plugin 包。
 
@@ -138,8 +138,8 @@ Phase 1 包含以下 3 条规则（按类别分组），作为最小可用集：
     "fastify": "^5.x",
     "rxjs": "^7.8.0",
     "wickra": "^0.5.8",
-    "@hon/trading-agents/market-data": "workspace:*",
-    "@hon/trading-agents-types": "workspace:*"
+    "@hon/edgeloop/market-data": "workspace:*",
+    "@hon/edgeloop-types": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22",

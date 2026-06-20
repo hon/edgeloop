@@ -1,13 +1,13 @@
-# @hon/trading-agents/market-data
+# @hon/edgeloop/market-data
 
 市场数据核心包。提供 `PgDataStore`（PostgreSQL+TimescaleDB）数据查询，是消费者的统一数据入口。
 
 ## 快速开始
 
 ```ts
-import { PgDataStore } from '@hon/trading-agents/market-data'
+import { PgDataStore } from '@hon/edgeloop/market-data'
 
-const store = new PgDataStore('postgres://ta:ta_dev@localhost:5432/trading_agents')
+const store = new PgDataStore('postgres://ta:ta_dev@localhost:5432/edgeloop')
 
 // 查询历史 K 线
 const candles = await store.query({

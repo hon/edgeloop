@@ -375,7 +375,7 @@ async function main(): Promise<void> {
   console.log(`  DuckDB 写入: ${duckInserted.toLocaleString()} 行, ${duckMs}ms`)
 
   // PG 写入
-  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
   console.log(`\n写入 PostgreSQL: ${pgUrl.replace(/\/\/.*@/, '//***@')}`)
   const startPG = Date.now()
   const pgInserted = await writePG(rows, pgUrl)

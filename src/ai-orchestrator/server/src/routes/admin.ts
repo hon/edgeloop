@@ -18,7 +18,7 @@ import {
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ErrorCodes } from '@hon/trading-agents/errors'
+import { ErrorCodes } from '@hon/edgeloop/errors'
 import { requireAuth } from '../middleware/auth'
 import {
   SyncManager,
@@ -26,11 +26,11 @@ import {
   PgWriter,
   loadConfig,
   loadConfigFromString,
-} from '@hon/trading-agents/market-data-sync'
-import type { SyncConfig, AutoSyncConfig } from '@hon/trading-agents/market-data-sync'
+} from '@hon/edgeloop/market-data-sync'
+import type { SyncConfig, AutoSyncConfig } from '@hon/edgeloop/market-data-sync'
 
 /**
- * 计算项目根目录（trading-agents 仓库根路径）。
+ * 计算项目根目录（edgeloop 仓库根路径）。
  *
  * 兼容两种运行模式：
  * - tsx dev 模式：_currentDir = src/ai-orchestrator/server/src/routes/，需上溯 5 级
@@ -527,7 +527,7 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
     try {
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
-      const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+      const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
       const db = new PgWriter(pgUrl)
       await db.initialize()
 
@@ -680,7 +680,7 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
 
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
-      const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+      const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
       const db = new PgWriter(pgUrl)
       await db.initialize()
 
@@ -778,7 +778,7 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
     try {
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
-      const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+      const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
       const db = new PgWriter(pgUrl)
       await db.initialize()
 

@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import dotenv from 'dotenv'
-import { initialize, setupTelemetry } from '@hon/trading-agents/telemetry'
+import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
 import { registerScannerRoutes } from './routes/scan'
 import { registerEngineRoutes } from './routes/engine'
 import { registerAdminRoutes, DB_PATH } from './routes/admin'
@@ -14,8 +14,8 @@ import {
   OkxAdapter,
   TickFlowAdapter,
   PytdxAdapter,
-} from '@hon/trading-agents/market-data-sync'
-import type { SyncSource, DbWriter } from '@hon/trading-agents/market-data-sync'
+} from '@hon/edgeloop/market-data-sync'
+import type { SyncSource, DbWriter } from '@hon/edgeloop/market-data-sync'
 
 // 兼容 CJS/ESM 双模式：CJS 用 __dirname，ESM 用 import.meta.url
 const currentDir = typeof __dirname !== 'undefined'
@@ -90,7 +90,7 @@ function registerDataSources(): void {
  * 创建数据库写入器（PostgreSQL + TimescaleDB）。
  */
 function createDbWriter(): DbWriter {
-  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
   return new PgWriter(pgUrl)
 }
 

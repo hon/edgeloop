@@ -1,7 +1,7 @@
 # 数据类型规范
 
 ## 概述
-所有包共享的核心类型定义。发布为 `@hon/trading-agents-types`。
+所有包共享的核心类型定义。发布为 `@hon/edgeloop-types`。
 
 ## 时间戳
 - 所有时间戳使用 Unix 毫秒 (`number`)
@@ -109,7 +109,7 @@ type MarketDataEvent =
 
 ### 需求: 包导出结构
 
-包 `@hon/trading-agents-types` SHALL 通过单一入口 `index.ts` 导出所有公开类型。
+包 `@hon/edgeloop-types` SHALL 通过单一入口 `index.ts` 导出所有公开类型。
 
 - SHALL 导出 `MarketDataEvent` union 及其所有子类型
 - SHALL 导出 `EventMeta`、`Candle`、`Trade`、`Quote`、`OrderBook`、`OrderBookEntry`
@@ -172,10 +172,10 @@ interface ToolDefinition {
 
 ### 需求: 包导出
 
-`@hon/trading-agents-types` SHALL 从入口导出 `ToolDefinition` 和 `JSONSchema`。
+`@hon/edgeloop-types` SHALL 从入口导出 `ToolDefinition` 和 `JSONSchema`。
 
 #### 场景: 导出新类型
-- **WHEN** `import { ToolDefinition, JSONSchema } from '@hon/trading-agents-types'`
+- **WHEN** `import { ToolDefinition, JSONSchema } from '@hon/edgeloop-types'`
 - **THEN** 类型可正常使用
 
 ## 历史数据查询

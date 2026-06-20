@@ -1,4 +1,4 @@
-import type { Candle } from '@hon/trading-agents-types'
+import type { Candle } from '@hon/edgeloop-types'
 import type { ScanRule } from '../types'
 
 function sma(candles: Candle[], period: number): number[] {

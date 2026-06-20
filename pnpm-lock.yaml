@@ -35,13 +35,13 @@ importers:
       '@fastify/static':
         specifier: ^9.1.3
         version: 9.1.3
-      '@hon/trading-agents/errors':
+      '@hon/edgeloop/errors':
         specifier: workspace:*
         version: link:../../shared/errors
-      '@hon/trading-agents/market-data-sync':
+      '@hon/edgeloop/market-data-sync':
         specifier: workspace:*
         version: link:../../data-storage/sync-engine
-      '@hon/trading-agents/telemetry':
+      '@hon/edgeloop/telemetry':
         specifier: workspace:*
         version: link:../../shared/telemetry
       dotenv:
@@ -155,7 +155,7 @@ importers:
 
   src/data-storage/sync-engine:
     dependencies:
-      '@hon/trading-agents-types':
+      '@hon/edgeloop-types':
         specifier: workspace:*
         version: link:../../shared/core-types
       dotenv:
@@ -193,7 +193,7 @@ importers:
         specifier: ^7.8.0
         version: 7.8.2
     devDependencies:
-      '@hon/trading-agents-types':
+      '@hon/edgeloop-types':
         specifier: workspace:*
         version: link:../../shared/core-types
       '@types/node':
@@ -275,13 +275,13 @@ importers:
       '@fastify/static':
         specifier: ^9.1.3
         version: 9.1.3
-      '@hon/trading-agents-types':
+      '@hon/edgeloop-types':
         specifier: workspace:*
         version: link:../../shared/core-types
-      '@hon/trading-agents/market-data':
+      '@hon/edgeloop/market-data':
         specifier: workspace:*
         version: link:../../market-interface/data
-      '@hon/trading-agents/telemetry':
+      '@hon/edgeloop/telemetry':
         specifier: workspace:*
         version: link:../../shared/telemetry
       dotenv:

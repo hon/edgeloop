@@ -8,8 +8,8 @@
  * @see {@link ../../../../openspec/specs/global/postgresql-timescaledb-migration.md | 迁移设计 §4.2}
  */
 import postgres from 'postgres'
-import type { SymbolDescriptor, Interval, MarketDataEvent, Candle, EventMeta } from '@hon/trading-agents-types'
-import { parseSymbol } from '@hon/trading-agents-types'
+import type { SymbolDescriptor, Interval, MarketDataEvent, Candle, EventMeta } from '@hon/edgeloop-types'
+import { parseSymbol } from '@hon/edgeloop-types'
 import type { QueryOptions, SyncStatus } from './types'
 
 /** A 股交易所标识集合（与 LocalDataStore 共用） */
@@ -53,7 +53,7 @@ interface PGCandleRow {
  *
  * @example
  * ```ts
- * const store = new PgDataStore('postgres://ta:ta_dev@localhost:5432/trading_agents')
+ * const store = new PgDataStore('postgres://ta:ta_dev@localhost:5432/edgeloop')
  * const events = await store.query({ symbol: 'OKX:BTC/USDT', interval: '1h', from: 0, to: Date.now() })
  * ```
  */

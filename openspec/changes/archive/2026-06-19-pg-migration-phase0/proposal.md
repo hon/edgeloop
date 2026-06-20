@@ -25,4 +25,4 @@ PostgreSQL + TimescaleDB 迁移（`openspec/specs/global/postgresql-timescaledb-
 - **新增依赖**：`postgres.js`（sync-engine/package.json，用于验证脚本连接 PG）
 - **Docker**：需要本地 Docker 运行 `timescale/timescaledb:latest-pg17`
 - **现有代码**：零修改，Phase 0 所有产物独立于现有业务流程
-- **环境变量**：新增 `DATABASE_URL`（默认 `postgres://ta:ta_dev@localhost:5432/trading_agents`）
+- **环境变量**：新增 `DATABASE_URL`（默认 `postgres://ta:ta_dev@localhost:5432/edgeloop`）

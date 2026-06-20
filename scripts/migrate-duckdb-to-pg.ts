@@ -8,7 +8,7 @@
  * 使用 ROUND(value, N) 显式截断，确保精度与 PG DECIMAL(N, M) 一致。
  *
  * 用法:
- *   DATABASE_URL=postgres://ta:ta_dev@localhost:5432/trading_agents \
+ *   DATABASE_URL=postgres://ta:ta_dev@localhost:5432/edgeloop \
  *   DUCKDB_PATH=data/market-data-sync/kline.db \
  *   npx tsx scripts/migrate-duckdb-to-pg.ts
  */
@@ -16,7 +16,7 @@ import Database from 'duckdb'
 import postgres from 'postgres'
 import * as path from 'node:path'
 
-const PG_URL = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+const PG_URL = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
 const DUCKDB_PATH = process.env.DUCKDB_PATH || path.resolve(process.cwd(), 'data', 'market-data-sync', 'kline.db')
 
 interface TableMigration {

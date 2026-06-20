@@ -7,7 +7,7 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
 
-vi.mock('@hon/trading-agents/market-data-sync', () => ({
+vi.mock('@hon/edgeloop/market-data-sync', () => ({
   SyncManager: class {
     static registerSource = vi.fn()
     static getRegisteredSources = vi.fn().mockReturnValue(['OKX', 'TICKFLOW'])

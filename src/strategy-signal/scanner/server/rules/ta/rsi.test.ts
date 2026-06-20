@@ -1,4 +1,4 @@
-import type { Candle } from '@hon/trading-agents-types'
+import type { Candle } from '@hon/edgeloop-types'
 import { describe, expect, it } from 'vitest'
 import { rsiRule } from './rsi'
 

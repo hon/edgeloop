@@ -28,5 +28,5 @@ _无。本次变更全部为新增能力，不修改已有 spec 的需求。_
 | `src/ai-orchestrator/server/` (修改) | 新增 `routes/admin.ts`（~300 行），`index.ts` 增加注册和初始化逻辑（~30 行），新增 `pnpm-workspace.yaml` 条目 |
 | `src/data-storage/sync-engine/` (修改) | 新增 `getRegisteredSources()` 方法（~5 行），可选新增 `getSessions()` 或聚合方法（~30 行），新增日志模块（~50 行） |
 | `src/shared/` (无变更) | 复用现有 `core-types`、`errors`、`telemetry` |
-| 依赖新增 | orchestrator 新增 `@hon/trading-agents/market-data-sync` 依赖；admin/web 新增 React 19、Vite 等前端依赖 |
+| 依赖新增 | orchestrator 新增 `@hon/edgeloop/market-data-sync` 依赖；admin/web 新增 React 19、Vite 等前端依赖 |
 | 构建 | admin/web 需独立的 `vite build` 步骤；orchestrator 启动时加载其构建产物 |

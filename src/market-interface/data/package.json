@@ -1,5 +1,5 @@
 {
-  "name": "@hon/trading-agents/market-data",
+  "name": "@hon/edgeloop/market-data",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -27,7 +27,7 @@
     "rxjs": "^7.8.0"
   },
   "devDependencies": {
-    "@hon/trading-agents-types": "workspace:*",
+    "@hon/edgeloop-types": "workspace:*",
     "@types/node": "^22.19.20",
     "tsup": "^8.4.0",
     "typescript": "^6.0.0",

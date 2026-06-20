@@ -72,7 +72,7 @@ const PYTDX_CATEGORY_COLUMNS = [
  *
  * @example
  * ```ts
- * const writer = new PgWriter('postgres://ta:ta_dev@localhost:5432/trading_agents')
+ * const writer = new PgWriter('postgres://ta:ta_dev@localhost:5432/edgeloop')
  * await writer.initialize()
  * await writer.insertCrypto([{ exchange: 'OKX', symbol: 'BTC/USDT', ... }])
  * await writer.close()

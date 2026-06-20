@@ -1,5 +1,5 @@
 import { PassThrough } from 'node:stream'
-import type { PgDataStore } from '@hon/trading-agents/market-data'
+import type { PgDataStore } from '@hon/edgeloop/market-data'
 import type { FastifyInstance } from 'fastify'
 import { performScan, performScanStreamed } from './scanner-service'
 import type { SSEEmitter } from './scanner-service'
@@ -83,7 +83,7 @@ export async function registerScannerAllRoutes(
     }
 
     // 先获取可用标的，避免在 SSE 流建立后因获取失败导致 Fastify 默认 500 JSON
-    let descriptors: import('@hon/trading-agents-types').SymbolDescriptor[]
+    let descriptors: import('@hon/edgeloop-types').SymbolDescriptor[]
     try {
       descriptors = await store.getAvailableSymbols({ source })
     } catch (error) {

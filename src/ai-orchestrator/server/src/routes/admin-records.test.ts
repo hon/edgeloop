@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 // Mock sync-engine 依赖以允许 import admin.ts
-vi.mock('@hon/trading-agents/market-data-sync', () => ({
+vi.mock('@hon/edgeloop/market-data-sync', () => ({
   SyncManager: class { static registerSource = vi.fn() },
   SyncStateManager: class { constructor() {} },
   DuckDBWriter: class { constructor() {} },
@@ -17,7 +17,7 @@ vi.mock('@hon/trading-agents/market-data-sync', () => ({
   loadConfigFromString: vi.fn(),
 }))
 
-vi.mock('@hon/trading-agents/errors', () => ({
+vi.mock('@hon/edgeloop/errors', () => ({
   ErrorCodes: {},
 }))
 

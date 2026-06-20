@@ -186,7 +186,7 @@ async initialize(): Promise<void> {
 
 - [x] 1.8 在 `schema.ts` 中导出 `parseExpectedSchema` 类型和函数，供测试使用
 
-**验证**：`npm -w @hon/trading-agents/market-data-sync run build` 编译通过。
+**验证**：`npm -w @hon/edgeloop/market-data-sync run build` 编译通过。
 
 ## 2. LocalDataStore 默认按 data_source 过滤
 
@@ -241,7 +241,7 @@ private async queryAKline(
 }
 ```
 
-**验证**：运行 `npm -w @hon/trading-agents/data run test` 确认测试通过。
+**验证**：运行 `npm -w @hon/edgeloop/data run test` 确认测试通过。
 
 ## 3. 测试覆盖
 
@@ -269,7 +269,7 @@ function makeAStockRow(overrides: Partial<Record<string, unknown>> = {}): Record
 }
 ```
 
-**验证**：`npm -w @hon/trading-agents/data run test` 通过。
+**验证**：`npm -w @hon/edgeloop/data run test` 通过。
 
 - [x] 3.2 在 `local-store.test.ts` 中新增测试用例：验证 `TICKFLOW:` 前缀自动添加 `AND data_source = 'TICKFLOW'`
 
@@ -288,15 +288,15 @@ it('TICKFLOW 前缀自动添加 data_source 过滤', async () => {
 })
 ```
 
-**验证**：`npm -w @hon/trading-agents/data run test` 新增用例通过。
+**验证**：`npm -w @hon/edgeloop/data run test` 新增用例通过。
 
 - [x] 3.3 在 `db-writer.test.ts` 中新增迁移逻辑测试：创建缺少列的表，调用 `initialize()` 后验证结构对齐
 
-**验证**：`npm -w @hon/trading-agents/market-data-sync run test` 通过。
+**验证**：`npm -w @hon/edgeloop/market-data-sync run test` 通过。
 
 - [x] 3.4 在 `schema.test.ts` 中新增 `parseExpectedSchema` 的解析验证测试
 
-**验证**：`npm -w @hon/trading-agents/market-data-sync run test` 通过。
+**验证**：`npm -w @hon/edgeloop/market-data-sync run test` 通过。
 
 ## 4. 端到端验证
 

@@ -200,7 +200,7 @@ openspec status → 安全扫描 → 检查 task 完成度 → ...
 
 ## 领域特化规则（本项目的额外检查）
 
-针对 trading-agents 项目的特有模式：
+针对 edgeloop 项目的特有模式：
 
 - **Scanner 配置**：`src/strategy-signal/scanner/server/` 下的配置文件搜索 `password`、`secret`、`key` 字段
 - **数据源插件**：`src/market-interface/plugins/*/` 下检查 `fetch` 调用是否使用 HTTPS

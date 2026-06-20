@@ -66,7 +66,7 @@
 已实现的模块用 `✅` 标注，计划中的用 `📋`，未展开的用 `🔲` 占位。
 
 ```
-trading-agents/
+edgeloop/
 ├── src/
 │   ├── apps/
 │   │   ├── dashboard/             ✅ Scanner 仪表盘

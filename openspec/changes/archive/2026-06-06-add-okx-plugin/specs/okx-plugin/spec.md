@@ -4,7 +4,7 @@
 
 OKX 永续合约市场数据插件。通过 `DataSourcePlugin` 接口接入系统，提供 K 线数据查询功能。
 
-包名: `@hon/trading-agents/market-data-okx-plugin`
+包名: `@hon/edgeloop/market-data-okx-plugin`
 目录: `packages/market-data-okx-plugin/`
 
 ## 数据流
@@ -164,7 +164,7 @@ OKX K 线 API 返回 `string[][]`，每行：
 
 ### Requirement: 包导出结构
 
-包 `@hon/trading-agents/market-data-okx-plugin` SHALL 通过单一入口 `index.ts` 导出以下内容：
+包 `@hon/edgeloop/market-data-okx-plugin` SHALL 通过单一入口 `index.ts` 导出以下内容：
 
 - `OkxClient` 类
 - `OkxPlugin` 类
@@ -172,7 +172,7 @@ OKX K 线 API 返回 `string[][]`，每行：
 
 #### Scenario: 消费者导入
 
-- **WHEN** 消费者导入 `@hon/trading-agents/market-data-okx-plugin`
+- **WHEN** 消费者导入 `@hon/edgeloop/market-data-okx-plugin`
 - **THEN** 可访问 `OkxClient`、`OkxPlugin`、`OkxClientConfig`
 
 ### Requirement: 未来 WebSocket 扩展预留
@@ -187,13 +187,13 @@ OKX K 线 API 返回 `string[][]`，每行：
 
 ```json
 {
-  "name": "@hon/trading-agents/market-data-okx-plugin",
+  "name": "@hon/edgeloop/market-data-okx-plugin",
   "dependencies": {
     "rxjs": "^7.8.0"
   },
   "devDependencies": {
-    "@hon/trading-agents-types": "workspace:*",
-    "@hon/trading-agents/market-data": "workspace:*"
+    "@hon/edgeloop-types": "workspace:*",
+    "@hon/edgeloop/market-data": "workspace:*"
   }
 }
 ```

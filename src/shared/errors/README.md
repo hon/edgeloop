@@ -1,18 +1,18 @@
-# @hon/trading-agents/errors
+# @hon/edgeloop/errors
 
 统一错误码和错误类型包。为整个 monorepo 提供分层编码的错误码系统（`ErrorCodes`）和可携带业务错误码的 `AppError` 类。
 
 ## 快速开始
 
 ```bash
-pnpm --filter @hon/trading-agents/errors build
-pnpm --filter @hon/trading-agents/errors test
+pnpm --filter @hon/edgeloop/errors build
+pnpm --filter @hon/edgeloop/errors test
 ```
 
 ### 使用示例
 
 ```ts
-import { ErrorCodes, AppError } from '@hon/trading-agents/errors'
+import { ErrorCodes, AppError } from '@hon/edgeloop/errors'
 
 // 使用预定义错误码
 throw new AppError(ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code)

@@ -8,12 +8,12 @@
 **Migration**: 消费者直接使用 `LocalDataStore` 替代 `DataSourcePlugin`：
 ```typescript
 // 旧方式
-import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
+import type { DataSourcePlugin } from '@hon/edgeloop/market-data'
 const plugins: Record<string, DataSourcePlugin> = {}
 plugins[plugin.id] = plugin
 
 // 新方式
-import { LocalDataStore } from '@hon/trading-agents/market-data'
+import { LocalDataStore } from '@hon/edgeloop/market-data'
 const store = new LocalDataStore(dbPath)
 ```
 
@@ -21,14 +21,14 @@ const store = new LocalDataStore(dbPath)
 
 ### Requirement: 包导出结构
 
-包 `@hon/trading-agents/market-data` SHALL 通过单一入口 `index.ts` 导出以下内容：
+包 `@hon/edgeloop/market-data` SHALL 通过单一入口 `index.ts` 导出以下内容：
 
 - `LocalDataStore` 类
 - `QueryOptions` 接口
 - `SyncStatus` 接口
 
 #### Scenario: 导入新导出结构
-- **WHEN** consumer 项目 `import { LocalDataStore } from '@hon/trading-agents/market-data'`
+- **WHEN** consumer 项目 `import { LocalDataStore } from '@hon/edgeloop/market-data'`
 - **THEN** 获取可实例化的 `LocalDataStore` 类
 - **AND** 不再导出 `DataSourcePlugin`、`Registry`、`createSource`
 

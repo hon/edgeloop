@@ -55,7 +55,7 @@ sync-engine ──────────────────────�
 ┌──────────────────────┐   ┌──────────────────┐
 │  PostgreSQL +         │   │  DuckDB           │
 │  TimescaleDB          │   │  (Phase 3 移除)    │
-│  (trading_agents)     │   └──────────────────┘
+│  (edgeloop)     │   └──────────────────┘
 └──────────┬───────────┘
            │
            ▼
@@ -442,9 +442,9 @@ version: '3.9'
 services:
   postgres:
     image: timescale/timescaledb:latest-pg17
-    container_name: ta-postgres
+    container_name: edgeloop-postgres
     environment:
-      POSTGRES_DB: trading_agents
+      POSTGRES_DB: edgeloop
       POSTGRES_USER: ta
       POSTGRES_PASSWORD: ta_dev
     ports:
@@ -452,7 +452,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ta -d trading_agents"]
+      test: ["CMD-SHELL", "pg_isready -U ta -d edgeloop"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -465,7 +465,7 @@ volumes:
 
 | 变量 | 默认值 | 说明 |
 |------|--------|------|
-| `DATABASE_URL` | `postgres://ta:ta_dev@localhost:5432/trading_agents` | PG 连接串 |
+| `DATABASE_URL` | `postgres://ta:ta_dev@localhost:5432/edgeloop` | PG 连接串 |
 | `DB_KIND` | `duckdb`（Phase 1）/ `postgresql`（Phase 2+） | 存储后端选择 |
 
 ### 5.3 连接故障处理
@@ -538,7 +538,7 @@ docker compose up -d postgres  →  等待 healthcheck  →  pnpm db:migrate  �
     "db:up": "docker compose up -d postgres && pnpm db:wait && pnpm db:migrate",
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && docker compose up -d postgres && pnpm db:wait",
-    "db:wait": "until docker compose exec -T postgres pg_isready -U ta -d trading_agents; do echo '等待 PG 就绪...'; sleep 1; done",
+    "db:wait": "until docker compose exec -T postgres pg_isready -U ta -d edgeloop; do echo '等待 PG 就绪...'; sleep 1; done",
     "db:migrate": "tsx src/data-storage/sync-engine/src/migrate.ts",
     "db:migrate:from-duckdb": "tsx scripts/migrate-duckdb-to-pg.ts"
   }
@@ -673,8 +673,8 @@ Phase 0 ✅           Phase 1 ✅            Phase 2 ✅            Phase 3 ✅
 // 测试文件使用独立数据库，测试结束后 DROP DATABASE
 import postgres from 'postgres'
 
-const TEST_DB = `trading_agents_test_${Date.now()}_${process.pid}`
-const ADMIN_URL = 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+const TEST_DB = `edgeloop_test_${Date.now()}_${process.pid}`
+const ADMIN_URL = 'postgres://ta:ta_dev@localhost:5432/edgeloop'
 const TEST_DB_URL = `postgres://ta:ta_dev@localhost:5432/${TEST_DB}`
 
 let sql: postgres.Sql
@@ -740,7 +740,7 @@ services:
   postgres:
     image: timescale/timescaledb:latest-pg17
     env:
-      POSTGRES_DB: trading_agents_test
+      POSTGRES_DB: edgeloop_test
       POSTGRES_USER: ta
       POSTGRES_PASSWORD: ta_dev
     options: >-

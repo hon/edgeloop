@@ -601,7 +601,7 @@ Expected: Build successful, no errors.
 - [ ] **Step 3: 运行项目根目录 lint（可选）**
 
 ```bash
-cd /Users/hon/dad/work/ai-coding/trading-agents && npx eslint src/apps/admin/web/src --ext .ts,.tsx 2>&1 | tail -10
+cd /Users/hon/dad/work/ai-coding/edgeloop && npx eslint src/apps/admin/web/src --ext .ts,.tsx 2>&1 | tail -10
 ```
 Expected: No lint errors (或已有的 warning 未增加).
 

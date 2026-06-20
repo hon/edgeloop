@@ -4,7 +4,7 @@
 >
 > 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
 >
-> 最后更新: 2026-06-19
+> 最后更新: 2026-06-20
 
 ---
 
@@ -169,6 +169,9 @@ PgDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ──�
 - [lesson-012](./lessons/lesson-index.md#lesson-012duckdb-pauseresume-竞态导致索引损坏)：pause/resume 竞态导致两个 DuckDB 连接并发打开同一文件，索引损坏（DuckDB 单写入者模型）
 - [lesson-016](./lessons/lesson-index.md#lesson-016timescaledb-hypertable-不支持事务回滚)：TimescaleDB Hypertable 写入绕过标准 PG 事务语义，测试隔离需用独立数据库 + DROP DATABASE 策略
 - [lesson-017](./lessons/lesson-index.md#lesson-017postgresql-迁移实施的常见陷阱)：PG 迁移实战中的 3 个常见陷阱（端口冲突、ESM __dirname、chunk_time_interval 溢出、postgres.js 类型兼容）
+- [lesson-019](./lessons/lesson-index.md#lesson-019数据流静默中断guard-clause-与配置传播缺口)：Guard clause 静默返回空 + 配置未沿调用链传递，导致数据操作无报错无结果
+- [BUG-003](./bugs/pattern-index.md#bug-003静默提前返回阻断数据路径)：`fetchKlines` 中 guard clause 静默阻断增量同步数据路径
+- [BUG-004](./bugs/pattern-index.md#bug-004调用链配置传播缺口导致修复失效)：`aggregateIntervalStatus` 的 autoSync 配置未从调用方传递，导致 BUG-002 修复失效
 - PG 迁移四阶段计划见 [postgresql-timescaledb-migration.md](../openspec/specs/global/postgresql-timescaledb-migration.md)
 
 ### 代码入口
@@ -217,6 +220,7 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 - [lesson-012](./lessons/lesson-index.md#lesson-012duckdb-pauseresume-竞态导致索引损坏)：Admin 路由中 pause/resume 操作的 DuckDB 并发安全问题（跨域影响数据管道）
 - [lesson-014](./lessons/lesson-index.md#lesson-014金融市场时间计算需考虑市场本地规则)：用 `Date.now()` 估算待同步 bar 对有收盘时间的市场（A 股）收盘后多算
 - [lesson-015](./lessons/lesson-index.md#lesson-015面向用户的耗时必须-humanize-格式化)：原始毫秒值直接显示秒数不直观，必须 humanize 格式化
+- [BUG-004](./bugs/pattern-index.md#bug-004调用链配置传播缺口导致修复失效)：Admin 路由未传递 autoSync 配置给 `aggregateIntervalStatus`，`getEffectiveNow()` 因配置缺失回退到 `Date.now()`
 
 ### 代码入口
 

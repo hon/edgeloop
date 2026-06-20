@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-06-19
+> 最后更新: 2026-06-20
 
 ## 经验索引
 
@@ -25,6 +25,8 @@
 | 015 | [面向用户的耗时必须 humanize 格式化](./lesson-015-duration-formatting.md) | duration-formatting | 原始毫秒值 toFixed(1) 显示秒数不直观，必须按"X小时Y分Z秒"格式化 | orchestration-ai |
 | 016 | [TimescaleDB Hypertable 不支持事务回滚](./lesson-016-timescaledb-hypertable-test-isolation.md) | timescaledb-testing | Hypertable 写入绕过 PG 事务语义，测试需独立数据库 + DROP DATABASE | data-pipeline |
 | 017 | [PostgreSQL 迁移实施的常见陷阱](./lesson-017-pg-migration-implementation-gotchas.md) | pg-migration-gotchas | docker-compose 端口冲突、ESM __dirname 不可用、chunk_time_interval 溢出、postgres.js 类型兼容 | data-pipeline |
+| 018 | [项目重命名后 Desktop 状态修复](./lesson-018-project-rename-desktop-state.md) | project-rename-desktop | 目录改名后需同步更新 opencode.db 的 project/session 表和 global.dat，4 层状态缺一不可 | architecture |
+| 019 | [数据流静默中断：Guard Clause 与配置传播缺口](./lesson-019-silent-data-flow-block.md) | silent-data-flow-block | Guard clause 静默返回空 + 配置未沿调用链传递，导致数据操作无报错无结果 | data-pipeline |
 
 ## 添加规则
 

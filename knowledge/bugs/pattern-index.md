@@ -2,7 +2,7 @@
 
 > **目的**：按根因模式分类已知 Bug，让 AI 在排查时能识别同类问题。
 >
-> 最后更新: 2026-06-18
+> 最后更新: 2026-06-20
 
 ## 模式索引
 
@@ -10,6 +10,8 @@
 |---|------|------|------|---------|
 | 001 | [DuckDB 并发写入导致索引损坏](#bug-001duckdb-并发写入导致索引损坏) | `Invalid bitmask for FixedSizeAllocator`，数据库永久失效 | pause/resume 竞态导致两个 DuckDBWriter 同时打开同一 `.duckdb` 文件 | 数据管道 |
 | 002 | [金融市场时间计算未考虑本地规则](#bug-002金融市场时间计算未考虑本地规则) | 有收盘时间的市场在收盘后多算"待同步"bar | 用 `Date.now()` 挂钟时间而非市场有效时间计算 | 编排与AI |
+| 003 | [静默提前返回阻断数据路径](#bug-003静默提前返回阻断数据路径) | PYTDX 增量同步始终返回空，无报错无数据写入 | `fetchKlines` 中 `if (_from > 0) return []` guard clause 静默阻断增量路径 | 数据管道 |
+| 004 | [调用链配置传播缺口导致修复失效](#bug-004调用链配置传播缺口导致修复失效) | A 股收盘后 `estimatedMissingBars` 与 BUG-002 相同症状，尽管 `getEffectiveNow()` 已实现 | 调用方未传递 autoSync 配置给 `aggregateIntervalStatus` | 数据管道、编排与AI |
 
 ## 添加规则
 
@@ -45,3 +47,27 @@
 - **关联修复**：`src/ai-orchestrator/server/src/routes/admin.ts` — 新增 `getEffectiveNow()` 函数
 - **关联经验**：[lesson-014](../lessons/lesson-014-market-aware-time.md)
 - **影响领域**：[编排与AI](../INDEX.md#领域编排与-ai-orchestration)
+
+### BUG-003：静默提前返回阻断数据路径
+
+- **症状**：PYTDX 增量同步始终返回空数据，同步进度不推进。看似"正常运行"但无任何数据写入。
+- **根因**：`PytdxAdapter.fetchKlines()` 在 `_from > 0` 时直接 `return []`，认为 pytdx 不支持按时间范围增量查询，返回空数组可避免 SyncManager 分页循环无限执行。但实际上 filter 逻辑能正确按时间范围过滤，guard clause 静默阻断了所有增量同步请求。
+- **修复原则**：
+  1. Guard clause 不应静默返回空数据阻断已知的数据路径——至少应 log.warn 并记录上下文
+  2. 对数据流中的"有注释的空返回"保持警惕：注释解释"为什么返回空"有时反而是 bug 信号
+  3. 数据源 adapter 的 fetchKlines 方法应在文档中明确说明时间范围过滤的职责边界
+- **关联修复**：`src/data-storage/sync-engine/src/sources/pytdx/pytdx-adapter.ts` — 移除 `if (_from > 0) return []`
+- **关联经验**：[lesson-019](../lessons/lesson-019-silent-data-flow-block.md)
+- **影响领域**：[数据管道](../INDEX.md#领域数据管道-data-pipeline)、[编排与AI](../INDEX.md#领域编排与-ai-orchestration)
+
+### BUG-004：调用链配置传播缺口导致修复失效
+
+- **症状**：`GET /api/v1/admin/sync/status/:exchange` 端点在有收盘时间的市场（A 股）收盘后 `estimatedMissingBars` 被高估——与 BUG-002 相同症状，尽管 `getEffectiveNow()` 已实现。
+- **根因**：`aggregateIntervalStatus()` 已新增 `autoSyncConfig` 参数用于 `getEffectiveNow()`，但调用方 `admin.ts` 路由 handler 未读取配置文件并传递该参数，导致 `autoSyncConfig` 始终为 `undefined`，`getEffectiveNow()` 回退到 `Date.now()`。
+- **修复原则**：
+  1. 新增函数参数后，必须检查所有调用方是否传递了该参数（grep 调用点）
+  2. 配置驱动的修复应验证配置是否从源（配置文件）→ 中间层 → 最终消费者完整传递
+  3. Interface/function 签名中的可选参数不等于"可以不传"——需逐调用点确认默认行为是否符合预期
+- **关联修复**：`src/ai-orchestrator/server/src/routes/admin.ts` — 读取 autoSync 配置传递给 `aggregateIntervalStatus`
+- **关联经验**：[lesson-019](../lessons/lesson-019-silent-data-flow-block.md)
+- **影响领域**：[数据管道](../INDEX.md#领域数据管道-data-pipeline)、[编排与AI](../INDEX.md#领域编排与-ai-orchestration)

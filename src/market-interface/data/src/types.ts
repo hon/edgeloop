@@ -3,7 +3,7 @@
  *
  * QueryOptions 和 SyncStatus 被 LocalDataStore（已废弃）和 PgDataStore 共用。
  */
-import type { Interval } from '@hon/trading-agents-types'
+import type { Interval } from '@hon/edgeloop-types'
 
 /** 本地数据查询选项 */
 export interface QueryOptions {

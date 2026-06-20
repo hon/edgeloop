@@ -5,7 +5,7 @@ async function main() {
   
   // PG 端
   console.log('1. DB_KIND=postgresql → PgDataStore')
-  const pg = new PgDataStore('postgres://ta:ta_dev@localhost:5433/trading_agents')
+  const pg = new PgDataStore('postgres://ta:ta_dev@localhost:5433/edgeloop')
   const pgSyms = await pg.getAvailableSymbols({ kind: 'crypto', source: 'OKX' })
   console.log(`   getAvailableSymbols: ${pgSyms.length} 个交易对`)
   const pgEvents = await pg.query({ symbol: 'OKX:BTC/USDT', interval: '1h', from: 0, to: Date.now() })

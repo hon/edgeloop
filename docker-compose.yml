@@ -2,9 +2,9 @@ version: '3.9'
 services:
   postgres:
     image: timescale/timescaledb:latest-pg17
-    container_name: ta-postgres
+    container_name: edgeloop-postgres
     environment:
-      POSTGRES_DB: trading_agents
+      POSTGRES_DB: edgeloop
       POSTGRES_USER: ta
       POSTGRES_PASSWORD: ta_dev
     ports:
@@ -12,7 +12,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ta -d trading_agents"]
+      test: ["CMD-SHELL", "pg_isready -U ta -d edgeloop"]
       interval: 5s
       timeout: 3s
       retries: 5

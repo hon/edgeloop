@@ -1,4 +1,4 @@
-# trading-agents
+# edgeloop
 
 **语言: AI 输出默认使用中文，除非用户明确要求英文。**
 **包括通过 superpowers 等 skill 生成的所有文档、代码注释、对话内容等。skill 模板中的英文占位文本翻译为中文后再输出。**
@@ -7,7 +7,7 @@
 
 ### 会话启动时
 每次新会话开始时，使用 `claude_mem_search` 搜索与本项目相关的历史记忆：
-1. 搜索 `"trading-agents"` 获取最近的会话摘要
+1. 搜索 `"edgeloop"` 获取最近的会话摘要
 2. 搜索 `"project status"` 或 `"design decision"` 获取项目状态和架构决策
 3. 搜索 `"change"` 或 `"propose"` 获取最近的变更记录
 4. **读取 `knowledge/lessons/lesson-index.md` 获取经验索引，了解项目积累的工程经验**
@@ -58,7 +58,7 @@
   - 日线以上（含）（日/周/月）用大写: `'1D'`, `'1W'`, `'1M'`
 
 ### 目录与命名规范
-- 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/trading-agents/market-data-tickflow-plugin`，目录 `src/market-interface/plugins/tickflow/`
+- 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/edgeloop/market-data-tickflow-plugin`，目录 `src/market-interface/plugins/tickflow/`
 - **app 内部目录命名：** 后端用 `server/`，前端用 `web/`。如 `src/strategy-signal/scanner/server/` + `src/apps/dashboard/web/`
 
 ### Spec 命名规约

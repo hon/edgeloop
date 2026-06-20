@@ -4,7 +4,7 @@
 
 ## What Changes
 
-- 新建 `packages/market-data-okx-plugin/` 包，发布为 `@hon/trading-agents/market-data-okx-plugin`
+- 新建 `packages/market-data-okx-plugin/` 包，发布为 `@hon/edgeloop/market-data-okx-plugin`
 - 实现 `OkxClient` 封装 OKX REST API（`/api/v5/market/candles`、`/api/v5/public/instruments`）
 - 实现 HMAC-SHA256 签名认证
 - 实现 `OkxPlugin` 实现 `DataSourcePlugin` 接口
@@ -22,6 +22,6 @@
 ## Impact
 
 - 新增 `packages/market-data-okx-plugin/` 包
-- 依赖：`rxjs`、`@hon/trading-agents-types`、`@hon/trading-agents/market-data`
+- 依赖：`rxjs`、`@hon/edgeloop-types`、`@hon/edgeloop/market-data`
 - 开发依赖：`tsup`、`typescript`、`vitest`
 - 无 breaking changes，纯新增

@@ -8,8 +8,8 @@
 
 **Goals:**
 - 可构建、可测试的 pnpm workspace monorepo
-- `packages/core-types` 发布为 `@hon/trading-agents-types`，导出声明的所有类型
-- `packages/market-data` 发布为 `@hon/trading-agents/market-data`，具备插件接口骨架和 RxJS 流式管道
+- `packages/core-types` 发布为 `@hon/edgeloop-types`，导出声明的所有类型
+- `packages/market-data` 发布为 `@hon/edgeloop/market-data`，具备插件接口骨架和 RxJS 流式管道
 - 构建工具链能一次编译所有包
 - 单元测试框架就绪，可运行示例测试
 
@@ -26,7 +26,7 @@
 | 构建工具 | **tsup** | zero-config TypeScript 打包，输出 cjs + esm，原生支持 monorepo |
 | 测试框架 | **vitest** | 与 tsup 共用 TypeScript 配置，速度比 jest 快，原生 ESM 支持 |
 | 代码检查 | **Biome** | 开箱即用，无需配置，比 ESLint + Prettier 快 10x+，原生支持 lint + formatter |
-| 包引用方式 | workspace 协议 (`"@hon/trading-agents-types": "workspace:*"`) | pnpm workspace 标准做法，无需 link |
+| 包引用方式 | workspace 协议 (`"@hon/edgeloop-types": "workspace:*"`) | pnpm workspace 标准做法，无需 link |
 | 类型入口 | 每个包通过单一 `index.ts` 导出所有公开类型 | 简单清晰，consumer 按需 tree-shake |
 | core-types 产出 | 仅类型声明文件 (`.d.ts`)，无运行时 JS | 纯类型包，减少构建体积 |
 

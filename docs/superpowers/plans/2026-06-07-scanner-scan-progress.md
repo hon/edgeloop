@@ -271,7 +271,7 @@ Expected: `FAIL — route not found 404`
 import { PassThrough } from 'node:stream'
 import { performScanStreamed } from './scanner-service'
 import type { SSEEmitter } from './scanner-service'
-import type { SymbolDescriptor } from '@hon/trading-agents-types'
+import type { SymbolDescriptor } from '@hon/edgeloop-types'
 // ... existing code ...
 
   /**

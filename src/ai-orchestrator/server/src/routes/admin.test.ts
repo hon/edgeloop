@@ -7,10 +7,10 @@
 import Fastify from 'fastify'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 
-// ─── Mock @hon/trading-agents/market-data-sync ─────────
+// ─── Mock @hon/edgeloop/market-data-sync ─────────
 
 // vitest hoists vi.mock to top, factory must reference vi via dynamic import
-vi.mock('@hon/trading-agents/market-data-sync', () => {
+vi.mock('@hon/edgeloop/market-data-sync', () => {
   return {
     SyncManager: class {
       static registerSource = vi.fn()

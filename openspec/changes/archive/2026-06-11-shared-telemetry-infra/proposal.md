@@ -4,7 +4,7 @@ Phase 1 目录重构已基本完成，但 OpenTelemetry 基础设施尚未实现
 
 ## What Changes
 
-- 新建 `src/shared/telemetry/` TypeScript 包（`@hon/trading-agents/telemetry`）
+- 新建 `src/shared/telemetry/` TypeScript 包（`@hon/edgeloop/telemetry`）
 - 集成 OpenTelemetry Node.js SDK，提供分布式追踪能力
 - 提供 `trace_id` 生成与上下文传播工具
 - 提供 Prometheus 指标暴露的辅助函数（基于 `prom-client`）

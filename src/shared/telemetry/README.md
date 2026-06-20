@@ -1,19 +1,19 @@
-# @hon/trading-agents/telemetry
+# @hon/edgeloop/telemetry
 
 基于 OpenTelemetry 的可观测性基础设施包。提供分布式追踪、Prometheus 指标采集、Fastify 插件集成、gRPC 拦截器和 Trace Context 传递能力。
 
 ## 快速开始
 
 ```bash
-pnpm --filter @hon/trading-agents/telemetry build
-pnpm --filter @hon/trading-agents/telemetry test
+pnpm --filter @hon/edgeloop/telemetry build
+pnpm --filter @hon/edgeloop/telemetry test
 ```
 
 ### 在 Fastify 服务中使用
 
 ```ts
 import Fastify from 'fastify'
-import { initialize, setupTelemetry } from '@hon/trading-agents/telemetry'
+import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
 
 // 1. 初始化 OpenTelemetry（幂等）
 initialize({
@@ -35,7 +35,7 @@ await app.listen({ port: 3000 })
 ### 手动创建 Span
 
 ```ts
-import { runInSpan, generateTraceId } from '@hon/trading-agents/telemetry'
+import { runInSpan, generateTraceId } from '@hon/edgeloop/telemetry'
 
 const result = runInSpan('process-data', (span) => {
   span.setAttribute('data.size', items.length)

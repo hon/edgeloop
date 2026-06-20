@@ -1,4 +1,4 @@
-# @hon/trading-agents/proto
+# @hon/edgeloop/proto
 
 gRPC 服务接口契约包。定义 Trading Engine 和 Scanner 服务的 protobuf 消息与 RPC 接口，作为跨语言服务间通信的契约标准。
 
@@ -21,7 +21,7 @@ cat src/shared/proto/scan.proto
 
 ### `engine.proto`
 
-| 包 | `trading_agents.engine` |
+| 包 | `edgeloop.engine` |
 |------|------|
 | 服务 | `TradingEngine` — 交易引擎 RPC |
 | `ExecuteOrder(OrderRequest)` | 执行下单操作 |
@@ -37,7 +37,7 @@ cat src/shared/proto/scan.proto
 
 ### `scan.proto`
 
-| 包 | `trading_agents.scanner` |
+| 包 | `edgeloop.scanner` |
 |------|------|
 | 服务 | `Scanner` — 扫描器 RPC |
 | `Scan(ScanRequest)` | 执行扫描，返回匹配标的 |

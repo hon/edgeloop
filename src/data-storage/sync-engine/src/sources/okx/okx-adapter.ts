@@ -1,5 +1,5 @@
 import type { SyncSource, CryptoRawRow } from '../../source/base'
-import type { Interval } from '@hon/trading-agents-types'
+import type { Interval } from '@hon/edgeloop-types'
 import { OkxClient } from './client'
 import { okxCandlesToRows, intervalToOkxBar } from './mappers'
 import type { OkxClientConfig } from './types'

@@ -1,5 +1,5 @@
 import { Stochastic } from 'wickra'
-import type { Candle } from '@hon/trading-agents-types'
+import type { Candle } from '@hon/edgeloop-types'
 import type { ScanRule } from '../types'
 
 type StochSignal = 'oversold' | 'overbought' | 'cross_up' | 'cross_down'

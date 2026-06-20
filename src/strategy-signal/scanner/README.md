@@ -1,4 +1,4 @@
-# @hon/trading-agents/scanner
+# @hon/edgeloop/scanner
 
 交易扫描器后端服务。基于 Fastify，通过 `PgDataStore`（PostgreSQL+TimescaleDB）读取 K 线数据，对每个标的顺序执行规则（AND 逻辑），返回全部规则通过的标的列表。
 
@@ -6,7 +6,7 @@
 
 ```bash
 # 开发模式（需先启动 PG 容器：pnpm db:up）
-pnpm --filter @hon/trading-agents/scanner dev
+pnpm --filter @hon/edgeloop/scanner dev
 
 # 执行扫描（需服务运行中）
 curl -X POST http://localhost:3000/scan \
@@ -32,10 +32,10 @@ curl http://localhost:3000/api/rules
 ### 程序化使用
 
 ```ts
-import { performScan } from '@hon/trading-agents/scanner'
-import { PgDataStore } from '@hon/trading-agents/market-data'
+import { performScan } from '@hon/edgeloop/scanner'
+import { PgDataStore } from '@hon/edgeloop/market-data'
 
-const store = new PgDataStore('postgres://ta:ta_dev@localhost:5432/trading_agents')
+const store = new PgDataStore('postgres://ta:ta_dev@localhost:5432/edgeloop')
 
 const result = await performScan(store, {
   symbols: ['OKX:BTC-USDT-SWAP', 'OKX:ETH-USDT-SWAP'],
@@ -86,7 +86,7 @@ console.log(`匹配 ${result.matched.length} 个标的`)
 ### 规则注册
 
 ```ts
-import { registerRule, getRule, ruleRegistry } from '@hon/trading-agents/scanner'
+import { registerRule, getRule, ruleRegistry } from '@hon/edgeloop/scanner'
 ```
 
 内置 7 条规则：

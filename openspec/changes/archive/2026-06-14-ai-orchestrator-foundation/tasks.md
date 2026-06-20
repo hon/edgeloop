@@ -22,7 +22,7 @@
 **package.json：**
 ```json
 {
-  "name": "@hon/trading-agents/errors",
+  "name": "@hon/edgeloop/errors",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",
@@ -34,7 +34,7 @@
 
 **验证命令：**
 ```bash
-pnpm --filter @hon/trading-agents/errors build
+pnpm --filter @hon/edgeloop/errors build
 node -e "require('./src/shared/errors/dist/index.js')"
 ```
 
@@ -50,7 +50,7 @@ node -e "require('./src/shared/errors/dist/index.js')"
 
 **验证命令：**
 ```bash
-pnpm --filter @hon/trading-agents-types build
+pnpm --filter @hon/edgeloop-types build
 ```
 
 ## 3. 创建 shared/proto 目录与 .proto 文件
@@ -58,13 +58,13 @@ pnpm --filter @hon/trading-agents-types build
 创建 `src/shared/proto/` 目录，编写两个 protobuf 接口契约文件。
 
 **scan.proto** 参考设计文档 §3.3：
-- `package trading_agents.scanner`
+- `package edgeloop.scanner`
 - `ScanRequest`：source、symbols（为空=全量）、interval、from、to、rules
 - `ScanResponse`：matched
 - `service Scanner`：rpc Scan
 
 **engine.proto** 参考设计文档 §3.3：
-- `package trading_agents.engine`
+- `package edgeloop.engine`
 - `OrderRequest`：symbol、side、type、quantity、price
 - `OrderResponse`：order_id、status、filled_quantity
 - `PositionRequest`：symbols
@@ -81,7 +81,7 @@ pnpm --filter @hon/trading-agents-types build
 **package.json：**
 ```json
 {
-  "name": "@hon/trading-agents/orchestrator",
+  "name": "@hon/edgeloop/orchestrator",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",
@@ -89,8 +89,8 @@ pnpm --filter @hon/trading-agents-types build
   "scripts": { "build": "tsup", "start": "node dist/index.js", "dev": "tsx src/index.ts", "test": "vitest run" },
   "dependencies": {
     "fastify": "^5.3.2",
-    "@hon/trading-agents/telemetry": "workspace:*",
-    "@hon/trading-agents/errors": "workspace:*"
+    "@hon/edgeloop/telemetry": "workspace:*",
+    "@hon/edgeloop/errors": "workspace:*"
   },
   "devDependencies": { "tsup": "^8.5.1", "typescript": "^6.0.3", "vitest": "^4.1.8", "tsx": "^4.0.0" }
 }
@@ -99,7 +99,7 @@ pnpm --filter @hon/trading-agents-types build
 **src/index.ts** 参考 Scanner `index.ts` 的模式：
 ```typescript
 import Fastify from 'fastify'
-import { initialize, setupTelemetry } from '@hon/trading-agents/telemetry'
+import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
 
 async function main() {
   initialize({ serviceName: 'orchestrator' })
@@ -122,7 +122,7 @@ main().catch(err => { console.error(err); process.exit(1) })
 
 **验证命令：**
 ```bash
-pnpm --filter @hon/trading-agents/orchestrator build
+pnpm --filter @hon/edgeloop/orchestrator build
 ```
 
 ## 5. 实现 Scanner HTTP Client
@@ -150,7 +150,7 @@ pnpm --filter @hon/trading-agents/orchestrator build
 
 **验证命令：**
 ```bash
-pnpm --filter @hon/trading-agents/orchestrator typecheck
+pnpm --filter @hon/edgeloop/orchestrator typecheck
 ```
 
 ## 6. 实现健康检查和扫描路由
@@ -181,7 +181,7 @@ stream.on('error', () => stream.destroy())
 
 **验证命令：**
 ```bash
-pnpm --filter @hon/trading-agents/orchestrator build
+pnpm --filter @hon/edgeloop/orchestrator build
 ```
 
 ## 7. 实现 trading-engine stub 和路由
@@ -196,7 +196,7 @@ pnpm --filter @hon/trading-agents/orchestrator build
 
 **验证命令：**
 ```bash
-pnpm --filter @hon/trading-agents/orchestrator build
+pnpm --filter @hon/edgeloop/orchestrator build
 ```
 
 ## 8. 更新 workspace 和根配置
@@ -208,7 +208,7 @@ pnpm --filter @hon/trading-agents/orchestrator build
 "orchestrator": "pnpm orchestrator:start",
 "orchestrator:start": "pm2 start ecosystem.config.js --only orchestrator && sleep 1 && pm2 logs orchestrator --lines 5 --nostream",
 "orchestrator:stop": "pm2 stop orchestrator",
-"orchestrator:build": "pnpm --filter @hon/trading-agents/orchestrator build"
+"orchestrator:build": "pnpm --filter @hon/edgeloop/orchestrator build"
 ```
 
 **验证命令：**

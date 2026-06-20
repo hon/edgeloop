@@ -514,7 +514,7 @@ Expected: `Script OK`
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>trading-agents 项目看板</title>
+<title>edgeloop 项目看板</title>
 <style>
   :root {
     --bg: #0f172a; --card: #1e293b; --border: #334155;
@@ -665,7 +665,7 @@ function render(inv, health, agents) {
   app.innerHTML = `
     <header>
       <div>
-        <h1>trading-agents 项目看板</h1>
+        <h1>edgeloop 项目看板</h1>
         <div class="meta">最后更新: ${lastUpdated}</div>
       </div>
     </header>

@@ -28,7 +28,7 @@ packages:
 
 ```json
 {
-  "name": "trading-agents",
+  "name": "edgeloop",
   "private": true,
   "packageManager": "pnpm@10.8.1",
   "scripts": {
@@ -68,8 +68,8 @@ packages:
     "outDir": "dist",
     "baseUrl": ".",
     "paths": {
-      "@hon/trading-agents-types": ["packages/core-types/src"],
-      "@hon/trading-agents/market-data": ["packages/market-data/src"]
+      "@hon/edgeloop-types": ["packages/core-types/src"],
+      "@hon/edgeloop/market-data": ["packages/market-data/src"]
     }
   },
   "exclude": ["node_modules", "dist"]
@@ -155,7 +155,7 @@ coverage/
 
 ```json
 {
-  "name": "@hon/trading-agents-types",
+  "name": "@hon/edgeloop-types",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -368,7 +368,7 @@ export type { BaseQuery, HistoricalQuery } from './queries'
 
 - [ ] **步骤 2: 安装 core-types 依赖并构建**
 
-执行: `pnpm install && pnpm --filter @hon/trading-agents-types build`
+执行: `pnpm install && pnpm --filter @hon/edgeloop-types build`
 
 ### 任务 9: 编写 Interval 测试
 
@@ -418,7 +418,7 @@ describe('interval', () => {
 
 - [ ] **步骤 2: 运行测试**
 
-执行: `pnpm --filter @hon/trading-agents-types test`
+执行: `pnpm --filter @hon/edgeloop-types test`
 预期: 所有测试通过
 
 ### 任务 10: 创建 market-data 包脚手架
@@ -433,7 +433,7 @@ describe('interval', () => {
 
 ```json
 {
-  "name": "@hon/trading-agents/market-data",
+  "name": "@hon/edgeloop/market-data",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -458,7 +458,7 @@ describe('interval', () => {
     "rxjs": "^7.8.0"
   },
   "devDependencies": {
-    "@hon/trading-agents-types": "workspace:*",
+    "@hon/edgeloop-types": "workspace:*",
     "tsup": "^8.4.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
@@ -507,7 +507,7 @@ export default defineConfig({
 
 ```typescript
 import type { Observable } from 'rxjs'
-import type { MarketDataEvent, HistoricalQuery, SymbolDescriptor } from '@hon/trading-agents-types'
+import type { MarketDataEvent, HistoricalQuery, SymbolDescriptor } from '@hon/edgeloop-types'
 
 export interface DataSourcePlugin {
   id: string
@@ -574,7 +574,7 @@ export { Registry, registry, createSource } from './registry'
 
 - [ ] **步骤 2: 安装并构建**
 
-执行: `pnpm install && pnpm --filter @hon/trading-agents/market-data build`
+执行: `pnpm install && pnpm --filter @hon/edgeloop/market-data build`
 
 ### 任务 14: 编写 Registry 测试
 
@@ -588,7 +588,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { Registry } from './registry'
 import type { DataSourcePlugin } from './plugin'
 import { Observable } from 'rxjs'
-import type { MarketDataEvent, HistoricalQuery, SymbolDescriptor } from '@hon/trading-agents-types'
+import type { MarketDataEvent, HistoricalQuery, SymbolDescriptor } from '@hon/edgeloop-types'
 
 describe('Registry', () => {
   let registry: Registry
@@ -635,7 +635,7 @@ describe('Registry', () => {
 
 - [ ] **步骤 2: 运行测试**
 
-执行: `pnpm --filter @hon/trading-agents/market-data test`
+执行: `pnpm --filter @hon/edgeloop/market-data test`
 预期: 所有测试通过
 
 ### 任务 15: 集成验证

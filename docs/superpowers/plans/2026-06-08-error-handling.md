@@ -104,7 +104,7 @@ describe('ReconnectionConfig type', () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @hon/trading-agents/market-data test`
+Run: `pnpm --filter @hon/edgeloop/market-data test`
 Expected: Fails with module not found (reconnection.ts not imported yet from index, but test should fail because file doesn't exist yet actually... wait, the test file doesn't exist either. Let me check — vitest should find the test file and fail because `reconnection.ts` won't have the right exports yet.)
 
 Actually, since both test and source are new files, the test will be created in step 1 and will fail because `reconnection.ts` exists but may not have the exports yet. But since we created it in Task 1, it should have the right exports.
@@ -231,7 +231,7 @@ describe('ReconnectionConfig type', () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @hon/trading-agents/market-data test`
+Run: `pnpm --filter @hon/edgeloop/market-data test`
 
 Expected: FAIL — `Cannot find module './reconnection'` 或类似模块解析错误
 
@@ -269,7 +269,7 @@ export const DEFAULT_RECONNECTION_CONFIG: ReconnectionConfig = {
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `pnpm --filter @hon/trading-agents/market-data test`
+Run: `pnpm --filter @hon/edgeloop/market-data test`
 
 Expected: PASS — 5 tests pass (4 for DEFAULT_RECONNECTION_CONFIG + 1 type check)
 
@@ -359,7 +359,7 @@ describe('withRetryFn', () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @hon/trading-agents/market-data test`
+Run: `pnpm --filter @hon/edgeloop/market-data test`
 
 Expected: FAIL — `Cannot find module './retry'`
 
@@ -423,7 +423,7 @@ export async function withRetryFn<T>(
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `pnpm --filter @hon/trading-agents/market-data test`
+Run: `pnpm --filter @hon/edgeloop/market-data test`
 
 Expected: PASS — all withRetryFn tests pass
 
@@ -546,7 +546,7 @@ import type { RetryOptions } from './retry'
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @hon/trading-agents/market-data test`
+Run: `pnpm --filter @hon/edgeloop/market-data test`
 
 Expected: FAIL — `withRetry is not a function` 或 `module does not export withRetry`
 
@@ -600,7 +600,7 @@ export function withRetry(
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `pnpm --filter @hon/trading-agents/market-data test`
+Run: `pnpm --filter @hon/edgeloop/market-data test`
 
 Expected: PASS — 所有测试通过（reconnection 5 + withRetryFn 6 + withRetry 7 = 18 tests）
 
@@ -631,13 +631,13 @@ export type { ReconnectionConfig } from './reconnection'
 
 - [ ] **Step 2: 运行测试确认无回归**
 
-Run: `pnpm --filter @hon/trading-agents/market-data test`
+Run: `pnpm --filter @hon/edgeloop/market-data test`
 
 Expected: PASS（导入路径正确，所有 18 个测试通过）
 
 - [ ] **Step 3: 确认构建通过**
 
-Run: `pnpm --filter @hon/trading-agents/market-data build`
+Run: `pnpm --filter @hon/edgeloop/market-data build`
 
 Expected: Build 成功，生成 cjs + esm + dts
 

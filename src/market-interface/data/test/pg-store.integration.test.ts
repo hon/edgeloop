@@ -14,8 +14,8 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { PgDataStore } from '../src/pg-store'
 
-const ADMIN_URL = 'postgres://ta:ta_dev@localhost:5433/trading_agents'
-const TEST_DB = `trading_agents_test_${Date.now()}_${process.pid}`
+const ADMIN_URL = 'postgres://ta:ta_dev@localhost:5433/edgeloop'
+const TEST_DB = `edgeloop_test_${Date.now()}_${process.pid}`
 const TEST_DB_URL = `postgres://ta:ta_dev@localhost:5433/${TEST_DB}`
 
 let store: PgDataStore

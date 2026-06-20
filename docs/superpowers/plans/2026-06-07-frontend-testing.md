@@ -18,7 +18,7 @@
 - [ ] **Step 1: 安装依赖**
 
 ```bash
-pnpm add -D --filter @hon/trading-agents/scanner-ui \
+pnpm add -D --filter @hon/edgeloop/scanner-ui \
   @testing-library/react \
   @testing-library/jest-dom \
   @testing-library/user-event \

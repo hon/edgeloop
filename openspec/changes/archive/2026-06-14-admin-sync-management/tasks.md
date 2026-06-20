@@ -8,7 +8,7 @@
 - [x] 1.2 创建 `src/apps/admin/README.md`，描述包职责、快速开始、API 概览、关联文档
 - [x] 1.3 在 `pnpm-workspace.yaml` 中添加 `src/apps/admin/web` 路径
 - [x] 1.4 在 orchestrator 中创建 `src/ai-orchestrator/server/src/routes/admin.ts`（空路由骨架 + Fastify 插件注册格式）
-- [x] 1.5 在 orchestrator 的 `package.json` 中添加 `@hon/trading-agents/market-data-sync` 依赖
+- [x] 1.5 在 orchestrator 的 `package.json` 中添加 `@hon/edgeloop/market-data-sync` 依赖
 - [x] 1.6 orchestrator `index.ts` 中注册数据源工厂（`SyncManager.registerSource()` 注册 OKX/TICKFLOW/PYTDX），初始化 DuckDB，注册 admin 路由
 
 ## 2. SyncEngine 增强 (Phase 2 前置)

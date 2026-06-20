@@ -1,5 +1,5 @@
-import type { PgDataStore } from '@hon/trading-agents/market-data'
-import type { Candle, Interval } from '@hon/trading-agents-types'
+import type { PgDataStore } from '@hon/edgeloop/market-data'
+import type { Candle, Interval } from '@hon/edgeloop-types'
 import { getRule } from './rules'
 import type { MatchedSymbol, ScanRequest, ScanResponse } from './types'
 

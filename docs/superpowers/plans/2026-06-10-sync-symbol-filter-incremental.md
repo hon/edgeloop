@@ -196,7 +196,7 @@ it('full=true 时忽略已同步状态', async () => {
 
 - [ ] **Step 7: 运行全部测试确保通过**
 
-Run: `pnpm --filter @hon/trading-agents/market-data-sync test`
+Run: `pnpm --filter @hon/edgeloop/market-data-sync test`
 Expected: All tests PASS (包括新增的 3 个测试)
 
 - [ ] **Step 8: Commit**
@@ -265,7 +265,7 @@ const reports = await manager.run(args.exchange, args.interval, args.symbols, ar
 
 - [ ] **Step 4: 运行现有测试确保 CLI 改动不影响核心逻辑**
 
-Run: `pnpm --filter @hon/trading-agents/market-data-sync test`
+Run: `pnpm --filter @hon/edgeloop/market-data-sync test`
 Expected: All tests PASS
 
 - [ ] **Step 5: Commit**

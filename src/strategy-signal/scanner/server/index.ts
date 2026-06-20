@@ -5,12 +5,12 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Fastify from 'fastify'
 import fastifyStatic from '@fastify/static'
-import { PgDataStore } from '@hon/trading-agents/market-data'
+import { PgDataStore } from '@hon/edgeloop/market-data'
 import { registerScannerRoutes } from './scanner-routes'
 import { registerScannerAllRoutes } from './scanner-all-routes'
 import { registerScannerMetadataRoutes } from './scanner-metadata-routes'
 import './rules'
-import { initialize, setupTelemetry } from '@hon/trading-agents/telemetry'
+import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
 
 const PORT = Number(process.env.PORT) || 3000
 const HOST = process.env.HOST || '0.0.0.0'
@@ -35,7 +35,7 @@ async function main() {
 
   // 创建 PgDataStore（PostgreSQL + TimescaleDB）
   let store: PgDataStore | undefined
-  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
 
   try {
     store = new PgDataStore(pgUrl)

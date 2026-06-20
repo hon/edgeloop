@@ -16,19 +16,19 @@
 
 | 当前路径 | 目标路径 | 包名 (不变) |
 |---------|---------|------------|
-| `packages/core-types/` | `shared/core-types/` | `@hon/trading-agents-types` |
-| `packages/market-data/` | `market-interface/data/` | `@hon/trading-agents/market-data` |
-| `packages/market-data-tickflow-plugin/` | `market-interface/plugins/tickflow/` | `@hon/trading-agents/market-data-tickflow-plugin` |
-| `packages/market-data-okx-plugin/` | `market-interface/plugins/okx/` | `@hon/trading-agents/market-data-okx-plugin` |
-| `packages/market-data-sync/` | `data-storage/sync-engine/` | `@hon/trading-agents/market-data-sync` |
-| `packages/market-data-local/` | `data-storage/local-db/` | `@hon/trading-agents/market-data-local` |
+| `packages/core-types/` | `shared/core-types/` | `@hon/edgeloop-types` |
+| `packages/market-data/` | `market-interface/data/` | `@hon/edgeloop/market-data` |
+| `packages/market-data-tickflow-plugin/` | `market-interface/plugins/tickflow/` | `@hon/edgeloop/market-data-tickflow-plugin` |
+| `packages/market-data-okx-plugin/` | `market-interface/plugins/okx/` | `@hon/edgeloop/market-data-okx-plugin` |
+| `packages/market-data-sync/` | `data-storage/sync-engine/` | `@hon/edgeloop/market-data-sync` |
+| `packages/market-data-local/` | `data-storage/local-db/` | `@hon/edgeloop/market-data-local` |
 
 ### Apps → 新位置
 
 | 当前路径 | 目标路径 | 包名 (不变) |
 |---------|---------|------------|
-| `apps/scanner/` | `strategy-signal/scanner/` | `@hon/trading-agents/scanner` |
-| `apps/scanner/web/` | `apps/dashboard/web/` | `@hon/trading-agents/scanner-ui` |
+| `apps/scanner/` | `strategy-signal/scanner/` | `@hon/edgeloop/scanner` |
+| `apps/scanner/web/` | `apps/dashboard/web/` | `@hon/edgeloop/scanner-ui` |
 
 ### 新建的空目录
 
@@ -222,14 +222,14 @@ git commit -m "chore: update pnpm-workspace.yaml for new tier structure"
 
 | 当前名 | 建议新名 | 说明 |
 |--------|---------|------|
-| `@hon/trading-agents-types` | `@tier/shared-core-types` | shared 层 |
-| `@hon/trading-agents/market-data` | `@tier/market-data` | market 层 |
-| `@hon/trading-agents/market-data-tickflow-plugin` | `@tier/market-plugin-tickflow` | market 层 |
-| `@hon/trading-agents/market-data-okx-plugin` | `@tier/market-plugin-okx` | market 层 |
-| `@hon/trading-agents/market-data-sync` | `@tier/data-sync-engine` | data 层 |
-| `@hon/trading-agents/market-data-local` | `@tier/data-local-db` | data 层 |
-| `@hon/trading-agents/scanner` | `@tier/strategy-scanner` | strategy 层 |
-| `@hon/trading-agents/scanner-ui` | `@tier/app-dashboard` | apps 层 |
+| `@hon/edgeloop-types` | `@tier/shared-core-types` | shared 层 |
+| `@hon/edgeloop/market-data` | `@tier/market-data` | market 层 |
+| `@hon/edgeloop/market-data-tickflow-plugin` | `@tier/market-plugin-tickflow` | market 层 |
+| `@hon/edgeloop/market-data-okx-plugin` | `@tier/market-plugin-okx` | market 层 |
+| `@hon/edgeloop/market-data-sync` | `@tier/data-sync-engine` | data 层 |
+| `@hon/edgeloop/market-data-local` | `@tier/data-local-db` | data 层 |
+| `@hon/edgeloop/scanner` | `@tier/strategy-scanner` | strategy 层 |
+| `@hon/edgeloop/scanner-ui` | `@tier/app-dashboard` | apps 层 |
 
 - [ ] **Step 1: 更新所有 package.json 的 name 字段**
 
@@ -240,8 +240,8 @@ git commit -m "chore: update pnpm-workspace.yaml for new tier structure"
 查找所有引用了旧包名的文件，更新为新名：
 
 ```bash
-# 查找所有引用了旧 @hon/trading-agents 名的文件
-rg '@hon/trading-agents' --type-add 'all:*' -t all -l | grep -v node_modules
+# 查找所有引用了旧 @hon/edgeloop 名的文件
+rg '@hon/edgeloop' --type-add 'all:*' -t all -l | grep -v node_modules
 ```
 
 逐文件替换，例如：

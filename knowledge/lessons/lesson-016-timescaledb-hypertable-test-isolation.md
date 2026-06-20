@@ -35,8 +35,8 @@ TimescaleDB Hypertable 的核心机制：数据按时间分区写入独立的 ch
 ```typescript
 import postgres from 'postgres'
 
-const TEST_DB = `trading_agents_test_${Date.now()}_${process.pid}`
-const ADMIN_URL = 'postgres://ta:ta_dev@localhost:5432/trading_agents'
+const TEST_DB = `edgeloop_test_${Date.now()}_${process.pid}`
+const ADMIN_URL = 'postgres://ta:ta_dev@localhost:5432/edgeloop'
 const TEST_DB_URL = `postgres://ta:ta_dev@localhost:5432/${TEST_DB}`
 
 let sql: postgres.Sql
@@ -63,7 +63,7 @@ afterAll(async () => {
 1. 数据库名包含 `Date.now()` 和 `process.pid`，避免并发测试冲突
 2. `beforeAll` 超时放宽到 30 秒——首次创建 Hypertable 需要较长时间
 3. `DROP DATABASE WITH (FORCE)` 强制断开所有连接后删除
-4. `admin` 连接串应指向一个已存在的通用数据库（如 `trading_agents`），用于执行管理操作
+4. `admin` 连接串应指向一个已存在的通用数据库（如 `edgeloop`），用于执行管理操作
 
 ## 关联
 

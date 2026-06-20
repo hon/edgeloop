@@ -322,7 +322,7 @@ packages/market-data-local/
 ## 文件结构
 
 ```
-trading-agents/
+edgeloop/
   data/market-data-sync/                  ← 数据目录（gitignore）
     kline.db                  ← DuckDB 数据库
     sync.state                ← 同步进度跟踪

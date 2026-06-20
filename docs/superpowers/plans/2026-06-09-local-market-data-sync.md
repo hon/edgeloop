@@ -63,7 +63,7 @@ data/market-data-sync/
 
 ```json
 {
-  "name": "@hon/trading-agents/market-data-sync",
+  "name": "@hon/edgeloop/market-data-sync",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -83,8 +83,8 @@ data/market-data-sync/
     "rxjs": "^7.8.0"
   },
   "devDependencies": {
-    "@hon/trading-agents-types": "workspace:*",
-    "@hon/trading-agents/market-data": "workspace:*",
+    "@hon/edgeloop-types": "workspace:*",
+    "@hon/edgeloop/market-data": "workspace:*",
     "@types/node": "^22",
     "tsup": "^8",
     "typescript": "^5",
@@ -120,7 +120,7 @@ export { type SyncSource, type SyncReport, type CryptoRawRow, type ARawRow } fro
 
 - [ ] **Step 4: 验证构建**
 
-Run: `pnpm install && pnpm --filter @hon/trading-agents/market-data-sync build`
+Run: `pnpm install && pnpm --filter @hon/edgeloop/market-data-sync build`
 Expected: `dist/index.js`, `dist/cli.js`, `dist/index.d.ts` 生成成功
 
 - [ ] **Step 5: Commit**
@@ -143,7 +143,7 @@ git commit -m "feat: scaffold market-data-sync package"
 
 ```json
 {
-  "name": "@hon/trading-agents/market-data-local",
+  "name": "@hon/edgeloop/market-data-local",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -162,8 +162,8 @@ git commit -m "feat: scaffold market-data-sync package"
     "rxjs": "^7.8.0"
   },
   "devDependencies": {
-    "@hon/trading-agents-types": "workspace:*",
-    "@hon/trading-agents/market-data": "workspace:*",
+    "@hon/edgeloop-types": "workspace:*",
+    "@hon/edgeloop/market-data": "workspace:*",
     "@types/node": "^22",
     "tsup": "^8",
     "typescript": "^5",
@@ -193,7 +193,7 @@ export { LocalDataSourcePlugin } from './local-plugin'
 
 - [ ] **Step 4: 验证构建**
 
-Run: `pnpm install && pnpm --filter @hon/trading-agents/market-data-local build`
+Run: `pnpm install && pnpm --filter @hon/edgeloop/market-data-local build`
 Expected: `dist/index.js`, `dist/index.d.ts` 生成成功
 
 - [ ] **Step 5: Commit**
@@ -344,7 +344,7 @@ describe('SyncStateManager', () => {
 
 - [ ] **Step 3: 运行测试**
 
-Run: `pnpm --filter @hon/trading-agents/market-data-sync test -- sync-state.test.ts`
+Run: `pnpm --filter @hon/edgeloop/market-data-sync test -- sync-state.test.ts`
 Expected: 5 tests PASS
 
 - [ ] **Step 4: Commit**
@@ -476,7 +476,7 @@ exchanges:
 
 - [ ] **Step 3: 添加 yaml 依赖**
 
-Run: `pnpm --filter @hon/trading-agents/market-data-sync add yaml`
+Run: `pnpm --filter @hon/edgeloop/market-data-sync add yaml`
 
 - [ ] **Step 4: 创建默认配置文件**
 
@@ -502,7 +502,7 @@ exchanges:
 
 - [ ] **Step 5: 运行测试**
 
-Run: `pnpm --filter @hon/trading-agents/market-data-sync test -- config.test.ts`
+Run: `pnpm --filter @hon/edgeloop/market-data-sync test -- config.test.ts`
 Expected: 3 tests PASS
 
 - [ ] **Step 6: Commit**
@@ -793,7 +793,7 @@ describe('DuckDBWriter', () => {
 
 - [ ] **Step 3: 运行测试**
 
-Run: `pnpm --filter @hon/trading-agents/market-data-sync test -- db-writer.test.ts`
+Run: `pnpm --filter @hon/edgeloop/market-data-sync test -- db-writer.test.ts`
 Expected: 5 tests PASS
 
 - [ ] **Step 4: Commit**
@@ -887,8 +887,8 @@ export interface SyncSource {
 
 ```typescript
 import type { SyncSource, CryptoRawRow } from './base'
-import { OkxPlugin } from '@hon/trading-agents/market-data-okx-plugin'
-import { interval } from '@hon/trading-agents-types'
+import { OkxPlugin } from '@hon/edgeloop/market-data-okx-plugin'
+import { interval } from '@hon/edgeloop-types'
 
 /**
  * OKX 同步适配器。
@@ -950,7 +950,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { OkxSource } from '../src/source/okx-source'
 
 // 模拟 OkxPlugin
-vi.mock('@hon/trading-agents/market-data-okx-plugin', () => ({
+vi.mock('@hon/edgeloop/market-data-okx-plugin', () => ({
   OkxPlugin: class MockOkxPlugin {
     async availableSymbols() {
       return [
@@ -999,7 +999,7 @@ describe('OkxSource', () => {
 
 - [ ] **Step 4: 运行测试**
 
-Run: `pnpm --filter @hon/trading-agents/market-data-sync test -- okx-source.test.ts`
+Run: `pnpm --filter @hon/edgeloop/market-data-sync test -- okx-source.test.ts`
 Expected: 3 tests PASS
 
 - [ ] **Step 5: Commit**
@@ -1021,8 +1021,8 @@ git commit -m "feat: add SyncSource interface and OkxSource adapter"
 
 ```typescript
 import type { SyncSource, ARawRow } from './base'
-import { TickFlowPlugin } from '@hon/trading-agents/market-data-tickflow-plugin'
-import { interval } from '@hon/trading-agents-types'
+import { TickFlowPlugin } from '@hon/edgeloop/market-data-tickflow-plugin'
+import { interval } from '@hon/edgeloop-types'
 
 /**
  * TickFlow（A 股）同步适配器。
@@ -1084,7 +1084,7 @@ export class TickFlowSource implements SyncSource {
 import { describe, it, expect, vi } from 'vitest'
 import { TickFlowSource } from '../src/source/tickflow-source'
 
-vi.mock('@hon/trading-agents/market-data-tickflow-plugin', () => ({
+vi.mock('@hon/edgeloop/market-data-tickflow-plugin', () => ({
   TickFlowPlugin: class MockTickFlowPlugin {
     async availableSymbols() {
       return [
@@ -1128,7 +1128,7 @@ describe('TickFlowSource', () => {
 
 - [ ] **Step 3: 运行测试**
 
-Run: `pnpm --filter @hon/trading-agents/market-data-sync test -- tickflow-source.test.ts`
+Run: `pnpm --filter @hon/edgeloop/market-data-sync test -- tickflow-source.test.ts`
 Expected: 3 tests PASS
 
 - [ ] **Step 4: Commit**
@@ -1376,7 +1376,7 @@ describe('SyncManager', () => {
 
 - [ ] **Step 3: 运行测试**
 
-Run: `pnpm --filter @hon/trading-agents/market-data-sync test -- sync-manager.test.ts`
+Run: `pnpm --filter @hon/edgeloop/market-data-sync test -- sync-manager.test.ts`
 Expected: 2 tests PASS
 
 - [ ] **Step 4: Commit**
@@ -1487,7 +1487,7 @@ main().catch(err => {
 
 - [ ] **Step 2: 验证 CLI 帮助输出**
 
-Run: `pnpm --filter @hon/trading-agents/market-data-sync build && node packages/market-data-sync/dist/cli.js --help`
+Run: `pnpm --filter @hon/edgeloop/market-data-sync build && node packages/market-data-sync/dist/cli.js --help`
 Expected: 显示使用说明（当前为无 --help 时走 sync 流程，没有配置文件时会报错提示）
 
 - [ ] **Step 3: Commit**
@@ -1537,14 +1537,14 @@ export class LocalDb {
 - [ ] **Step 2: 实现 LocalDataSourcePlugin**
 
 ```typescript
-import type { DataSourcePlugin } from '@hon/trading-agents/market-data'
+import type { DataSourcePlugin } from '@hon/edgeloop/market-data'
 import type {
   HistoricalQuery,
   MarketDataEvent,
   SymbolDescriptor,
   Candle,
   Interval,
-} from '@hon/trading-agents-types'
+} from '@hon/edgeloop-types'
 import { Observable } from 'rxjs'
 import { LocalDb } from './db'
 
@@ -1687,9 +1687,9 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { DuckDBWriter } from '@hon/trading-agents/market-data-sync/sink/db-writer'
+import { DuckDBWriter } from '@hon/edgeloop/market-data-sync/sink/db-writer'
 import { LocalDataSourcePlugin } from '../src/local-plugin'
-import { interval } from '@hon/trading-agents-types'
+import { interval } from '@hon/edgeloop-types'
 
 describe('LocalDataSourcePlugin', () => {
   let tmpDir: string
@@ -1763,7 +1763,7 @@ describe('LocalDataSourcePlugin', () => {
 
 - [ ] **Step 4: 验证构建**
 
-Run: `pnpm --filter @hon/trading-agents/market-data-local build`
+Run: `pnpm --filter @hon/edgeloop/market-data-local build`
 Expected: Build succeeds
 
 - [ ] **Step 5: Commit**
@@ -1789,11 +1789,11 @@ git commit -m "feat: add LocalDataSourcePlugin for reading DuckDB"
 ```typescript
 // apps/scanner/server/index.ts 或 scanner-routes.ts
 // 之前：
-// import { OkxPlugin } from '@hon/trading-agents/market-data-okx-plugin'
+// import { OkxPlugin } from '@hon/edgeloop/market-data-okx-plugin'
 // registry.register('okx', new OkxPlugin({ ... }))
 
 // 之后：
-import { LocalDataSourcePlugin } from '@hon/trading-agents/market-data-local'
+import { LocalDataSourcePlugin } from '@hon/edgeloop/market-data-local'
 
 const localSource = new LocalDataSourcePlugin()
 await localSource.connect()

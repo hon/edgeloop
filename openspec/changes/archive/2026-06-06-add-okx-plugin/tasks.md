@@ -1,7 +1,7 @@
 ## 1. 包脚手架创建
 
 - [x] 1.1 创建 `packages/market-data-okx-plugin/` 目录结构（`src/`, `package.json`, `tsconfig.json`, `tsup.config.ts`）
-- [x] 1.2 配置 `package.json`，添加依赖 `rxjs`、`@hon/trading-agents-types`、`@hon/trading-agents/market-data`
+- [x] 1.2 配置 `package.json`，添加依赖 `rxjs`、`@hon/edgeloop-types`、`@hon/edgeloop/market-data`
 - [x] 1.3 配置 `tsup.config.ts`（dts: true, cjs+esm）
 - [x] 1.4 安装依赖
 

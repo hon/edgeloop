@@ -30,10 +30,10 @@
 
 | 范围 | 影响 |
 |------|------|
-| `@hon/trading-agents/market-data` | 新增 `LocalDataStore`，移除 `DataSourcePlugin`、`Registry`、`retry`、`reconnection` |
-| `@hon/trading-agents/market-data-okx-plugin` | **移除整个包**（代码迁至 sync-engine） |
-| `@hon/trading-agents/market-data-tickflow-plugin` | **移除整个包**（代码迁至 sync-engine） |
-| `@hon/trading-agents/market-data-local` | **移除整个包**（逻辑吸收进 LocalDataStore） |
-| `@hon/trading-agents/market-data-sync` | 新增 adapter、proxy.ts、schema.ts；移除旧 source |
+| `@hon/edgeloop/market-data` | 新增 `LocalDataStore`，移除 `DataSourcePlugin`、`Registry`、`retry`、`reconnection` |
+| `@hon/edgeloop/market-data-okx-plugin` | **移除整个包**（代码迁至 sync-engine） |
+| `@hon/edgeloop/market-data-tickflow-plugin` | **移除整个包**（代码迁至 sync-engine） |
+| `@hon/edgeloop/market-data-local` | **移除整个包**（逻辑吸收进 LocalDataStore） |
+| `@hon/edgeloop/market-data-sync` | 新增 adapter、proxy.ts、schema.ts；移除旧 source |
 | `strategy-signal/scanner` | 参数类型 `DataSourcePlugin` → `LocalDataStore`，移除 `fetchWithRetry` |
 | `architecture-overview.md` | 需同步更新目录结构和依赖规则 |

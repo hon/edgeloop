@@ -1,4 +1,4 @@
-# @hon/trading-agents/market-data-sync
+# @hon/edgeloop/market-data-sync
 
 历史数据同步引擎。通过 `OkxAdapter` / `TickFlowAdapter` / `PytdxAdapter` 从各平台 API 拉取 K 线数据，通过 `PgWriter`（实现 `DbWriter` 接口）写入 PostgreSQL + TimescaleDB，供消费者（Scanner 等）通过 `PgDataStore` 读取。
 
@@ -26,7 +26,7 @@ npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --status
 ### 程序化使用
 
 ```ts
-import { SyncManager, SyncStateManager, PgWriter, loadConfig, OkxAdapter } from '@hon/trading-agents/market-data-sync'
+import { SyncManager, SyncStateManager, PgWriter, loadConfig, OkxAdapter } from '@hon/edgeloop/market-data-sync'
 
 SyncManager.registerSource('OKX', () => new OkxAdapter({
   apiKey: process.env.OKX_API_KEY,
@@ -91,7 +91,7 @@ const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
 
 | 方法 | 说明 |
 |------|------|
-| `constructor(connectionString)` | 传入 PG 连接串（如 `postgres://ta:ta_dev@localhost:5432/trading_agents`），内部自动连接就绪检查 |
+| `constructor(connectionString)` | 传入 PG 连接串（如 `postgres://ta:ta_dev@localhost:5432/edgeloop`），内部自动连接就绪检查 |
 | `initialize()` | 执行 `migrations/001-init.sql`，含 Hypertable 分区创建 |
 | `close()` | 调用 `sql.end()` 释放连接 |
 

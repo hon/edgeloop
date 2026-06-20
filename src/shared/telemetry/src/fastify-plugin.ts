@@ -28,7 +28,7 @@ const SPAN_KEY = Symbol('telemetry-span')
  * @example
  * ```ts
  * import Fastify from 'fastify'
- * import { setupTelemetry } from '@hon/trading-agents/telemetry'
+ * import { setupTelemetry } from '@hon/edgeloop/telemetry'
  *
  * const app = Fastify()
  * setupTelemetry(app)
@@ -41,7 +41,7 @@ const SPAN_KEY = Symbol('telemetry-span')
  */
 export function setupTelemetry(fastify: FastifyInstance): void {
   const tracker = createRequestTracker()
-  const tracer = trace.getTracer('trading-agents')
+  const tracer = trace.getTracer('edgeloop')
 
   fastify.addHook('onRequest', (request: FastifyRequest, reply: FastifyReply, done) => {
     const routePath = (request as any).routeOptions?.url ?? request.url

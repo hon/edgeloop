@@ -40,7 +40,7 @@ ports:
 ```bash
 # 默认使用 5433
 PG_PORT=5433 docker compose up -d postgres
-DATABASE_URL=postgres://ta:ta_dev@localhost:5433/trading_agents pnpm dev
+DATABASE_URL=postgres://ta:ta_dev@localhost:5433/edgeloop pnpm dev
 ```
 
 ## 陷阱 2：ESM 模块中 `__dirname` 不可用

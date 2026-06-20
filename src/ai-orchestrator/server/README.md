@@ -1,4 +1,4 @@
-# @hon/trading-agents/orchestrator
+# @hon/edgeloop/orchestrator
 
 AI 编排层核心服务。基于 Fastify 的 HTTP 服务，负责协调 Scanner（策略扫描）和 Trading Engine（交易执行）的下游调用，为上层 AI Agent 提供统一工具接口。
 
@@ -6,7 +6,7 @@ AI 编排层核心服务。基于 Fastify 的 HTTP 服务，负责协调 Scanner
 
 ```bash
 # 构建
-pnpm --filter @hon/trading-agents/orchestrator build
+pnpm --filter @hon/edgeloop/orchestrator build
 
 # 开发模式（热重载）
 pnpm orchestrator:dev

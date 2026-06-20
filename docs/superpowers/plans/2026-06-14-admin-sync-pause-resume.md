@@ -107,14 +107,14 @@ for (let i = 0; i < symbols.length; i += batchSize) {
 - [ ] **Step 4: 验证 TypeScript 编译通过**
 
 ```bash
-cd /Users/hon/dad/work/ai-coding/trading-agents && npx tsc --noEmit --pretty 2>&1 | tail -20
+cd /Users/hon/dad/work/ai-coding/edgeloop && npx tsc --noEmit --pretty 2>&1 | tail -20
 ```
 Expected: 无类型错误（SyncManager 构造函数新增可选参数，不破坏现有调用方）。
 
 - [ ] **Step 5: 运行 sync-engine 测试**
 
 ```bash
-cd /Users/hon/dad/work/ai-coding/trading-agents && npx vitest run src/data-storage/sync-engine/ 2>&1 | tail -20
+cd /Users/hon/dad/work/ai-coding/edgeloop && npx vitest run src/data-storage/sync-engine/ 2>&1 | tail -20
 ```
 Expected: 全部测试通过。
 
@@ -327,14 +327,14 @@ if (!acquireLock({ exchange, mode: 'incremental' })) {
 - [ ] **Step 7: 验证 TypeScript 编译通过**
 
 ```bash
-cd /Users/hon/dad/work/ai-coding/trading-agents && npx tsc --noEmit --pretty 2>&1 | tail -20
+cd /Users/hon/dad/work/ai-coding/edgeloop && npx tsc --noEmit --pretty 2>&1 | tail -20
 ```
 Expected: 无类型错误。
 
 - [ ] **Step 8: 运行已有测试**
 
 ```bash
-cd /Users/hon/dad/work/ai-coding/trading-agents && npx vitest run src/ai-orchestrator/ 2>&1 | tail -20
+cd /Users/hon/dad/work/ai-coding/edgeloop && npx vitest run src/ai-orchestrator/ 2>&1 | tail -20
 ```
 Expected: 全部通过。
 
@@ -868,7 +868,7 @@ cd src/apps/admin/web && npx vitest run 2>&1
 Expected: All tests passed.
 
 ```bash
-cd /Users/hon/dad/work/ai-coding/trading-agents && npx vitest run src/data-storage/sync-engine/ 2>&1
+cd /Users/hon/dad/work/ai-coding/edgeloop && npx vitest run src/data-storage/sync-engine/ 2>&1
 ```
 Expected: All tests passed.
 

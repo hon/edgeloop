@@ -1,5 +1,5 @@
 import { BollingerBands } from 'wickra'
-import type { Candle } from '@hon/trading-agents-types'
+import type { Candle } from '@hon/edgeloop-types'
 import type { ScanRule } from '../types'
 
 type BbSignal = 'breakout_upper' | 'breakout_lower' | 'squeeze'

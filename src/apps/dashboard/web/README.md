@@ -1,4 +1,4 @@
-# @hon/trading-agents/scanner-ui
+# @hon/edgeloop/scanner-ui
 
 Scanner 前端界面。基于 React 19 + Vite 构建的 SPA，提供交易扫描的参数配置与结果展示界面。
 
@@ -9,13 +9,13 @@ Scanner 前端界面。基于 React 19 + Vite 构建的 SPA，提供交易扫描
 pnpm install
 
 # 开发模式启动（需后端服务运行在 localhost:3000）
-pnpm --filter @hon/trading-agents/scanner-ui dev
+pnpm --filter @hon/edgeloop/scanner-ui dev
 
 # 构建生产版本
-pnpm --filter @hon/trading-agents/scanner-ui build
+pnpm --filter @hon/edgeloop/scanner-ui build
 
 # 运行测试
-pnpm --filter @hon/trading-agents/scanner-ui test
+pnpm --filter @hon/edgeloop/scanner-ui test
 ```
 
 前端开发服务器默认运行在 `http://localhost:5173`，通过 `vite.config.ts` 配置代理到后端 `localhost:3000`。
@@ -54,10 +54,10 @@ pnpm --filter @hon/trading-agents/scanner-ui test
 
 ```bash
 # 运行所有测试
-pnpm --filter @hon/trading-agents/scanner-ui test
+pnpm --filter @hon/edgeloop/scanner-ui test
 
 # Watch 模式
-pnpm --filter @hon/trading-agents/scanner-ui test:watch
+pnpm --filter @hon/edgeloop/scanner-ui test:watch
 ```
 
 ## 关联文档

@@ -21,7 +21,7 @@
   - `getSyncStatus()` 空/非空 DB 行为
   - 空 DB 时的错误提示
 - [x] 1.3 更新 `market-interface/data/src/index.ts`：导出 `LocalDataStore`、`QueryOptions`、`SyncStatus`
-- [x] 1.4 运行 `pnpm --filter @hon/trading-agents/market-data test` 确认新测试通过
+- [x] 1.4 运行 `pnpm --filter @hon/edgeloop/market-data test` 确认新测试通过
 
 ## 2. Phase A-2：Schema 集中管理（sync-engine/sink/）
 
@@ -35,7 +35,7 @@
 - [x] 2.3 新增 `test/schema.test.ts`：
   - 验证导出字段名与建表 SQL 列名一致性（每个 `XX_COLUMNS` 元素在 SCHEMA_SQL 的对应建表语句中能找到）
   - 验证 `DuckDBWriter.initialize()` 仍正常建表
-- [x] 2.4 运行 `pnpm --filter @hon/trading-agents/market-data-sync test` 确认 schema 重构后测试通过
+- [x] 2.4 运行 `pnpm --filter @hon/edgeloop/market-data-sync test` 确认 schema 重构后测试通过
 
 ## 3. Phase B：Scanner 消费者迁移到 LocalDataStore
 
@@ -44,7 +44,7 @@
   - `performScan()` 内部用 `store.query({ symbol, interval, from, to })` 替代 `fetchWithRetry(plugin, ...)`
   - `performScanStreamed()` 同样变更
   - 删除 `fetchWithRetry`、`isNetworkError`、`RETRY_DELAY`、`MAX_RETRIES`、`API_DELAY`（本地读取无需这些）
-  - 导入改为 `import type { LocalDataStore } from '@hon/trading-agents/market-data'`
+  - 导入改为 `import type { LocalDataStore } from '@hon/edgeloop/market-data'`
 - [x] 3.2 修改 `scanner-routes.ts`：
   - 参数 `plugin?: DataSourcePlugin` → `store?: LocalDataStore`
   - 错误消息 `"无可用数据源，请先连接插件"` → `"LocalDataStore 未初始化"`
@@ -146,7 +146,7 @@
   - `test/sync-manager-auto.test.ts`：更新 factory 注册类名
   - `test/sync-manager.test.ts`：同上
   - `test/db-writer.test.ts`：更新 `SCHEMA_SQL` 引用路径（→ `../sink/schema`）
-- [x] 4.3.4 运行 `pnpm --filter @hon/trading-agents/market-data-sync test` 确认全部通过
+- [x] 4.3.4 运行 `pnpm --filter @hon/edgeloop/market-data-sync test` 确认全部通过
 
 ## 5. Phase D：移除旧代码
 
@@ -167,7 +167,7 @@
 - [x] 6.1 更新 `openspec/specs/global/architecture-overview.md`：移除 plugins 目录描述，新增 LocalDataStore / adapter 说明
 - [x] 6.2 更新 `market-interface/data/` 和 `sync-engine/` 的 `README.md`
 - [x] 6.3 确认 `pnpm --filter scanner build` 构建通过
-- [x] 6.4 确认 `pnpm --filter @hon/trading-agents/market-data-sync build` 构建通过
+- [x] 6.4 确认 `pnpm --filter @hon/edgeloop/market-data-sync build` 构建通过
 
 ---
 

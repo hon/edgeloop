@@ -1,8 +1,8 @@
 ## Context
 
 项目已搭建 pnpm workspace monorepo，包含：
-- `core-types`（`@hon/trading-agents-types`）— 定义 `MarketDataEvent`、`HistoricalQuery`、`SymbolDescriptor`、`Candle` 等核心类型
-- `market-data`（`@hon/trading-agents/market-data`）— 定义 `DataSourcePlugin` 接口和 `Registry` 注册机制
+- `core-types`（`@hon/edgeloop-types`）— 定义 `MarketDataEvent`、`HistoricalQuery`、`SymbolDescriptor`、`Candle` 等核心类型
+- `market-data`（`@hon/edgeloop/market-data`）— 定义 `DataSourcePlugin` 接口和 `Registry` 注册机制
 - `market-data-tickflow-plugin` — 已有的 TickFlow 数据源插件参考实现
 
 需要接入 OKX 永续合约行情数据。OKX 使用 HMAC-SHA256 签名认证访问 REST API。
@@ -31,7 +31,7 @@
 | 决策 | 选择 | 理由 |
 |------|------|------|
 | 架构模式 | **Client 抽象层 + Plugin 适配层** | 与 tickflow-plugin 保持一致；Client 独立封装 HTTP 和签名逻辑，可单独测试 |
-| 包名 | `@hon/trading-agents/market-data-okx-plugin` | 遵循 market-data 包命名规范 |
+| 包名 | `@hon/edgeloop/market-data-okx-plugin` | 遵循 market-data 包命名规范 |
 | 符号格式 | **`EXCHANGE:SYMBOL`** 宽松格式，如 `OKX:BTC-USDT-SWAP` | 插件内部通过 `symbol.split(':')[1]` 提取 instId |
 | 认证 | **HMAC-SHA256 签名** | OKX 要求所有请求必须签名 |
 | HTTP 客户端 | **原生 fetch** | Node.js 18+ 内置，无需额外依赖 |

@@ -1,12 +1,12 @@
-# @hon/trading-agents-types
+# @hon/edgeloop-types
 
 共享核心类型定义包。为整个 monorepo 提供统一的交易数据结构、类型别名和工具函数，是所有业务包的唯一类型依赖。
 
 ## 快速开始
 
 ```bash
-pnpm --filter @hon/trading-agents-types build
-pnpm --filter @hon/trading-agents-types test
+pnpm --filter @hon/edgeloop-types build
+pnpm --filter @hon/edgeloop-types test
 ```
 
 ### 使用示例
@@ -16,7 +16,7 @@ import {
   interval, parseSymbol,
   type Interval, type Candle, type Trade, type Quote,
   type SymbolDescriptor, type MarketDataEvent,
-} from '@hon/trading-agents-types'
+} from '@hon/edgeloop-types'
 
 // 创建类型安全的周期值
 const period = interval('1h') // => '1h' as Interval

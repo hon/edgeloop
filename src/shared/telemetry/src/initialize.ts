@@ -19,7 +19,7 @@ let initialized = false
  * @param opts - 初始化选项
  * @example
  * ```ts
- * import { initialize } from '@hon/trading-agents/telemetry'
+ * import { initialize } from '@hon/edgeloop/telemetry'
  * initialize({ serviceName: 'scanner', samplingRatio: 0.1, systemMetrics: true })
  * ```
  */

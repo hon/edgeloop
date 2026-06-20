@@ -19,19 +19,19 @@
 - [x] 2.8 创建 `src/index.ts` 统一导出所有公开类型
 - [x] 2.9 配置 `tsup` 构建（`dts: true`, 输出 cjs+esm）
 - [x] 2.10 编写 Interval 工厂函数的单元测试
-- [x] 2.11 验证 `pnpm build --filter @hon/trading-agents-types` 可构建通过
+- [x] 2.11 验证 `pnpm build --filter @hon/edgeloop-types` 可构建通过
 
 ## 3. market-data 包实现
 
 - [x] 3.1 创建 `packages/market-data/` 目录结构（`src/`, `package.json`, `tsconfig.json`, `tsup.config.ts`）
-- [x] 3.2 添加 `rxjs` 为 dependencies，`@hon/trading-agents-types` 为 workspace 依赖
+- [x] 3.2 添加 `rxjs` 为 dependencies，`@hon/edgeloop-types` 为 workspace 依赖
 - [x] 3.3 实现 `DataSourcePlugin` 接口
 - [x] 3.4 实现 `Registry` 类（`register()`, `create()`, `availablePlugins()`）
 - [x] 3.5 实现 `registry` 单例及 `createSource()` 便捷函数
 - [x] 3.6 创建 `src/index.ts` 统一导出
 - [x] 3.7 配置 `tsup` 构建
 - [x] 3.8 编写 Registry 注册/创建的单元测试
-- [x] 3.9 验证 `pnpm build --filter @hon/trading-agents/market-data` 可构建通过
+- [x] 3.9 验证 `pnpm build --filter @hon/edgeloop/market-data` 可构建通过
 
 ## 4. 集成验证
 

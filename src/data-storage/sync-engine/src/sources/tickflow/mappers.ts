@@ -1,4 +1,4 @@
-import type { Interval } from '@hon/trading-agents-types'
+import type { Interval } from '@hon/edgeloop-types'
 import type { ARawRow } from '../../source/base'
 import type { CompactKlineData } from './types'
 

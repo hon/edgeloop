@@ -4,7 +4,7 @@
 // Phase 2 作为接口 stub 参考，Phase 2.3 实现真实服务，Phase 3 通过 buf 自动生成 TS 类型。
 
 syntax = "proto3";
-package trading_agents.engine;
+package edgeloop.engine;
 
 message OrderRequest {
   // 交易对，如 'OKX:BTC-USDT-SWAP'

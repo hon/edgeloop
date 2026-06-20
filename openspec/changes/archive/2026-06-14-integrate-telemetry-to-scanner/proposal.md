@@ -4,7 +4,7 @@ Phase 1 目录重构的最后一步——将已验证的 `shared/telemetry` 包�
 
 ## What Changes
 
-- 将 `@hon/trading-agents/telemetry` 添加为 Scanner 的运行时依赖
+- 将 `@hon/edgeloop/telemetry` 添加为 Scanner 的运行时依赖
 - 在 Scanner 启动时调用 `initialize({ serviceName: 'scanner', systemMetrics: true })` 初始化 OTEL SDK
 - 在创建 Fastify 实例后调用 `setupTelemetry(app)` 注册追踪/指标钩子
 - `GET /metrics` 端点暴露 Prometheus 格式指标（含请求计数、延迟、系统指标）
@@ -24,6 +24,6 @@ Phase 1 目录重构的最后一步——将已验证的 `shared/telemetry` 包�
 | 项 | 说明 |
 |---|------|
 | 代码 | `src/strategy-signal/scanner/server/index.ts` 增加 ~5 行初始化代码 |
-| 依赖 | `@hon/trading-agents/telemetry` 加入 Scanner 的 `dependencies` |
+| 依赖 | `@hon/edgeloop/telemetry` 加入 Scanner 的 `dependencies` |
 | 运行时 | 新增 `/metrics` 端点，`x-trace-id` 响应头 |
 | 风险 | 零——telemetry 包已在隔离环境中经过 36 条测试验证 |

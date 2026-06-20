@@ -37,7 +37,7 @@
   }
   ```
 
-  验证: `pnpm --filter @hon/trading-agents-types build`
+  验证: `pnpm --filter @hon/edgeloop-types build`
 
 - [x] 1.2 更新 `src/shared/core-types/src/interval.test.ts` 中的测试用例
 
@@ -55,7 +55,7 @@
   })
   ```
 
-  验证: `pnpm --filter @hon/trading-agents-types test`
+  验证: `pnpm --filter @hon/edgeloop-types test`
 
 ## 2. 文档更新
 

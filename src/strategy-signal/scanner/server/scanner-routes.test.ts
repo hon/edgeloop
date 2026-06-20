@@ -1,4 +1,4 @@
-import type { LocalDataStore } from '@hon/trading-agents/market-data'
+import type { LocalDataStore } from '@hon/edgeloop/market-data'
 import Fastify from 'fastify'
 import { describe, expect, it, vi } from 'vitest'
 import { registerScannerRoutes } from './scanner-routes'

@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS stock_info (
 
 **验证**：
 ```bash
-pnpm --filter @hon/trading-agents/market-data-sync exec vitest run test/schema.test.ts
+pnpm --filter @hon/edgeloop/market-data-sync exec vitest run test/schema.test.ts
 ```
 
 ---
@@ -90,7 +90,7 @@ export const A_STOCK_COLUMNS = [
 
 **验证**：
 ```bash
-pnpm --filter @hon/trading-agents/market-data-sync exec vitest run test/schema.test.ts
+pnpm --filter @hon/edgeloop/market-data-sync exec vitest run test/schema.test.ts
 ```
 
 ---
@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS pytdx_category (
 
 **验证**：
 ```bash
-pnpm --filter @hon/trading-agents/market-data-sync exec vitest run test/schema.test.ts
+pnpm --filter @hon/edgeloop/market-data-sync exec vitest run test/schema.test.ts
 ```
 
 ---
@@ -169,7 +169,7 @@ export interface ARawRow extends RawKlineRow {
 
 **验证**：
 ```bash
-pnpm --filter @hon/trading-agents/market-data-sync exec tsc --noEmit
+pnpm --filter @hon/edgeloop/market-data-sync exec tsc --noEmit
 ```
 
 ---
@@ -231,7 +231,7 @@ async insertAStock(rows: AKlineRow[]): Promise<void> {
 
 **验证**：
 ```bash
-pnpm --filter @hon/trading-agents/market-data-sync exec vitest run test/db-writer.test.ts
+pnpm --filter @hon/edgeloop/market-data-sync exec vitest run test/db-writer.test.ts
 ```
 
 ---
@@ -268,7 +268,7 @@ export function compactKlineToRows(data: CompactKlineData, interval: string): AR
 
 **验证**：
 ```bash
-pnpm --filter @hon/trading-agents/market-data-sync exec vitest run test/tickflow-adapter.test.ts
+pnpm --filter @hon/edgeloop/market-data-sync exec vitest run test/tickflow-adapter.test.ts
 ```
 
 ---
@@ -300,7 +300,7 @@ const aRows: AKlineRow[] = (rawRows as ARawRow[]).map(r => ({
 
 **验证**：
 ```bash
-pnpm --filter @hon/trading-agents/market-data-sync exec vitest run test/sync-manager.test.ts
+pnpm --filter @hon/edgeloop/market-data-sync exec vitest run test/sync-manager.test.ts
 ```
 
 ---
@@ -406,7 +406,7 @@ if (!filter?.kind || filter.kind === 'a-stock') {
 
 **验证**：
 ```bash
-pnpm --filter @hon/trading-agents/market-data exec npx tsc --noEmit
+pnpm --filter @hon/edgeloop/market-data exec npx tsc --noEmit
 ```
 
 ---
@@ -488,7 +488,7 @@ export interface PytdxSecurity {
 
 **验证**：
 ```bash
-pnpm --filter @hon/trading-agents/market-data-sync exec tsc --noEmit --project tsconfig.json
+pnpm --filter @hon/edgeloop/market-data-sync exec tsc --noEmit --project tsconfig.json
 ```
 
 ---
@@ -744,7 +744,7 @@ export { parseNdjSON, getCountForPeriod }
 
 **验证**：
 ```bash
-pnpm --filter @hon/trading-agents/market-data-sync exec tsc --noEmit --project tsconfig.json
+pnpm --filter @hon/edgeloop/market-data-sync exec tsc --noEmit --project tsconfig.json
 ```
 
 ---
@@ -923,7 +923,7 @@ export class PytdxAdapter implements SyncSource {
 
 **验证**：
 ```bash
-pnpm --filter @hon/trading-agents/market-data-sync exec tsc --noEmit --project tsconfig.json
+pnpm --filter @hon/edgeloop/market-data-sync exec tsc --noEmit --project tsconfig.json
 ```
 
 ---
@@ -950,7 +950,7 @@ SyncManager.registerSource('PYTDX', () => new PytdxAdapter({
 
 **验证**：
 ```bash
-pnpm --filter @hon/trading-agents/market-data-sync exec tsc --noEmit --project tsconfig.json
+pnpm --filter @hon/edgeloop/market-data-sync exec tsc --noEmit --project tsconfig.json
 ```
 
 ---
@@ -994,7 +994,7 @@ pnpm --filter @hon/trading-agents/market-data-sync exec tsc --noEmit --project t
 
 **验证**：
 ```bash
-pnpm --filter @hon/trading-agents/market-data-sync exec node dist/cli.js --status
+pnpm --filter @hon/edgeloop/market-data-sync exec node dist/cli.js --status
 ```
 
 ---
@@ -1012,12 +1012,12 @@ cd src/data-storage/sync-engine && pnpm list execa
 如果缺失，安装：
 
 ```bash
-pnpm --filter @hon/trading-agents/market-data-sync add execa
+pnpm --filter @hon/edgeloop/market-data-sync add execa
 ```
 
 **验证**：
 ```bash
-pnpm --filter @hon/trading-agents/market-data-sync exec tsc --noEmit --project tsconfig.json
+pnpm --filter @hon/edgeloop/market-data-sync exec tsc --noEmit --project tsconfig.json
 ```
 
 ---

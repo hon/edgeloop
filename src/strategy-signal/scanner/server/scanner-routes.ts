@@ -1,4 +1,4 @@
-import type { PgDataStore } from '@hon/trading-agents/market-data'
+import type { PgDataStore } from '@hon/edgeloop/market-data'
 import type { FastifyInstance } from 'fastify'
 import { performScan } from './scanner-service'
 import type { ScanRequest } from './types'

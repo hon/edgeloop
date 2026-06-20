@@ -11,7 +11,7 @@ Phase 1 目录重构已完成，`src/shared/` 下现有 `core-types` 包。作�
 ## Goals / Non-Goals
 
 **Goals:**
-- 提供 `src/shared/telemetry/` 包，包名 `@hon/trading-agents/telemetry`
+- 提供 `src/shared/telemetry/` 包，包名 `@hon/edgeloop/telemetry`
 - `trace_id` 生成（W3C TraceContext 兼容的 `traceparent` 格式）
 - 基于 `AsyncLocalStorage` 的上下文传播——无需手动传递参数
 - Fastify 中间件——自动为每个请求创建根 Span 并采集基础指标
@@ -47,11 +47,11 @@ Phase 1 目录重构已完成，`src/shared/` 下现有 `core-types` 包。作�
 
 ```typescript
 // 初始化（app 入口处调用一次）
-import { initialize } from '@hon/trading-agents/telemetry'
+import { initialize } from '@hon/edgeloop/telemetry'
 initialize({ serviceName: 'scanner', metricsPort: 9090 })
 
 // 其他模块获取当前 trace 上下文
-import { getTraceId, getCurrentSpan } from '@hon/trading-agents/telemetry'
+import { getTraceId, getCurrentSpan } from '@hon/edgeloop/telemetry'
 ```
 
 ### 4. gRPC 拦截器设计时机

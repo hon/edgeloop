@@ -190,17 +190,28 @@ PgDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ──�
 
 ## 领域：编排与 AI (Orchestration & AI)
 
-> 跨层调度的普通编排 → 渐进引入 AI。当前 Phase 2：Fastify 服务 + 硬编码路由。
+> 跨层调度的普通编排 → 渐进引入 AI。当前 Phase 2：Fastify 服务 + 硬编码路由 + JWT 认证。
 
 ### 核心 Specs
 
 - `global/ai-orchestrator-foundation.md` — 编排层基础
+- `ai-orchestrator--server--auth` — JWT 认证与用户管理（登录、RBAC 中间件、用户 CRUD）
+- `shared--core-types--user` — 用户身份类型定义（`User`、`UserRole`、`JwtPayload`）
+- `apps--admin--auth-ui` — Admin 前端认证界面（登录页、用户管理页）
 - `apps--dashboard--*` — Dashboard 应用
 
 ### 数据流
 
 ```
 Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Market)
+                    │
+              ┌─────┴──────┐
+              │  requireAuth  │ ← Bearer JWT 解析 → request.user
+              │  requireRole()│ ← RBAC 角色守卫
+              └──────────────┘
+                    │
+              POST /auth/login ──→ bcrypt.compare ──→ signToken ──→ { token, user }
+              users 表 (PG) ←── /admin/users CRUD (admin only)
 
 未来 Phase 4：LLM → Agent 循环 → 工具注册表 → 下游工具
 ```
@@ -208,6 +219,8 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 ### 关键设计决策
 
 - **演化策略**：Phase 2 普通编排 → Phase 4 渐进引入 AI — 详见 [ADR-004](./decisions/ADR-004-orchestrator-http-transition.md)
+- **认证模式**：JWT + RBAC。`JWT_SECRET` 环境变量驱动，未设置时兼容模式注入 `dev-user` admin 身份
+- **角色层级**：`admin` > `trader` > `analyst` > `user`，通过 `requireRole(...allowedRoles)` 中间件工厂守卫路由
 - **工具化接口**：`ToolDefinition` 从 Day 1 按最终形态定义
 - **存储后端**：`PgWriter` 为 `DbWriter` 接口唯一实现，`SyncManager` 构造函数注入（Phase 1-3 完成）
 
@@ -226,6 +239,12 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 
 | 路径 | 职责 | 关键入口 |
 |------|------|---------|
+| `src/shared/core-types/src/user.ts` | 用户身份类型 | `User`, `UserRole`, `JwtPayload` 接口 + Fastify request 扩展 |
+| `src/ai-orchestrator/server/src/auth/jwt.ts` | JWT 签发/校验 | `signToken()`, `verifyToken()` |
+| `src/ai-orchestrator/server/src/middleware/auth.ts` | 认证中间件 | `requireAuth()`（Bearer 解析）、`requireRole()`（RBAC 守卫） |
+| `src/ai-orchestrator/server/src/routes/auth.ts` | Auth 路由 | `POST /auth/login`、`/admin/users` CRUD |
+| `src/ai-orchestrator/server/migrations/002-users.sql` | users 表 DDL | UUID PK、username UNIQUE、password_hash、role CHECK |
+| `src/apps/admin/web/` | Admin 前端 | `Login.tsx`、`Users.tsx`、`auth/token.ts` |
 | `src/ai-orchestrator/` | 编排层 | Phase 2.2 建设 `server/` |
 | `src/apps/dashboard/` | Dashboard 应用 | 前端 `web/` + 后端 `server/` |
 

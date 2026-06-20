@@ -6,6 +6,7 @@ import { SyncOverview } from './components/sync/SyncOverview'
 import { ExchangeDetail } from './components/sync/ExchangeDetail'
 import { SyncConfig } from './components/config/SyncConfig'
 import { SyncLogs } from './components/logs/SyncLogs'
+import Users from './pages/Users'
 import { fetchSyncHealth } from './api/sync'
 import { MENU_CONFIG, PAGE_TITLES, PATH_TO_PAGE } from './menu-config'
 
@@ -59,6 +60,7 @@ export default function App() {
       case 'sync-detail': return <ExchangeDetail />
       case 'sync-config': return <SyncConfig />
       case 'sync-logs': return <SyncLogs />
+      case 'users': return <Users />
       default: return <SyncOverview />
     }
   }

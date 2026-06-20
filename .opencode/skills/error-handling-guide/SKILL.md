@@ -375,3 +375,5 @@ stream$.pipe(
 - 回调到 Promise 桥接时，只传字符串导致 Promise 端结构化错误信息（status/headers）丢失（from lesson-007）
 - 基础设施层错误处理用装饰器模式：不改接口、不侵入插件、消费者可选的最小侵入方案（from lesson-010）
 - 用 Date.now() 计算金融市场的待同步 bar 数，对有收盘时间的市场会在收盘后多算待同步 bar，必须根据市场类型截断有效时间（from lesson-014）
+- PG 迁移实施中常见的 3 个配置/环境陷阱：docker-compose 端口冲突、ESM 中 __dirname 不可用、TimescaleDB chunk_time_interval 整数溢出、postgres.js 模板字符串类型不兼容（from lesson-017）
+- Guard clause 静默返回空数据与配置未沿调用链传递是两种最常见的数据静默中断模式：前者直接阻断数据路径且无日志；后者让已有修复因调用方未传参而永久失效（from lesson-019）

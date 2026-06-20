@@ -1,0 +1,49 @@
+# @hon/trading-agents/admin-web
+
+> Edgeloop 运维管理后台前端应用。提供 JWT 登录、数据同步管理、用户管理等运维界面。
+
+## 快速开始
+
+```bash
+# 开发模式（热重载，代理到 orchestrator 后端）
+pnpm admin:dev
+
+# 构建生产版本
+pnpm --filter @hon/trading-agents/admin-web build
+```
+
+### 使用
+
+1. 启动 orchestrator 服务：`pnpm orchestrator:dev`
+2. 执行 seed 脚本创建 admin 用户：`tsx scripts/seed-admin-user.ts`
+3. 打开 `http://localhost:4000/admin/`，使用 admin 账户登录
+
+## API 概览
+
+### 认证工具
+
+| 导出 | 说明 |
+|------|------|
+| `getToken()` | 获取存储的 JWT token |
+| `setToken(token)` | 存储 JWT token 到 localStorage |
+| `clearToken()` | 清除 token（登出） |
+| `authHeaders()` | 返回 `{ Authorization: 'Bearer <token>' }` 请求头 |
+| `isAuthenticated()` | 判断是否已登录（token 存在） |
+| `getUserRole()` | 从 token 解码用户角色（前端展示用） |
+
+### 页面组件
+
+| 页面 | 路径 | 说明 |
+|------|------|------|
+| `Login` | `/login` | JWT 登录页，authed 时自动跳转 |
+| `SyncOverview` | `/overview` | 数据同步总览 |
+| `ExchangeDetail` | `/sync` | 各数据源同步详情 |
+| `SyncConfig` | `/config` | 同步配置管理 |
+| `SyncLogs` | `/logs` | 同步日志查看 |
+| `Users` | `/users` | 用户管理（仅 admin 角色可见） |
+
+## 关联文档
+
+- [Admin 认证 UI 规范](../../../../openspec/specs/apps--admin--auth-ui/spec.md)
+- [JWT 认证与用户管理规范](../../../../openspec/specs/ai-orchestrator--server--auth/spec.md)
+- [系统架构总览](../../../../openspec/specs/global/architecture-overview.md)

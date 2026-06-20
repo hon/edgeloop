@@ -3,9 +3,11 @@
  *
  * 支持树形菜单结构（一级/二级/...），
  * 提供展开/收起、当前项高亮、点击导航功能。
+ * 根据用户角色自动过滤 adminOnly 菜单项。
  */
 import { useState, type ReactNode } from 'react'
 import type { MenuItem } from '../../menu-config'
+import { getUserRole } from '../../auth/token'
 
 interface SidebarProps {
   items: MenuItem[]
@@ -14,9 +16,16 @@ interface SidebarProps {
 }
 
 export function Sidebar({ items, activeKey, onNavigate }: SidebarProps) {
-  // 默认展开第一个一级菜单
+  const userRole = getUserRole()
+  // 过滤掉当前用户不可见的菜单项
+  const visibleItems = items.filter((item) => {
+    if (item.adminOnly && userRole !== 'admin') return false
+    return true
+  })
+  // 默认展开第一个可见的一级菜单
+  const defaultExpanded = visibleItems.length > 0 ? visibleItems[0].key : ''
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => {
-    return new Set(items.length > 0 ? [items[0].key] : [])
+    return new Set(defaultExpanded ? [defaultExpanded] : [])
   })
 
   const toggleExpand = (key: string) => {
@@ -87,7 +96,7 @@ export function Sidebar({ items, activeKey, onNavigate }: SidebarProps) {
     <nav style={styles.nav}>
       <div style={styles.logo}>⚙️ 管理后台</div>
       <ul style={styles.list}>
-        {items.map(item => (
+        {visibleItems.map(item => (
           <li key={item.key} style={styles.listItem}>
             {renderMenuItems([item], 0)}
           </li>

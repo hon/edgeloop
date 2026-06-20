@@ -28,10 +28,14 @@
     "@hon/edgeloop/errors": "workspace:*",
     "@hon/edgeloop/market-data-sync": "workspace:*",
     "@hon/edgeloop/telemetry": "workspace:*",
+    "bcrypt": "^6.0.0",
     "dotenv": "^17.4.2",
-    "fastify": "^5.3.2"
+    "fastify": "^5.3.2",
+    "jsonwebtoken": "^9.0.3"
   },
   "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/jsonwebtoken": "^9.0.10",
     "tsup": "^8.4.0",
     "tsx": "^4.0.0",
     "typescript": "^6.0.0",

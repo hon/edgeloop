@@ -1,6 +1,6 @@
 import Fastify from 'fastify'
 import fastifyStatic from '@fastify/static'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import dotenv from 'dotenv'
@@ -8,6 +8,7 @@ import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
 import { registerScannerRoutes } from './routes/scan'
 import { registerEngineRoutes } from './routes/engine'
 import { registerAdminRoutes, DB_PATH } from './routes/admin'
+import { registerAuthRoutes } from './routes/auth'
 import {
   SyncManager,
   PgWriter,
@@ -95,11 +96,25 @@ function createDbWriter(): DbWriter {
 }
 
 /**
- * 初始化数据库连接（PostgreSQL + TimescaleDB）。
+ * 初始化数据库连接（PostgreSQL + TimescaleDB）并执行用户管理迁移。
  */
 async function initDB(): Promise<void> {
   db = createDbWriter()
   await db.initialize()
+
+  // 执行用户管理迁移（002-users.sql）
+  if (db instanceof PgWriter) {
+    const sql = db.getSql()
+    const migrationsDir = resolve(currentDir, '..', 'migrations')
+    const usersMigration = join(migrationsDir, '002-users.sql')
+    if (existsSync(usersMigration)) {
+      const sqlContent = readFileSync(usersMigration, 'utf-8')
+      await sql.unsafe(sqlContent)
+      console.log('[orchestrator] 用户管理迁移已执行')
+    } else {
+      console.warn('[orchestrator] 002-users.sql 未找到，跳过用户管理迁移')
+    }
+  }
 }
 
 async function main(): Promise<void> {
@@ -151,6 +166,15 @@ async function main(): Promise<void> {
   await registerScannerRoutes(app)
   await registerEngineRoutes(app)
   await registerAdminRoutes(app)
+
+  // 注册认证路由（需要 PgWriter 的 sql 连接）
+  if (db instanceof PgWriter) {
+    const sql = db.getSql()
+    await registerAuthRoutes(app, () => sql)
+    app.log.info('认证路由已注册')
+  } else {
+    app.log.warn('数据库不是 PgWriter 实例，认证路由未注册')
+  }
 
   try {
     await app.listen({ port: PORT, host: HOST })

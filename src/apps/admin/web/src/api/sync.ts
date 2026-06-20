@@ -18,6 +18,7 @@ import type {
   SyncSessionResponse,
   SyncRecordsListResponse,
 } from '../types'
+import { authHeaders, clearToken as doClearToken } from '../auth/token'
 
 const API_BASE = '/api/v1/admin'
 
@@ -34,15 +35,30 @@ async function extractErrorMessage(res: Response): Promise<string> {
 }
 
 /**
- * 通用 fetch 封装，自动处理 JSON 解析和错误。
+ * 处理 API 响应中的认证错误（401），触发登出。
+ */
+function handleAuthError(res: Response): void {
+  if (res.status === 401) {
+    doClearToken()
+    window.location.hash = '#/login'
+  }
+  if (res.status === 403) {
+    // 权限不足，不登出但提示用户
+    // 后续可改为显示 toast 通知，当前简单 alert
+  }
+}
+
+/**
+ * 通用 fetch 封装，自动处理 JSON 解析和错误，携带认证头。
  */
 async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
+    headers: { 'Content-Type': 'application/json', ...authHeaders(), ...init?.headers },
     ...init,
   })
 
   if (!res.ok) {
+    handleAuthError(res)
     const msg = await extractErrorMessage(res)
     throw Object.assign(new Error(msg), { status: res.status })
   }
@@ -170,12 +186,13 @@ export function fetchSyncRecords(): Promise<SyncRecordsListResponse> {
 export async function* runSyncStream(body: RunSyncStreamRequest, signal?: AbortSignal): AsyncGenerator<SseEvent> {
   const response = await fetch(`${API_BASE}/sync/run-stream`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(body),
     signal,
   })
 
   if (!response.ok) {
+    handleAuthError(response)
     const msg = await extractErrorMessage(response)
     yield { type: 'error', data: msg }
     return

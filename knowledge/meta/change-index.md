@@ -4,7 +4,7 @@
 > **入选标准**：确立了新的架构模式/跨模块契约/关键设计决策的变更。
 >
 > 源文件：`openspec/changes/archive/`
-> 最后更新: 2026-06-19
+> 最后更新: 2026-06-20
 
 ## 行情数据域
 
@@ -36,6 +36,7 @@
 | 变更 | 日期 | 为什么重要 |
 |------|------|-----------|
 | [`2026-06-14-ai-orchestrator-foundation`](../../openspec/changes/archive/2026-06-14-ai-orchestrator-foundation/) | 06-14 | 确立**编排层演化策略** |
+| [`add-orchestrator-user-auth`](../../openspec/changes/add-orchestrator-user-auth/) | 06-20 | 确立**JWT + RBAC 认证模式**：`User`/`UserRole`/`JwtPayload` 共享类型、`requireAuth`/`requireRole()` 中间件、兼容模式 dev-user |
 
 ## 应用层
 

@@ -311,6 +311,18 @@ export class PgWriter implements DbWriter {
   }
 
   /**
+   * 获取底层 postgres.js Sql 实例，用于执行自定义查询。
+   *
+   * 供编排层 auth 路由等组件访问 users 表等非 sync-engine
+   * 管理的业务表。
+   *
+   * @returns postgres.js Sql 实例
+   */
+  getSql(): postgres.Sql {
+    return this.sql
+  }
+
+  /**
    * 关闭数据库连接。
    *
    * 调用后不可再执行写入操作。

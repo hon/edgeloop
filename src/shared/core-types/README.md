@@ -50,6 +50,9 @@ const candle: Candle = {
 | `EventMeta` | 事件元数据：`{ source, receivedAt }` |
 | `BaseQuery` | 基础查询参数 |
 | `HistoricalQuery` | 历史数据查询：`symbol`, `interval`, `from`, `to` |
+| `User` | 用户记录：`id`, `username`, `displayName`, `role`, `email`, `isActive`, `createdAt`, `updatedAt`, `lastLoginAt` |
+| `UserRole` | 用户角色联合类型：`'admin' \| 'trader' \| 'analyst' \| 'user'` |
+| `JwtPayload` | JWT Payload：`sub`（用户ID）、`role`、`iat`、`exp` |
 
 ### 函数
 
@@ -61,4 +64,5 @@ const candle: Candle = {
 ## 关联文档
 
 - [共享类型定义规范](../../../openspec/specs/shared--core-types/spec.md)
+- [用户身份类型规范](../../../openspec/specs/shared--core-types--user/spec.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

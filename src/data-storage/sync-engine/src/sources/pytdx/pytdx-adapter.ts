@@ -166,19 +166,6 @@ export class PytdxAdapter implements SyncSource {
   }
 
   /**
-   * 拉取指定标的、周期、时间范围的 K 线数据。
-   *
-   * **重要**: pytdx 不支持按时范围增量拉取。仅 _from=0（全量回填）时返回数据，
-   * _from>0（增量同步）时返回空数组，避免 SyncManager 分页循环无限执行。
-   * 日常增量同步应使用 TickFlow 源，PYTDX 仅用于全量回填。
-   *
-   * @param symbol - 证券代码（如 '600519'）
-   * @param interval - K 线周期
-   * @param _from - 起始时间戳（Unix ms）— 仅全量模式（_from=0）生效
-   * @param _to - 结束时间戳（Unix ms）— 当前通过 count 控制数据量
-   * @returns ARawRow 数组
-   */
-  /**
    * 项目周期格式 → pytdx 周期名映射。
    * 项目规范（AGENTS.md）：
    *   - 日线以上大写: '1D', '1W', '1M'
@@ -212,15 +199,28 @@ export class PytdxAdapter implements SyncSource {
     return period
   }
 
+  /**
+   * 拉取指定标的、周期、时间范围的 K 线数据。
+   *
+   * pytdx 不支持按时间范围查询，会获取最近 N 根 K 线后再按 _from/_to 过滤。
+   * SyncManager 的分页循环通过 oldestInBatch 缩小 _to 上界自然终止。
+   *
+   * @param symbol - 证券代码（如 '600519'）
+   * @param interval - K 线周期
+   * @param _from - 起始时间戳（Unix ms）
+   * @param _to - 结束时间戳（Unix ms）
+   * @returns ARawRow 数组
+   * @throws {Error} 周期格式不支持时抛出
+   * @throws {PytdxConnectionError} 通达信连接失败时抛出
+   * @throws {PytdxTimeoutError} 子进程超时时抛出
+   * @throws {PytdxProcessError} 子进程非零退出时抛出
+   */
   async fetchKlines(
     symbol: string,
     interval: string,
     _from: number,
     _to: number,
   ): Promise<ARawRow[]> {
-    // pytdx 不支持按时间范围增量拉取，非全量模式直接返回空
-    if (_from > 0) return []
-
     // 将项目周期格式映射为 pytdx 可识别的周期名
     const period = this.toPytdxPeriod(interval)
     // 日线 5000 根 ≈ 20 年，小时线 4000 根 ≈ 半年

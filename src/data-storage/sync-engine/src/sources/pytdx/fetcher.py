@@ -137,12 +137,14 @@ MAX_BARS_PER_PAGE = 800
 
 def fetch_kline(args: argparse.Namespace) -> None:
     """获取 K 线数据并以 NDJSON 格式输出（自动分页）。"""
+    # pytdx get_security_bars 的 category 参数映射：
+    # 0=5分, 1=15分, 2=30分, 3=60分, 4=日, 5=周, 6=月, 7=1分
     period_map: Dict[str, int] = {
-        "1m": 0, "5m": 1, "15m": 2, "30m": 3,
-        "60m": 4, "1h": 4,
-        "1d": 5, "day": 5,
-        "1w": 6, "week": 6,
-        "1M": 7, "month": 7,
+        "1m": 7, "5m": 0, "15m": 1, "30m": 2,
+        "60m": 3, "1h": 3,
+        "1D": 4, "1d": 4, "day": 4,
+        "1W": 5, "1w": 5, "week": 5,
+        "1M": 6, "month": 6,
     }
     period = period_map.get(args.period)
     if period is None:
@@ -154,7 +156,7 @@ def fetch_kline(args: argparse.Namespace) -> None:
         api = connect_tdx()
         # 1=上交所, 0=深交所
         market = 1 if args.code.startswith("6") else 0
-        category = period + 4
+        category = period
         total_needed = args.count or 5000
         start = 0
         emitted = 0

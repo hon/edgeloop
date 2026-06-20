@@ -480,7 +480,22 @@ function aggregateIntervalStatus(
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([interval, entry]) => {
       const ms = intervalToMs(interval)
-      const effectiveNow = getEffectiveNow(autoSync)
+      let effectiveNow = getEffectiveNow(autoSync)
+
+      // A 股特殊处理：如果最后同步的 bar 时间 ≥ 当天收盘时间，
+      // 则该交易日的全部数据已同步完成，不再向前估算待同步数。
+      // 避免因数据源滞后或周末收盘时间截断导致的虚高待同步。
+      if (autoSync?.marketType === 'a-stock' && entry.lastTimestamp > 0) {
+        const tzOffsetMs = 480 * 60_000 // Asia/Shanghai = UTC+8
+        const lastBarLocal = entry.lastTimestamp + tzOffsetMs
+        const lastBarDay = Math.floor(lastBarLocal / 86_400_000)
+        const closeSec = (autoSync.closeHour ?? 15) * 3600 + (autoSync.closeMinute ?? 0) * 60
+        const closeLocalMs = lastBarDay * 86_400_000 + closeSec * 1000
+        if (lastBarLocal >= closeLocalMs) {
+          effectiveNow = Math.min(effectiveNow, entry.lastTimestamp)
+        }
+      }
+
       const estimatedMissingBars = ms > 0 && entry.lastTimestamp > 0
         ? Math.max(0, Math.floor((effectiveNow - entry.lastTimestamp) / ms))
         : 0
@@ -953,7 +968,17 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
 
       const state = new SyncStateManager(STATE_PATH)
       const sessions = state.getSessions()
-      const intervals = aggregateIntervalStatus(exchange, sessions)
+
+      // 读取 autoSync 配置，传递给 aggregateIntervalStatus 以获得正确的 estimatedMissingBars
+      let autoSyncConfig: AutoSyncConfig | undefined
+      try {
+        const config = loadConfig(SYNC_CONFIG_PATH)
+        autoSyncConfig = config.exchanges[exchange]?.autoSync
+      } catch {
+        // 配置文件不可读时留空
+      }
+
+      const intervals = aggregateIntervalStatus(exchange, sessions, autoSyncConfig)
 
       return reply.send({ exchange, intervals })
     } catch (err) {

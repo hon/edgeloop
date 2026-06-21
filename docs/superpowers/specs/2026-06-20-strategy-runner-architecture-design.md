@@ -1,7 +1,9 @@
 # Strategy Runner 架构设计 — 策略运行与执行边界
 
 **日期**: 2026-06-20
-**状态**: 草案（待审核）
+**状态**: ⛔ 已废弃（由 2026-06-21-strategy-runner-design.md 取代）
+
+> 架构方向变更：Runner 从 TypeScript + Python 子进程改为 Python 常驻服务 + 同进程 import。详见新文档。
 
 ---
 

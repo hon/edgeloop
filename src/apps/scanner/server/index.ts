@@ -8,7 +8,6 @@ import { registerScannerRoutes } from './scanner-routes'
 import { registerScannerAllRoutes } from './scanner-all-routes'
 import { registerScannerMetadataRoutes } from './scanner-metadata-routes'
 import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
-import { PgDataStore } from '@hon/edgeloop/market-data'
 
 const PORT = Number(process.env.PORT) || 3000
 const HOST = process.env.HOST || '0.0.0.0'
@@ -31,20 +30,8 @@ async function main() {
   // 元数据路由优先注册
   await registerScannerMetadataRoutes(app)
 
-  // PgDataStore 仅用于 getAvailableSymbols（获取全部标的列表），扫描执行委托 Runner
-  let store: PgDataStore | undefined
-  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
-  try {
-    store = new PgDataStore(pgUrl)
-    app.log.info(`PgDataStore 已连接 (用于标的列表)`)
-  } catch (e) {
-    app.log.warn('PgDataStore 连接失败，/api/scan-all 将不可用')
-  }
-
   await registerScannerRoutes(app)
-  if (store) {
-    await registerScannerAllRoutes(app, store)
-  }
+  await registerScannerAllRoutes(app)
 
   // 挂载前端静态文件（非阻塞，目录不存在则仅 API 模式运行）
   const scriptDir = typeof __dirname !== 'undefined'

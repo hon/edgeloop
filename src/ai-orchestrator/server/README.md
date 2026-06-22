@@ -24,6 +24,7 @@ pnpm orchestrator:start
 | `SCANNER_URL` | `http://localhost:3000` | Scanner 服务地址 |
 | `JWT_SECRET` | 无（开发模式免认证） | JWT 签名密钥。未设置时注入 `dev-user` admin 身份 |
 | `TELEMETRY_SYSTEM_METRICS` | `false` | 是否启用系统指标采集 |
+| `ORCHESTRATOR_URL` | `http://localhost:4000` | 编排层自身地址（供下游服务如 Scanner 调用；生产环境必须设为 HTTPS） |
 
 ## API 概览
 
@@ -36,6 +37,7 @@ pnpm orchestrator:start
 | `POST` | `/api/v1/scan/stream` | 无 | SSE 流式扫描（代理 Scanner） |
 | `POST` | `/api/v1/order` | Bearer JWT | 执行交易（Phase 2.3 前返回 mock） |
 | `GET` | `/api/v1/positions` | Bearer JWT | 查询持仓（Phase 2.3 前返回空数组） |
+| `GET` | `/api/v1/market/symbols` | 无 | 查询指定数据源下的可用标的列表 |
 
 ### Auth 路由
 

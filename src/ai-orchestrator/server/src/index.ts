@@ -9,6 +9,7 @@ import { registerScannerRoutes } from './routes/scan'
 import { registerEngineRoutes } from './routes/engine'
 import { registerAdminRoutes, DB_PATH } from './routes/admin'
 import { registerAuthRoutes } from './routes/auth'
+import { registerMarketRoutes } from './routes/market'
 import {
   SyncManager,
   PgWriter,
@@ -166,6 +167,10 @@ async function main(): Promise<void> {
   await registerScannerRoutes(app)
   await registerEngineRoutes(app)
   await registerAdminRoutes(app)
+
+  // 注册市场数据路由
+  await registerMarketRoutes(app)
+  app.log.info('市场数据路由已注册')
 
   // 注册认证路由（需要 PgWriter 的 sql 连接）
   if (db instanceof PgWriter) {

@@ -72,7 +72,8 @@
 ### 核心 Specs
 
 - `strategy-signal--strategy-runner/spec.md` — Strategy Runner 运行时框架（Continuous/One-shot 双模式、Indicator/Rule 分层）
-- `strategy-signal--scanner--*` — Scanner 扫描服务（已迁移至 `apps/scanner/`，架构重构见 [`fix-scanner-boundary-violation`](../../openspec/changes/fix-scanner-boundary-violation/)）
+- `apps--scanner--*` — Scanner 应用层（HTTP API + Web UI，详见 `apps--scanner/spec.md`）
+- `strategy-signal--strategy-runner--*` — 内置扫描规则实现（RSI、MACD、布林带等，详见 `strategy-signal--strategy-runner--{name}/spec.md`）
 - `strategy-signal--rules--*` — 内置扫描规则（已统一归入 strategy-runner）
 
 ### 数据流

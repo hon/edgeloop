@@ -61,19 +61,11 @@ console.log(`匹配 ${result.matched.length} 个标的`)
 
 ### `performScan(store, request)`
 
-<<<<<<< Updated upstream
-核心扫描函数。对每个 symbol 从 Strategy Runner 拉取历史 K 线，顺序执行所有规则（AND），返回全部通过的标的。数据读取由 Runner 内部处理，无需调用方提供 store。
-
-| 参数 | 类型 | 说明 |
-|------|------|------|
-| `store` | `undefined` | 保留参数（不再使用，传 `undefined`） |
-=======
 核心扫描函数。通过 Strategy Runner 的 one-shot API 对每个 symbol 执行规则（AND），返回全部通过的标的。
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
 | `store` | `unknown` | 保留参数，已不再使用（数据由 Strategy Runner 直接查询 PgDataStore） |
->>>>>>> Stashed changes
 | `request.symbols` | `string[]` | 待扫描的交易对列表 |
 | `request.interval` | `string` | K 线周期（`'1m'`, `'5m'`, `'1h'`, `'1D'` 等） |
 | `request.from` | `number` | 起始时间戳 (Unix ms) |
@@ -110,6 +102,6 @@ import { registerRule, getRule, ruleRegistry } from '@hon/edgeloop/scanner'
 
 ## 关联文档
 
-- [扫描器设计与实现规范](../../../openspec/specs/strategy-signal--scanner/spec.md)
+- [扫描器设计与实现规范](../../../openspec/specs/apps--scanner/spec.md)
 - [PostgreSQL + TimescaleDB 迁移设计 §6.2](../../../openspec/specs/global/postgresql-timescaledb-migration.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

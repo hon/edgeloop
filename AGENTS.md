@@ -64,7 +64,8 @@
 ### Spec 命名规约
 `openspec/specs/` 下的 spec 名称使用 `{module}--{submodule}--{name}` 前缀规约与 `src/` 模块层级对齐：
 - `market-interface--{name}` — 对应 `src/market-interface/`
-- `strategy-signal--scanner--{name}` — 对应 `src/apps/scanner/`（已迁移至应用层）
+- `apps--scanner--{name}` — 对应 `src/apps/scanner/`
+- `strategy-signal--strategy-runner--{name}` — 对应 `src/strategy-signal/strategy-runner/`
 - `data-storage--sync-engine--{name}` — 对应 `src/data-storage/sync-engine/`
 - `apps--dashboard--{name}` — 对应 `src/apps/dashboard/`
 - `shared--{name}` — 对应 `src/shared/`

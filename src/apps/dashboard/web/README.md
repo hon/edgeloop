@@ -63,6 +63,6 @@ pnpm --filter @hon/edgeloop/scanner-ui test:watch
 ## 关联文档
 
 - [Scanner UI 设计规范](../../../../openspec/specs/apps--dashboard--scanner-ui/spec.md)
-- [Scanner 后端服务规范](../../../../openspec/specs/strategy-signal--scanner/spec.md)
+- [Scanner 后端服务规范](../../../../openspec/specs/apps--scanner/spec.md)
 - [前端测试策略](../../../../openspec/specs/global/frontend-testing-strategy.md)
 - [系统架构总览](../../../../openspec/specs/global/architecture-overview.md)

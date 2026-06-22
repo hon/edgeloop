@@ -1,11 +1,6 @@
 # 股票扫描器规范
 
-> ⚠️ **本规范已过时，保留作为历史参考。当前 Scanner 已迁至 `src/apps/scanner/`，架构已大幅重构。**
-> 最新实现参见：
-> - [Scanner 服务器规范（重构）](../../changes/fix-scanner-boundary-violation/specs/apps--scanner--server/spec.md)
-> - [编排层市场标的查询 API 规范](../../changes/fix-scanner-boundary-violation/specs/ai-orchestrator--server--market-symbols/spec.md)
-
-## 概述（历史记录）
+## 概述
 
 股票扫描器是 edgeloop 的第一个应用层服务。它接收用户的扫描条件，从已有数据源（OKX、TickFlow）拉取 K 线数据，执行一组规则（AND 逻辑），返回所有条件全部满足的标的列表。
 
@@ -112,10 +107,10 @@ Phase 1 包含以下 3 条规则（按类别分组），作为最小可用集：
 |----|------|------|------|
 | `volume_spike` | 放量 | `threshold: number` | 最新 K 线成交量超过前 N 根均值的倍数 |
 | `ma_cross` | 均线金叉 | `fast: number`, `slow: number` | 快线上穿慢线 |
-| `rsi` | RSI 超买超卖 | `period: number`, `overbought: number`, `oversold: number`, `signal: string` | RSI 指标进入超买或超卖区域（详见 `specs/strategy-signal--scanner--rsi/spec.md`） |
-| `macd` | MACD 交叉/柱线 | `fastPeriod: number`, `slowPeriod: number`, `signalPeriod: number`, `signal: string` | MACD 金叉/死叉或柱线方向变化（详见 `specs/strategy-signal--scanner--macd/spec.md`） |
-| `bollinger` | 布林带突破 | `period: number`, `stdDev: number`, `signal: string` | 价格突破布林带上下轨或带宽收窄（详见 `specs/strategy-signal--scanner--bollinger/spec.md`） |
-| `stochastic` | 随机指标 | `kPeriod: number`, `dPeriod: number`, `overbought: number`, `oversold: number`, `signal: string` | %K 超买超卖或 K/D 交叉（详见 `specs/strategy-signal--scanner--stochastic/spec.md`） |
+| `rsi` | RSI 超买超卖 | `period: number`, `overbought: number`, `oversold: number`, `signal: string` | RSI 指标进入超买或超卖区域（详见 `specs/strategy-signal--strategy-runner--rsi/spec.md`） |
+| `macd` | MACD 交叉/柱线 | `fastPeriod: number`, `slowPeriod: number`, `signalPeriod: number`, `signal: string` | MACD 金叉/死叉或柱线方向变化（详见 `specs/strategy-signal--strategy-runner--macd/spec.md`） |
+| `bollinger` | 布林带突破 | `period: number`, `stdDev: number`, `signal: string` | 价格突破布林带上下轨或带宽收窄（详见 `specs/strategy-signal--strategy-runner--bollinger/spec.md`） |
+| `stochastic` | 随机指标 | `kPeriod: number`, `dPeriod: number`, `overbought: number`, `oversold: number`, `signal: string` | %K 超买超卖或 K/D 交叉（详见 `specs/strategy-signal--strategy-runner--stochastic/spec.md`） |
 
 **Price Action（价格行为）类：**
 

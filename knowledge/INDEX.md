@@ -19,6 +19,7 @@
 | 编排、路由、API、Fastify、gRPC、Agent、LLM、Dashboard | [编排与AI](#领域编排与-ai-orchestration) |
 | 架构、分层、依赖、编译、部署、进程、构建、tsup、worktree | [架构总览](./architecture/system-overview.md) |
 | 时间戳、交易对、K线周期、branded type、数据格式 | 见 [AGENTS.md](../AGENTS.md) 数据格式规范 |
+| 治理、orphan、spec 废弃、文档过时、skill 生命周期 | [文档治理](#治理基础设施) |
 
 ---
 
@@ -298,3 +299,28 @@ apps → ai-orchestrator → strategy-signal → trading-engine → market-inter
 
 - `shared--proto/spec.md` — gRPC 服务契约（TradingEngine + Scanner 服务定义），proto 做契约/HTTP 做传输
 - `shared--telemetry/spec.md` — 基于 OpenTelemetry + Prometheus 的可观测性基础设施（初始化、追踪、指标、Fastify 插件、gRPC 拦截器）
+
+---
+
+## 治理基础设施
+
+> 项目文档和 Skill 的生命周期治理。自动化检测、标记、废弃、归档已不反映当前架构的资产。
+
+| 路径 | 职责 |
+|------|------|
+| `openspec/specs/global/doc-governance.md` | Spec Orphan 检测与生命周期治理规范（代码结构驱动） |
+| `openspec/specs/global/skill-governance.md` | Skill 生命周期治理规范（引用/使用驱动） |
+| `knowledge/meta/doc-governance-state.json` | Spec 治理持久化状态（orphan / deprecated 记录） |
+| `.opencode/skills/knowledge-curator/scripts/spec-orphan-detector.ts` | Spec Orphan 检测脚本（2 级回退路径检测） |
+
+### 治理工具
+
+```bash
+# 预览模式：查看哪些 spec 会被标记 orphan（不修改状态文件）
+npx tsx .opencode/skills/knowledge-curator/scripts/spec-orphan-detector.ts --dry-run
+
+# 执行扫描：持久化状态到 doc-governance-state.json
+npx tsx .opencode/skills/knowledge-curator/scripts/spec-orphan-detector.ts
+```
+
+> **触发节奏**：Spec Orphan 检测集成在 knowledge-curator 全量模式中（每 10 个 /opsx-archive 或手动 `/knowledge-govern`），不参与轻型模式（每次变更后）。全量模式尚未实施前，可手动运行上述命令。

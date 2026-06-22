@@ -1,0 +1,34 @@
+{
+  "lastScanAt": "2026-06-22",
+  "orphans": {
+    "db-writer-interface": {
+      "firstDetectedAt": "2026-06-22",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/.worktrees/opsx-doc-governance-batch1/src/db-writer-interface",
+      "fallbackChecked": null,
+      "reason": "single-segment-no-fallback",
+      "status": "orphan"
+    },
+    "pg-schema-verify": {
+      "firstDetectedAt": "2026-06-22",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/.worktrees/opsx-doc-governance-batch1/src/pg-schema-verify",
+      "fallbackChecked": null,
+      "reason": "single-segment-no-fallback",
+      "status": "orphan"
+    },
+    "pg-writer": {
+      "firstDetectedAt": "2026-06-22",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/.worktrees/opsx-doc-governance-batch1/src/pg-writer",
+      "fallbackChecked": null,
+      "reason": "single-segment-no-fallback",
+      "status": "orphan"
+    },
+    "sync-interval-status": {
+      "firstDetectedAt": "2026-06-22",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/.worktrees/opsx-doc-governance-batch1/src/sync-interval-status",
+      "fallbackChecked": null,
+      "reason": "single-segment-no-fallback",
+      "status": "orphan"
+    }
+  },
+  "deprecated": {}
+}

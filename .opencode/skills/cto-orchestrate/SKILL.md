@@ -201,7 +201,11 @@ updated: 2026-06-18
    - 加载 `brainstorming` skill
    - 通过提问澄清：目标是什么？输入/输出是什么？影响哪些模块？
    - 产出清晰的需求描述
-   - 进入阶段二（代码影响分析）
+   - **如果 brainstorming 产出了设计文档（`docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`）**：
+     **禁止直接进入 writing-plans 或实施。** 下一步必须走「阶段三：创建变更」——
+     加载 `openspec-propose` skill，基于 design doc 的内容创建 proposal、design、specs 和 tasks，
+     将 superpowers 草稿转换为正式的 OpenSpec 变更。OpenSpec 的 specs 必须写入 `openspec/specs/{module}--{name}/spec.md`。
+   - **如果 brainstorming 只澄清了需求但未产出设计文档**：进入阶段二（代码影响分析）
 
 2. **如果需求明确但实现步骤多**
    - 加载 `writing-plans` skill
@@ -385,3 +389,4 @@ updated: 2026-06-18
 - pause/resume 竞态导致两个 DuckDB 连接并发打开同一文件，索引损坏（DuckDB 单写入者模型）（from lesson-012）
 - 阶段五审查链未完整执行就合并，导致文档过期、问题后补。5 项必检清单缺一不可合（arch-guardian → security-scanner → code-reviewer → knowledge-curator）（from Phase 2-3 review gap）
 - PG 迁移实施中常见的 3 个配置/环境陷阱：docker-compose 端口冲突、ESM 中 __dirname 不可用、TimescaleDB chunk_time_interval 整数溢出、postgres.js 模板字符串类型不兼容（from lesson-017）
+- brainstorming 产出设计文档后直接跳到 writing-plans → subagent-driven，跳过 /opsx-propose，导致设计文档停在 superpowers/specs/ 而 openspec/specs/ 缺失正式规范。修复：功能流程阶段一新增强制衔接规则——brainstorming 产出设计文档后，下一步必须是 /opsx-propose（from strategy-runner design gap）

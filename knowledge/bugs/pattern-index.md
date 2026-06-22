@@ -2,7 +2,7 @@
 
 > **目的**：按根因模式分类已知 Bug，让 AI 在排查时能识别同类问题。
 >
-> 最后更新: 2026-06-20
+> 最后更新: 2026-06-22
 
 ## 模式索引
 
@@ -12,6 +12,7 @@
 | 002 | [金融市场时间计算未考虑本地规则](#bug-002金融市场时间计算未考虑本地规则) | 有收盘时间的市场在收盘后多算"待同步"bar | 用 `Date.now()` 挂钟时间而非市场有效时间计算 | 编排与AI |
 | 003 | [静默提前返回阻断数据路径](#bug-003静默提前返回阻断数据路径) | PYTDX 增量同步始终返回空，无报错无数据写入 | `fetchKlines` 中 `if (_from > 0) return []` guard clause 静默阻断增量路径 | 数据管道 |
 | 004 | [调用链配置传播缺口导致修复失效](#bug-004调用链配置传播缺口导致修复失效) | A 股收盘后 `estimatedMissingBars` 与 BUG-002 相同症状，尽管 `getEffectiveNow()` 已实现 | 调用方未传递 autoSync 配置给 `aggregateIntervalStatus` | 数据管道、编排与AI |
+| 005 | [跨日时间窗口截断导致待同步归零](#bug-005跨日时间窗口截断导致待同步归零) | A 股收盘后待同步显示为 0，即使上一个交易日数据尚未同步 | clamp 逻辑只检查 bar 是否在收盘时间后，未检查 bar 是否来自当天 | 编排与AI、数据管道 |
 
 ## 添加规则
 
@@ -71,3 +72,15 @@
 - **关联修复**：`src/ai-orchestrator/server/src/routes/admin.ts` — 读取 autoSync 配置传递给 `aggregateIntervalStatus`
 - **关联经验**：[lesson-019](../lessons/lesson-019-silent-data-flow-block.md)
 - **影响领域**：[数据管道](../INDEX.md#领域数据管道-data-pipeline)、[编排与AI](../INDEX.md#领域编排与-ai-orchestration)
+
+### BUG-005：跨日时间窗口截断导致待同步归零
+
+- **症状**：A 股市场收盘后，`/admin/#/overview` 和 `/admin/#/sync` 页面 PYTDX 的 1h 和 1D"待同步"显示为 0，尽管上一个交易日的 bar 已同步到收盘，今天的 bar 尚未同步。
+- **根因**：`aggregateIntervalStatus()` 的 A 股特殊处理 clamp 逻辑只检查了 `lastBarLocal >= closeLocalMs`（最后一个同步 bar 是否在**其所在日**的收盘时间或之后），但没有检查 `lastBarDay` 是否等于今天。当 bar 来自前一个交易日（如周五 15:00）而今天（周一）尚未同步，clamp 仍然触发，将 `effectiveNow` 回退到周五的时间戳，使 `Math.floor((effectiveNow - lastTimestamp) / ms)` 算出 0。
+- **修复原则**：
+  1. 时间窗口截断操作在涉及"天"粒度时必须检查 day boundary，不能仅检查时间大小
+  2. 金融时间计算中，"bar 时间 ≥ 当天收盘时间 → 无待同步"这个推断仅在 bar 来自**今天**时成立
+  3. 日期相关的 clamp/snap 操作建议始终保留一个"是否同一天"的守卫条件
+- **关联修复**：`src/ai-orchestrator/server/src/routes/admin.ts` — `aggregateIntervalStatus()` 新增 `lastBarDay === todayDay` 检查
+- **关联经验**：[lesson-014](../lessons/lesson-014-market-aware-time.md)
+- **影响领域**：[编排与AI](../INDEX.md#领域编排与-ai-orchestration)、[数据管道](../INDEX.md#领域数据管道-data-pipeline)

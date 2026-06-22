@@ -3,7 +3,7 @@
  *
  * 系统全局共享的用户身份表示，所有层通过 import '@hon/edgeloop-types' 使用。
  *
- * @see {@link ../../../../openspec/specs/shared--core-types--user/spec.md} 完整设计规范
+ * @see {@link ../../../../openspec/specs/shared--core-types/spec.md} 共享类型定义规范
  */
 import type { FastifyRequest } from 'fastify'
 

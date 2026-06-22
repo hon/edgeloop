@@ -41,6 +41,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.16",
+    "dependency-cruiser": "^17.4.3",
     "glob": "^13.0.6",
     "pm2": "^7.0.1",
     "postgres": "^3.4.9",

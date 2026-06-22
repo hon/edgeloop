@@ -11,7 +11,7 @@ updated: 2026-06-18
 
 ## 概述
 
-在代码变更实施完成、code-reviewer 审查通过后，一站式完成文档同步、知识层维护、经验捕获、Evolution 触发式检查和 Gotcha 推送。确保项目文档与代码保持同步，让 CTO agent 从文档杂务中解放出来。
+在代码变更实施完成、code-reviewer 审查通过后，一站式完成文档同步、知识层维护、经验捕获、Evolution 触发式检查、Gotcha 推送和 post-merge 残留清理扫描。确保项目文档与代码保持同步，让 CTO agent 从文档杂务中解放出来。
 
 ## 何时加载
 
@@ -280,7 +280,52 @@ error-handling-guide/SKILL.md:
 
 ---
 
-### 步骤 6：经验捕获
+### 步骤 6：post-merge 残留清理扫描 🆕
+
+**前置条件**：此步骤仅在 cto-orchestrate 的「变更后清理」阶段被调用时执行，普通 code-review 完成后不执行。
+
+**目标**：检测变更合并后仓库中残留的过期引用和旧目录。
+
+**操作**：
+
+1. **检查旧目录残留**
+   - 从调用方传入的 `movedPaths` 中获取被删除/移动的目录路径列表
+   - 对每个路径执行 `ls <path> 2>/dev/null`，若目录仍存在则报告
+   - 例：`RESIDUAL_DIR: src/strategy-signal/scanner/ → 含 dist/, node_modules/`
+
+2. **搜索过期引用**
+   - 对 `movedPaths` 中每个旧路径，使用 grep 搜索引用：
+     ```
+     grep -rn "旧路径" --include="*.ts|*.md|*.json|*.yaml|*.js" \
+       src/ scripts/ .opencode/skills/ AGENTS.md openspec/specs/ knowledge/ dashboard/
+     ```
+   - **必须排除** `openspec/changes/archive/`、`node_modules/`、`dist/`
+   - 对每个匹配报告：`STALE_REF: <file>:<line> → 内容 <old-path>`
+
+3. **输出清理报告**
+
+   结构化报告包含两类条目：
+
+   - `residual_dirs`：需 `rm -rf` 删除的残留目录列表
+   - `stale_refs`：需 `edit` 修正的过期引用清单（含文件、行号、当前内容、建议新路径）
+
+   示例报告格式：
+   ```
+   ## post-merge 清理扫描
+   
+   ### 残留目录
+   - src/strategy-signal/scanner/ → 含 dist/, node_modules/（建议 rm -rf）
+   
+   ### 过期引用
+   - scripts/phase2-verify.ts:2 → import from '../strategy-signal/scanner/...'（建议改为 '../apps/scanner/...'）
+   - .opencode/skills/security-scanner/SKILL.md:205 → 'src/strategy-signal/scanner/'（建议改为 'src/apps/scanner/'）
+   ```
+
+4. 跳过 `openspec/changes/archive/` 中的一切文件——历史记录不应修改。
+
+---
+
+### 步骤 7：经验捕获
 
 **目标**：判断是否值得写入 `knowledge/lessons/`。
 
@@ -299,9 +344,9 @@ error-handling-guide/SKILL.md:
 
 ---
 
-### 步骤 7：输出结构化报告
+### 步骤 8：输出结构化报告
 
-将步骤 1-6 的结果汇总为以下格式，返回给 CTO：
+将步骤 1-7 的结果汇总为以下格式，返回给 CTO：
 
 ```markdown
 ## 📚 Knowledge Curator 报告 — `<change-name>`
@@ -321,6 +366,7 @@ error-handling-guide/SKILL.md:
 | Gotcha 推送 | <N 个 Skill 已更新 / 无需变更> |
 | Stale 检测 | <N 个 stale WARN / 无 stale> |
 | Skill 质量审查 | <审查 N 个 Skill / CRITICAL M 项 / WARN K 项 / 跳过> |
+| post-merge 清理扫描 | <N 个残留目录 + M 个过期引用 / 仅 pre-merge 运行> |
 
 ### 详情
 

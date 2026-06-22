@@ -285,7 +285,7 @@ updated: 2026-06-18
    ```
    knowledge-curator 将返回结构化报告，涵盖 README 同步、架构总览检查、知识层维护（bugs/lessons/change-index/INDEX.md/domains）、经验捕获的详细结果。
 
-3. **合并与归档**
+3. **合并**
 
    > ### ⛔ 合并前置检查（不可跳过）
    >
@@ -297,7 +297,7 @@ updated: 2026-06-18
    > | 2 | security-scanner 已运行？ | 任务输出中有安全扫描报告 |
    > | 3 | code-reviewer 已运行？ | 任务输出中有审查报告 |
    > | 4 | Critical + Important 已修复？ | 审查报告中无未修复的 Critical/Important |
-   > | 5 | knowledge-curator 已运行？ | 任务输出中有知识层维护报告 |
+   > | 5 | knowledge-curator（pre-merge）已运行？ | 任务输出中有文档同步报告 |
    > | 6 | **若变更涉及 `.opencode/skills/` 文件**：skill-reviewer 已运行？ | 任务输出中有 Skill 质量审查报告 |
    >
    > **以上全部 ✅ 才允许执行 `git merge`。任意一项未完成 → 禁止合并，补齐后再来。**
@@ -305,6 +305,33 @@ updated: 2026-06-18
 
    - 文档同步完成后，合并到主分支：`git checkout main && git merge <branch> --no-ff`
    - 推送主分支和功能分支到远程：`git push origin main && git push origin <branch>`
+
+4. **变更后清理扫描**（合并后执行，非文档修改的变更适用）
+
+   对于涉及文件移动/删除的变更，调用 knowledge-curator 执行 post-merge 残留清理扫描：
+   ```
+   subagent: knowledge-curator
+   prompt: 对变更 <change-name> 执行 post-merge 残留清理扫描。变更涉及的文件移动/删除：
+   - 旧路径：[列出删除的目录/文件]
+   - 新路径：[列出移动后的位置]
+   搜索过期引用并报告残留目录。
+   ```
+
+   knowledge-curator 返回清理报告后，按报告分类执行：
+   - `RESIDUAL_DIR` → `rm -rf <path>`
+   - `STALE_REF` 在文档文件中 → knowledge-curator 已在步骤 2 处理（pre-merge 文档同步）
+   - `STALE_REF` 在代码/Skill/生成数据文件中 → CTO 执行 `edit` 修正或重新生成脚本
+   - **跳过** `openspec/changes/archive/` 中的文件——历史记录不应修改
+
+   修复完成后，继续步骤 5（归档）。
+   
+   > 合并前置检查清单新增：
+   >
+   > | # | 检查项 | 如何确认 |
+   > |---|--------|---------|
+   > | 7 | post-merge 清理扫描已完成？ | knowledge-curator 报告中的残留已全部清理 |
+
+5. **归档**
    - 使用 `/opsx-archive` 归档变更（归档时会自动清理本地/远程分支和 worktree）
    
    > **注意**：`/opsx-archive` 现在包含自动清理步骤 — 删除本地 `opsx/` 分支、询问删除远程分支、清理 worktree 残留。归档完成后无需手动清理。

@@ -35,7 +35,7 @@ function checkReadmeCoverage(): HealthMetric {
     'shared/core-types',
     'shared/telemetry',
     'data-storage/sync-engine',
-    'strategy-signal/scanner',
+    'apps/scanner',
     'apps/dashboard/web',
   ]
 

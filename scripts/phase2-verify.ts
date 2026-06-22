@@ -1,6 +1,6 @@
 import { LocalDataStore, PgDataStore } from '../src/market-interface/data/src'
-import { performScan } from '../src/strategy-signal/scanner/server/scanner-service'
-import type { ScanRuleConfig } from '../src/strategy-signal/scanner/server/types'
+import { performScan } from '../src/apps/scanner/server/scanner-service'
+import type { ScanRuleConfig } from '../src/apps/scanner/server/types'
 
 async function main() {
   const rules: ScanRuleConfig[] = [

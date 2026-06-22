@@ -12,12 +12,12 @@
 
 **4a. spec→code（spec-has-code）**：
 1. 列出 `openspec/specs/*/spec.md` 下的所有 spec
-2. 从 spec 名称推导应存在的代码位置（如 `scanner` → `src/strategy-signal/scanner/`、`market-interface--local-data-store` → `src/market-interface/data/`）
+2. 从 spec 名称推导应存在的代码位置（如 `apps--scanner` → `src/apps/scanner/`、`market-interface--local-data-store` → `src/market-interface/data/`）
 3. 检查该代码目录是否存在
 4. 不存在 → **WARN**: `spec 'X' 无对应代码目录，可能已过时`
 
 **4b. code→spec（code-has-spec-or-readme）**：
-1. 列出 `src/` 下所有子包目录（如 `src/strategy-signal/scanner/`）
+1. 列出 `src/` 下所有子包目录（如 `src/apps/scanner/`）
 2. 检查是否至少满足一项：有对应 spec 或有 README.md
 3. 排除占位目录（`docSync.placeholderDirs`）
 4. 都不满足 → **WARN**: `目录 'X' 缺少 openspec spec 和 README.md`

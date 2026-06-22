@@ -5,7 +5,7 @@ context: |
   Spec naming convention: openspec/specs/ uses {module}--{submodule}--{name} prefixes
   to align with src/ hierarchy. Examples:
     market-interface--local-data-store   → src/market-interface/data/
-    strategy-signal--scanner--bollinger → src/strategy-signal/scanner/indicators/bollinger/
+    strategy-signal--scanner--bollinger → src/strategy-signal/strategy-runner/src/indicators/ta/bollinger/
     data-storage--sync-engine--auto-sync → src/data-storage/sync-engine/auto-sync/
     apps--dashboard--scanner-ui         → src/apps/dashboard/scanner-ui/
     shared--core-types                   → src/shared/core-types/

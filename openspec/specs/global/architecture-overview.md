@@ -586,7 +586,7 @@ LLM 理解意图 → 规划工具调用 →
 | 热点 | 位置 | 原因 |
 |------|------|------|
 | 行情处理管道 | `market-interface/ws-subscription` | 每秒数千条 tick |
-| 信号扫描 | `strategy-signal/agent-engine` | 数百 symbol 全量扫描 |
+| 信号扫描 | `strategy-signal/strategy-runner` | 数百 symbol 全量扫描 |
 | 风控计算 | `trading-engine/risk-core` | 每次下单前同步检查 |
 | 工具调用 | `ai-orchestrator` → 各层 | AI Agent 高频查询 |
 
@@ -705,7 +705,7 @@ LLM 理解意图 → 规划工具调用 →
 
 | 步骤 | 内容 | 交付物 | 前置条件 |
 |------|------|--------|---------|
-| 2.1 | **Agent Engine TS 原型** — 策略注册、信号计算、信号→指令转换 | `strategy-signal/agent-engine/` | scanner rules 就绪 |
+| 2.1 | **Strategy Runner TS 原型** — 策略注册、信号计算、信号→指令转换 | `strategy-signal/strategy-runner/` | 已完成 |
 | 2.2 | **编排层 (普通版)** — Fastify 服务 + 硬编码路由 + gRPC 调用下游工具 | `ai-orchestrator/server/` | 下游工具接口定义完成 |
 | 2.3 | **trading-engine 骨架** — TS 编排 + Paper Broker + 基础风控检查 | `trading-engine/` 单包（先不分子模块） | 2.1 完成 |
 | 2.4 | **端到端集成** — Dashboard → Orchestrator → Agent Engine → Paper Broker，telemetry 全链路追踪 | 集成测试 + 指标仪表盘 | 2.1 + 2.2 + 2.3 完成 |

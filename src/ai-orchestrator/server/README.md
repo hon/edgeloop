@@ -83,7 +83,7 @@ pnpm orchestrator:start
 
 | 客户端 | 目标服务 | 传输方式 |
 |--------|----------|----------|
-| `ScannerClient` | Scanner (`src/strategy-signal/scanner/`) | HTTP (fetch) |
+| `ScannerClient` | Scanner (`src/apps/scanner/`) | HTTP (fetch) |
 | `TradingEngineStub` | Trading Engine (Phase 2.3) | HTTP (stub，待替换) |
 
 ## 关联文档

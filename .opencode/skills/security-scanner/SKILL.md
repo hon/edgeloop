@@ -202,7 +202,7 @@ openspec status → 安全扫描 → 检查 task 完成度 → ...
 
 针对 edgeloop 项目的特有模式：
 
-- **Scanner 配置**：`src/strategy-signal/scanner/server/` 下的配置文件搜索 `password`、`secret`、`key` 字段
+- **Scanner 配置**：`src/apps/scanner/server/` 下的配置文件搜索 `password`、`secret`、`key` 字段
 - **数据源插件**：`src/market-interface/plugins/*/` 下检查 `fetch` 调用是否使用 HTTPS
 - **WebSocket 连接**：检查 `ws://` 是否应替换为 `wss://`
 - **交易所凭证**：`ALPACA_`、`OKX_` 前缀的环境变量不应出现在前端或日志中

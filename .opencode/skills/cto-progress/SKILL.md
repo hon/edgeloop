@@ -27,7 +27,7 @@ updated: 2026-06-18
 每个 feature 通过 `archLayer` 字段关联到 `architecture-overview.md` 中定义的架构层：
 
 ```jsonc
-{ "id": "scanner-backend", "archLayer": "strategy-signal/scanner", ... }
+{ "id": "scanner-backend", "archLayer": "apps/scanner", ... }
 ```
 
 ### 2. architecture-overview.md（架构层视图）

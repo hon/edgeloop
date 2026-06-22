@@ -1,7 +1,7 @@
 {
   "schema": "1.0",
-  "lastUpdated": "2026-06-12T06:05:40.365Z",
-  "overallScore": 56,
+  "lastUpdated": "2026-06-22T02:57:18.197Z",
+  "overallScore": 78,
   "metrics": [
     {
       "id": "dependency-boundary",
@@ -14,10 +14,10 @@
     {
       "id": "readme-coverage",
       "name": "README 覆盖率",
-      "score": 4,
+      "score": 25,
       "maxScore": 25,
       "weight": 0.25,
-      "details": "1/6 个核心包有 README, 缺失: shared/core-types, shared/telemetry, data-storage/sync-engine, strategy-signal/scanner, apps/dashboard/web",
+      "details": "6/6 个核心包有 README",
       "items": [
         {
           "package": "market-interface/data",
@@ -25,41 +25,41 @@
         },
         {
           "package": "shared/core-types",
-          "hasReadme": false
+          "hasReadme": true
         },
         {
           "package": "shared/telemetry",
-          "hasReadme": false
+          "hasReadme": true
         },
         {
           "package": "data-storage/sync-engine",
-          "hasReadme": false
+          "hasReadme": true
         },
         {
-          "package": "strategy-signal/scanner",
-          "hasReadme": false
+          "package": "apps/scanner",
+          "hasReadme": true
         },
         {
           "package": "apps/dashboard/web",
-          "hasReadme": false
+          "hasReadme": true
         }
       ]
     },
     {
       "id": "arch-layer-coverage",
       "name": "架构层覆盖",
-      "score": 5,
+      "score": 7,
       "maxScore": 25,
       "weight": 0.25,
-      "details": "4/21 层已实现 (19%)"
+      "details": "6/22 层已实现 (27%)"
     },
     {
       "id": "tsdoc-coverage",
       "name": "TSDoc 覆盖率",
-      "score": 22,
+      "score": 21,
       "maxScore": 25,
       "weight": 0.25,
-      "details": "120/137 个导出符号有 TSDoc (88%)"
+      "details": "179/216 个导出符号有 TSDoc (83%)"
     }
   ]
 }

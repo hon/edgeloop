@@ -196,7 +196,7 @@ knowledge/
 | 领域 | 涉及的 src 模块 | 涉及的 specs |
 |------|----------------|-------------|
 | **market-data** 行情数据 | `market-interface/data`, `market-interface/ws-subscription` | `market-interface--*` |
-| **strategy-signal** 策略信号 | `strategy-signal/scanner`, `strategy-signal/rules`, `strategy-signal/agent-engine` | `strategy-signal--*` |
+| **strategy-signal** 策略信号 | `strategy-signal/strategy-runner/src/indicators`, `strategy-signal/strategy-runner/src/rules` | `strategy-signal--*` |
 | **order-execution** 订单执行 | `trading-engine/` | `trading-engine--*` |
 | **data-pipeline** 数据管道 | `data-storage/sync-engine`, `data-storage/local-db` | `data-storage--*` |
 | **orchestration** 编排与 AI | `ai-orchestrator/*`, `apps/*` | `apps--*`, `global/ai-orchestrator-foundation` |

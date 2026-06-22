@@ -1,5 +1,5 @@
 import type { PgDataStore } from '@hon/edgeloop/market-data'
-import type { Interval } from '@hon/edgeloop-types'
+import type { Interval, Candle } from '@hon/edgeloop-types'
 import type { OneShotRequest, OneShotResult, OneShotMatchedSymbol } from '../core/types'
 import { getRule } from '../rules/registry'
 import { createRuleContext } from '../core/context'
@@ -13,8 +13,16 @@ import { registerBuiltinRules } from '../rules'
 let initialized = false
 function ensureInitialized(): void {
   if (initialized) return
-  try { registerBuiltinIndicators() } catch { /* 已注册，跳过 */ }
-  try { registerBuiltinRules() } catch { /* 已注册，跳过 */ }
+  try { registerBuiltinIndicators() } catch (e) {
+    if (!(e instanceof Error && e.message.includes('already registered'))) {
+      console.warn('[one-shot] Failed to register indicators:', e)
+    }
+  }
+  try { registerBuiltinRules() } catch (e) {
+    if (!(e instanceof Error && e.message.includes('already registered'))) {
+      console.warn('[one-shot] Failed to register rules:', e)
+    }
+  }
   initialized = true
 }
 
@@ -44,7 +52,7 @@ export async function runOneShot(store: PgDataStore, request: OneShotRequest): P
       from: request.from,
       to: request.to,
     })
-    const candles = events.map(e => e.payload as any)
+    const candles = events.map(e => e.payload as Candle)
 
     if (candles.length === 0) continue
 

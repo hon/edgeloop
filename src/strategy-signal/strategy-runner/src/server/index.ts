@@ -38,12 +38,15 @@ export async function main() {
   let store: PgDataStore | undefined
   try {
     store = new PgDataStore(pgUrl)
+    app.log.info(`PgDataStore 已连接 (${pgUrl.replace(/\/\/.*@/, '//***@')})`)
   } catch (e) {
-    app.log.warn('PgDataStore 连接失败')
+    app.log.warn({ err: (e as Error).message }, 'PgDataStore 连接失败，/api/one-shot 将不可用')
   }
 
   await registerRunnerRoutes(app, runner, store)
-  await registerOneShotRoutes(app, store!)
+  if (store) {
+    await registerOneShotRoutes(app, store)
+  }
 
   try {
     await app.listen({ port: PORT, host: HOST })

@@ -22,9 +22,8 @@ export function createEventBus(): EventBus {
         const sub = subscriptions.find(s => s.type === event.type)
         if (!sub) continue
         if (event.type === 'candle') {
-          const ce = event as any
-          if (!symbols.includes(ce.symbol)) continue
-          if (sub.interval && sub.interval !== ce.interval) continue
+          if (!symbols.includes(event.symbol)) continue
+          if (sub.interval && sub.interval !== event.interval) continue
         }
         targets.push(id)
       }

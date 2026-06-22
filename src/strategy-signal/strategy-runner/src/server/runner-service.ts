@@ -1,10 +1,15 @@
-import type { Strategy, StrategyEvent, StrategyOutput, StrategyStatus, Instruction, OutputMetadata } from '../core/types'
+import type { Strategy, StrategyEvent, StrategyOutput, StrategyStatus, Instruction } from '../core/types'
 import type { StrategyLifecycle } from '../core/lifecycle'
 import type { SymbolManager } from '../core/symbol-manager'
 import type { EventBus } from '../core/event-bus'
 import type { OutputEmitter } from '../output/emitter'
 import { strategyRegistry, registerStrategy, unregisterStrategy, getStrategy, listStrategies } from '../core/registry'
 import { createStrategyContext } from '../core/context'
+
+/** 从事件中提取 symbol 字段（仅 CandleEvent 有；TimerEvent 返回空字符串） */
+function extractSymbol(event: StrategyEvent): string {
+  return event.type === 'candle' ? event.symbol : ''
+}
 
 export class RunnerService {
   private lifecycle: StrategyLifecycle
@@ -113,7 +118,7 @@ export class RunnerService {
     try {
       const ctx = createStrategyContext({
         strategyId,
-        symbol: (event as any).symbol ?? '',
+        symbol: extractSymbol(event),
       })
 
       const result = strategy.onEvent(event, ctx)
@@ -128,7 +133,7 @@ export class RunnerService {
         metadata: {
           strategyId,
           triggerEvent: event.type,
-          symbol: (event as any).symbol ?? '',
+          symbol: extractSymbol(event),
           evaluationDurationMs: Date.now() - start,
           timestamp: Date.now(),
           traceId: `${strategyId}-${seq}-${Date.now()}`,
@@ -151,7 +156,7 @@ export class RunnerService {
         metadata: {
           strategyId,
           triggerEvent: event.type,
-          symbol: (event as any).symbol ?? '',
+          symbol: extractSymbol(event),
           evaluationDurationMs: Date.now() - start,
           timestamp: Date.now(),
           traceId: `${strategyId}-err-${Date.now()}`,

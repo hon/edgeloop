@@ -165,6 +165,46 @@ importers:
         specifier: ^4.1.8
         version: 4.1.8(@opentelemetry/api@1.9.1)(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@6.4.3(@types/node@22.19.20)(lightningcss@1.32.0)(tsx@4.22.4))
 
+  src/apps/scanner:
+    dependencies:
+      '@fastify/static':
+        specifier: ^9.1.3
+        version: 9.1.3
+      '@hon/edgeloop-types':
+        specifier: workspace:*
+        version: link:../../shared/core-types
+      '@hon/edgeloop/market-data':
+        specifier: workspace:*
+        version: link:../../market-interface/data
+      '@hon/edgeloop/strategy-runner':
+        specifier: workspace:*
+        version: link:../../strategy-signal/strategy-runner
+      '@hon/edgeloop/telemetry':
+        specifier: workspace:*
+        version: link:../../shared/telemetry
+      dotenv:
+        specifier: ^17.4.2
+        version: 17.4.2
+      fastify:
+        specifier: ^5.3.2
+        version: 5.8.5
+      wickra:
+        specifier: ^0.5.8
+        version: 0.5.9
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.20
+        version: 22.19.20
+      tsup:
+        specifier: ^8.4.0
+        version: 8.5.1(postcss@8.5.15)(tsx@4.22.4)(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.0
+        version: 6.0.3
+      vitest:
+        specifier: ^4.0.0
+        version: 4.1.8(@opentelemetry/api@1.9.1)(@types/node@22.19.20)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.19.20)(typescript@6.0.3))(vite@8.0.16(@types/node@22.19.20)(esbuild@0.28.1)(tsx@4.22.4))
+
   src/data-storage/sync-engine:
     dependencies:
       '@hon/edgeloop-types':
@@ -3016,6 +3056,48 @@ packages:
     engines: {node: '>=8'}
     hasBin: true
 
+  wickra-darwin-arm64@0.5.9:
+    resolution: {integrity: sha512-h9BD14THX3VUr4rEAnJVflO1ZLRLRmqMKi9TeQk41FCUTlTzqufyJblGokSu0Lpf+i4I2uc0MpGxGCP128vBOw==}
+    engines: {node: '>= 18'}
+    cpu: [arm64]
+    os: [darwin]
+
+  wickra-darwin-x64@0.5.9:
+    resolution: {integrity: sha512-309AuriB48buIdWtjA9VU6LrWjIt5naov3Ermf3862iaJvACfYyY+ZEnM2OqDs7X7cSftGxR+27qnUZwjIdZMA==}
+    engines: {node: '>= 18'}
+    cpu: [x64]
+    os: [darwin]
+
+  wickra-linux-arm64-gnu@0.5.9:
+    resolution: {integrity: sha512-/IFRn+20CT4yd6qseAYP2sYML92jixqaKkoRFwA7HwuhqcDmPhNiQSRn7MAnz5k+Pmc1lWtkkbQB4aXtEJ6Giw==}
+    engines: {node: '>= 18'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  wickra-linux-x64-gnu@0.5.9:
+    resolution: {integrity: sha512-qbThY/CrMBUhZT8Py8W1M5YBZezXaz404FkO4A9zgj4+uaQvrbR09WlMcQX/PIA+ItiFn95U7lMO+Ke7oS59Gg==}
+    engines: {node: '>= 18'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  wickra-win32-arm64-msvc@0.5.9:
+    resolution: {integrity: sha512-SlyjpnWEEBuPTqBE38cPx6eAA6LRAfxZANlMe7jivW/8wml/GZHm4hdk1OR0eALYDhOUOdhDbago2Sq9iVZBtA==}
+    engines: {node: '>= 18'}
+    cpu: [arm64]
+    os: [win32]
+
+  wickra-win32-x64-msvc@0.5.9:
+    resolution: {integrity: sha512-uC9qvLiq85cGR8kKXUNFDDp+dtCT/Kz6GD2tIgUS9aTUSxiEesszTVvTDkjgOg6DEz+Y3jNmN0Q6KLzW3fSUvA==}
+    engines: {node: '>= 18'}
+    cpu: [x64]
+    os: [win32]
+
+  wickra@0.5.9:
+    resolution: {integrity: sha512-whhtNcaP4vqs9nKxHc65WgmEzSkFjgYrcfwirXi+R3k17B/BH4SId37E/pf7o5jf0KvQEKEiUY8kGy/UEdG+RA==}
+    engines: {node: '>= 18'}
+
   wrap-ansi@7.0.0:
     resolution: {integrity: sha512-YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q==}
     engines: {node: '>=10'}
@@ -5504,6 +5586,33 @@ snapshots:
     dependencies:
       siginfo: 2.0.0
       stackback: 0.0.2
+
+  wickra-darwin-arm64@0.5.9:
+    optional: true
+
+  wickra-darwin-x64@0.5.9:
+    optional: true
+
+  wickra-linux-arm64-gnu@0.5.9:
+    optional: true
+
+  wickra-linux-x64-gnu@0.5.9:
+    optional: true
+
+  wickra-win32-arm64-msvc@0.5.9:
+    optional: true
+
+  wickra-win32-x64-msvc@0.5.9:
+    optional: true
+
+  wickra@0.5.9:
+    optionalDependencies:
+      wickra-darwin-arm64: 0.5.9
+      wickra-darwin-x64: 0.5.9
+      wickra-linux-arm64-gnu: 0.5.9
+      wickra-linux-x64-gnu: 0.5.9
+      wickra-win32-arm64-msvc: 0.5.9
+      wickra-win32-x64-msvc: 0.5.9
 
   wrap-ansi@7.0.0:
     dependencies:

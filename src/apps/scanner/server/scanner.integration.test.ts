@@ -1,12 +1,11 @@
 import { config } from 'dotenv'
 // .env 在项目根目录（与 apps/ 同级）
-config({ path: '../../.env' })
+config({ path: '../../../.env' })
 
 import { LocalDataStore } from '@hon/edgeloop/market-data'
 import Fastify from 'fastify'
 import { describe, expect, it } from 'vitest'
 import { registerScannerRoutes } from './scanner-routes'
-import './rules'
 
 const skip = process.env.SKIP_INTEGRATION === '1'
 

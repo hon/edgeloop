@@ -1,134 +1,50 @@
-import type { LocalDataStore } from '@hon/edgeloop/market-data'
 import Fastify from 'fastify'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { registerScannerRoutes } from './scanner-routes'
-import './rules'
 
 describe('POST /scan', () => {
-  const mockStore: LocalDataStore = {
-    query: vi.fn<LocalDataStore['query']>().mockResolvedValue([]),
-    batch: vi.fn(),
-    getAvailableSymbols: vi.fn(),
-    getSyncStatus: vi.fn(),
-    close: vi.fn(),
-  } as unknown as LocalDataStore
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({ matched: [], durationMs: 10 }),
+      text: () => Promise.resolve(''),
+    }))
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
 
-  async function buildApp(store: LocalDataStore = mockStore) {
+  async function buildApp() {
     const app = Fastify()
-    await registerScannerRoutes(app, store)
+    await registerScannerRoutes(app)
     await app.ready()
     return app
   }
 
-  it('should return 200 with matched symbols', async () => {
+  it('缺少必要字段时返回 400', async () => {
     const app = await buildApp()
-
-    const response = await app.inject({
-      method: 'POST',
-      url: '/scan',
-      payload: {
-        source: 'test',
-        symbols: ['TEST:BTC'],
-        interval: '1h',
-        from: 1000,
-        to: 2000,
-        rules: [{ type: 'volume_spike', params: { threshold: 2.0, window: 5 } }],
-      },
-    })
-
-    expect(response.statusCode).toBe(200)
-    const body = JSON.parse(response.body)
-    expect(body).toHaveProperty('matched')
-
-    await app.close()
+    const res = await app.inject({ method: 'POST', url: '/scan', body: {} })
+    expect(res.statusCode).toBe(400)
   })
 
-  it('should return 400 for missing required fields', async () => {
+  it('Runner 返回匹配结果时正常响应', async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({
+        matched: [{ symbol: 'TEST:BTC', signals: [{ ruleId: 'rsi-oversold', evidence: 'RSI=28' }] }],
+        durationMs: 150,
+      }),
+      text: () => Promise.resolve(''),
+    } as Response)
+
     const app = await buildApp()
-
-    const response = await app.inject({
+    const res = await app.inject({
       method: 'POST',
       url: '/scan',
-      payload: {
-        source: 'test',
-        interval: '1h',
-        from: 1000,
-        to: 2000,
-        rules: [],
-      },
+      payload: { symbols: ['TEST:BTC'], interval: '1h', from: 1000, to: 2000, rules: [{ type: 'rsi-oversold', params: {} }] },
     })
-
-    expect(response.statusCode).toBe(400)
-
-    await app.close()
-  })
-
-  it('should return 500 when store.query throws', async () => {
-    const brokenStore: LocalDataStore = {
-      ...mockStore,
-      query: vi.fn().mockRejectedValue(new Error('DB query failed')),
-    } as unknown as LocalDataStore
-    const app = await buildApp(brokenStore)
-
-    const response = await app.inject({
-      method: 'POST',
-      url: '/scan',
-      payload: {
-        source: 'test',
-        symbols: ['TEST:BTC'],
-        interval: '1h',
-        from: 1000,
-        to: 2000,
-        rules: [{ type: 'volume_spike', params: { threshold: 2.0 } }],
-      },
-    })
-
-    expect(response.statusCode).toBe(500)
-
-    await app.close()
-  })
-
-  it('should return 400 for empty symbols list', async () => {
-    const app = await buildApp()
-
-    const response = await app.inject({
-      method: 'POST',
-      url: '/scan',
-      payload: {
-        source: 'test',
-        symbols: [],
-        interval: '1h',
-        from: 1000,
-        to: 2000,
-        rules: [{ type: 'volume_spike', params: { threshold: 2.0 } }],
-      },
-    })
-
-    expect(response.statusCode).toBe(400)
-
-    await app.close()
-  })
-
-  it('should return 503 when no store is provided', async () => {
-    const app = Fastify()
-    await registerScannerRoutes(app) // 不传 store
-    await app.ready()
-
-    const response = await app.inject({
-      method: 'POST',
-      url: '/scan',
-      payload: {
-        source: 'test',
-        symbols: ['TEST:BTC'],
-        interval: '1h',
-        from: 1000,
-        to: 2000,
-        rules: [{ type: 'volume_spike', params: { threshold: 2.0 } }],
-      },
-    })
-
-    expect(response.statusCode).toBe(503)
-
-    await app.close()
+    expect(res.statusCode).toBe(200)
+    const body = JSON.parse(res.body)
+    expect(body.matched).toHaveLength(1)
   })
 })

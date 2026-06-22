@@ -50,7 +50,7 @@ export async function registerScannerAllRoutes(
         : `${d.exchange}:${d.base}`,
       )
 
-      const result = await performScan(store, { symbols, interval, from, to, rules })
+      const result = await performScan(undefined, { symbols, interval, from, to, rules })
       return reply.send(result)
     } catch (error) {
       const message = error instanceof Error ? error.message : '全市场扫描执行失败'
@@ -121,7 +121,7 @@ export async function registerScannerAllRoutes(
       stream.destroy()
     })
 
-    performScanStreamed(store, { symbols, interval, from, to, rules }, emitter)
+    performScanStreamed(undefined, { symbols, interval, from, to, rules }, emitter)
       .then((matchedCount) => {
         stream.push(`event: complete\ndata: ${JSON.stringify({ matched: matchedCount })}\n\n`)
         stream.push(null)

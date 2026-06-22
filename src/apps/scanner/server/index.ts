@@ -1,16 +1,14 @@
 import { config } from 'dotenv'
-// .env 在项目根目录，从 CWD (apps/scanner/) 向上两级
-config({ path: '../../.env' })
+config({ path: '../../../.env' })
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Fastify from 'fastify'
 import fastifyStatic from '@fastify/static'
-import { PgDataStore } from '@hon/edgeloop/market-data'
 import { registerScannerRoutes } from './scanner-routes'
 import { registerScannerAllRoutes } from './scanner-all-routes'
 import { registerScannerMetadataRoutes } from './scanner-metadata-routes'
-import './rules'
 import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
+import { PgDataStore } from '@hon/edgeloop/market-data'
 
 const PORT = Number(process.env.PORT) || 3000
 const HOST = process.env.HOST || '0.0.0.0'
@@ -30,23 +28,23 @@ async function main() {
   // 健康检查
   app.get('/health', async () => ({ status: 'ok', timestamp: Date.now() }))
 
-  // 元数据路由无需数据源，优先注册
+  // 元数据路由优先注册
   await registerScannerMetadataRoutes(app)
 
-  // 创建 PgDataStore（PostgreSQL + TimescaleDB）
+  // PgDataStore 仅用于 getAvailableSymbols（获取全部标的列表），扫描执行委托 Runner
   let store: PgDataStore | undefined
   const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
-
   try {
     store = new PgDataStore(pgUrl)
-    app.log.info(`✓ PgDataStore 已连接 (${pgUrl.replace(/\/\/.*@/, '//***@')})`)
+    app.log.info(`PgDataStore 已连接 (用于标的列表)`)
   } catch (e) {
-    app.log.warn({ err: (e as Error).message }, '✗ PgDataStore 连接失败，POST /scan 将返回 503')
+    app.log.warn('PgDataStore 连接失败，/api/scan-all 将不可用')
   }
 
-  // 路由始终注册，无可用 store 时返回 503
-  await registerScannerRoutes(app, store)
-  await registerScannerAllRoutes(app, store!)
+  await registerScannerRoutes(app)
+  if (store) {
+    await registerScannerAllRoutes(app, store)
+  }
 
   // 挂载前端静态文件（非阻塞，目录不存在则仅 API 模式运行）
   const scriptDir = typeof __dirname !== 'undefined'
@@ -67,8 +65,7 @@ async function main() {
   try {
     await app.listen({ port: PORT, host: HOST })
     app.log.info(`Scanner service listening on ${HOST}:${PORT}`)
-    const sources = store ? ['PostgreSQL'] : []
-    app.log.info(sources.length > 0 ? `POST /scan-all → 可用数据源: ${sources.join(', ')}` : 'POST /scan-all → 503 (无数据源)')
+    app.log.info(`POST /scan → delegates to Strategy Runner at ${process.env.RUNNER_URL || 'http://localhost:3001'}`)
   } catch (err) {
     app.log.error(err)
     process.exit(1)

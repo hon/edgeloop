@@ -2,8 +2,8 @@
   "extends": "../../../tsconfig.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "src",
+    "rootDir": "server",
     "ignoreDeprecations": "6.0"
   },
-  "include": ["src"]
+  "include": ["server"]
 }

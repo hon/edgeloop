@@ -28,6 +28,7 @@ import {
   loadConfigFromString,
 } from '@hon/edgeloop/market-data-sync'
 import type { SyncConfig, AutoSyncConfig } from '@hon/edgeloop/market-data-sync'
+import { isWorkday } from 'chinese-workday'
 
 /**
  * 计算项目根目录（edgeloop 仓库根路径）。
@@ -319,54 +320,124 @@ function intervalToMs(interval: string): number {
 }
 
 /**
- * 获取用于计算 estimatedMissingBars 的"有效当前时间"。
+ * 判断给定 UTC 时间戳对应的日历日是否为 A 股交易日。
  *
- * 对于 7×24 市场（crypto）直接使用真实当前时间。
- * 对于有收盘时间的市场（A-stock），在收盘后不再额外生成 bar，
- * 因此将有效时间截断为当天收盘时间（UTC），避免多算"待同步"。
- * 周末也截断到上周五收盘。
+ * 使用 chinese-workday 包判断（含法定节假日和调休补班）。
+ * 若 chinese-workday 不可用，回退到周末过滤（周一~周五 → true）。
  *
- * @param autoSync - 自动同步配置（含市场类型、收盘时间、时区）
- * @returns 有效当前时间戳（毫秒）
+ * @param utcTimestamp - UTC 毫秒时间戳
+ * @param tzOffsetMs - 时区偏移毫秒数（Asia/Shanghai = 480 * 60000）
+ * @returns 是否为交易日
  */
-function getEffectiveNow(autoSync?: AutoSyncConfig): number {
-  if (autoSync?.marketType !== 'a-stock') return Date.now()
+function isTradingDay(utcTimestamp: number, tzOffsetMs: number): boolean {
+  try {
+    return isWorkday(utcTimestamp + tzOffsetMs)
+  } catch {
+    // chinese-workday 不可用时，回退到周末过滤
+    const dayOfWeek = new Date(utcTimestamp + tzOffsetMs).getUTCDay()
+    return dayOfWeek !== 0 && dayOfWeek !== 6
+  }
+}
 
+/**
+ * 计算 [fromUTC, toUTC) 区间内的 A 股交易天数。
+ *
+ * 逐日历日遍历，使用 isTradingDay() 判断。fromUTC 所在日不计入
+ * （该日期的 bar 已同步完成），从次日开始计数。
+ *
+ * @param fromUTC - 起始 UTC 毫秒时间戳（对应最后同步 bar 的时间）
+ * @param toUTC - 结束 UTC 毫秒时间戳（不含）
+ * @param tzOffsetMs - 时区偏移毫秒数
+ * @returns 区间内的交易天数
+ */
+function countTradingDays(fromUTC: number, toUTC: number, tzOffsetMs: number): number {
+  const DAY_MS = 86_400_000
+  // 从 fromUTC 所在日的次日午夜开始
+  const fromLocalMs = fromUTC + tzOffsetMs
+  const fromDayStart = Math.floor(fromLocalMs / DAY_MS) * DAY_MS
+  let cursor = fromDayStart + DAY_MS - tzOffsetMs // 次日 UTC 零点
+
+  let count = 0
+  while (cursor < toUTC) {
+    if (isTradingDay(cursor, tzOffsetMs)) count++
+    cursor += DAY_MS
+  }
+  return count
+}
+
+/**
+ * 获取 A 股市场的"有效当前时间"。
+ *
+ * 对于有收盘时间的市场（A-stock），在收盘后不再额外生成 bar，
+ * 因此将有效时间截断为当天收盘时间（UTC）。非交易日回退到上一个交易日的收盘时间。
+ *
+ * @param autoSync - 自动同步配置（含收盘时间、时区偏移）
+ * @returns 有效当前时间戳（UTC 毫秒）
+ */
+function getAStockEffectiveNow(autoSync: AutoSyncConfig): number {
   const closeHour = autoSync.closeHour ?? 15
   const closeMinute = autoSync.closeMinute ?? 0
-  // Asia/Shanghai = UTC+8，timezoneOffsetMin 默认 480 分钟
-  const tzOffsetMs = 480 * 60_000
+  const tzOffsetMs = (autoSync.timezoneOffsetMin ?? 480) * 60_000
   const DAY_MS = 86_400_000
 
   const now = Date.now()
   const localNowMs = now + tzOffsetMs
-  const dayOfWeek = new Date(localNowMs).getUTCDay()
 
-  // 周末：回退到上周五收盘
-  if (dayOfWeek === 0 || dayOfWeek === 6) {
-    const daysToFriday = dayOfWeek === 0 ? 2 : 1
-    const fridayLocal = localNowMs - daysToFriday * DAY_MS
-    const fridayDate = new Date(fridayLocal)
-    const fridayCloseLocal = new Date(Date.UTC(
-      fridayDate.getUTCFullYear(),
-      fridayDate.getUTCMonth(),
-      fridayDate.getUTCDate(),
+  if (isTradingDay(now, tzOffsetMs)) {
+    // 交易日：有效时间 = min(Date.now(), 今日收盘时间)
+    const todayLocal = new Date(localNowMs)
+    const todayCloseLocal = new Date(Date.UTC(
+      todayLocal.getUTCFullYear(),
+      todayLocal.getUTCMonth(),
+      todayLocal.getUTCDate(),
       closeHour, closeMinute, 0, 0,
     )).getTime()
-    return fridayCloseLocal - tzOffsetMs
+    const todayCloseUTC = todayCloseLocal - tzOffsetMs
+    return Math.min(now, todayCloseUTC)
   }
 
-  // 今天收盘时间（本地 → UTC）
-  const todayLocal = new Date(localNowMs)
-  const todayCloseLocal = new Date(Date.UTC(
-    todayLocal.getUTCFullYear(),
-    todayLocal.getUTCMonth(),
-    todayLocal.getUTCDate(),
-    closeHour, closeMinute, 0, 0,
-  )).getTime()
-  const todayCloseUTC = todayCloseLocal - tzOffsetMs
+  // 非交易日：回退到上一个交易日收盘时间
+  let cursor = now - DAY_MS
+  // 最多回溯 30 天防止死循环
+  for (let i = 0; i < 30; i++) {
+    if (isTradingDay(cursor, tzOffsetMs)) {
+      const date = new Date(cursor + tzOffsetMs)
+      const closeLocal = new Date(Date.UTC(
+        date.getUTCFullYear(),
+        date.getUTCMonth(),
+        date.getUTCDate(),
+        closeHour, closeMinute, 0, 0,
+      )).getTime()
+      return closeLocal - tzOffsetMs
+    }
+    cursor -= DAY_MS
+  }
+  // 极端情况 fallback：30 天内无交易日，返回当前时间
+  return Date.now()
+}
 
-  return Math.min(now, todayCloseUTC)
+/**
+ * 获取用于计算 estimatedMissingBars 的"有效当前时间"。
+ *
+ * 根据 marketType 路由到不同的市场策略：
+ * - crypto（默认）及未来其他 7×24 市场 → Date.now()
+ * - a-stock → getAStockEffectiveNow()
+ * - 未来扩展点：新增 marketType 只需在此 switch 中加 case
+ *
+ * @param autoSync - 自动同步配置（含市场类型）
+ * @returns 有效当前时间戳（毫秒）
+ */
+function getEffectiveNow(autoSync?: AutoSyncConfig): number {
+  switch (autoSync?.marketType) {
+    case 'a-stock':
+      return getAStockEffectiveNow(autoSync!)
+    // 未来扩展点：
+    // case 'forex':      return getForexEffectiveNow(autoSync!)
+    // case 'futures-cn': return getCnFuturesEffectiveNow(autoSync!)
+    default:
+      // crypto 及其他 7×24 市场
+      return Date.now()
+  }
 }
 
 /**
@@ -433,6 +504,69 @@ function aggregateExchangeStatus(
 }
 
 /**
+ * 计算 A 股市场的待同步 bar 数。
+ *
+ * 替代原有的日历时间除法公式，按交易日历和周期类型分别计算：
+ * - 日线（1D）：交易天数
+ * - 日内周期（1h、5m 等）：交易天数 × 每天 bar 数
+ * - 周线/月线（1W、1M）：保留日历时间公式
+ *
+ * A 股每天默认 240 分钟交易时间（09:30-11:30, 13:00-15:00），
+ * 可通过 autoSync.tradingHours 配置。
+ *
+ * @param interval - K 线周期字符串
+ * @param lastTimestamp - 最后同步 bar 的时间戳（UTC 毫秒）
+ * @param effectiveNow - 有效当前时间（UTC 毫秒），由 getEffectiveNow() 计算
+ * @param autoSync - 自动同步配置
+ * @returns 估算待同步 bar 数
+ */
+function countTradingBars(
+  interval: string,
+  lastTimestamp: number,
+  effectiveNow: number,
+  autoSync?: AutoSyncConfig,
+): number {
+  if (lastTimestamp <= 0) return 0
+
+  const ms = intervalToMs(interval)
+  if (ms <= 0) return 0
+
+  // 非 A 股市场：保留原有的日历时间公式
+  if (autoSync?.marketType !== 'a-stock') {
+    return Math.max(0, Math.floor((effectiveNow - lastTimestamp) / ms))
+  }
+
+  const tzOffsetMs = (autoSync.timezoneOffsetMin ?? 480) * 60_000
+  const tradingDays = countTradingDays(lastTimestamp, effectiveNow, tzOffsetMs)
+
+  // 日线：直接返回交易天数
+  if (interval === '1D') {
+    return tradingDays
+  }
+
+  // 周线/月线：保留日历时间公式（粒度粗，误差可接受）
+  if (interval === '1W' || interval === '1M') {
+    return Math.max(0, Math.floor((effectiveNow - lastTimestamp) / ms))
+  }
+
+  // 日内周期：交易天数 × 每天 bar 数
+  // A 股默认 trading hours：上午 09:30-11:30（120 分钟）+ 下午 13:00-15:00（120 分钟）= 240 分钟
+  const tradingHours = autoSync.tradingHours ?? [
+    { start: '09:30', end: '11:30' },
+    { start: '13:00', end: '15:00' },
+  ]
+  const totalMinutes = tradingHours.reduce((sum, slot) => {
+    const [sh, sm] = slot.start.split(':').map(Number)
+    const [eh, em] = slot.end.split(':').map(Number)
+    return sum + (eh * 60 + em) - (sh * 60 + sm)
+  }, 0)
+  const intervalMinutes = Math.floor(ms / 60_000)
+  const barsPerTradingDay = intervalMinutes > 0 ? Math.floor(totalMinutes / intervalMinutes) : 0
+
+  return tradingDays * barsPerTradingDay
+}
+
+/**
  * 聚合指定 exchange 的 sessions，生成按周期维度的详细状态。
  *
  * @param exchange - 数据源名称
@@ -479,34 +613,7 @@ function aggregateIntervalStatus(
   return Array.from(intervalMap.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([interval, entry]) => {
-      const ms = intervalToMs(interval)
-      let effectiveNow = getEffectiveNow(autoSync)
-
-      // A 股特殊处理：如果最后一个同步 bar 时间 ≥ 当天收盘时间，
-      // 且 bar 所在日与 effectiveNow 所在日是同一天，则该交易日的
-      // 全部数据已同步完成，不再向前估算待同步数。
-      // 如果 bar 来自更早日期（如前一个交易日），说明中间有交易日尚未同步，
-      // 不 clamp，继续以 effectiveNow 为基准计算待同步数。
-      if (autoSync?.marketType === 'a-stock' && entry.lastTimestamp > 0) {
-        const tzOffsetMs = 480 * 60_000 // Asia/Shanghai = UTC+8
-        const lastBarLocal = entry.lastTimestamp + tzOffsetMs
-        const lastBarDay = Math.floor(lastBarLocal / 86_400_000)
-        const closeSec = (autoSync.closeHour ?? 15) * 3600 + (autoSync.closeMinute ?? 0) * 60
-        const closeLocalMs = lastBarDay * 86_400_000 + closeSec * 1000
-        if (lastBarLocal >= closeLocalMs) {
-          // 检查最后 bar 所在日和 effectiveNow 所在日是否为同一天
-          // 如果不是同一天，说明有交易日间隔，不应 clamp
-          const todayLocalMs = effectiveNow + tzOffsetMs
-          const todayDay = Math.floor(todayLocalMs / 86_400_000)
-          if (lastBarDay === todayDay) {
-            effectiveNow = Math.min(effectiveNow, entry.lastTimestamp)
-          }
-        }
-      }
-
-      const estimatedMissingBars = ms > 0 && entry.lastTimestamp > 0
-        ? Math.max(0, Math.floor((effectiveNow - entry.lastTimestamp) / ms))
-        : 0
+      const estimatedMissingBars = countTradingBars(interval, entry.lastTimestamp, getEffectiveNow(autoSync), autoSync)
       return {
         interval,
         ...entry,

@@ -14,6 +14,10 @@ export interface AutoSyncConfig {
   closeHour?: number
   /** 收盘分钟（本地时间，仅 a-stock） */
   closeMinute?: number
+  /** 交易时段列表（仅非 7×24 市场）。不配置时 A 股默认 09:30-11:30, 13:00-15:00 */
+  tradingHours?: Array<{ start: string; end: string }>
+  /** 时区偏移分钟数（默认 480 = Asia/Shanghai UTC+8） */
+  timezoneOffsetMin?: number
 }
 
 /** 请求弹性配置 */

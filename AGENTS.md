@@ -42,7 +42,7 @@
 ## 工作空间目录
 - `src/apps/` — 面向用户的应用 (如 `dashboard/`)
 - `src/ai-orchestrator/` — 编排层
-- `src/strategy-signal/` — 策略与信号层 (scanner, rules, agent-engine)
+- `src/strategy-signal/` — 策略与信号层 (strategy-runner, rules)
 - `src/trading-engine/` — 核心交易引擎
 - `src/market-interface/` — 市场接口层 (data, plugins, ws-subscription)
 - `src/data-storage/` — 数据存储层 (sync-engine, local-db)
@@ -59,7 +59,7 @@
 
 ### 目录与命名规范
 - 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/edgeloop/market-data-tickflow-plugin`，目录 `src/market-interface/plugins/tickflow/`
-- **app 内部目录命名：** 后端用 `server/`，前端用 `web/`。如 `src/strategy-signal/scanner/server/` + `src/apps/dashboard/web/`
+- **app 内部目录命名：** 后端用 `server/`，前端用 `web/`。如 `src/apps/scanner/server/` + `src/apps/dashboard/web/`
 
 ### Spec 命名规约
 `openspec/specs/` 下的 spec 名称使用 `{module}--{submodule}--{name}` 前缀规约与 `src/` 模块层级对齐：

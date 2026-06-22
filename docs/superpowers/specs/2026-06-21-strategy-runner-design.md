@@ -1,607 +1,1083 @@
-# Strategy Runner 设计 — Python 策略运行与执行边界
+# Strategy Runner 设计规范
 
-**日期**: 2026-06-21
-**状态**: 草案（待审核）
-**取代**: `2026-06-20-strategy-runner-architecture-design.md`（架构方向变更）
+> 状态：草案 | 最后更新：2026-06-21（修订 6）
+> 原名：agent-engine（已废弃）
+>
+> **修订 6（2026-06-21）**：新增 §1.1「数据边界」——明确 Runner 只提供交易基础设施数据（K 线/持仓/订单/指标），策略自行 import 外部世界数据（情绪/新闻/日历等）。
+> **修订 5（2026-06-21）**：清理重复类型定义、修正示例代码、补充 Indicator 注册 API、澄清 Scanner 迁移依赖链。
+> **修订 4（2026-06-21）**：拆分 Indicator（纯计算）与 Rule（判断单元）两层；新增 Rule 插件机制（用户贡献规则）。
+> **修订 3（2026-06-21）**：明确策略通过 `StrategyContext.evaluateRule()` 调用规则，不直接依赖 rules 包。
+> **修订 2（2026-06-21）**：Scanner 重定位至应用层；策略移至 apps/strategies/；增加标的绑定与双模式设计。
 
 ---
 
-## 1. 关键决策
+## 0. 命名变更
 
-| 决策 | 选择 | 理由 |
+| 旧名 | 新名 | 理由 |
 |------|------|------|
-| Runner 语言 | **Python** (FastAPI) | 策略生态压倒性优势（pandas, TA-Lib, scikit-learn）；同进程 import 消除桥接开销 |
-| 策略语言 | **Python** | 策略在 Runner 同进程内 `import`，零序列化 |
-| 通信方式（TS↔Runner） | **HTTP** (Phase 2) → **gRPC** (Phase 3) | 与 scanner 平级，统一模式；Phase 3 升 gRPC 时接口不变 |
-| 数据访问 | **asyncpg 直连 PG+TimescaleDB** | 数据不经过 Orchestrator 中转，避免序列化瓶颈 |
-| 命名 | **`strategy-runner`**（原 `agent-engine`） | 消除 AI 歧义；与同层 `scanner`、`backtester` 形成动词-名词命名模式 |
+| `agent-engine` | **Strategy Runner** | 原名暗示 AI Agent，实际定位是策略运行时框架，名实不符 |
+| `strategy-signal/agent-engine/` | `strategy-signal/strategy-runner/` | 目录同步重命名 |
 
-### 与旧架构的核心差异
-
-| 维度 | 旧设计 (2026-06-20) | 新设计 (2026-06-21) |
-|------|---------------------|---------------------|
-| Runner 语言 | TypeScript | **Python** |
-| 策略执行 | TS 子进程调 Python（NDJSON 桥接） | **同进程 import**（零桥接） |
-| 数据推送 | Runner 推送 K 线到策略 stdin | **策略自行查询 PG** |
-| 策略协议 | `on_bar(ctx)` + `score()` + `suggest()` 多方法 | **单一 `evaluate(candles, params)`** |
-| 必填字段 | `name`, `symbols`, `timeframe` | **仅 `id`** |
+**受影响的文件**：`architecture-overview.md`、`AGENTS.md`、`knowledge-layer.md`、`inventory.json`。
 
 ---
 
-## 2. Python 策略协议（最小约束）
+## 1. 定位
 
-### 2.1 Strategy 基类
+Strategy Runner 是策略与信号层（`strategy-signal`）的**策略运行时框架**。它是一个纯计算层——接收行情数据，驱动已加载策略评估，输出结构化结果，不做执行决策。
 
-```python
-from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
-from typing import Optional
-from enum import Enum
-import pandas as pd
-
-
-class SignalDirection(Enum):
-    LONG = "long"
-    SHORT = "short"
-    NEUTRAL = "neutral"
-
-
-@dataclass
-class Signal:
-    """
-    策略评估结果。
-
-    一个类型承载四种模式：
-    - 扫描匹配：返回 Signal(...)
-    - 图表打分：Signal(score=72, sub_scores={...})
-    - Checklist 预填：Signal(sub_scores={"趋势": 80, ...})
-    - 交易建议：Signal(direction=LONG, strength=0.8, reason="...")
-    """
-    direction: SignalDirection
-    strength: float                    # 0.0 ~ 1.0
-    reason: str                        # 人类可读理由
-
-    # 可选扩展（按需返回，Runner 不检查不依赖）
-    score: Optional[float] = None       # 综合评分 0~100。None = 策略未提供打分能力，非"0 分"
-    sub_scores: dict[str, float] = field(default_factory=dict)  # Checklist 子项
-    evidence: dict[str, str] = field(default_factory=dict)      # 规则匹配摘要
-    meta: dict = field(default_factory=dict)                    # 任意扩展
-
-    @classmethod
-    def buy(cls, strength: float, reason: str, **kwargs):
-        return cls(direction=SignalDirection.LONG, strength=strength, reason=reason, **kwargs)
-
-    @classmethod
-    def sell(cls, strength: float, reason: str, **kwargs):
-        return cls(direction=SignalDirection.SHORT, strength=strength, reason=reason, **kwargs)
-
-    @classmethod
-    def neutral(cls, reason: str = "", **kwargs):
-        return cls(direction=SignalDirection.NEUTRAL, strength=0.0, reason=reason, **kwargs)
-
-
-class Strategy(ABC):
-    """策略基类。硬性要求仅 `id` 和 `evaluate`，其余全部可选。"""
-
-    id: str   # 唯一标识，Runner 用此索引和调度
-
-    @abstractmethod
-    def evaluate(
-        self,
-        candles: pd.DataFrame,          # columns: [open, high, low, close, volume, timestamp]
-        params: dict | None = None,
-    ) -> Optional[Signal]:
-        """
-        评估 K 线序列。
-
-        返回 Signal → 触发信号
-        返回 None   → 不触发
-
-        Runner 负责传入 K 线，策略负责纯粹逻辑。
-        """
-        ...
+```
+行情数据 ──→ Strategy Runner ──→ 结构化输出 ──→ 消费者
+                  │               (信号+指令+诊断)   (编排层/trading-engine/Dashboard)
+           纯计算，不决策                        决策权完全在外
 ```
 
-### 2.2 设计原则
+### 核心原则
 
-- **仅 `id` 必填。** `name`、`description`、`version` 等由策略作者自行决定是否声明。Runner 只索引 `id`。
-- **不做能力声明检查。** Runner 不强制 `supports_batch` / `supports_scoring` 等标记。策略能做什么由 `evaluate` 的返回值说了算：
-  - 返回 `Signal(score=72)` → Runner 就知道你能打分
-  - 返回 `Signal(...)` → 就知道你能发信号
-  - 返回 `None` → 不触发
-- **不做生命周期回调。** 如果策略有状态（加载了模型），用 `__init__` 管理，和 Runner 无关。
-- **单一入口。** `on_bar` / `score` / `suggest` / `checklist` 四合一到 `evaluate`，Signal 字段承载差异语义。
+1. **框架定义契约，策略实现逻辑** —— Runner 只定义 `Strategy` 接口，不限制策略内部做什么
+2. **纯计算，无副作用** —— Runner 产出建议，消费者决定是否执行
+3. **事件驱动** —— 所有数据到达以事件形式推送给策略，策略按需订阅
+4. **标的由应用层注入** —— 策略不硬编码标的，由消费者（Scanner / 编排层）绑定
 
-### 2.3 最简策略
+### 1.1 数据边界：Runner 提供什么，策略获取什么
 
-```python
-from strategy_runner.core.protocol import Strategy, Signal
+Strategy Runner 是**市场数据总线**，不是**万物数据总线**。
 
-class MyStrategy(Strategy):
-    id = "my_strat"
+交易策略所需的因素远不止技术指标——情绪、新闻、日历事件、社交热度、链上数据等来源各异、格式各异。如果 Runner 试图为每种因素提供统一接口，将导致 Runner 无限膨胀成为瓶颈。
 
-    def evaluate(self, candles, params=None):
-        if candles['close'].iloc[-1] > candles['close'].iloc[-2]:
-            return Signal.buy(strength=0.8, reason="涨了")
-        return None
+**边界判断标准：**
+
+> 这个数据，是「运行任何策略都需要的交易基础设施」吗？
+>
+> 是 → Runner 提供。
+> 否 → 策略自主获取。
+
+| 数据 | 运行任何策略都需要？ | 归属 | 获取方式 |
+|------|-------------------|------|---------|
+| K 线（Candle） | 是，最基础的市场数据 | **Runner** | `CandleEvent` |
+| 当前持仓 | 是，有持仓才有风控 | **Runner** | `PositionUpdateEvent` |
+| 订单状态 | 是，有订单才有状态同步 | **Runner** | `OrderUpdateEvent` |
+| 定时心跳 | 是，定时评估的驱动力 | **Runner** | `TimerEvent` |
+| 技术指标（RSI、MACD…） | 是，几乎所有策略都用 | **Runner** | `ctx.compute()` / Indicator 层 |
+| 市场情绪（恐惧贪婪指数） | 否，趋势跟踪策略不用 | **策略** | `import` 外部 API |
+| 新闻 / NLP 情绪分 | 否，纯技术策略不用 | **策略** | `import` 外部 API |
+| 经济日历（FOMC、财报） | 否，日内策略通常忽略 | **策略** | `import` 外部 API |
+| 社交媒体热度 | 否，极少数策略才用 | **策略** | `import` 外部 API |
+| 策略自身盈亏 / 回撤 | 否，策略特有逻辑 | **策略** | `ctx.getState/setState` 自算 |
+
+**策略是 TypeScript 应用，不是沙箱脚本：**
+
+策略天然可以 `import` npm 包、调 HTTP API、读本地文件。Runner 不限制策略的 import 能力——它的价值是提供**必需且通用**的基础设施，而不是替代策略做所有数据获取。
+
+```
+┌─────────────────────────────────────────────┐
+│                  Strategy                    │
+│                                             │
+│  import { FearGreedIndex } from 'alt-data'  │  ← 策略自主获取外部世界数据
+│  import { Calendar } from 'econ-cal'         │
+│                                             │
+│  onEvent(event, ctx) {                      │
+│    const rsi = ctx.compute('rsi', candles)  │  ← Runner 提供的市场数据
+│    const fearIdx = await fearGreed.now()    │  ← 策略自己拉的
+│    const isFOMC = calendar.isToday('FOMC')  │
+│                                             │
+│    if (rsi < 30 && fearIdx < 25 && !isFOMC) {│ ← 策略自有组合逻辑
+│      return buildInstruction(...)            │
+│    }                                        │
+│  }                                          │
+└─────────────────────────────────────────────┘
 ```
 
-### 2.4 策略示例（展示全部四个维度）
+**策略间共享自产数据（Phase 3）：**
 
-```python
-import talib
-from strategy_runner.core.protocol import Strategy, Signal, SignalDirection
+若一条策略获取了外部数据且其他策略或 Dashboard 需要消费，可通过 `CustomEvent` 推入 Runner 的事件总线：
 
-class BreakoutV3(Strategy):
-    id = "breakout_v3"
-
-    def evaluate(self, candles, params=None):
-        close = candles['close'].values
-        high = candles['high'].values
-        volume = candles['volume'].values
-        pp = params or {}
-
-        upper, middle, lower = talib.BBANDS(
-            close, timeperiod=pp.get('bb_period', 20),
-            nbdevup=pp.get('bb_std', 2), nbdevdn=pp.get('bb_std', 2))
-        rsi = talib.RSI(close, timeperiod=pp.get('rsi_period', 14))
-        avg_vol = pd.Series(volume).rolling(20).mean().values
-
-        vol_factor = volume[-1] / avg_vol[-1] if avg_vol[-1] > 0 else 1
-        if close[-1] > upper[-1] and rsi[-1] > pp.get('rsi_min', 50) and vol_factor > pp.get('volume_factor', 1.5):
-            strength = min(1.0, (close[-1] - upper[-1]) / upper[-1] * 10 + 0.5)
-            return Signal(
-                direction=SignalDirection.LONG,
-                strength=round(strength, 2),
-                reason=f"布林带突破(价格{close[-1]:.0f}>上轨{upper[-1]:.0f}) "
-                       f"+ RSI({rsi[-1]:.0f}) + 放量({vol_factor:.1f}x)",
-                evidence={
-                    "breakout": f"突破布林上轨 {upper[-1]:.0f}",
-                    "rsi": f"RSI {rsi[-1]:.0f}",
-                    "volume": f"量比 {vol_factor:.1f}",
-                },
-                score=round(strength * 100),
-                sub_scores={
-                    "布林带": min(100, (close[-1] - middle[-1]) / (upper[-1] - middle[-1]) * 50 + 50),
-                    "RSI": rsi[-1],
-                    "成交量": min(100, vol_factor * 30),
-                },
-            )
-        return None
 ```
+策略 A 获取情绪数据 → ctx.emit('custom', { name: 'fear-greed', payload: { value: 22 } })
+Dashboard / 策略 B → 订阅 'custom' → 收到更新
+```
+
+注意：Runner 只负责**传输**，不负责**生产**。获取数据的责任始终在策略侧。
 
 ---
 
-## 3. Strategy Runner 服务架构
+## 2. 架构
 
-### 3.1 目录结构
-
-```
-src/strategy-signal/strategy-runner/
-├── server/
-│   ├── main.py                    ← FastAPI 入口
-│   ├── config.py                  ← 环境变量、PG 连接配置
-│   ├── db.py                      ← asyncpg 连接池（只读查询）
-│   ├── registry.py                ← StrategyRegistry：发现/加载/隔离
-│   ├── executor.py                ← StrategyExecutor：batch/stream/score 调度
-│   ├── routes/
-│   │   ├── strategies.py          ← 策略 CRUD + 执行
-│   │   └── health.py              ← /health + /metrics
-│   └── proto/                     ← gRPC proto（Phase 3 启用）
-│       └── strategy.proto
-├── strategies/                    ← 用户策略目录
-│   ├── __init__.py
-│   └── example_breakout.py
-├── core/
-│   ├── protocol.py                ← Strategy / Signal / SignalDirection
-│   └── types.py                   ← RunRequest / RunResponse / ScanError
-├── pyproject.toml
-├── Dockerfile
-└── tests/
-    ├── test_protocol.py
-    ├── test_registry.py
-    └── test_executor.py
-```
-
-### 3.2 进程模型
+### 2.1 目录结构
 
 ```
-Phase 2（HTTP，与 scanner 同级）：
-
-  PM2 / Docker Compose
-  ├── scanner          (TS,    Fastify, :3000)
-  ├── strategy-runner  (Python, FastAPI, :3001)
-  └── orchestrator     (TS,    Fastify, :4000)
-       ├── scannerClient  → :3000
-       └── runnerClient   → :3001
-
-Phase 3（升 gRPC，HTTP API 契约不变）：
-  scanner 和 runner 内启 gRPC server，
-  orchestrator client 从 HTTP 切 gRPC，
-  同一套 proto 定义。
+src/
+├── strategy-signal/                   ← 平台层：框架代码
+│   ├── strategy-runner/               📋 策略运行时引擎
+│   │   ├── server/                    ← Fastify 服务入口
+│   │   │   ├── index.ts
+│   │   │   ├── runner-routes.ts       ← continuous 模式 API
+│   │   │   └── one-shot-routes.ts     ← one-shot 模式 API
+│   │   ├── core/                      ← 框架核心
+│   │   │   ├── types.ts               ← Strategy / Rule / Indicator 接口 + 事件/输出类型
+│   │   │   ├── registry.ts            ← 策略注册表 + 规则注册表
+│   │   │   ├── lifecycle.ts           ← 生命周期状态机
+│   │   │   ├── event-bus.ts           ← 内部事件总线
+│   │   │   └── symbol-manager.ts      ← 标的绑定管理
+│   │   ├── data/                      ← 数据接入
+│   │   │   └── data-provider.ts       ← 从 PgDataStore 拉取 K 线
+│   │   ├── output/                    ← 输出管道
+│   │   │   └── emitter.ts             ← 结果发射器 (回调 / NATS / gRPC)
+│   │   └── README.md
+│   │
+│   ├── indicators/                    ✅ 内置指标（纯计算，平台维护）
+│   │   ├── types.ts                   ← Indicator 接口
+│   │   ├── index.ts                   ← indicatorRegistry
+│   │   └── ta/                        ← 技术指标（RSI、MACD、布林带 等）
+│   │
+│   └── rules/                         ✅ 内置规则（判断单元，平台维护）
+│       ├── types.ts                   ← Rule 接口
+│       ├── index.ts                   ← ruleRegistry + registerRule()
+│       └── builtin/                   ← 内置规则（组合 indicator + 条件判断）
+│
+└── apps/                              ← 应用层：用户代码
+    ├── scanner/                       ← 扫描器（使用 Runner one-shot 模式）
+    │   └── ...
+    ├── strategies/                    ← 用户策略（实现 Strategy 接口）
+    │   ├── mean-revert.ts
+    │   ├── trend-follow.ts
+    │   └── ...
+    ├── rules/                         ← 用户规则（实现 Rule 接口，社区贡献）
+    │   ├── hhhl-uptrend.ts
+    │   ├── volume-divergence.ts
+    │   └── ...
+    ├── dashboard/                     ✅ 仪表盘
+    ├── trade-journal/                 🔲 未来：交易记录/复盘
+    └── pre-trade-score/              🔲 未来：盘前打分
 ```
 
-### 3.3 API
+### 2.2 分层职责
 
-| 方法 | 路径 | 说明 | 阶段 |
-|------|------|------|------|
-| GET | `/api/v1/strategies` | 已注册策略列表 | Phase 2 |
-| POST | `/api/v1/strategies/register` | 注册策略（file / inline） | Phase 2 |
-| POST | `/api/v1/strategies/{id}/run` | 执行批量扫描 | Phase 2 |
-| POST | `/api/v1/strategies/{id}/run/stream` | SSE 流式扫描 | Phase 3 |
-| POST | `/api/v1/strategies/{id}/score` | 单标的打分 | Phase 3 |
-| GET | `/api/v1/strategies/{id}/checklist` | 获取 Checklist 模板 | Phase 4 |
-| GET | `/health` | 健康检查 | Phase 2 |
-| GET | `/metrics` | Prometheus 指标 | Phase 2 |
+| 层 | 内容 | 维护者 | 依赖方向 |
+|----|------|--------|---------|
+| `strategy-signal/strategy-runner/` | 运行时引擎 | 平台 | 依赖 `shared/`、`market-interface/data/`、同层 `indicators/`、`rules/` |
+| `strategy-signal/indicators/` | 内置指标（纯计算） | 平台 | 无业务依赖 |
+| `strategy-signal/rules/` | 内置规则（判断单元） | 平台 | 依赖同层 `indicators/` |
+| `apps/strategies/` | 用户策略 | 用户 | 实现 `Strategy` 接口（来自 Runner） |
+| `apps/rules/` | 用户规则（插件） | 用户/社区 | 实现 `Rule` 接口（来自 Runner） |
+| `apps/scanner/` | 扫描器 | 应用 | 调用 Runner one-shot 模式 |
 
-#### `POST /api/v1/strategies/{id}/run` 请求/响应
+**关键规则**：
+- `apps/strategies/` 和 `apps/rules/` 只和 Runner 有注册关系
+- 其他应用（trade-journal、pre-trade-score 等）不直接 import 策略/规则代码，通过 Runner 的统一 API 驱动
 
-```python
-# Request
-{
-  "symbols": ["OKX:BTC-USDT-SWAP", "OKX:ETH-USDT-SWAP"],  # 空数组 = 全市场
-  "interval": "1D",
-  "from": 1710000000000,
-  "to": 1718640000000,
-  "params": {"lookback": 30}        # 可选，覆盖策略内部默认参数
+```
+所有应用 ──→ strategy-signal/strategy-runner（接口 + API）
+                          ↑
+          apps/strategies/ + apps/rules/ 在此注册
+```
+
+### 2.3 与 Scanner 的关系
+
+Scanner 是 Strategy Runner 的**消费者**，不是对等模块：
+
+```
+                   Strategy Runner
+              ┌──────────┼──────────┐
+              │                     │
+        continuous 模式       one-shot 模式
+        (实时盯盘)             (一次性扫描)
+              │                     │
+              ▼                     ▼
+        编排层 / 实盘          Scanner 应用
+                                         │
+                              用户用 Scanner 扫全市场
+                              → 找到候选标的
+                              → 挑几个 → attach 到 Runner continuous 模式
+```
+
+| 维度 | Scanner | Strategy Runner |
+|------|---------|-----------------|
+| 层级 | `apps/`（应用层） | `strategy-signal/`（平台层） |
+| 角色 | Runner 的消费者 | 策略执行引擎 |
+| 触发 | 用户 HTTP 请求 | 行情事件 / API 调用 |
+| 数据源 | 不直接读 DB | 通过 PgDataStore 拉 K 线 |
+| 输出 | 匹配的 symbol 列表 | 信号 + 指令 + 诊断 |
+
+**Scanner 不自己执行规则——它调用 Runner 的 one-shot 模式。**
+
+### 2.4 Indicator 与 Rule 分层
+
+交易信号源自两层抽象：**Indicator（指标）纯计算，Rule（规则）做判断**。
+
+```
+Indicator（指标）                  Rule（规则）
+─────────────────────            ─────────────────────────
+纯计算，无判断                    有判断，输出结论
+RSI(14) = [45, 42, 38, 28]       RSI 超卖 = RSI < 30 AND RSI 正在回升
+High/Low 序列 = [102, 105, ...]   HH/HL = 最近 N 根 K 线高点逐级抬高
+                                         AND 低点逐级抬高
+MACD 柱 = [-0.01, -0.03, ...]    MACD 底背离 = 价格新低 AND MACD 未新低
+```
+
+**为什么需要两层：**
+
+- 单一指标（RSI=28.5）不能独立构成交易判断——还需要方向、确认条件等
+- HH/HL 这类结构判断需要组合多个指标（High 序列、Low 序列、趋势确认），不可能用一个函数表达
+- 两层分离后，Indicator 可被多个 Rule 复用（如 `computeRSI` 被 `rsi-oversold` 和 `rsi-divergence` 同时使用）
+
+#### 接口定义概览
+
+| 接口 | 位置 | 职责 |
+|------|------|------|
+| `Indicator` | 本节 | 纯计算——接收 K 线，返回数值序列 |
+| `Rule` | 本节 | 判断单元——组合 indicator + 条件逻辑，输出结论 |
+| `RuleContext` | 本节 | Rule 内部调用 indicator 的通道 |
+| `IndicatorResult` | §3.1 | Indicator 计算结果（跨 context 共用） |
+| `RuleJudgement` | §3.1 | Rule 判断结论（跨 context 共用） |
+
+#### Indicator 接口
+
+```typescript
+// strategy-signal/indicators/types.ts
+interface Indicator {
+  id: string
+  name: string
+  description: string
+  /** 纯计算——返回数值序列，不做判断 */
+  compute(candles: Candle[], params: Record<string, unknown>): IndicatorResult
+}
+```
+
+> `IndicatorResult` 定义见 §3.1 `StrategyContext` 节。
+
+**Phase 2.1 内置指标清单（7 个）：**
+
+| ID | 名称 | 说明 |
+|----|------|------|
+| `sma` | 简单移动平均 | SMA(close, period) |
+| `ema` | 指数移动平均 | EMA(close, period) |
+| `rsi` | 相对强弱指标 | RSI(close, period=14) |
+| `macd` | MACD | DIF/DEA/柱 (fast=12, slow=26, signal=9) |
+| `bollinger` | 布林带 | 中轨/上轨/下轨 (period=20, stddev=2) |
+| `atr` | 平均真实波幅 | ATR(period=14) |
+| `volume` | 成交量统计 | Volume SMA + 相对变化率 |
+
+#### Rule 接口
+
+```typescript
+// strategy-signal/rules/types.ts
+interface Rule {
+  id: string
+  name: string
+  description: string
+  /**
+   * 判断——内部组合 indicator + 条件逻辑，输出结论。
+   * Runner 通过 StrategyContext 提供 compute() 方法，Rule 内部用它调 indicator。
+   */
+  evaluate(candles: Candle[], params: Record<string, unknown>, ctx: RuleContext): RuleJudgement | null
 }
 
-# Response
-{
-  "strategy_id": "breakout_v3",
-  "signals": [                          # 每个 signal 的 symbol 由 Executor 附加
-    {
-      "symbol": "OKX:BTC-USDT-SWAP",   # ← 策略无需自己返回 symbol
-      "direction": "long",
-      "strength": 0.85,
-      "reason": "...",
-      "evidence": {...},
-      "score": 85,
-      "sub_scores": {...}
+interface RuleContext {
+  /** 调用任意已注册的 indicator */
+  compute(indicatorId: string, candles: Candle[], params: Record<string, unknown>): IndicatorResult
+}
+```
+
+> `RuleContext.compute` 签名与 `StrategyContext.compute` 相同——Runner 内部复用同一实现。  
+> `RuleJudgement` 定义见 §3.1 `StrategyContext` 节。
+
+#### 依赖关系
+
+```
+apps/rules/ ──→ 实现 Rule 接口 ──→ registerRule() ──→ strategy-signal/strategy-runner
+apps/strategies/ ──→ 实现 Strategy 接口 ──→ registerStrategy() ──→ same
+
+                    strategy-signal/strategy-runner
+                         │            │
+                   层内 import   层内 import
+                         ▼            ▼
+              strategy-signal/indicators/   strategy-signal/rules/
+              (computeRSI, computeMACD…)    (rsi-oversold, hhhl-uptrend…)
+                         ▲
+                         │ 层内 import
+              strategy-signal/rules/ (内置 rule 调 indicator)
+```
+
+- **策略**：通过 `ctx.evaluateRule()` 调 Rule，通过 `ctx.compute()` 调 Indicator。不直接 import indicators 或 rules
+- **Rule**：通过 `RuleContext.compute()` 调 Indicator。不直接 import indicators
+- **Runner**：是唯一直接依赖 indicators 和 rules 包的模块（层内合法）
+
+**`evaluateRule()` 内部转换：**
+
+```
+StrategyContext.evaluateRule('rsi-oversold', candles, params)
+  → Runner 内部构造 RuleContext { compute: ctx.compute }
+  → 调用 Rule.evaluate(candles, params, ruleContext)
+  → 返回 RuleJudgement | null
+```
+
+即 `StrategyContext.evaluateRule()` 和 `Rule.evaluate()` 的 `ctx` 参数是不同对象——策略看到的是 `StrategyContext`，Rule 内部看到的是 `RuleContext`，Runner 负责构造后者。
+
+---
+
+### 2.5 规则插件机制
+
+与 Strategy 插件模式一致，Rule 接口由平台定义（`strategy-signal/rules/types.ts`），用户和社区在 `apps/rules/` 下实现，通过 `registerRule()` 注入。
+
+```typescript
+// apps/rules/hhhl-uptrend.ts
+import type { Rule, RuleContext } from '@hon/edgeloop/strategy-runner'
+
+export const hhhlUptrendRule: Rule = {
+  id: 'hhhl-uptrend',
+  name: 'HH/HL 上升趋势',
+  description: '最近 N 根 K 线形成逐级抬高的高点和低点',
+
+  evaluate(candles, params, ctx) {
+    const n = (params.lookback as number) ?? 5
+
+    // 原始价格序列直接从 candles 读取，不必走 indicator
+    const highs = candles.map(c => c.high)
+    const lows = candles.map(c => c.low)
+
+    // HH: 最近 N 根的最高点逐级抬高
+    const isHH = highs.slice(-n).every((h, i, arr) => i === 0 || h > arr[i - 1])
+    // HL: 最近 N 根的最低点逐级抬高
+    const isHL = lows.slice(-n).every((l, i, arr) => i === 0 || l > arr[i - 1])
+
+    if (isHH && isHL) {
+      return {
+        ruleId: 'hhhl-uptrend',
+        verdict: 'LONG',
+        confidence: 0.8,
+        evidence: `近${n}根K线形成HH/HL上升结构`,
+        params,
+        timestamp: Date.now()
+      }
     }
-  ],
-  "scanned": 500,
-  "matched": 12,
-  "errors": [                        # 部分失败不退全量
-    {"symbol": "OKX:XXX-USDT", "error": "数据不足", "error_code": "20004"}
-  ],
-  "duration_ms": 3421
+    return null
+  }
 }
 ```
 
-### 3.4 策略注册（两条路径）
+**插件原则：**
 
-```python
-# 路径 A：从文件加载（用户手动编写）
-{
-  "source": "file",
-  "path": "my_custom_strategy.py",
-  "activate": true
+| 项 | 说明 |
+|----|------|
+| **接口在上，实现在下** | `Rule` 类型定义在 `strategy-signal/`，实现在 `apps/` |
+| **注册表防冲突** | `registerRule()` 检测 ID 冲突，重复注册抛错 |
+| **Indicator 暂不开放插件** | Indicator 涉计算正确性（错一个影响所有下游），先由平台维护。用户 Rule 通过 `RuleContext.compute()` 消费已有 indicator |
+| **原始数据 vs Indicator** | `candles` 上的 OHLCV 字段可直接读取，无需走 indicator。Indicator 用于派生计算（RSI、MACD 等需要多步数学运算的指标） |
+| **用户 Rule 与内置 Rule 平等** | Runner 不区分来源，统一入口 `evaluateRule()`
+
+---
+
+## 3. 策略契约
+
+### 3.1 Strategy 接口
+
+```typescript
+/**
+ * 策略定义——Strategy Runner 管理的最小契约。
+ *
+ * 策略只需声明身份、订阅、事件处理逻辑和生命周期钩子。
+ * Runner 不关心策略内部如何评估信号、如何产指令。
+ */
+interface Strategy {
+  /** 策略唯一 ID */
+  id: string
+
+  /** 策略显示名称 */
+  name: string
+
+  /** 策略描述 */
+  description: string
+
+  /** 标的数量要求。未满足时 Runner 拒绝激活。 */
+  requiredSymbols: 'single' | 'multi'
+
+  /** 事件订阅声明（不含 symbols——标的由应用层注入） */
+  subscriptions: EventSubscription[]
+
+  /**
+   * 统一事件入口。
+   *
+   * 所有 Runner 推送的事件都经过此方法。
+   * 返回 undefined 表示无动作，返回 Instruction 或 Instruction[] 表示策略建议。
+   *
+   * @param event - Runner 推送的事件
+   * @param context - 策略上下文，提供跨调用状态存储和共享数据访问
+   * @returns 策略建议的指令，或 undefined（无建议）
+   */
+  onEvent(event: StrategyEvent, context: StrategyContext): void | Instruction | Instruction[]
+
+  // ── 生命周期钩子（均可选）──
+
+  /** 策略激活时调用（registered → active） */
+  onActivate?(): Promise<void>
+
+  /** 策略暂停时调用（active → paused） */
+  onPause?(): Promise<void>
+
+  /** 策略恢复时调用（paused → active） */
+  onResume?(): Promise<void>
+
+  /** 策略停止时调用（任意 → stopped） */
+  onStop?(): Promise<void>
+}
+```
+
+#### 标的绑定
+
+策略不声明具体标的。标的由应用层通过 Runner API 注入：
+
+```typescript
+// Runner API
+runner.attach(strategyId: string, symbols: string[]): void
+runner.updateSymbols(strategyId: string, symbols: string[]): void
+runner.getSymbols(strategyId: string): string[]
+```
+
+**行为规则：**
+
+- 策略注册后处于 `registered` 状态
+- 激活前必须 attach 至少 `requiredSymbols` 数量的标的，否则拒绝激活并返回错误
+- attach 可多次调用追加标的
+- `updateSymbols` 全量替换——停旧订阅、开新订阅
+- Runner 按 attached symbols 从 PgDataStore 拉取对应 K 线数据
+- 策略在 `onEvent` 中通过 `event.symbol` 区分当前处理哪个标的
+
+#### 示例：Scanner → Runner 的标的流转
+
+```
+用户用 Scanner 扫全市场 → 找到 RSI<30 的 15 个标的
+  → 选 3 个 → Runner.attach('mean-revert', [标的1, 标的2, 标的3])
+  → Runner.activate('mean-revert')
+  → Runner 订阅这 3 个标的的 K 线数据
+  → 策略持续评估这 3 个标的
+```
+
+#### StrategyContext
+
+```typescript
+/**
+ * 策略上下文——Runner 在每次 onEvent 调用时注入。
+ *
+ * 提供跨调用状态存储和共享数据访问，
+ * 策略不直接持有可变状态，而是通过 context 读写。
+ */
+interface StrategyContext {
+  /** 当前评估的标的 */
+  symbol: string
+
+  /** 策略 ID（与 Strategy.id 一致） */
+  strategyId: string
+
+  /**
+   * 读取策略私有状态。
+   * 返回上次 setState 存入的值，首次调用返回 undefined。
+   */
+  getState<T = unknown>(): T | undefined
+
+  /**
+   * 写入策略私有状态。
+   * 状态在策略生命周期内持久化，stop 后清除。
+   */
+  setState<T = unknown>(state: T): void
+
+  /**
+   * 获取 Runner 共享数据（如历史 K 线缓存），避免策略自行查询 PgDataStore。
+   * @param key - 数据键（如 `'candle:AAPL:1h'`）
+   */
+  getSharedData<T = unknown>(key: string): T | undefined
+
+  /**
+   * 调用 Indicator（纯计算），返回原始数值序列。
+   *
+   * 策略可直接使用原始值做自定义判断，绕过 Rule 层。
+   * 例：`ctx.compute('rsi', candles, { period: 14 })` → `{ values: [45,42,38,28], latest: 28 }`
+   *
+   * @param indicatorId - 指标 ID（如 'rsi', 'macd'）
+   * @param candles - K 线序列（时间升序，含当前 candle）。
+   *                 典型用法：`[...event.history, event.candle]`
+   * @param params - 指标参数
+   * @returns 原始计算结果
+   */
+  compute(indicatorId: string, candles: Candle[], params: Record<string, unknown>): IndicatorResult
+
+  /**
+   * 调用 Rule（判断单元），返回判断结论。
+   *
+   * Rule 内部组合 indicator + 条件逻辑，输出带有 verdict/confidence 的结构化结论。
+   * 策略不直接依赖 rules 包，所有规则能力通过 context 注入。
+   * 例：`ctx.evaluateRule('rsi-oversold', candles, { period: 14 })`
+   *
+   * @param ruleId - 规则 ID（如 'rsi-oversold', 'hhhl-uptrend'）
+   * @param candles - K 线序列（时间升序，含当前 candle）。
+   *                 典型用法：`[...event.history, event.candle]`
+   * @param params - 规则参数
+   * @returns 判断结论（null = 无匹配）
+   */
+  evaluateRule(ruleId: string, candles: Candle[], params: Record<string, unknown>): RuleJudgement | null
 }
 
-# 路径 B：从代码字符串注册（为 Phase 4 NL 生成储备）
-{
-  "source": "inline",
-  "code": "class MyStrategy(Strategy):\n    id = 'nl_gen_v1'\n    def evaluate(...): ...",
-  "activate": true
+/**
+ * Indicator 计算结果。
+ */
+interface IndicatorResult {
+  /** 指标 ID */
+  indicatorId: string
+  /** 原始计算值数组（如 RSI 序列），长度 ≤ candles.length */
+  values: number[]
+  /** 最新值 */
+  latest: number
+}
+
+/**
+ * Rule 判断结论。
+ */
+interface RuleJudgement {
+  /** 规则 ID */
+  ruleId: string
+  /** 判断结论 */
+  verdict: 'LONG' | 'SHORT' | 'NEUTRAL' | 'CLOSE'
+  /** 置信度 0~1 */
+  confidence: number
+  /** 人类可读的证据描述 */
+  evidence: string
+  /** 评估时使用的参数快照 */
+  params: Record<string, unknown>
+  /** 判断时间戳 (Unix ms) */
+  timestamp: number
 }
 ```
 
-### 3.5 Registry 核心设计
+### 3.2 策略独立性
 
-```python
-class StrategyRegistry:
-    """策略注册中心。"""
-
-    def __init__(self, strategies_dir: str = "strategies/"):
-        self._strategies: dict[str, Strategy] = {}
-        self._status: dict[str, str] = {}       # active | error | disabled
-        self._errors: dict[str, str] = {}
-
-    async def discover(self) -> list[str]:
-        """扫描 strategies/ 目录，发现所有 Strategy 子类并注册"""
-        ...
-
-    async def register(self, strategy: Strategy) -> None:
-        """注册策略。ID 冲突返回错误、异常隔离"""
-        ...
-
-    async def register_inline(self, code: str) -> Strategy:
-        """从代码字符串注册（exec 在受限命名空间中）"""
-        ...
-
-    async def unregister(self, strategy_id: str) -> None:
-        """注销策略"""
-        ...
-
-    def get(self, strategy_id: str) -> Strategy:
-        """按 ID 获取"""
-
-    def list(self) -> list[dict]:
-        """列出所有策略摘要（不含代码）"""
-
-    def mark_error(self, strategy_id: str, error: str) -> None:
-        """标记策略异常状态"""
-```
-
-### 3.6 Executor 核心设计
-
-```python
-class StrategyExecutor:
-    """策略执行引擎。"""
-
-    def __init__(self, registry: StrategyRegistry, db: KlineQuery):
-        self._registry = registry
-        self._db = db
-
-    async def run_batch(self, request: RunRequest) -> RunResponse:
-        """
-        批量扫描。
-
-        流程：
-        1. 验证策略存在
-        2. 解析 symbol 列表（指定或全市场）
-        3. 对每个 symbol → await db.query_kline() → strategy.evaluate()
-        4. 策略隔离：单个 evaluate 异常不中断其他 symbol
-        5. 返回聚合结果（含 errors 列表）
-        """
-        ...
-
-    async def _evaluate_safe(
-        self, strategy: Strategy, symbol: str,
-        candles: pd.DataFrame, params: dict,
-    ) -> Optional[Signal]:
-        """
-        安全执行 evaluate。
-
-        - try/except 捕获所有异常
-        - 异常不传播到上层
-        - 记录日志 + 标记策略 error 状态
-        - 连续 N 次失败自动 disabled
-
-        注意：Strategy.evaluate() 返回的 Signal 不含 symbol。
-        Executor 在返回前将 symbol 附加到 RunResponse.signals[] 的上下文中，
-        策略无需关心自己在处理哪个标的。
-        """
-        ...
-```
-
-### 3.7 数据访问
-
-Python 侧使用 `asyncpg` 连接池直连 PG+TimescaleDB，读取 Canonical 表（`kline_a`）：
-
-```python
-# db.py
-import asyncpg
-
-pool: asyncpg.Pool | None = None
-
-async def init_pool(dsn: str) -> None:
-    global pool
-    pool = await asyncpg.create_pool(dsn, min_size=2, max_size=10)
-
-async def query_kline(
-    symbol: str, interval: str, start_ms: int, end_ms: int,
-) -> list[dict]:
-    async with pool.acquire() as conn:
-        rows = await conn.fetch("""
-            SELECT open, high, low, close, volume, timestamp
-            FROM kline_a
-            WHERE symbol = $1 AND interval = $2
-              AND timestamp >= $3 AND timestamp <= $4
-            ORDER BY timestamp ASC
-        """, symbol, interval, start_ms, end_ms)
-        return [dict(r) for r in rows]
-```
-
-**与 TS 侧 PgDataStore 的关系**：两地各自读 PG（都是只读），互不排斥。`symbol` 格式保持项目规范 `EXCHANGE:BASE/QUOTE`。
-
----
-
-## 4. 策略隔离（硬性要求）
-
-| 机制 | 实现 |
-|------|------|
-| **异常捕获** | `_evaluate_safe()` 包裹 `try/except`，单策略异常不中断同批次其他 symbol |
-| **错误阈值** | 同一策略连续失败 N 次（默认 5）→ Executor 自动标记 `disabled` |
-| **禁用传播** | disabled 策略只跳过该策略，不影响其他策略调度 |
-| **超时控制** | Phase 3 添加 `asyncio.wait_for(evaluate(), timeout=30)` |
-| **资源配额** | Phase 3 添加每个策略的内存/CPU 监控（psutil） |
-
-### 与 inline 注册的特别关系
-
-`source: "inline"` 注册的策略（来自 NL 生成）执行 `exec()` 时在受限命名空间中进行。Phase 2 的「受限」是进程级隔离（异常捕获），Phase 4+ 可升级为容器级沙箱。
-
----
-
-## 5. 与 Scanner 的关系
-
-Strategy Runner **不替代** Scanner，两者**共存、互补**：
-
-| | Scanner (TS, 已有) | Strategy Runner (Python, 新建) |
-|------|-------------------|-------------------------------|
-| 规则定义 | `ScanRule` 接口，编译期注册 | `Strategy` ABC，运行时可注册 |
-| 规则数量 | 7 条固定内置 | 不限，用户自定义 |
-| 组合逻辑 | AND（多规则同时满足） | 单策略内任意逻辑 |
-| 数据访问 | PgDataStore (TS) | asyncpg 直连 (Python) |
-| 定位 | **快速预筛** | **深度分析** |
-
-典型协作：
+策略代码不放在 `strategy-runner/` 内部。策略是用户实现的插件，放在 `apps/strategies/` 下，实现 `Strategy` 接口后通过 Runner 的注册表接入。
 
 ```
-Orchestrator
-  ├─ Scanner: 粗筛 500 → 50 个候选（放量 + 均线金叉，AND 组合）
-  └─ Runner:  精筛 50  → 8 个高置信信号（Python 策略深度分析）
+apps/strategies/ → implements Strategy → registerStrategy() → Runner 管理其生命周期
 ```
 
 ---
 
-## 6. 端到端数据流
+## 4. 事件系统
 
-```
-Dashboard
-    │ POST /api/scan  { strategy: "breakout_v3", source: "okx", interval: "1D" }
-    ▼
-Orchestrator (TS, :4000)
-    │ 1. runnerClient.listStrategies() 确认策略存在
-    │ 2. runnerClient.runStrategy("breakout_v3", { symbols, interval, from, to })
-    ▼
-Strategy Runner (Python, :3001)
-    │ 3. registry.get("breakout_v3")
-    │ 4. executor.run_batch(request)
-    │    ├─ resolve_symbols() → asyncpg SELECT DISTINCT symbol FROM kline_a
-    │    ├─ for each symbol:
-    │    │   ├─ db.query_kline(symbol, ...) → pd.DataFrame
-    │    │   └─ strategy.evaluate(candles, params) → Signal | None
-    │    └─ return RunResponse(signals=[...], scanned=N, matched=M)
-    ▼
-Orchestrator
-    │ 5. 映射为 API 响应格式
-    │ 6. 审计日志（trace_id, strategy_id, 信号数量）
-    ▼
-Dashboard 展示结果
+### 4.1 事件类型
+
+```typescript
+/** 事件订阅声明 */
+interface EventSubscription {
+  type: StrategyEventType
+  interval?: string           // 可选过滤：只接收指定 K 线周期的事件（如 '5m', '1h'）
+  historyDepth?: number       // 仅 candle 事件：附带多少根历史 K 线（默认 50）
+}
+
+type StrategyEventType = 'candle' | 'signal' | 'order_update' | 'position_update' | 'timer' | 'custom'
+
+/** Runner 推送的所有事件 */
+type StrategyEvent = CandleEvent | SignalEvent | OrderUpdateEvent | PositionUpdateEvent | TimerEvent | CustomEvent
+
+interface CandleEvent {
+  type: 'candle'
+  symbol: string              // 交易对
+  interval: string            // K 线周期
+  candle: Candle              // 当前闭合的 K 线（最新一根）
+  /**
+   * 历史 K 线（不含当前 candle，时间升序）。
+   *
+   * 深度由策略的 EventSubscription.historyDepth 决定（默认 50 根）。
+   * 例：historyDepth=50 时，history 包含 candle 之前的 50 根，
+   *     加上 candle 共 51 根可用。
+   */
+  history: Candle[]
+}
+
+/**
+ * 信号事件——跨策略信号传递。
+ *
+ * Phase 3 启用：Scanner / 其他策略产出的信号作为事件推送给订阅策略。
+ * Phase 2.1 仅做类型定义占位，Runner 不发射此事件。
+ */
+interface SignalEvent {
+  type: 'signal'
+  symbol: string
+  ruleId: string              // 触发信号来源（如 'rsi-oversold', 'hhhl-uptrend'）
+  evidence: string
+  params: Record<string, unknown>
+  timestamp: number
+}
+
+interface OrderUpdateEvent {
+  type: 'order_update'
+  orderId: string
+  status: OrderStatus
+  symbol: string
+  filledQty?: number
+  avgPrice?: number
+  timestamp: number
+}
+
+interface PositionUpdateEvent {
+  type: 'position_update'
+  symbol: string
+  qty: number
+  avgPrice: number
+  pnl?: number
+  timestamp: number
+}
+
+interface TimerEvent {
+  type: 'timer'
+  interval: string            // 策略声明的心跳频率
+  tick: number                // 递增计数器
+}
+
+interface CustomEvent {
+  type: 'custom'
+  name: string                // 自定义事件名
+  payload: unknown
+  timestamp: number
+}
 ```
 
-**关键边界：K 线数据不经过 Orchestrator 中转**。Runner 直连 PG，Orchestrator 只传参数和收结果。
+### 4.2 事件过滤规则
+
+- Runner 根据策略的 `subscriptions` 声明，只推送策略订阅的事件类型
+- `symbol` 的过滤由 Runner 内部按 `attach()` 绑定的标的自动过滤——`subscriptions` 不再声明 `symbols`
+- 若声明了 `interval`，只推送匹配 K 线周期的事件
+- `timer` 事件的频率由 Runner 全局配置，策略声明 `interval` 决定是否接收
 
 ---
 
-## 7. 错误处理
+## 5. 生命周期状态机
 
-沿用架构附录 A 统一错误码（`2xxxx` = strategy-signal 层）：
+```
+                    ┌─────────────────────────┐
+                    │                         │
+                    ▼                         │
+registered ──→ active ←──── paused           │
+  (已加载)     (运行中)  resume() (暂停)       │
+                │  │                  │       │
+       onEvent  │  │  连续错误<N       │ 手动  │
+       抛异常    │  └──→ error ────────┘       │
+                │       (异常)                 │
+                │         │ 连续错误>=N        │
+                ▼         ▼                   ▼
+              ──────── stopped ────────────────┘
+                     (终止，任意非终态可达)
+```
 
-| 错误码 | 场景 | HTTP | 处理 |
-|--------|------|------|------|
-| `20001` | 策略 ID 不存在 | 404 | 返回错误详情 |
-| `20002` | `evaluate()` 抛异常 | — | `_evaluate_safe` 捕获，该 symbol 跳过 |
-| `20003` | 策略连续失败 N 次 | — | 自动 disabled |
-| `20004` | K 线数据查询失败 | — | 该 symbol 跳过，warn 日志 |
-| `20005` | inline 代码注册失败 | 400 | 返回编译错误详情 |
-| `20006` | 策略 ID 冲突 | 409 | 返回已有策略摘要 + 冲突原因 |
+### 5.1 状态定义
 
-**原则：部分失败不退全量。** 500 个标的中 1 个失败，499 个结果照样返回，失败的列在 `errors` 字段。
+| 状态 | 含义 | 事件推送 | 钩子调用 |
+|------|------|---------|---------|
+| `registered` | 策略已加载，尚未激活 | ❌ 不推送 | — |
+| `active` | 正在运行，持续评估 | ✅ 推送 | `onActivate` 调用后 |
+| `paused` | 暂定评估，保留状态 | ❌ 不推送 | `onPause` 调用后 |
+| `stopped` | 永久终止，释放资源 | ❌ 不推送 | `onStop` 调用后 |
+| `error` | 策略内部异常 | ❌ 停止推送 | `onPause` 调用后 |
+
+### 5.2 状态转换规则
+
+| 从 | 到 | 触发条件 |
+|----|----|---------|
+| `registered` | `active` | 手动激活 / 启动时 autoActivate=true |
+| `active` | `paused` | 手动暂停 / 外部信号（如风控事件） |
+| `paused` | `active` | 手动恢复 |
+| `active` | `error` | Runner 捕获 `onEvent` 内异常 |
+| `error` | `active` | 自动恢复（间隔 > minRecoveryInterval + 连续错误 < maxConsecutiveErrors） |
+| `error` | `stopped` | 连续错误 >= maxConsecutiveErrors |
+| 任意非终态 | `stopped` | 手动停止 / 系统关闭 / 致命错误 |
+
+**激活前置检查**：`registered → active` 转换前，Runner 检查 `getSymbols(strategyId).length >= strategy.requiredSymbols`，不满足则拒绝并返回错误。
+
+### 5.3 异常处理
+
+```typescript
+interface StrategyErrorPolicy {
+  /** 连续错误超过此次数自动停止策略（默认 3） */
+  maxConsecutiveErrors: number
+  /** 最短恢复间隔 ms（默认 30000） */
+  minRecoveryIntervalMs: number
+}
+```
+
+框架行为：
+1. `onEvent` 抛出异常 → Runner 捕获，策略状态 → `error`
+2. 记录错误计数，发射 `DiagnosticEntry`（level='error'）
+3. 若连续错误数 < `maxConsecutiveErrors`：等待 `minRecoveryIntervalMs` 后尝试恢复 → `active`
+4. 若连续错误数 >= `maxConsecutiveErrors`：自动 → `stopped`，发射告警诊断
 
 ---
 
-## 8. 可观测性
+## 6. Runner API
 
-### 8.1 trace_id 贯穿
+Strategy Runner 提供两组 API：continuous 模式（用于实盘盯盘）和 one-shot 模式（用于扫描/回测）。
 
+### 6.1 Continuous 模式 API
+
+```typescript
+// 策略管理
+registerStrategy(strategy: Strategy): void
+unregisterStrategy(strategyId: string): void
+getStrategy(strategyId: string): Strategy | undefined
+listStrategies(): Strategy[]
+
+// 标的管理
+attach(strategyId: string, symbols: string[]): void
+updateSymbols(strategyId: string, symbols: string[]): void
+getSymbols(strategyId: string): string[]
+
+// 生命周期
+activate(strategyId: string): Promise<void>
+pause(strategyId: string): Promise<void>
+resume(strategyId: string): Promise<void>
+stop(strategyId: string): Promise<void>
+getStatus(strategyId: string): StrategyStatus
+
+// 规则管理
+registerRule(rule: Rule): void
+unregisterRule(ruleId: string): void
+getRule(ruleId: string): Rule | undefined
+
+// Indicator 管理（内部 API，启动时由 indicators/index.ts 调用，不对外开放插件）
+registerIndicator(indicator: Indicator): void
+getIndicator(id: string): Indicator | undefined
+
+// 输出
+onOutput(callback: (output: StrategyOutput) => void): void
 ```
-Orchestrator 生成 trace_id
-    │ HTTP Header X-Trace-Id → Runner
-    ▼
-Runner 注入到所有日志：
-    logger.info("策略执行", extra={"trace_id": ..., "strategy_id": ..., "symbols_count": ...})
+
+### 6.2 One-shot 模式 API
+
+供 Scanner / 回测等应用使用。一次性评估，不订阅行情。
+
+```typescript
+/**
+ * 一次性扫描请求。
+ */
+interface OneShotRequest {
+  /** 使用的规则 ID 列表（如 ['rsi-oversold', 'hhhl-uptrend']） */
+  ruleIds: string[]
+  /** 扫描的标的列表 */
+  symbols: string[]
+  /** K 线周期 */
+  interval: string
+  /** 时间范围起 (Unix ms) */
+  from: number
+  /** 时间范围止 (Unix ms) */
+  to: number
+  /** 规则参数 */
+  params?: Record<string, Record<string, unknown>>
+}
+
+/**
+ * 一次性扫描结果。
+ */
+interface OneShotResult {
+  /** 匹配的标的详情 */
+  matched: OneShotMatchedSymbol[]
+  /** 扫描耗时 (ms) */
+  durationMs: number
+}
+
+interface OneShotMatchedSymbol {
+  symbol: string
+  /** 每条规则的评估详情 */
+  signals: SignalAssessment[]
+}
+
+/**
+ * 一次性扫描——不注册策略，不绑生命周期。
+ * Runner 从 PgDataStore 拉取指定时间范围的 K 线，逐标的执行规则。
+ *
+ * @throws RangeError 当 (to - from) 超过最大查询窗口（默认 7 天）时
+ */
+runner.oneShot(request: OneShotRequest): Promise<OneShotResult>
 ```
 
-### 8.2 指标
+---
 
-| 指标 | 类型 | 含义 |
+## 7. Runner 输出（Continuous 模式）
+
+### 7.1 输出结构
+
+```typescript
+/**
+ * Strategy Runner 的完整输出。
+ * 消费者按需使用各部分——编排层消费指令，Dashboard 消费诊断。
+ */
+interface StrategyOutput {
+  /** 信号评估详情 */
+  signals: SignalAssessment[]
+
+  /** 策略建议的交易指令 */
+  instructions: Instruction[]
+
+  /** 运行诊断信息 */
+  diagnostics: DiagnosticEntry[]
+
+  /** 元信息 */
+  metadata: OutputMetadata
+}
+```
+
+### 7.2 信号评估（SignalAssessment）
+
+```typescript
+/**
+ * 策略对单条规则的评估结果。
+ *
+ * 一条策略可能内部用多个规则组合，每条规则的评估独立记录。
+ */
+interface SignalAssessment {
+  /** 规则 ID（如 'rsi-oversold', 'hhhl-uptrend'） */
+  ruleId: string
+  /** 规则名称（人类可读） */
+  ruleName: string
+  /** 评估结论 */
+  verdict: 'LONG' | 'SHORT' | 'NEUTRAL' | 'CLOSE'
+  /**
+   * 置信度 0~1。
+   * - 0.9+：强信号
+   * - 0.5-0.9：弱信号
+   * - <0.5：噪声
+   */
+  confidence: number
+  /** 人类可读的证据描述（如「RSI=28.5，低于阈值 30」） */
+  evidence: string
+  /** 评估时使用的参数快照 */
+  params: Record<string, unknown>
+  /** 评估时间戳 (Unix ms) */
+  evaluatedAt: number
+}
+```
+
+### 7.3 交易指令（Instruction）
+
+```typescript
+/**
+ * 策略建议的交易指令。
+ *
+ * 注意：这只是建议，不包含 orderId。
+ * trading-engine 在确认执行后才生成 orderId。
+ */
+interface Instruction {
+  /** 指令类型 */
+  type: 'BUY' | 'SELL' | 'CLOSE' | 'CANCEL'
+  /** 交易对 */
+  symbol: string
+  /** 建议数量（可选，策略可能不指定） */
+  qty?: number
+  /** 建议限价（可选，市价单不传） */
+  price?: number
+  /** 决策理由（人类可读） */
+  reason: string
+  /** 紧急程度 */
+  urgency: 'immediate' | 'normal' | 'passive'
+  /**
+   * 幂等键，消费者据此去重。
+   *
+   * 格式：`{strategyId}:{type}:{symbol}:{触发事件标识}`
+   * 同一触发事件下同一方向只产生一条指令，消费者按此键去重。
+   * 例：`mean-revert-rsi:BUY:BTC/USD:candle_1719000000000`
+   */
+  idempotencyKey: string
+}
+```
+
+### 7.4 运行诊断（DiagnosticEntry）
+
+```typescript
+/**
+ * 运行诊断——用于观测和调试，不影响策略执行。
+ */
+interface DiagnosticEntry {
+  /** 级别 */
+  level: 'info' | 'warn' | 'error'
+  /** 诊断码（用于告警聚合和搜索） */
+  code: string
+  /** 人类可读的消息 */
+  message: string
+  /** 发生时间戳 */
+  timestamp: number
+}
+```
+
+### 7.5 输出元信息
+
+```typescript
+interface OutputMetadata {
+  /** 产出本次输出的策略 */
+  strategyId: string
+  /** 触发本次评估的事件 */
+  triggerEvent: StrategyEventType
+  /** 评估的标的 */
+  symbol: string
+  /** 评估耗时 (ms) */
+  evaluationDurationMs: number
+  /** 时间戳 (Unix ms) */
+  timestamp: number
+  /** 全链路追踪 ID */
+  traceId: string
+  /**
+   * 策略级递增序号。
+   *
+   * 策略每次产出输出时自增，消费者可据此检测丢失或重复。
+   * 首次输出为 1，stop 后重置。
+   */
+  sequence: number
+}
+```
+
+---
+
+## 8. 消费者职责边界
+
+Strategy Runner 的职责止于输出结构化结果。以下职责由消费者承担：
+
+| 职责 | 归属 | 理由 |
 |------|------|------|
-| `runner_evaluate_duration_ms` | Histogram | 单次 evaluate 耗时 |
-| `runner_batch_duration_ms` | Histogram | 整批扫描耗时 |
-| `runner_errors_total` | Counter | 策略异常数（按 strategy_id 分） |
-| `runner_signals_total` | Counter | 产生信号数 |
-| `runner_strategies_active` | Gauge | 活跃策略数 |
-
-### 8.3 审计日志
-
-所有工具调用记录到不可变审计表（与架构 §8 一致）：
-
-| 字段 | 值 |
-|------|-----|
-| `trace_id` | 全局追踪 ID |
-| `agent_id` | `strategy-runner` |
-| `tool` | `run_strategy` |
-| `params` | `{strategy_id, symbols, interval}` |
-| `result` | `{scanned, matched, error_count}` |
+| 金额限制 | trading-engine / ai-orchestrator | Runner 不关心账户资金 |
+| 价格偏离检查 | trading-engine | 下单时才知最新价 |
+| 频率限制 | trading-engine | 跨策略合并控制更安全 |
+| 持仓上限 | trading-engine | Runner 不持有全局持仓视图 |
+| 人机环确认 | ai-orchestrator | 编排层职责 |
+| 是否合并到已有仓位 | trading-engine | 只有执行层知道全局订单状态 |
+| 通知推送 | apps/dashboard | UI 层职责 |
+| 订单幂等去重 | trading-engine | 执行层标准能力 |
+| 标的发现 | apps/scanner | 调用 Runner one-shot 模式 |
 
 ---
 
-## 9. 对现有架构文档的变更
+## 9. 数据流示例
 
-| 原内容 | 变更 |
-|--------|------|
-| `agent-engine`（TypeScript, Phase 2.1） | → `strategy-runner`（**Python**, Phase 2.1） |
-| Phase 5「Python 集成」虚线规划 | → Phase 2.1 提前落地，Python 作为策略层主力 |
-| Phase 2 原则「TS 优先，热点后 Rust 化」 | → 策略层 Python 优先；Rust 仍负责 trading-engine + ws-subscription |
-| 目录 `strategy-signal/agent-engine/` | → `strategy-signal/strategy-runner/` |
-| 数据管道角色 | → 新增 Python 直连 PG（asyncpg），与 PgDataStore 并列只读 |
+### 9.1 Continuous 模式典型生命周期
 
-**不变项**：依赖方向、工具化接口（`ToolDefinition`）、错误码体系、trace_id 贯穿。
+```
+1. 策略实现 Strategy 接口 → 策略放 apps/strategies/mean-revert.ts
+2. Runner 启动 → registerStrategy(meanRevertStrategy) → status: registered
+3. 用户通过 Scanner 扫全市场 → 选 3 个标的
+4. Runner.attach('mean-revert', ['OKX:BTC-USDT-SWAP', ...])
+5. Runner.activate('mean-revert') → status: active
+6. 行情到达 → Runner 发 candle event → onEvent() 评估 → 输出 { signals, instructions }
+7. 编排层收到 instructions，决策后发给 trading-engine
+8. 可选：暂停策略 → pause() → status: paused
+9. 可选：恢复 → resume() → status: active
+10. 停止 → stop() → status: stopped
+```
+
+### 9.2 One-shot 模式（Scanner 使用）
+
+```
+用户 → Scanner HTTP API (POST /scan)
+  → Scanner 构造 OneShotRequest { ruleIds: ['rsi-oversold'], symbols: [...], ... }
+  → Runner.oneShot(request)
+    → 从 PgDataStore 按时间范围拉取 K 线
+    → 逐标的执行规则
+    → 返回 OneShotResult { matched: [...] }
+  → Scanner 返回匹配列表给用户
+```
+
+### 9.3 完整数据流
+
+```
+                                ╔════════════════╗
+                                ║    Scanner     ║  apps/
+                                ║ (one-shot调用) ║
+                                ╚═══════╤════════╝
+                                        │ OneShotRequest
+                                        ▼
+                      ┌──────────────────────────┐
+                      │    Strategy Runner        │  strategy-signal/
+                      │                           │
+    ┌─────────────────┤  continuous: event-bus ──→ subscriptions 过滤
+    │ PgDataStore     │  one-shot: 按请求拉数据               │
+    │                 │      │                                ▼
+    │                 │      │                    onEvent(event, ctx)
+    │                 │      │                    (策略评估)
+    │                 │      │                           │
+    │                 │      │                           ▼
+    │                 │      │                    StrategyOutput
+    │                 │      │               { signals, instructions,
+    │                 │      │                 diagnostics, metadata }
+    │                 │      └──────────┬───────────────────────────┘
+    │                 │                 │
+    │                 │   ┌─────────────┼─────────────┐
+    │                 │   ▼             ▼             ▼
+    │                 │ ┌────────┐ ┌──────────┐ ┌──────────┐
+    │                 │ │ai-orch.│ │trading-  │ │dashboard │
+    │                 │ │决策+确认│ │engine    │ │监控展示   │
+    └─────────────────┘ └────────┘ │订单执行   │ └──────────┘
+                                   └──────────┘
+```
 
 ---
 
-## 10. 未来扩展蓝图
+## 10. 与架构总览的对应关系
 
-### 10.1 NL → 策略代码 (Phase 4)
+本设计落实了 `architecture-overview.md` 中对 agent-engine（现 Strategy Runner）的以下定义：
 
-```
-User: "我想监控放量突破 20 日高点的股票"
-    │
-Orchestrator (Phase 4, LLM)
-    │ LLM 理解意图 → 生成 Python 策略代码
-    ▼
-POST /api/v1/strategies/register  { source: "inline", code: "..." }
-    │
-Runner: registry.register_inline(code)
-    │ 策略立即可用
-```
-
-`source: "inline"` 路径已存在（Phase 2），Phase 4 只填调用方。
-
-### 10.2 实时信号 (Phase 3)
-
-| 组件 | Phase 2 | Phase 3 |
-|------|---------|---------|
-| 数据获取 | Runner 批量查 PG | Runner 订阅 NATS（ws-subscription 推送实时 K 线） |
-| 执行模式 | `run_batch` 请求-响应 | 新增 `stream_evaluate` 持续处理 |
-| `Strategy.evaluate` 接口 | 不变 | 不变 |
-
-从批量到实时的变化只在 Runner 内部的数据获取方式，策略合约不变。
-
-### 10.3 打分 / Checklist (Phase 3-4)
-
-`Signal.score` + `Signal.sub_scores` 是预埋字段：
-
-```
-今天：Signal(score=72, sub_scores={"趋势": 80, "成交量": 55})
-  │
-未来：
-  ├─ chart app 读取 score → 图表标注评分
-  ├─ notebook app 读取 sub_scores → Checklist 预填表
-  │     ├─ "趋势方向": 80 (自动)
-  │     ├─ "成交量确认": 55 (自动)
-  │     ├─ "支撑阻力位": — (人工)
-  │     └─ "宏观环境": — (人工)
-  └─ 人工微调后 → 提交到交易记录
-```
-
-**策略作者只需返回 `sub_scores`，Checklist 模板定义是 notebook/chart 应用层的事。**
-
-### 10.4 交易记录自动填写 (Phase 3+)
-
-```
-Runner → Signal(reason="...", score=72, sub_scores={...})
-  │
-Orchestrator → 交易记录服务
-  ├─ 决策理由: Signal.reason
-  ├─ 综合评分: Signal.score
-  ├─ 子项评分: Signal.sub_scores
-  └─ 人工补充: 仓位/风控/宏观
-```
-
-### 10.5 Scanner 规则迁移
-
-Scanner 的 7 条内置规则可通过 Adapter 包装为 Strategy 协议（Phase 3+），不在此阶段实现。
+| 架构定义 | 本设计对应 |
+|---------|-----------|
+| 策略注册 | §3.1 `Strategy` 接口 + `registry.ts` |
+| 信号计算 | §4 事件系统 + §7.2 `SignalAssessment` |
+| 信号→指令转换 | §7.3 `Instruction` + `onEvent` 返回 |
+| 工具化接口（供编排层调用） | §6 Runner API（continuous + one-shot） |
+| napi-rs 预留 | 接口定义对 TS 和 Rust 对称，后续可替换热点路径 |
 
 ---
 
-## 11. 未解决问题
+## 11. 范围边界
 
-- [ ] Python 包管理工具选择（`uv` vs `poetry`）
-- [ ] Runner 启动时自动发现策略的机制（文件系统 watch 还是手动注册）
-- [ ] inline 注册的安全沙箱（Phase 2 用进程隔离，Phase 4 评估 RestrictedPython / 容器隔离）
-- [ ] Runner 自身高可用（Runner 崩溃后策略状态恢复）
-- [ ] 多策略并发时的资源竞争（同一 PG 连接池的争用）
+### 11.1 Phase 2.1 范围内
+
+- ✅ `Strategy` 接口定义 + `requiredSymbols` 标的约束
+- ✅ `Indicator` 接口定义 + `indicatorRegistry`（内置 7 个指标）
+- ✅ `Rule` 接口定义 + `ruleRegistry` + `registerRule()`（含冲突检测）
+- ✅ 内置 Rule 实现（如 `rsi-oversold`，基于 `computeRSI` + 阈值判断）
+- ✅ `StrategyContext.compute()` + `StrategyContext.evaluateRule()` 双入口
+- ✅ `RuleContext.compute()` — Rule 内部调 indicator 的通道
+- ✅ 规则插件机制基础（`apps/rules/` + 1 条示例用户规则）
+- ✅ 策略注册表（`registry.ts`）
+- ✅ 标的绑定管理（`symbol-manager.ts`：attach / updateSymbols / getSymbols）
+- ✅ 生命周期状态机（五种状态 + 异常处理 + 激活前标的检查）
+- ✅ 事件系统（candle / timer）
+- ✅ Continuous 模式 API（§6.1）
+- ✅ One-shot 模式 API + 完整实现（`runner.oneShot()`：PgDataStore 数据拉取 + 规则执行 + 结果聚合）
+- ✅ `StrategyOutput` 输出结构（信号 + 指令 + 诊断 + 元信息）
+- ✅ Fastify 服务骨架 + 路由
+- ✅ 从 PgDataStore 消费 K 线数据
+- ✅ 1 条示例策略实现（`apps/strategies/` 下）
+
+**非功能性指标（Phase 2.1）：**
+
+| 指标 | 目标值 | 说明 |
+|------|--------|------|
+| 单策略评估延迟 (p50) | < 50ms | 从事件推送到 `onEvent` 返回的时间 |
+| 单策略评估延迟 (p99) | < 200ms | 含 `onActivate`/`onPause` 等钩子 |
+| 并发策略数 | 10 条 | Phase 2.1 不做硬限制，10 条为性能测试基准 |
+| 启动时间 | < 2s | 含策略注册和首次数据加载 |
+| 内存占用（10 策略） | < 256MB | 含 K 线历史缓存 |
+
+### 11.2 Phase 2.1 范围外
+
+- ❌ ws-subscription 实时行情（Phase 3）
+- ❌ NATS 事件总线集成
+- ❌ 策略热加载
+- ❌ 策略间通信（custom event）
+- ❌ order_update / position_update 事件（需 trading-engine 就绪）
+- ❌ signal 事件类型支持（Phase 3：Scanner 产出的信号跨策略传递）
+- ❌ Rust napi-rs 性能优化（Phase 3）
+- ❌ AI/LLM 集成（Phase 4）
+- ❌ 多用户策略隔离（策略当前为代码，未来可升到 DB 做多用户配置化）
+
+---
+
+## 12. 待定事项
+
+1. **输出传输方式**：Phase 2.1 使用回调还是 NATS？（初期建议回调，Phase 3 升级到 NATS）
+2. **策略配置持久化**：策略参数存哪里？（建议 JSON 文件或 SQLite，不引入额外依赖）
+3. **同时运行策略数量上限**：建议 Phase 2.1 不做硬限制，靠性能测试确定
+4. **custom event 的命名规范**：暂不定义，后续按需
+5. **策略间数据共享**：多策略访问同一份行情数据时，Runner 如何避免重复查询 `PgDataStore`？建议 `data-provider.ts` 内置去重/缓存层，Phase 2.1 可暂用简单 `Map` 实现，后续升级到 LRU 缓存。
+6. **Scanner 现有代码迁移**：Scanner 当前在 `strategy-signal/scanner/` 且自己执行规则。迁移到 `apps/scanner/` 并改用 Runner one-shot 模式的工作量待评估。
+   > **实施依赖**：Phase 2.1 完成 `oneShot()` 的完整实现（含 PgDataStore 数据拉取 + 规则执行）后，Scanner 迁移方可启动。建议 Scanner 迁移作为 Phase 2.2 独立子任务。

@@ -1,7 +1,7 @@
 /**
  * 用户身份类型定义。
  *
- * 系统全局共享的用户身份表示，所有层通过 import '@hon/trading-agents-types' 使用。
+ * 系统全局共享的用户身份表示，所有层通过 import '@hon/edgeloop-types' 使用。
  *
  * @see {@link ../../../../openspec/specs/shared--core-types--user/spec.md} 完整设计规范
  */

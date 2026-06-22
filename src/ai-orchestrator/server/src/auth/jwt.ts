@@ -7,7 +7,7 @@
  * @see {@link ../../../../openspec/specs/ai-orchestrator--server--auth/spec.md} 完整设计规范
  */
 import jwt from 'jsonwebtoken'
-import type { JwtPayload, UserRole } from '@hon/trading-agents-types'
+import type { JwtPayload, UserRole } from '@hon/edgeloop-types'
 
 /**
  * 签发 JWT token。

@@ -18,7 +18,7 @@ import {
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ErrorCodes } from '@hon/trading-agents/errors'
+import { ErrorCodes } from '@hon/edgeloop/errors'
 import { requireAuth } from '../middleware/auth'
 import {
   SyncManager,
@@ -26,8 +26,8 @@ import {
   PgWriter,
   loadConfig,
   loadConfigFromString,
-} from '@hon/trading-agents/market-data-sync'
-import type { SyncConfig, AutoSyncConfig } from '@hon/trading-agents/market-data-sync'
+} from '@hon/edgeloop/market-data-sync'
+import type { SyncConfig, AutoSyncConfig } from '@hon/edgeloop/market-data-sync'
 
 /**
  * 计算项目根目录（edgeloop 仓库根路径）。

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { signToken, verifyToken } from './jwt'
-import type { JwtPayload } from '@hon/trading-agents-types'
+import type { JwtPayload } from '@hon/edgeloop-types'
 
 describe('jwt', () => {
   beforeAll(() => {

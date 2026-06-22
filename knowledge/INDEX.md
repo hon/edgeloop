@@ -4,7 +4,7 @@
 >
 > 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
 >
-> 最后更新: 2026-06-20
+> 最后更新: 2026-06-22
 
 ---
 
@@ -67,17 +67,22 @@
 
 ## 领域：策略信号 (Strategy & Signal)
 
-> 策略注册、信号计算、技术形态识别。Scanner 当前是已实现核心。
+> 策略注册、信号计算、技术形态识别。Strategy Runner 是核心运行时框架，Scanner 作为应用层消费者。
 
 ### 核心 Specs
 
-- `strategy-signal--scanner--*` — Scanner 扫描服务
-- `strategy-signal--rules--*` — 内置扫描规则
+- `strategy-signal--strategy-runner/spec.md` — Strategy Runner 运行时框架（Continuous/One-shot 双模式、Indicator/Rule 分层）
+- `strategy-signal--scanner--*` — Scanner 扫描服务（已迁移至 `apps/scanner/`）
+- `strategy-signal--rules--*` — 内置扫描规则（已统一归入 strategy-runner）
 
 ### 数据流
 
 ```
-PgDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ──→ Dashboard 展示
+PgDataStore ──→ Strategy Runner ──┐
+               (runOneShot)        │
+                                   ├──→ Scanner (apps/scanner/) → Dashboard 展示
+                                   │
+               ──→ Strategy Runner ──┘ (Continuous 模式 → 编排层)
 ```
 
 ### 关键决策
@@ -94,8 +99,9 @@ PgDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ──�
 
 | 路径 | 职责 | 关键入口 |
 |------|------|---------|
-| `src/strategy-signal/scanner/` | Scanner 后端服务 | 扫描请求处理，通过 PgDataStore 读取 PG |
-| `src/strategy-signal/rules/` | 7 条内置扫描规则 | RSI、MACD 等技术指标 |
+| `src/strategy-signal/strategy-runner/` | 策略运行时框架 | `RunnerService`（Continuous 编排）、`runOneShot()`（一次性扫描）、`Strategy`/`Indicator`/`Rule` 接口 |
+| `src/apps/scanner/server/` | Scanner 后端服务 | 扫描请求处理，通过 `runOneShot()` 消费 Runner 能力 |
+| `src/strategy-signal/rules/` | 7 条内置扫描规则 | 已统一归入 `strategy-runner/src/rules/builtin/` |
 
 ### 相关领域
 
@@ -183,7 +189,7 @@ PgDataStore ──→ Scanner ──(规则执行)──→ 扫描结果 ──�
 | `src/data-storage/sync-engine/migrations/` | PG 迁移 DDL | `001-init.sql`（7 表 + Hypertable） |
 | `src/market-interface/data/` | 读取端 | `PgDataStore`（PG 连接池查询） |
 | `src/ai-orchestrator/server/` | 编排层 | admin 路由通过 PgWriter 管理同步，health check PG 连通性 |
-| `src/strategy-signal/scanner/server/` | Scanner | 通过 PgDataStore 读取 PG |
+| `src/strategy-signal/scanner/server/` | Scanner | 通过 PgDataStore 读取 PG → 已迁移至 `src/apps/scanner/server/` |
 | `docker-compose.yml` | PG 开发环境 | `timescale/timescaledb:latest-pg17` |
 
 ---

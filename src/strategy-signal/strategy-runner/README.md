@@ -49,5 +49,5 @@ await runner.activate('my-strat')
 
 ## 关联文档
 
-- [Strategy Runner 设计规范](../../docs/superpowers/specs/2026-06-21-strategy-runner-design.md)
+- [Strategy Runner 规范](../../openspec/specs/strategy-signal--strategy-runner/spec.md)
 - [系统架构总览](../../openspec/specs/global/architecture-overview.md)

@@ -8,7 +8,7 @@
  * @see {@link ../../../../openspec/changes/add-orchestrator-user-auth/specs/ai-orchestrator--server--auth/spec.md} 完整设计规范
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import type { User, UserRole } from '@hon/trading-agents-types'
+import type { User, UserRole } from '@hon/edgeloop-types'
 import { signToken } from '../auth/jwt'
 import { requireAuth, requireRole } from '../middleware/auth'
 import bcrypt from 'bcrypt'

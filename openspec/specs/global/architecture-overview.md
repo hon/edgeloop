@@ -1,6 +1,6 @@
 # 系统架构总览
 
-> 最后更新: 2026-06-19 | 版本: v6
+> 最后更新: 2026-06-22 | 版本: v7
 
 ---
 
@@ -69,7 +69,8 @@
 edgeloop/
 ├── src/
 │   ├── apps/
-│   │   ├── dashboard/             ✅ Scanner 仪表盘
+│   │   ├── scanner/               ✅ Scanner 应用（消费 strategy-runner one-shot API）
+│   │   ├── dashboard/             ✅ Dashboard 仪表盘
 │   │   ├── chart/                 🔲 交易图表终端 (占位)
 │   │   ├── notebook/              🔲 Python Jupyter (占位)
 │   │   └── alerting/              🔲 告警系统 (占位)
@@ -79,8 +80,9 @@ edgeloop/
 │   │   └── README.md              ← 描述演化策略：Phase 2 普通编排 → Phase 4 AI 编排
 │   │
 │   ├── strategy-signal/
-│   │   ├── scanner/               ✅ Scanner 后端服务
-│   │   ├── rules/                 ✅ 7 条内置扫描规则
+│   │   ├── strategy-runner/       ✅ 策略运行时框架（Continuous/One-shot 双模式、Indicator/Rule 分层）
+│   │   ├── scanner/               ✅ Scanner 后端服务（已迁移到 apps/scanner/）
+│   │   ├── rules/                 🔲（规则已统一归入 strategy-runner）
 │   │   ├── agent-engine/          📋 Phase 2.1 建设 (TS 原型)
 │   │   └── backtester/            🔲 回测引擎 (占位)
 │   │
@@ -659,10 +661,12 @@ LLM 理解意图 → 规划工具调用 →
 
 | 层级 | 功能 | 状态 |
 |------|------|------|
+| apps | Scanner | ✅ 已实现（消费 strategy-runner one-shot API） |
 | apps | Dashboard | ✅ 已实现 |
 | ai-orchestrator | 普通编排 (Fastify + 硬编码路由) | 📋 Phase 2.2 |
 | ai-orchestrator | AI 能力 (LLM / Agent / 策略路由器) | ⬜ Phase 4 |
-| strategy-signal | Scanner + 7 条规则 | ✅ 已实现 |
+| strategy-signal | Strategy Runner（Continuous/One-shot、Indicator/Rule） | ✅ 已实现 |
+| strategy-signal | Scanner + 7 条规则 | ✅ 已实现 → 迁移至 apps/scanner |
 | strategy-signal | Agent Engine (决策引擎) | 📋 Phase 2.1 |
 | trading-engine | 订单管理 + Paper Broker + 风控 | 📋 Phase 2.2 |
 | market-interface | 数据抽象 + PgDataStore | ✅ 已实现 |

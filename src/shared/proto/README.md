@@ -52,4 +52,4 @@ cat src/shared/proto/scan.proto
 ## 关联文档
 
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)
-- [扫描器设计与实现规范](../../../openspec/specs/strategy-signal--scanner/spec.md)
+- [扫描器设计与实现规范](../../../openspec/specs/apps--scanner/spec.md)

@@ -1,0 +1,78 @@
+import type { StrategyStatus } from './types'
+
+interface ActivateCheck {
+  strategyId: string
+  requiredSymbols: 'single' | 'multi'
+  symbolCount: number
+}
+
+export interface StrategyLifecycle {
+  register(id: string): void
+  activate(check: ActivateCheck): Promise<void>
+  pause(id: string): Promise<void>
+  resume(id: string): Promise<void>
+  stop(id: string): Promise<void>
+  getStatus(id: string): StrategyStatus
+  recordError(id: string): void
+  resetErrors(id: string): void
+}
+
+export function createLifecycle(opts?: { maxConsecutiveErrors?: number }): StrategyLifecycle {
+  const statuses = new Map<string, StrategyStatus>()
+  const errorCounts = new Map<string, number>()
+  const maxErrors = opts?.maxConsecutiveErrors ?? 3
+
+  return {
+    register(id) {
+      statuses.set(id, 'registered')
+      errorCounts.set(id, 0)
+    },
+
+    async activate(check) {
+      const { strategyId, requiredSymbols, symbolCount } = check
+      if (requiredSymbols === 'single' && symbolCount < 1) {
+        throw new Error(`Strategy "${strategyId}" requires at least 1 symbol, got ${symbolCount}`)
+      }
+      if (requiredSymbols === 'multi' && symbolCount < 1) {
+        throw new Error(`Strategy "${strategyId}" requires at least 1 symbol, got ${symbolCount}`)
+      }
+      statuses.set(strategyId, 'active')
+      errorCounts.set(strategyId, 0)
+    },
+
+    async pause(id) {
+      const s = statuses.get(id)
+      if (s === 'active' || s === 'error') {
+        statuses.set(id, 'paused')
+      }
+    },
+
+    async resume(id) {
+      if (statuses.get(id) === 'paused') {
+        statuses.set(id, 'active')
+        errorCounts.set(id, 0)
+      }
+    },
+
+    async stop(id) {
+      statuses.set(id, 'stopped')
+    },
+
+    getStatus(id) {
+      return statuses.get(id) ?? 'stopped'
+    },
+
+    recordError(id) {
+      const count = (errorCounts.get(id) ?? 0) + 1
+      errorCounts.set(id, count)
+      statuses.set(id, 'error')
+      if (count >= maxErrors) {
+        statuses.set(id, 'stopped')
+      }
+    },
+
+    resetErrors(id) {
+      errorCounts.set(id, 0)
+    },
+  }
+}

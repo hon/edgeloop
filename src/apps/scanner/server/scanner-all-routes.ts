@@ -1,9 +1,9 @@
 import { PassThrough } from 'node:stream'
-import type { PgDataStore } from '@hon/edgeloop/market-data'
 import type { FastifyInstance } from 'fastify'
 import { performScan, performScanStreamed } from './scanner-service'
 import type { SSEEmitter } from './scanner-service'
 import type { ScanRuleConfig } from './types'
+import { getAvailableSymbols } from './orchestrator-client'
 
 interface ScanAllRequest {
   source: string
@@ -16,15 +16,13 @@ interface ScanAllRequest {
 /**
  * 注册全市场扫描路由到 Fastify 实例。
  *
- * 从数据存储的 getAvailableSymbols() 获取全部可用标的，
+ * 通过 ai-orchestrator 的 getAvailableSymbols() 获取全部可用标的，
  * 然后依次执行扫描规则。
  *
  * @param app - Fastify 实例
- * @param store - LocalDataStore 实例
  */
 export async function registerScannerAllRoutes(
   app: FastifyInstance,
-  store: PgDataStore,
 ): Promise<void> {
   app.post<{ Body: ScanAllRequest }>('/api/scan-all', async (request, reply) => {
     const {
@@ -44,7 +42,7 @@ export async function registerScannerAllRoutes(
     }
 
     try {
-      const descriptors = await store.getAvailableSymbols({ source })
+      const descriptors = await getAvailableSymbols(source)
       const symbols = descriptors.map(d => d.quote
         ? `${d.exchange}:${d.base}/${d.quote}`
         : `${d.exchange}:${d.base}`,
@@ -83,9 +81,9 @@ export async function registerScannerAllRoutes(
     }
 
     // 先获取可用标的，避免在 SSE 流建立后因获取失败导致 Fastify 默认 500 JSON
-    let descriptors: import('@hon/edgeloop-types').SymbolDescriptor[]
+    let descriptors: Awaited<ReturnType<typeof getAvailableSymbols>>
     try {
-      descriptors = await store.getAvailableSymbols({ source })
+      descriptors = await getAvailableSymbols(source)
     } catch (error) {
       const message = error instanceof Error ? error.message : '获取标的信息失败'
       return reply.status(503).send({ error: `数据源不可用: ${message}` })

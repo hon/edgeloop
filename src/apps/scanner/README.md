@@ -1,6 +1,6 @@
 # @hon/edgeloop/scanner
 
-交易扫描器后端服务。基于 Fastify，通过 `PgDataStore`（PostgreSQL+TimescaleDB）读取 K 线数据，对每个标的顺序执行规则（AND 逻辑），返回全部规则通过的标的列表。
+交易扫描器后端服务。基于 Fastify，通过 `ai-orchestrator` HTTP API 获取标的列表，通过 `Strategy Runner` HTTP API 执行规则扫描（AND 逻辑），返回全部规则通过的标的列表。
 
 ## 快速开始
 
@@ -33,11 +33,8 @@ curl http://localhost:3000/api/rules
 
 ```ts
 import { performScan } from '@hon/edgeloop/scanner'
-import { PgDataStore } from '@hon/edgeloop/market-data'
 
-const store = new PgDataStore('postgres://ta:ta_dev@localhost:5432/edgeloop')
-
-const result = await performScan(store, {
+const result = await performScan(undefined, {
   symbols: ['OKX:BTC-USDT-SWAP', 'OKX:ETH-USDT-SWAP'],
   interval: '1h',
   from: Date.now() - 86400000 * 7,
@@ -61,11 +58,11 @@ console.log(`匹配 ${result.matched.length} 个标的`)
 
 ### `performScan(store, request)`
 
-核心扫描函数。对每个 symbol 从数据存储拉取历史 K 线，顺序执行所有规则（AND），返回全部通过的标的。
+核心扫描函数。对每个 symbol 从 Strategy Runner 拉取历史 K 线，顺序执行所有规则（AND），返回全部通过的标的。数据读取由 Runner 内部处理，无需调用方提供 store。
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
-| `store` | `PgDataStore` | 数据读取入口（PostgreSQL+TimescaleDB） |
+| `store` | `undefined` | 保留参数（不再使用，传 `undefined`） |
 | `request.symbols` | `string[]` | 待扫描的交易对列表 |
 | `request.interval` | `string` | K 线周期（`'1m'`, `'5m'`, `'1h'`, `'1D'` 等） |
 | `request.from` | `number` | 起始时间戳 (Unix ms) |

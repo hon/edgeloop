@@ -1,7 +1,14 @@
-import type { PgDataStore } from '@hon/edgeloop/market-data'
 import Fastify from 'fastify'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { registerScannerAllRoutes } from './scanner-all-routes'
+
+// Mock orchestrator-client（getAvailableSymbols 的测试替身）
+vi.mock('./orchestrator-client', () => ({
+  getAvailableSymbols: vi.fn().mockResolvedValue([
+    { exchange: 'TEST', base: 'SYM1' },
+    { exchange: 'TEST', base: 'SYM2' },
+  ]),
+}))
 
 describe('POST /api/scan-all', () => {
   beforeEach(() => {
@@ -14,18 +21,9 @@ describe('POST /api/scan-all', () => {
   })
   afterEach(() => { vi.unstubAllGlobals() })
 
-  const mockStore = {
-    query: vi.fn().mockResolvedValue([]),
-    getAvailableSymbols: vi.fn().mockResolvedValue([
-      { exchange: 'TEST', base: 'SYM1' },
-      { exchange: 'TEST', base: 'SYM2' },
-    ]),
-    close: vi.fn(),
-  } as unknown as PgDataStore
-
   async function buildApp() {
     const app = Fastify()
-    await registerScannerAllRoutes(app, mockStore)
+    await registerScannerAllRoutes(app)
     await app.ready()
     return app
   }

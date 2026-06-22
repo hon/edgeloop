@@ -1,5 +1,5 @@
 import { config } from 'dotenv'
-config({ path: '../../.env' })
+config({ path: '../../../.env' })
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Fastify from 'fastify'

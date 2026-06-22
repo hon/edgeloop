@@ -88,7 +88,8 @@ techStacks: {
 
 ## Gotchas
 
-<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->
+- 分层违规可能被 arch-guardian 自动检测。修复模式：下层暴露 HTTP API → 上层通过 HTTP client 调用，避免编译时依赖（from lesson-020）
+- 模块迁移到新层级后必须清理旧依赖——即使只有一个 import 违反依赖规则也应修复，依赖规则没有"少量豁免"（from lesson-020）
 
 ## 参考文件
 

@@ -4,7 +4,7 @@
 >
 > 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
 >
-> 最后更新: 2026-06-22
+> 最后更新: 2026-06-22（fix-scanner-boundary-violation 知识层同步）
 
 ---
 
@@ -72,7 +72,7 @@
 ### 核心 Specs
 
 - `strategy-signal--strategy-runner/spec.md` — Strategy Runner 运行时框架（Continuous/One-shot 双模式、Indicator/Rule 分层）
-- `strategy-signal--scanner--*` — Scanner 扫描服务（已迁移至 `apps/scanner/`）
+- `strategy-signal--scanner--*` — Scanner 扫描服务（已迁移至 `apps/scanner/`，架构重构见 [`fix-scanner-boundary-violation`](../../openspec/changes/fix-scanner-boundary-violation/)）
 - `strategy-signal--rules--*` — 内置扫描规则（已统一归入 strategy-runner）
 
 ### 数据流
@@ -83,6 +83,10 @@ PgDataStore ──→ Strategy Runner ──┐
                                    ├──→ Scanner (apps/scanner/) → Dashboard 展示
                                    │
                ──→ Strategy Runner ──┘ (Continuous 模式 → 编排层)
+
+Scanner 获取标的列表：
+  Scanner ──(HTTP)──→ Orchestrator GET /api/v1/market/symbols ──(SQL)──→ PG 表
+  （Scanner 不再直接访问 PgDataStore，遵循 apps → orchestrator → 下层的依赖规则）
 ```
 
 ### 关键决策
@@ -175,6 +179,7 @@ PgDataStore ──→ Strategy Runner ──┐
 - [lesson-012](./lessons/lesson-index.md#lesson-012duckdb-pauseresume-竞态导致索引损坏)：pause/resume 竞态导致两个 DuckDB 连接并发打开同一文件，索引损坏（DuckDB 单写入者模型）
 - [lesson-016](./lessons/lesson-index.md#lesson-016timescaledb-hypertable-不支持事务回滚)：TimescaleDB Hypertable 写入绕过标准 PG 事务语义，测试隔离需用独立数据库 + DROP DATABASE 策略
 - [lesson-017](./lessons/lesson-index.md#lesson-017postgresql-迁移实施的常见陷阱)：PG 迁移实战中的 3 个常见陷阱（端口冲突、ESM __dirname、chunk_time_interval 溢出、postgres.js 类型兼容）
+- [lesson-020](./lessons/lesson-index.md#lesson-020架构分层边界违规的检测与修复模式)：模块迁移到新层级后必须清理旧依赖——即使只有一个 import 违反依赖规则也应修复
 - [lesson-019](./lessons/lesson-index.md#lesson-019数据流静默中断guard-clause-与配置传播缺口)：Guard clause 静默返回空 + 配置未沿调用链传递，导致数据操作无报错无结果
 - [BUG-003](./bugs/pattern-index.md#bug-003静默提前返回阻断数据路径)：`fetchKlines` 中 guard clause 静默阻断增量同步数据路径
 - [BUG-004](./bugs/pattern-index.md#bug-004调用链配置传播缺口导致修复失效)：`aggregateIntervalStatus` 的 autoSync 配置未从调用方传递，导致 BUG-002 修复失效
@@ -189,7 +194,7 @@ PgDataStore ──→ Strategy Runner ──┐
 | `src/data-storage/sync-engine/migrations/` | PG 迁移 DDL | `001-init.sql`（7 表 + Hypertable） |
 | `src/market-interface/data/` | 读取端 | `PgDataStore`（PG 连接池查询） |
 | `src/ai-orchestrator/server/` | 编排层 | admin 路由通过 PgWriter 管理同步，health check PG 连通性 |
-| `src/strategy-signal/scanner/server/` | Scanner | 通过 PgDataStore 读取 PG → 已迁移至 `src/apps/scanner/server/` |
+| `src/apps/scanner/server/` | Scanner | 通过 orchestrator HTTP API 获取标的列表（不再直接读取 PG）|
 | `docker-compose.yml` | PG 开发环境 | `timescale/timescaledb:latest-pg17` |
 
 ---
@@ -249,9 +254,10 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 | `src/ai-orchestrator/server/src/auth/jwt.ts` | JWT 签发/校验 | `signToken()`, `verifyToken()` |
 | `src/ai-orchestrator/server/src/middleware/auth.ts` | 认证中间件 | `requireAuth()`（Bearer 解析）、`requireRole()`（RBAC 守卫） |
 | `src/ai-orchestrator/server/src/routes/auth.ts` | Auth 路由 | `POST /auth/login`、`/admin/users` CRUD |
+| `src/ai-orchestrator/server/src/routes/market.ts` | 市场数据路由 | `GET /api/v1/market/symbols` — 查询可用标的列表 |
 | `src/ai-orchestrator/server/migrations/002-users.sql` | users 表 DDL | UUID PK、username UNIQUE、password_hash、role CHECK |
 | `src/apps/admin/web/` | Admin 前端 | `Login.tsx`、`Users.tsx`、`auth/token.ts` |
-| `src/ai-orchestrator/` | 编排层 | Phase 2.2 建设 `server/` |
+| `src/ai-orchestrator/` | 编排层 | Phase 2.2 建设 `server/`；市场查询路由 `routes/market.ts` |
 | `src/apps/dashboard/` | Dashboard 应用 | 前端 `web/` + 后端 `server/` |
 
 ---

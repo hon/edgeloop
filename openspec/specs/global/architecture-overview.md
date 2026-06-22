@@ -131,7 +131,7 @@ edgeloop/
 - **TickFlowAdapter** — 直连 TickFlow HTTP API，获取 A 股 K 线数据，支持批量查询
 - **PytdxAdapter** — 通过 Python 子进程（`execa`）调用 pytdx 库，直连通达信行情服务器获取 A 股数据，支持 TickFlow 不覆盖的 1h 周期
 
-消费者（如 Scanner）通过 `PgDataStore`（位于 `src/market-interface/data/`）读取 PG 中的历史数据。
+消费者（如 Scanner）通过 Strategy Runner 的 one-shot API（内部使用 `PgDataStore`）读取 PG 中的历史 K 线数据执行扫描。标的列表则通过 orchestrator HTTP API（`GET /api/v1/market/symbols`）获取，避免 apps 层直接依赖 `market-interface`。
 
 多源数据架构采用两层设计：Canonical 层（`kline_a` 等表统一 Schema + `data_source` 列区分来源）供核心消费者使用，Provider-Native 层（`pytdx_financial` 等源专属表）保留各源独特数据。详见 [`data-storage--sync-engine--pytdx-source`](../data-storage--sync-engine--pytdx-source/spec.md)。
 

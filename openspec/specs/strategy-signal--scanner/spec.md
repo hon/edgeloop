@@ -1,49 +1,58 @@
 # 股票扫描器规范
 
-## 概述
+> ⚠️ **本规范已过时，保留作为历史参考。当前 Scanner 已迁至 `src/apps/scanner/`，架构已大幅重构。**
+> 最新实现参见：
+> - [Scanner 服务器规范（重构）](../../changes/fix-scanner-boundary-violation/specs/apps--scanner--server/spec.md)
+> - [编排层市场标的查询 API 规范](../../changes/fix-scanner-boundary-violation/specs/ai-orchestrator--server--market-symbols/spec.md)
+
+## 概述（历史记录）
 
 股票扫描器是 edgeloop 的第一个应用层服务。它接收用户的扫描条件，从已有数据源（OKX、TickFlow）拉取 K 线数据，执行一组规则（AND 逻辑），返回所有条件全部满足的标的列表。
 
-当前为 Phase 1——单体应用，所有逻辑在 `apps/scanner/` 内实现。后续版本再抽取为可复用的 Fastify plugin 包。
+当前架构：Scanner 作为 **apps 层应用**，通过 **ai-orchestrator HTTP API** 获取标的列表，通过 **Strategy Runner HTTP API** 执行规则扫描。详见 [最新架构总览](../global/architecture-overview.md#3-目录结构)。
 
-## 架构
+## 架构（当前实现）
 
 ```
 apps/scanner/
   server/               ← 后端（Fastify 服务）
     index.ts              ← Fastify 服务入口
-    scanner-routes.ts     ← POST /scan 路由
-    scanner-service.ts    ← 核心编排：获取数据 → 执行规则 → 收集匹配
-    rules/
-      types.ts            ← ScanRule 接口定义
-      index.ts            ← 规则注册表，合并导出所有规则
-      ta/                 ← 技术指标类规则
-        volume-spike.ts
-        ma-cross.ts
-      price-action/       ← 价格行为类规则
-        breakout.ts
-      smc/                ← SMC/机构订单流类规则（预留）
+    scanner-routes.ts     ← POST /scan 路由（委托 Strategy Runner）
+    scanner-all-routes.ts ← POST /api/scan-all + /api/scan-all/stream
+    scanner-service.ts    ← 核心编排：委托 Runner 执行扫描
+    orchestrator-client.ts ← 通过 orchestrator HTTP API 获取标的列表
+    scanner-metadata-routes.ts ← GET /api/rules 元数据路由
     types.ts              ← 请求/响应类型
   web/                  ← 前端（React + Vite）
     package.json
-    vite.config.ts
-    index.html
-    src/
-  package.json
-  tsconfig.json
+    tsconfig.json
 ```
 
 ### 数据流
 
 ```
+Client → POST /api/scan-all
+  → scanner-all-routes 解析请求
+  → orchestrator-client.getAvailableSymbols(source)  [HTTP → orchestrator]
+       orchestrator 直接 SQL 查询 PG 表返回标的列表
+  → scanner-service.performScan(symbols, rules)  [HTTP → Strategy Runner]
+       Runner 通过 PgDataStore 拉取 K 线并执行规则
+  → 返回匹配列表
+
 Client → POST /scan
   → scanner-routes 解析请求
-  → scanner-service:
-      1. 通过 DataSourcePlugin.fetchHistorical() 拉取每个 symbol 的 K 线
-      2. 对每个 symbol，顺序执行所有规则（AND 逻辑）
-      3. 汇总所有规则都通过的 symbol
+  → scanner-service.performScan(symbols, rules)  [HTTP → Strategy Runner]
   → 返回匹配列表
 ```
+
+### 关键变更
+
+2026-06-22：**移除 `apps/scanner` 对 `@hon/edgeloop/market-data` 的直接依赖**。
+- 标的列表获取从 `PgDataStore.getAvailableSymbols()` 改为 `GET /api/v1/market/symbols?source=<source>`
+- Scanner 的 `index.ts` 不再初始化 `PgDataStore`
+- 删除 `scanner.integration.test.ts`（集成测试不再需要）
+- 新增 `orchestrator-client.ts`：封装 HTTP 调用
+- 新增 `src/ai-orchestrator/server/src/routes/market.ts`：编排层市场查询路由
 
 ## API 设计
 
@@ -136,9 +145,7 @@ Phase 1 包含以下 3 条规则（按类别分组），作为最小可用集：
 {
   "dependencies": {
     "fastify": "^5.x",
-    "rxjs": "^7.8.0",
     "wickra": "^0.5.8",
-    "@hon/edgeloop/market-data": "workspace:*",
     "@hon/edgeloop-types": "workspace:*"
   },
   "devDependencies": {
@@ -149,6 +156,8 @@ Phase 1 包含以下 3 条规则（按类别分组），作为最小可用集：
   }
 }
 ```
+
+> `@hon/edgeloop/market-data` 依赖已移除（2026-06-22），Scanner 不再直接访问 market-interface 层。
 
 ## Phase 1 范围（当前实现）
 

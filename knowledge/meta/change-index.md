@@ -46,3 +46,4 @@
 |------|------|-----------|
 | [`2026-06-07-scanner-ui`](../../openspec/changes/archive/2026-06-07-scanner-ui/) | 06-07 | 确立**首个 Dashboard 应用模式** |
 | [`2026-06-22-migrate-scanner-to-apps`](../../openspec/changes/archive/2026-06-22-migrate-scanner-to-apps/) | 06-22 | Scanner 正式迁入应用层，确立**应用消费平台层能力**的架构模式 |
+| [`fix-scanner-boundary-violation`](../../openspec/changes/fix-scanner-boundary-violation/) | 06-22 | 修复 Scanner 对 market-interface 的直接依赖边界违规，确立 **apps → orchestrator HTTP API** 作为 apps 层访问数据层的唯一入口模式 |

@@ -33,8 +33,10 @@ pnpm orchestrator:start
 | 方法 | 路径 | 认证 | 说明 |
 |------|------|------|------|
 | `GET` | `/health` | 无 | 健康检查 |
+| `GET` | `/health` | 无 | 健康检查 |
 | `POST` | `/api/v1/scan` | 无 | 同步扫描（代理 Scanner） |
 | `POST` | `/api/v1/scan/stream` | 无 | SSE 流式扫描（代理 Scanner） |
+| `GET` | `/api/v1/market/symbols` | 无 | 查询指定数据源下的可用标的列表 |
 | `POST` | `/api/v1/order` | Bearer JWT | 执行交易（Phase 2.3 前返回 mock） |
 | `GET` | `/api/v1/positions` | Bearer JWT | 查询持仓（Phase 2.3 前返回空数组） |
 | `GET` | `/api/v1/market/symbols` | 无 | 查询指定数据源下的可用标的列表 |
@@ -88,9 +90,12 @@ pnpm orchestrator:start
 | `ScannerClient` | Scanner (`src/apps/scanner/`) | HTTP (fetch) |
 | `TradingEngineStub` | Trading Engine (Phase 2.3) | HTTP (stub，待替换) |
 
+Orchestrator 同时向上游应用（Scanner/Dashboard）提供**市场数据查询 API**（`GET /api/v1/market/symbols`），作为 apps 层访问行情数据的统一入口，避免 apps 直接依赖 `market-interface` 层。
+
 ## 关联文档
 
 - [编排层基础设施规范](../../../openspec/specs/ai-orchestrator--server/spec.md)
+- [编排层市场标的查询 API 规范](../../../openspec/changes/fix-scanner-boundary-violation/specs/ai-orchestrator--server--market-symbols/spec.md)
 - [JWT 认证与用户管理规范](../../../openspec/specs/ai-orchestrator--server--auth/spec.md)
 - [Admin 后台 — 数据同步管理设计规范](../../../openspec/specs/apps--admin--sync-management/spec.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

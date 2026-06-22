@@ -4,7 +4,7 @@ description: 当代码变更实施完成后需要同步文档、维护知识层�
 category: code-quality-review
 status: active
 created: 2026-06-16
-updated: 2026-06-18
+updated: 2026-06-22
 ---
 
 # 知识维护者 Skill
@@ -19,12 +19,14 @@ updated: 2026-06-18
 - `/opsx-apply` 全部任务完成后
 - code-reviewer subagent 返回无阻断问题后
 - `/opsx-archive` 之前
+- **手动触发**：CTO 说「检查文档治理」「扫描 orphan spec」「文档健康检查」时，执行步骤 9
 
 ## 输入
 
-- `changeName`：变更名称（如 `skill-governance-batch1`）
-- `modifiedFiles`：变更修改的文件列表
-- `codeReviewReport`：code-reviewer 的结构化报告（可选，用于判断是否涉及架构级变更）
+- `changeName`：变更名称（如 `skill-governance-batch1`）— 轻型模式必填，手动模式可选
+- `modifiedFiles`：变更修改的文件列表 — 轻型模式必填
+- `codeReviewReport`：code-reviewer 的结构化报告（可选）
+- `mode`：`"light"`（默认，每次变更后）或 `"doc-governance"`（手动文档治理）
 
 ## 工作流
 
@@ -380,6 +382,76 @@ error-handling-guide/SKILL.md:
 - 概要表用于 CTO 判断"本次是否有文档维护产出"
 - 详情表用于嵌入完工报告的「核心交付」或「Knowledge Curator」段落
 - 无变更的项目写"无需变更"而非省略，让 CTO 确信已检查而非遗漏
+
+---
+
+### 步骤 9：手动文档治理检查（Spec Orphan 检测）🆕
+
+> **触发方式**：仅 **CTO 手动调用**。不加入轻型模式（每次 /opsx-apply 后），不加入步骤 8 的自动报告。
+>
+> CTO 在需要时通过 Task 工具调用 knowledge-curator，明确指定「执行文档治理检查」。
+
+**目标**：检测 `openspec/specs/` 下已不反映当前代码结构的 orphan spec。
+
+**输入**：
+- `openspec/specs/global/doc-governance.md` — 治理政策
+- `knowledge/meta/doc-governance-state.json` — 持久化状态
+
+**执行**：
+
+```bash
+# 预览模式（不修改状态文件，推荐首次使用）
+npx tsx .opencode/skills/knowledge-curator/scripts/spec-orphan-detector.ts --dry-run
+
+# 执行模式（持久化状态）
+npx tsx .opencode/skills/knowledge-curator/scripts/spec-orphan-detector.ts
+```
+
+**输出解读**：
+
+| 输出项 | 含义 | CTO 行动 |
+|--------|------|---------|
+| `🔴 新检出 Orphan (N)` | 主路径和父路径均不存在，首次发现 | 审查是否应标记 deprecated 或更新 spec 路径 |
+| `🟡 已有 Orphan (N)` | 之前已检出，持续 orphan 中 | 检查距首次检出天数，≥ 30 天考虑 deprecated |
+| `🟢 自动复活 (N)` | 之前 orphan 的路径已恢复 | 确认复活合理，无需操作 |
+| `🔶 建议标记 Deprecated` | orphan ≥ 30 天 | CTO 决定：确认废弃 / 更新 spec / 忽略 |
+| `📦 待归档` | deprecated ≥ 7 天 | CTO 确认后执行归档 |
+| `ℹ️ INFO` | 功能级 spec（父路径存在）或命名跳过 | 无需紧急处理，供了解 |
+
+**决策流程**（详见 `doc-governance.md` §5）：
+
+```
+检出 orphan → CTO 审查
+  ├─ 「模块已删除，快速废弃」→ 直接标记 deprecated → 7 天冷却 → 归档
+  ├─ 「确认废弃」→ 标记 deprecated → 7 天冷却 → 归档
+  ├─ 「更新 spec」→ 修改路径引用 → 回退 active
+  ├─ 「模块将重建」→ 忽略，下次扫描继续提醒
+  └─ 不操作 → 30 天后自动建议 deprecated
+```
+
+**示例输出**：
+
+```
+📋 Spec Orphan 检测报告
+============================================================
+扫描日期 : 2026-06-22
+Spec 总数: 38
+  - Active (含功能级): 33
+  - 豁免              : 1
+  - 跳过              : 0
+
+🔴 新检出 Orphan (2):
+  ⚠️  market-interface--deprecated-source
+  ⚠️  apps--old-feature
+
+ℹ️  INFO (24):
+  ℹ️  功能级 spec (主路径不存在，回退父路径存在): strategy-signal--strategy-runner--rsi
+  ...
+============================================================
+⚠️  CRITICAL 项合计: 2
+```
+
+**与轻型模式的关系**：本文档治理检测**明确不加入**轻型模式（`doc-governance.md` §6.4）。理由是 spec 生命周期变化慢（数月级别），每次 /opsx-apply 都扫描成本高且大部分时候无产出。CTO 按需手动触发即可。
 
 ---
 

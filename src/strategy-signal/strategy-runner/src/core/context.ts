@@ -4,6 +4,16 @@ import type { RuleContext } from '../rules/types'
 import { getIndicator } from '../indicators/registry'
 import { getRule } from '../rules/registry'
 
+/**
+ * 创建策略上下文，注入到每次 onEvent 调用。
+ *
+ * 提供跨调用状态存储、共享数据访问、Indicator 和 Rule 调用能力。
+ *
+ * @param opts.strategyId - 策略 ID
+ * @param opts.symbol - 当前评估的标的
+ * @param opts.sharedData - 可选的共享数据 Map（如历史 K 线缓存），不传则新建空 Map
+ * @returns 策略上下文对象
+ */
 export function createStrategyContext(opts: {
   strategyId: string
   symbol: string
@@ -43,6 +53,11 @@ export function createStrategyContext(opts: {
   }
 }
 
+/**
+ * 创建规则上下文，用于 Rule.evaluate 内部调用 Indicator 计算。
+ *
+ * @returns 规则上下文，提供 compute 代理
+ */
 export function createRuleContext(): RuleContext {
   return {
     compute(indicatorId, candles, params) {

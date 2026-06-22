@@ -25,6 +25,12 @@ export interface EventSubscription {
   historyDepth?: number
 }
 
+/**
+ * Runner 推送的事件联合类型。
+ *
+ * Phase 2.1：仅 candle 和 timer。
+ * Phase 3+：signal, order_update, position_update, custom 类型将在此处追加。
+ */
 export type StrategyEvent = CandleEvent | TimerEvent
 
 export interface CandleEvent {

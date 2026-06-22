@@ -366,7 +366,7 @@ error-handling-guide/SKILL.md:
 | Gotcha 推送 | <N 个 Skill 已更新 / 无需变更> |
 | Stale 检测 | <N 个 stale WARN / 无 stale> |
 | Skill 质量审查 | <审查 N 个 Skill / CRITICAL M 项 / WARN K 项 / 跳过> |
-| post-merge 清理扫描 | <N 个残留目录 + M 个过期引用 / 仅 pre-merge 运行> |
+| post-merge 清理扫描 | <N 个残留目录 + M 个过期引用 / 跳过（仅 post-merge 阶段执行）> |
 
 ### 详情
 

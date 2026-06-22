@@ -42,7 +42,9 @@ async function main() {
   }
 
   await registerScannerRoutes(app)
-  await registerScannerAllRoutes(app, store!)
+  if (store) {
+    await registerScannerAllRoutes(app, store)
+  }
 
   // 挂载前端静态文件（非阻塞，目录不存在则仅 API 模式运行）
   const scriptDir = typeof __dirname !== 'undefined'

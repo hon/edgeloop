@@ -15,7 +15,7 @@ describe.runIf(!skip)('POST /scan integration', () => {
     const store = new LocalDataStore(dbPath)
 
     const app = Fastify()
-    await registerScannerRoutes(app, store)
+    await registerScannerRoutes(app)
     await app.ready()
 
     try {

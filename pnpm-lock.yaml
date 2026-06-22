@@ -38,6 +38,9 @@ importers:
       '@fastify/static':
         specifier: ^9.1.3
         version: 9.1.3
+      '@hon/edgeloop-types':
+        specifier: workspace:*
+        version: link:../../shared/core-types
       '@hon/edgeloop/errors':
         specifier: workspace:*
         version: link:../../shared/errors

@@ -1,7 +1,7 @@
-# pg-schema-verify Specification
+# data-storage--sync-engine--pg-schema-verify
 
 ## Purpose
-TBD - created by archiving change pg-migration-phase0. Update Purpose after archive.
+定义 PostgreSQL + TimescaleDB 的测试环境配置、Schema 验证脚本和数据校验规则，确保迁移前后的数据一致性和 Schema 正确性。
 ## Requirements
 ### Requirement: Docker-based PG test environment
 The system SHALL provide a Docker Compose configuration that starts a PostgreSQL 17 + TimescaleDB instance with health check, accessible at `localhost:5432`.

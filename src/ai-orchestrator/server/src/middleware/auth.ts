@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import type { JwtPayload, UserRole } from '@hon/edgeloop/types'
+import type { JwtPayload, UserRole } from '@hon/edgeloop-types'
 import { verifyToken } from '../auth/jwt'
 
 /**

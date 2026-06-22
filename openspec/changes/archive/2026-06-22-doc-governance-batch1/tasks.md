@@ -1,6 +1,6 @@
 ## 1. 创建持久化状态文件模板
 
-- [ ] 1.1 创建 `knowledge/meta/doc-governance-state.json` 初始模板
+- [x] 1.1 创建 `knowledge/meta/doc-governance-state.json` 初始模板
 
   **实现**: 按 §3.5 schema 创建空状态文件：
   ```json
@@ -15,7 +15,7 @@
 
 ## 2. 创建 Spec Orphan 检测脚本目录
 
-- [ ] 2.1 创建脚本目录 `.opencode/skills/knowledge-curator/scripts/`
+- [x] 2.1 创建脚本目录 `.opencode/skills/knowledge-curator/scripts/`
 
   **实现**: `mkdir -p .opencode/skills/knowledge-curator/scripts/`
   
@@ -23,7 +23,7 @@
 
 ## 3. 实现检测脚本 — 类型定义与工具函数
 
-- [ ] 3.1 创建 `spec-orphan-detector.ts` 并定义类型
+- [x] 3.1 创建 `spec-orphan-detector.ts` 并定义类型
 
   **实现**:
   ```typescript
@@ -74,7 +74,7 @@
 
   **验证**: `npx tsc --noEmit spec-orphan-detector.ts` 无类型错误
 
-- [ ] 3.2 实现状态文件读写函数
+- [x] 3.2 实现状态文件读写函数
 
   **实现**:
   ```typescript
@@ -113,7 +113,7 @@
 
 ## 4. 实现检测脚本 — 核心检测逻辑
 
-- [ ] 4.1 实现 spec 名称 → 路径映射（§3.2 映射规则）
+- [x] 4.1 实现 spec 名称 → 路径映射（§3.2 映射规则）
 
   **实现**:
   ```typescript
@@ -156,7 +156,7 @@
 
   **验证**: 对照 §3.2 表格逐一验证映射结果
 
-- [ ] 4.2 实现豁免判定
+- [x] 4.2 实现豁免判定
 
   **实现**:
   ```typescript
@@ -184,7 +184,7 @@
 
   **验证**: `global--project-rename` 返回 true；`market-interface--data` 返回 false
 
-- [ ] 4.3 实现主扫描逻辑
+- [x] 4.3 实现主扫描逻辑
 
   **实现**:
   ```typescript
@@ -318,7 +318,7 @@
 
 ## 5. 实现报告输出与主函数
 
-- [ ] 5.1 实现报告格式化输出
+- [x] 5.1 实现报告格式化输出
 
   **实现**:
   ```typescript
@@ -383,7 +383,7 @@
 
   **验证**: 格式化输出可读性好
 
-- [ ] 5.2 实现 main 函数（含 dry-run 支持）
+- [x] 5.2 实现 main 函数（含 dry-run 支持）
 
   **实现**:
   ```typescript
@@ -418,7 +418,7 @@
 
 ## 6. 更新知识索引
 
-- [ ] 6.1 在 `knowledge/INDEX.md` 追加 doc-governance 索引条目
+- [x] 6.1 在 `knowledge/INDEX.md` 追加 doc-governance 索引条目
 
   **实现**: 在 INDEX.md 的「领域速查表」后追加治理基础设施条目：
   ```markdown
@@ -441,7 +441,7 @@
 
 ## 7. 端到端验证
 
-- [ ] 7.1 首次 dry-run 扫描验证
+- [x] 7.1 首次 dry-run 扫描验证
 
   **验证命令**:
   ```bash
@@ -454,7 +454,7 @@
   - 大部分 spec 判定为 active（含功能级 INFO）
   - 少数真正 orphan 的 spec（如 `market-interface--local-data-store`、`data-storage--sync-engine--adapters` 等路径确认不存在的）
 
-- [ ] 7.2 实际写入并验证状态文件
+- [x] 7.2 实际写入并验证状态文件
 
   **验证命令**:
   ```bash
@@ -466,9 +466,9 @@
 
 ## 自检清单
 
-- [ ] spec coverage: scripts 实现覆盖 §3.1-§3.5 所有逻辑
-- [ ] placeholder scan: 代码中无 `// TODO` 或 `// FIXME`（类型标注除外）
-- [ ] type consistency: TypeScript 类型与 §3.5 JSON schema 一致
-- [ ] dry-run mode: 不修改状态文件
-- [ ] error handling: 状态文件损坏时报错退出，不静默覆盖
-- [ ] INDEX.md 同步: knowledge/INDEX.md 包含新条目
+- [x] spec coverage: scripts 实现覆盖 §3.1-§3.5 所有逻辑
+- [x] placeholder scan: 代码中无 `// TODO` 或 `// FIXME`（类型标注除外）
+- [x] type consistency: TypeScript 类型与 §3.5 JSON schema 一致
+- [x] dry-run mode: 不修改状态文件
+- [x] error handling: 状态文件损坏时报错退出，不静默覆盖
+- [x] INDEX.md 同步: knowledge/INDEX.md 包含新条目

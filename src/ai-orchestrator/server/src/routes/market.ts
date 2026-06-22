@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { getDb } from '../index'
+import { isPgWriter, getPgSql } from '../db'
 
 /**
  * 注册市场数据查询路由到编排层 Fastify 实例。
@@ -16,17 +16,16 @@ export async function registerMarketRoutes(app: FastifyInstance): Promise<void> 
       return reply.status(400).send({ error: '缺少必填参数: source' })
     }
 
-    const db = getDb()
-    if (!db) {
-      return reply.status(503).send({ error: '数据库未初始化' })
+    if (!isPgWriter()) {
+      return reply.status(503).send({ error: '数据库未初始化或类型不匹配' })
+    }
+
+    const sql = getPgSql()
+    if (!sql) {
+      return reply.status(503).send({ error: '数据库连接不可用' })
     }
 
     try {
-      // biome-ignore lint/suspicious/noExplicitAny: PgWriter.getSql 返回 postgres.js sql 模板标签函数
-      const sql = (db as any).getSql?.() ?? (db as any).sql
-      if (!sql) {
-        return reply.status(503).send({ error: '数据库连接不可用' })
-      }
 
       const results: Array<{ exchange: string; symbol: string }> = []
 

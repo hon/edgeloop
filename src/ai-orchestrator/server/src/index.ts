@@ -17,7 +17,9 @@ import {
   TickFlowAdapter,
   PytdxAdapter,
 } from '@hon/edgeloop/market-data-sync'
-import type { SyncSource, DbWriter } from '@hon/edgeloop/market-data-sync'
+import type { SyncSource } from '@hon/edgeloop/market-data-sync'
+import type { DbWriter } from '@hon/edgeloop/market-data-sync'
+import { setDb, isPgWriter, getPgSql } from './db'
 
 // 兼容 CJS/ESM 双模式：CJS 用 __dirname，ESM 用 import.meta.url
 const currentDir = typeof __dirname !== 'undefined'
@@ -29,20 +31,6 @@ dotenv.config({ path: resolve(currentDir, '..', '..', '..', '..', '.env') })
 
 const PORT = Number(process.env.PORT) || 4000
 const HOST = process.env.HOST || '0.0.0.0'
-
-/**
- * 模块级数据库实例，供路由共享使用。
- * 在 initDB() 中初始化后设置。
- */
-let db: DbWriter | undefined
-
-/**
- * 获取当前数据库实例。
- * @returns DbWriter 实例，未初始化时为 undefined
- */
-export function getDb(): DbWriter | undefined {
-  return db
-}
 
 /**
  * 注册已配置的数据源工厂。
@@ -100,20 +88,23 @@ function createDbWriter(): DbWriter {
  * 初始化数据库连接（PostgreSQL + TimescaleDB）并执行用户管理迁移。
  */
 async function initDB(): Promise<void> {
-  db = createDbWriter()
-  await db.initialize()
+  const instance = createDbWriter()
+  setDb(instance)
+  await instance.initialize()
 
   // 执行用户管理迁移（002-users.sql）
-  if (db instanceof PgWriter) {
-    const sql = db.getSql()
-    const migrationsDir = resolve(currentDir, '..', 'migrations')
-    const usersMigration = join(migrationsDir, '002-users.sql')
-    if (existsSync(usersMigration)) {
-      const sqlContent = readFileSync(usersMigration, 'utf-8')
-      await sql.unsafe(sqlContent)
-      console.log('[orchestrator] 用户管理迁移已执行')
-    } else {
-      console.warn('[orchestrator] 002-users.sql 未找到，跳过用户管理迁移')
+  if (isPgWriter()) {
+    const sql = getPgSql()
+    if (sql) {
+      const migrationsDir = resolve(currentDir, '..', 'migrations')
+      const usersMigration = join(migrationsDir, '002-users.sql')
+      if (existsSync(usersMigration)) {
+        const sqlContent = readFileSync(usersMigration, 'utf-8')
+        await sql.unsafe(sqlContent)
+        console.log('[orchestrator] 用户管理迁移已执行')
+      } else {
+        console.warn('[orchestrator] 002-users.sql 未找到，跳过用户管理迁移')
+      }
     }
   }
 }
@@ -173,10 +164,14 @@ async function main(): Promise<void> {
   app.log.info('市场数据路由已注册')
 
   // 注册认证路由（需要 PgWriter 的 sql 连接）
-  if (db instanceof PgWriter) {
-    const sql = db.getSql()
-    await registerAuthRoutes(app, () => sql)
-    app.log.info('认证路由已注册')
+  if (isPgWriter()) {
+    const sql = getPgSql()
+    if (sql) {
+      await registerAuthRoutes(app, () => sql)
+      app.log.info('认证路由已注册')
+    } else {
+      app.log.warn('getPgSql() 返回空，认证路由未注册')
+    }
   } else {
     app.log.warn('数据库不是 PgWriter 实例，认证路由未注册')
   }

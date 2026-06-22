@@ -1,7 +1,7 @@
-# db-writer-interface Specification
+# data-storage--sync-engine--db-writer-interface
 
 ## Purpose
-TBD - created by archiving change pg-migration-phase1. Update Purpose after archive.
+DbWriter 是写入端的统一接口契约，定义 7 张表的写入方法、初始化和关闭方法。SyncManager 通过此接口解耦具体存储实现，支持 PgWriter 和 DuckDBWriter 双实现。
 ## Requirements
 ### Requirement: DbWriter 接口定义
 系统 SHALL 定义 `DbWriter` 接口，包含 7 张表的写入方法、初始化方法和关闭方法。

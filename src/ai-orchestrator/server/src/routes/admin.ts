@@ -539,11 +539,12 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       })
     }
 
+    const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
+    let db: PgWriter | undefined
     try {
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
-      const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
-      const db = new PgWriter(pgUrl)
+      db = new PgWriter(pgUrl)
       await db.initialize()
 
       currentSession!.stateManager = state
@@ -559,7 +560,7 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       return reply.send({ reports, duration })
     } catch (err) {
       const message = err instanceof Error ? err.message : '未知错误'
-      try { await db.close() } catch { /* 忽略 */ }
+      if (db) try { await db.close() } catch { /* 忽略 */ }
       return reply.status(500).send({
         code: ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code,
         message: `同步失败: ${message}`,
@@ -689,14 +690,15 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       }
     })
 
+    const pgUrl2 = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
+    let db: PgWriter | undefined
     try {
       const full = syncMode === 'full'
       const interval = intervals?.[0] // 当前只支持单选周期
 
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
-      const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
-      const db = new PgWriter(pgUrl)
+      db = new PgWriter(pgUrl2)
       await db.initialize()
 
       // 保存 stateManager 引用供 linger 超时使用
@@ -749,8 +751,8 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       const message = err instanceof Error ? err.message : '未知错误'
       try { sendEvent('complete', { status: 'error', message }) } catch { /* 连接已断开，忽略 */ }
 
-      // 确保 DuckDB 连接在异常时也被关闭，避免资源泄漏
-      try { await db.close() } catch { /* DuckDB close 可能因之前的状态无效而失败，忽略 */ }
+      // 确保数据库连接在异常时也被关闭，避免资源泄漏
+      if (db) try { await db.close() } catch { /* close 可能因之前的状态无效而失败，忽略 */ }
       if (currentSession) {
         currentSession.cleaningUp = false
       }
@@ -790,11 +792,12 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       })
     }
 
+    const pgUrl3 = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
+    let db: PgWriter | undefined
     try {
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
-      const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
-      const db = new PgWriter(pgUrl)
+      db = new PgWriter(pgUrl3)
       await db.initialize()
 
       currentSession!.stateManager = state
@@ -809,7 +812,7 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       return reply.send({ reports, duration })
     } catch (err) {
       const message = err instanceof Error ? err.message : '未知错误'
-      try { await db.close() } catch { /* 忽略 */ }
+      if (db) try { await db.close() } catch { /* 忽略 */ }
       return reply.status(500).send({
         code: ErrorCodes.ORCHESTRATOR_DOWNSTREAM_UNAVAILABLE.code,
         message: `自动同步失败: ${message}`,
@@ -1209,7 +1212,7 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
 
     // 数据库连通性检查（使用 orchestrator 注入的 DbWriter）
     try {
-      const { getDb } = await import('../index')
+      const { getDb } = await import('../db')
       const dbWriter = getDb()
       if (dbWriter) {
         // DbWriter 接口不包含 query()，使用 close/initialize 间接验证

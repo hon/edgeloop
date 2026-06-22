@@ -1,7 +1,7 @@
-# pg-writer Specification
+# data-storage--sync-engine--pg-writer
 
 ## Purpose
-TBD - created by archiving change pg-migration-phase1. Update Purpose after archive.
+PgWriter 是 `DbWriter` 接口的 PostgreSQL + TimescaleDB 实现，提供 kline_crypto、kline_a、adjust_factor_a、stock_info 等 7 张表的批量写入能力，带连接重试和幂等写入保障。
 ## Requirements
 ### Requirement: PgWriter 批量写入 kline_crypto
 PgWriter SHALL use postgres.js 批量插入语法写入 `kline_crypto` 表，使用 `INSERT ... ON CONFLICT DO NOTHING` 处理重复数据。

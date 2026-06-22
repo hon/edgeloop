@@ -50,8 +50,8 @@
       "name": "Scanner 后端服务",
       "status": "implemented",
       "category": "backend",
-      "spec": "openspec/specs/strategy-signal--scanner/spec.md",
-      "location": "src/strategy-signal/scanner/",
+      "spec": "openspec/specs/apps--scanner/spec.md",
+      "location": "src/apps/scanner/",
       "dependencies": [
         "market-data",
         "core-types"
@@ -59,22 +59,22 @@
       "description": "Fastify 服务 (端口 3000), POST /scan, POST /api/scan-all, GET /api/rules, 扫描编排 performScan(), 规则注册表",
       "testFiles": 13,
       "testCases": 53,
-      "archLayer": "strategy-signal/scanner"
+      "archLayer": "apps/scanner"
     },
     {
       "id": "ta-rules",
       "name": "7 条交易扫描规则",
       "status": "implemented",
       "category": "backend",
-      "spec": "openspec/specs/strategy-signal--scanner/spec.md",
-      "location": "src/strategy-signal/scanner/server/rules/",
+      "spec": "openspec/specs/apps--scanner/spec.md",
+      "location": "src/apps/scanner/server/",
       "dependencies": [
         "scanner-backend"
       ],
       "description": "RSI, MACD, 布林带, 随机指标, 均线交叉, 放量, 突破",
       "testFiles": 7,
       "testCases": 30,
-      "archLayer": "strategy-signal/rules"
+      "archLayer": "apps/scanner"
     },
     {
       "id": "scanner-ui",
@@ -157,30 +157,30 @@
       "name": "请求参数校验",
       "status": "partial",
       "category": "backend",
-      "spec": "openspec/specs/strategy-signal--scanner/spec.md",
-      "location": "src/strategy-signal/scanner/",
+      "spec": "openspec/specs/apps--scanner/spec.md",
+      "location": "src/apps/scanner/",
       "dependencies": [
         "scanner-backend"
       ],
       "description": "手动基础类型检查; JSON Schema 校验待添加",
       "testFiles": 0,
       "testCases": 0,
-      "archLayer": "strategy-signal/scanner"
+      "archLayer": "apps/scanner"
     },
     {
       "id": "smc-rules",
       "name": "SMC 聪明钱概念规则",
       "status": "partial",
       "category": "backend",
-      "spec": "openspec/specs/strategy-signal--scanner/spec.md",
-      "location": "src/strategy-signal/scanner/server/rules/smc/",
+      "spec": "openspec/specs/apps--scanner/spec.md",
+      "location": "src/apps/scanner/server/rules/smc/",
       "dependencies": [
         "scanner-backend"
       ],
       "description": "目录已预留但不存在; 订单块/流动性/FVG 检测待实现",
       "testFiles": 0,
       "testCases": 0,
-      "archLayer": "strategy-signal/rules"
+      "archLayer": "apps/scanner"
     },
     {
       "id": "multi-rule-combination",
@@ -195,33 +195,33 @@
       "description": "后端支持多条规则 AND, 但前端 UI 仅单选 radio; OR 条件和嵌套未实现",
       "testFiles": 0,
       "testCases": 0,
-      "archLayer": "strategy-signal/scanner"
+      "archLayer": "apps/scanner"
     },
     {
       "id": "rule-persistence",
       "name": "规则持久化存储",
       "status": "planned",
       "category": "backend",
-      "spec": "openspec/specs/strategy-signal--scanner/spec.md",
-      "location": "src/strategy-signal/scanner/",
+      "spec": "openspec/specs/apps--scanner/spec.md",
+      "location": "src/apps/scanner/",
       "dependencies": [
         "scanner-backend"
       ],
       "description": "规则在代码中硬编码注册, 无数据库/文件持久化",
-      "archLayer": "strategy-signal/scanner"
+      "archLayer": "apps/scanner"
     },
     {
       "id": "cli-entry",
       "name": "CLI 命令行入口",
       "status": "planned",
       "category": "backend",
-      "spec": "openspec/specs/strategy-signal--scanner/spec.md",
-      "location": "src/strategy-signal/scanner/",
+      "spec": "openspec/specs/apps--scanner/spec.md",
+      "location": "src/apps/scanner/",
       "dependencies": [
         "scanner-backend"
       ],
       "description": "仅实现了 Fastify HTTP 服务, CLI 模式待添加",
-      "archLayer": "strategy-signal/scanner"
+      "archLayer": "apps/scanner"
     },
     {
       "id": "agent-package",
@@ -295,7 +295,7 @@
       "status": "planned",
       "category": "frontend",
       "spec": "openspec/specs/apps--dashboard--scanner-ui/spec.md",
-      "location": "src/strategy-signal/scanner/, src/apps/dashboard/web/",
+      "location": "src/apps/scanner/, src/apps/dashboard/web/",
       "dependencies": [
         "scanner-ui",
         "websocket-subscription"
@@ -405,16 +405,16 @@
       "order": 5
     },
     {
-      "id": "strategy-signal/scanner",
+      "id": "apps/scanner",
       "name": "Scanner 扫描服务",
-      "path": "src/strategy-signal/scanner/",
+      "path": "src/apps/scanner/",
       "phase": "Phase 1",
       "order": 6
     },
     {
-      "id": "strategy-signal/rules",
+      "id": "apps/scanner/rules",
       "name": "扫描规则",
-      "path": "src/strategy-signal/scanner/server/rules/",
+      "path": "src/apps/scanner/server/",
       "phase": "Phase 1",
       "order": 7
     },

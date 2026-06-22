@@ -2,13 +2,11 @@ import Fastify from 'fastify'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { registerMarketRoutes } from './market'
 
-// Mock getDb from index.ts
+// Mock db module
 const mockSql = vi.fn()
-const mockDb = {
-  getSql: () => mockSql,
-}
-vi.mock('../index', () => ({
-  getDb: vi.fn(() => mockDb),
+vi.mock('../db', () => ({
+  isPgWriter: vi.fn(() => true),
+  getPgSql: vi.fn(() => mockSql),
 }))
 
 describe('GET /api/v1/market/symbols', () => {
@@ -36,8 +34,8 @@ describe('GET /api/v1/market/symbols', () => {
   })
 
   it('数据库未初始化时返回 503', async () => {
-    const { getDb } = await import('../index')
-    vi.mocked(getDb).mockReturnValueOnce(undefined)
+    const { isPgWriter: checkPg } = await import('../db')
+    vi.mocked(checkPg).mockReturnValueOnce(false)
 
     const app = await buildApp()
     const res = await app.inject({

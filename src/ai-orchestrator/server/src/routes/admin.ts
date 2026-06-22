@@ -482,9 +482,11 @@ function aggregateIntervalStatus(
       const ms = intervalToMs(interval)
       let effectiveNow = getEffectiveNow(autoSync)
 
-      // A 股特殊处理：如果最后同步的 bar 时间 ≥ 当天收盘时间，
-      // 则该交易日的全部数据已同步完成，不再向前估算待同步数。
-      // 避免因数据源滞后或周末收盘时间截断导致的虚高待同步。
+      // A 股特殊处理：如果最后一个同步 bar 时间 ≥ 当天收盘时间，
+      // 且 bar 所在日与 effectiveNow 所在日是同一天，则该交易日的
+      // 全部数据已同步完成，不再向前估算待同步数。
+      // 如果 bar 来自更早日期（如前一个交易日），说明中间有交易日尚未同步，
+      // 不 clamp，继续以 effectiveNow 为基准计算待同步数。
       if (autoSync?.marketType === 'a-stock' && entry.lastTimestamp > 0) {
         const tzOffsetMs = 480 * 60_000 // Asia/Shanghai = UTC+8
         const lastBarLocal = entry.lastTimestamp + tzOffsetMs
@@ -492,7 +494,13 @@ function aggregateIntervalStatus(
         const closeSec = (autoSync.closeHour ?? 15) * 3600 + (autoSync.closeMinute ?? 0) * 60
         const closeLocalMs = lastBarDay * 86_400_000 + closeSec * 1000
         if (lastBarLocal >= closeLocalMs) {
-          effectiveNow = Math.min(effectiveNow, entry.lastTimestamp)
+          // 检查最后 bar 所在日和 effectiveNow 所在日是否为同一天
+          // 如果不是同一天，说明有交易日间隔，不应 clamp
+          const todayLocalMs = effectiveNow + tzOffsetMs
+          const todayDay = Math.floor(todayLocalMs / 86_400_000)
+          if (lastBarDay === todayDay) {
+            effectiveNow = Math.min(effectiveNow, entry.lastTimestamp)
+          }
         }
       }
 

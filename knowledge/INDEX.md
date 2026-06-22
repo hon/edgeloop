@@ -4,7 +4,7 @@
 >
 > 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
 >
-> 最后更新: 2026-06-22（fix-scanner-boundary-violation 知识层同步）
+> 最后更新: 2026-06-22（fix-pytdx-pending-sync-zero Bug 修复 + 知识层同步）
 
 ---
 
@@ -247,6 +247,7 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 - [lesson-014](./lessons/lesson-index.md#lesson-014金融市场时间计算需考虑市场本地规则)：用 `Date.now()` 估算待同步 bar 对有收盘时间的市场（A 股）收盘后多算
 - [lesson-015](./lessons/lesson-index.md#lesson-015面向用户的耗时必须-humanize-格式化)：原始毫秒值直接显示秒数不直观，必须 humanize 格式化
 - [BUG-004](./bugs/pattern-index.md#bug-004调用链配置传播缺口导致修复失效)：Admin 路由未传递 autoSync 配置给 `aggregateIntervalStatus`，`getEffectiveNow()` 因配置缺失回退到 `Date.now()`
+- [BUG-005](./bugs/pattern-index.md#bug-005跨日时间窗口截断导致待同步归零)：A 股收盘时间 clamp 逻辑未检查 bar 所在日和 todayDay 是否同一天，跨日场景下待同步错误归零
 
 ### 代码入口
 

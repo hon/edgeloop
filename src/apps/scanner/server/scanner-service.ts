@@ -1,5 +1,5 @@
 import type { MatchedSymbol, ScanRequest, ScanResponse } from './types'
-import type { OneShotRequest, OneShotResult } from '@hon/edgeloop/strategy-runner'
+import type { OneShotRequest, OneShotResult } from '@hon/edgeloop-types'
 
 const RUNNER_URL = process.env.RUNNER_URL || 'http://localhost:3001'
 
@@ -39,7 +39,7 @@ export async function performScan(
       symbol: m.symbol,
       name: m.symbol,
       interval: request.interval,
-      evidence: Object.fromEntries(m.signals.map(s => [s.ruleId, s.evidence])),
+      evidence: Object.fromEntries(m.signals.map((s: any) => [s.ruleId, s.evidence])),
     })),
   }
 }

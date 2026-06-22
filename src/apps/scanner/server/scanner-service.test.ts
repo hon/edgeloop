@@ -2,13 +2,13 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { performScan, performScanStreamed } from './scanner-service'
 
 /** Mock fetch 返回 Runner oneShot 响应 */
-function mockFetch(response: any, status = 200) {
-  return Promise.resolve({
+function mockFetch(response: any, status = 200): Response {
+  return {
     ok: status >= 200 && status < 300,
     status,
     json: () => Promise.resolve(response),
     text: () => Promise.resolve(JSON.stringify(response)),
-  } as Response)
+  } as Response
 }
 
 describe('performScan', () => {

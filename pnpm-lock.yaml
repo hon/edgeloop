@@ -176,9 +176,6 @@ importers:
       '@hon/edgeloop/market-data':
         specifier: workspace:*
         version: link:../../market-interface/data
-      '@hon/edgeloop/strategy-runner':
-        specifier: workspace:*
-        version: link:../../strategy-signal/strategy-runner
       '@hon/edgeloop/telemetry':
         specifier: workspace:*
         version: link:../../shared/telemetry

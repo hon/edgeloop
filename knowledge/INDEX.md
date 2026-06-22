@@ -293,3 +293,8 @@ apps → ai-orchestrator → strategy-signal → trading-engine → market-inter
 
 - 上层可 import 下层，下层不能 import 上层
 - `shared/` 被所有层引用，不引用任何业务层
+
+### 共享层 Specs
+
+- `shared--proto/spec.md` — gRPC 服务契约（TradingEngine + Scanner 服务定义），proto 做契约/HTTP 做传输
+- `shared--telemetry/spec.md` — 基于 OpenTelemetry + Prometheus 的可观测性基础设施（初始化、追踪、指标、Fastify 插件、gRPC 拦截器）

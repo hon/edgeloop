@@ -5,7 +5,7 @@ module.exports = {
   apps: [
     {
       name: 'scanner',
-      cwd: './src/strategy-signal/scanner',
+      cwd: './apps/scanner',
       script: 'dist/index.cjs',
       env: {
         PORT: '3000',

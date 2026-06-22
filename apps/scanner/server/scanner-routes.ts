@@ -1,4 +1,3 @@
-import type { PgDataStore } from '@hon/edgeloop/market-data'
 import type { FastifyInstance } from 'fastify'
 import { performScan } from './scanner-service'
 import type { ScanRequest } from './types'
@@ -6,28 +5,10 @@ import type { ScanRequest } from './types'
 /**
  * 注册 Scanner 路由到 Fastify 实例。
  *
- * 提供 POST /scan（单个交易对扫描）和 POST /scan/batch（批量扫描）。
- *
- * @param app - Fastify 实例
- * @param store - 可选，PgDataStore 实例
+ * 提供 POST /scan 端点，委托 Strategy Runner 执行扫描。
  */
-export async function registerScannerRoutes(
-  app: FastifyInstance,
-  store?: PgDataStore,
-): Promise<void> {
-  /**
-   * 执行扫描。
-   *
-   * POST /scan
-   *
-   * @body {ScanRequest} - 扫描条件
-   * @returns 匹配的标的列表
-   */
+export async function registerScannerRoutes(app: FastifyInstance): Promise<void> {
   app.post<{ Body: ScanRequest }>('/scan', async (request, reply) => {
-    if (!store) {
-      return reply.status(503).send({ error: '数据存储未初始化' })
-    }
-
     const { symbols, interval, from, to, rules } = request.body
 
     if (!symbols?.length || typeof from !== 'number' || typeof to !== 'number' || !interval || !rules?.length) {
@@ -35,7 +16,7 @@ export async function registerScannerRoutes(
     }
 
     try {
-      const result = await performScan(store, { symbols, interval, from, to, rules })
+      const result = await performScan(undefined, { symbols, interval, from, to, rules })
       return reply.send(result)
     } catch (error) {
       const message = error instanceof Error ? error.message : '扫描执行失败'

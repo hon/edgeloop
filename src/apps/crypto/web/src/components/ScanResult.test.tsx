@@ -40,11 +40,33 @@ describe('ScanResult', () => {
     expect(screen.getByText('触发信号')).toBeInTheDocument()
   })
 
-  it('空结果且非扫描态时不显示', () => {
+  it('从未扫描时显示空白', () => {
     const { container } = render(
-      <ScanResult matched={[]} scanning={false} error={null} />,
+      <ScanResult matched={[]} scanning={false} error={null} total={0} />,
     )
     expect(container.innerHTML).toBe('')
+  })
+
+  it('正在连接时显示连接提示而非 0/0', () => {
+    render(
+      <ScanResult matched={[]} scanning={true} error={null} total={0} />,
+    )
+    expect(screen.getByText(/正在连接扫描服务/)).toBeInTheDocument()
+    expect(screen.queryByText(/0\/0/)).not.toBeInTheDocument()
+  })
+
+  it('扫描完成无线索时显示提示', () => {
+    render(
+      <ScanResult matched={[]} scanning={false} error={null} total={100} scanned={100} matchedCount={0} scanCompleted={true} />,
+    )
+    expect(screen.getByText(/没有匹配标的/)).toBeInTheDocument()
+  })
+
+  it('扫描完成无线索（0 标的）也显示提示', () => {
+    render(
+      <ScanResult matched={[]} scanning={false} error={null} total={0} scanned={0} matchedCount={0} scanCompleted={true} />,
+    )
+    expect(screen.getByText(/没有匹配标的/)).toBeInTheDocument()
   })
 })
 

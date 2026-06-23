@@ -4,7 +4,7 @@
 >
 > 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
 >
-> 最后更新: 2026-06-22（fix-pytdx-pending-sync-zero Bug 修复 + 知识层同步）
+> 最后更新: 2026-06-23（db-driven-sync-state 归档：新增 lesson-021/022、BUG-006，追加 db-driven-sync spec）
 
 ---
 
@@ -73,7 +73,7 @@
 ### 核心 Specs
 
 - `strategy-signal--strategy-runner/spec.md` — Strategy Runner 运行时框架（Continuous/One-shot 双模式、Indicator/Rule 分层）
-- `apps--scanner--*` — Scanner 应用层（HTTP API + Web UI，详见 `apps--scanner/spec.md`）
+- `services--scanner/spec.md` — Scanner 共享服务层（HTTP API 服务，详见 `services--scanner/spec.md`）
 - `strategy-signal--strategy-runner--*` — 内置扫描规则实现（RSI、MACD、布林带等，详见 `strategy-signal--strategy-runner--{name}/spec.md`）
 - `strategy-signal--rules--*` — 内置扫描规则（已统一归入 strategy-runner）
 
@@ -82,7 +82,7 @@
 ```
 PgDataStore ──→ Strategy Runner ──┐
                (runOneShot)        │
-                                   ├──→ Scanner (apps/scanner/) → Dashboard 展示
+                                    ├──→ Scanner (services/scanner/) → Dashboard 展示
                                    │
                ──→ Strategy Runner ──┘ (Continuous 模式 → 编排层)
 
@@ -106,7 +106,7 @@ Scanner 获取标的列表：
 | 路径 | 职责 | 关键入口 |
 |------|------|---------|
 | `src/strategy-signal/strategy-runner/` | 策略运行时框架 | `RunnerService`（Continuous 编排）、`runOneShot()`（一次性扫描）、`Strategy`/`Indicator`/`Rule` 接口 |
-| `src/apps/scanner/server/` | Scanner 后端服务 | 扫描请求处理，通过 `runOneShot()` 消费 Runner 能力 |
+| `src/services/scanner/server/` | Scanner 后端服务 | 扫描请求处理，通过 `runOneShot()` 消费 Runner 能力 |
 | `src/strategy-signal/rules/` | 7 条内置扫描规则 | 已统一归入 `strategy-runner/src/rules/builtin/` |
 
 ### 相关领域
@@ -156,6 +156,7 @@ Scanner 获取标的列表：
 ### 核心 Specs
 
 - `data-storage--sync-engine--*` — 同步引擎设计
+- `data-storage--sync-engine--db-driven-sync` — DB 驱动的同步状态（增量进度真相源从 `sync.state.json` 迁移到 PG，2026-06-23 归档）
 - `global/sync-engine-resilience.md` — 同步引擎容错设计
 - `global/data-pipeline-restructure.md` — 数据管道重构
 - `global/postgresql-timescaledb-migration.md` — PostgreSQL + TimescaleDB 迁移设计（✅ 全部完成）
@@ -183,8 +184,12 @@ Scanner 获取标的列表：
 - [lesson-017](./lessons/lesson-index.md#lesson-017postgresql-迁移实施的常见陷阱)：PG 迁移实战中的 3 个常见陷阱（端口冲突、ESM __dirname、chunk_time_interval 溢出、postgres.js 类型兼容）
 - [lesson-020](./lessons/lesson-index.md#lesson-020架构分层边界违规的检测与修复模式)：模块迁移到新层级后必须清理旧依赖——即使只有一个 import 违反依赖规则也应修复
 - [lesson-019](./lessons/lesson-index.md#lesson-019数据流静默中断guard-clause-与配置传播缺口)：Guard clause 静默返回空 + 配置未沿调用链传递，导致数据操作无报错无结果
+- [lesson-021](./lessons/lesson-index.md#lesson-021增量同步的进度真相源应从持久化层派生)：JSON state 文件与 DB 平行作为决策输入会自然漂移，进度决策必须从 DB 派生
+- [lesson-022](./lessons/lesson-index.md#lesson-022postgresjs-bigint-默认返回-string-隐式拼接陷阱)：postgres.js BIGINT 默认返回 string，算术上下文触发字符串拼接而非加法
+- [lesson-023](./lessons/lesson-index.md#lesson-023pg-字符串比较区分大小写db-边界必须统一规范化)：PG = 区分大小写，DB 边界统一转大写，前端传小写查不出数据
 - [BUG-003](./bugs/pattern-index.md#bug-003静默提前返回阻断数据路径)：`fetchKlines` 中 guard clause 静默阻断增量同步数据路径
 - [BUG-004](./bugs/pattern-index.md#bug-004调用链配置传播缺口导致修复失效)：`aggregateIntervalStatus` 的 autoSync 配置未从调用方传递，导致 BUG-002 修复失效
+- [BUG-006](./bugs/pattern-index.md#bug-006状态真相源与持久化层分离导致漂移)：增量同步决策真相源（state 文件）与持久化层（PG）分离导致进度漂移，应从 DB 派生
 - PG 迁移四阶段计划见 [postgresql-timescaledb-migration.md](../openspec/specs/global/postgresql-timescaledb-migration.md)
 
 ### 代码入口
@@ -196,7 +201,7 @@ Scanner 获取标的列表：
 | `src/data-storage/sync-engine/migrations/` | PG 迁移 DDL | `001-init.sql`（7 表 + Hypertable） |
 | `src/market-interface/data/` | 读取端 | `PgDataStore`（PG 连接池查询） |
 | `src/ai-orchestrator/server/` | 编排层 | admin 路由通过 PgWriter 管理同步，health check PG 连通性 |
-| `src/apps/scanner/server/` | Scanner | 通过 orchestrator HTTP API 获取标的列表（不再直接读取 PG）|
+| `src/services/scanner/server/` | Scanner | 通过 orchestrator HTTP API 获取标的列表（不再直接读取 PG）|
 | `docker-compose.yml` | PG 开发环境 | `timescale/timescaledb:latest-pg17` |
 
 ---

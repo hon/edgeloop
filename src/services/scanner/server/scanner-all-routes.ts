@@ -42,7 +42,7 @@ export async function registerScannerAllRoutes(
     }
 
     try {
-      const descriptors = await getAvailableSymbols(source)
+      const       descriptors = await getAvailableSymbols(source.toUpperCase())
       const symbols = descriptors.map(d => d.quote
         ? `${d.exchange}:${d.base}/${d.quote}`
         : `${d.exchange}:${d.base}`,
@@ -83,7 +83,8 @@ export async function registerScannerAllRoutes(
     // 先获取可用标的，避免在 SSE 流建立后因获取失败导致 Fastify 默认 500 JSON
     let descriptors: Awaited<ReturnType<typeof getAvailableSymbols>>
     try {
-      descriptors = await getAvailableSymbols(source)
+      // PG 表中 exchange 为大写，前端传小写，统一转大写
+      descriptors = await getAvailableSymbols(source.toUpperCase())
     } catch (error) {
       const message = error instanceof Error ? error.message : '获取标的信息失败'
       return reply.status(503).send({ error: `数据源不可用: ${message}` })

@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-06-22
+> 最后更新: 2026-06-23
 
 ## 经验索引
 
@@ -28,6 +28,9 @@
 | 018 | [项目重命名后 Desktop 状态修复](./lesson-018-project-rename-desktop-state.md) | project-rename-desktop | 目录改名后需同步更新 opencode.db 的 project/session 表和 global.dat，4 层状态缺一不可 | architecture |
 | 019 | [数据流静默中断：Guard Clause 与配置传播缺口](./lesson-019-silent-data-flow-block.md) | silent-data-flow-block | Guard clause 静默返回空 + 配置未沿调用链传递，导致数据操作无报错无结果 | data-pipeline |
 | 020 | [架构分层边界违规的检测与修复模式](./lesson-020-arch-boundary-violation-fix.md) | arch-boundary-violation | arch-guardian 自动检测分层违规，修复模式：orchestrator 暴露 HTTP API + app 层 HTTP client | architecture |
+| 021 | [增量同步的进度真相源应从持久化层派生](./lesson-021-single-source-of-truth-for-sync-state.md) | single-source-of-truth-sync-state | JSON state 与 DB 平行作为决策输入会自然漂移，决策点必须从 DB 派生 | data-pipeline |
+| 022 | [postgres.js BIGINT 默认返回 string 隐式拼接陷阱](./lesson-022-postgres-js-bigint-string-context.md) | postgres-js-bigint-string | BIGINT 算术上下文触发字符串拼接而非加法，必须显式 `Number()` | data-pipeline |
+| 023 | [PG 字符串比较区分大小写，DB 边界必须统一规范化](./lesson-023-db-string-case-sensitivity.md) | db-string-case-sensitivity | PG = 区分大小写，前端传 'okx' 但 PG 存 'OKX'，DB 边界统一转大写 | data-pipeline |
 
 ## 添加规则
 

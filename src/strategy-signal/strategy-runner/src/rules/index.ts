@@ -1,6 +1,7 @@
 import { registerRule } from './registry'
 import { rsiOversoldRule } from './builtin/rsi-oversold'
-import { macdCrossRule } from './builtin/macd-cross'
+import { macdGoldenCrossRule } from './builtin/macd-golden-cross'
+import { macdDeathCrossRule } from './builtin/macd-death-cross'
 import { bollingerTouchRule } from './builtin/bollinger-touch'
 
 /**
@@ -8,6 +9,7 @@ import { bollingerTouchRule } from './builtin/bollinger-touch'
  */
 export function registerBuiltinRules(): void {
   registerRule(rsiOversoldRule)
-  registerRule(macdCrossRule)
+  registerRule(macdGoldenCrossRule)
+  registerRule(macdDeathCrossRule)
   registerRule(bollingerTouchRule)
 }

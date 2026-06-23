@@ -59,33 +59,44 @@ export interface SSEEmitter {
 }
 
 /**
- * SSE 流式扫描——内部调 Runner oneShot 后逐标的回放进度。
+ * SSE 流式扫描——逐标的调用 Runner oneShot，每扫完一个标的立即推送进度。
  *
- * Phase 2 过渡方案。Phase 3 Runner 支持流式 one-shot 后可改为直接透传。
+ * 与 performScan（批量模式）不同，本函数逐标的构建请求并调用 Runner，
+ * 使前端能实时看到"已扫描 N/M，匹配 K 个"的进度。
  */
 export async function performScanStreamed(
   _store: unknown,
   request: Pick<ScanRequest, 'symbols' | 'interval' | 'from' | 'to' | 'rules'>,
   emitter: SSEEmitter,
 ): Promise<number> {
-  const result = await performScan(_store, request)
   const total = request.symbols.length
+  const matchedList: MatchedSymbol[] = []
 
-  // 逐标的回放进度
-  const matchedSet = new Set(result.matched.map(m => m.symbol))
   for (let i = 0; i < total; i++) {
     const symbol = request.symbols[i]
-    if (matchedSet.has(symbol)) {
-      const m = result.matched.find(x => x.symbol === symbol)!
-      emitter.onMatched(m)
+    try {
+      const result = await performScan(_store, {
+        symbols: [symbol],
+        interval: request.interval,
+        from: request.from,
+        to: request.to,
+        rules: request.rules,
+      })
+      if (result.matched.length > 0) {
+        matchedList.push(result.matched[0])
+        emitter.onMatched(result.matched[0])
+      }
+    } catch (err) {
+      // 单个标的扫描失败不中断整体流程，但仍记录告警以保持可观测性
+      console.warn(`[scanner] symbol=${symbol} failed:`, err instanceof Error ? err.message : err)
     }
     emitter.onProgress({
       scanned: i + 1,
       total,
-      matched: result.matched.length,
+      matched: matchedList.length,
       percent: Math.round(((i + 1) / total) * 100),
     })
   }
 
-  return result.matched.length
+  return matchedList.length
 }

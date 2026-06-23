@@ -15,6 +15,15 @@ const ScannerPage = () => {
   const [rulesLoading, setRulesLoading] = useState(true)
   const [localError, setLocalError] = useState<string | null>(null)
 
+  // 按周期计算扫描窗口（天），确保足够 MACD 等指标所需的最少 K 线数
+  const getScanDays = (iv: string): number => {
+    switch (iv) {
+      case '1D': return 90  // 90 条日线
+      case '4h': return 30  // 30×6=180 条 4h 线
+      default:   return 7   // 1h: 7×24=168 条
+    }
+  }
+
   // Real-time scan progress state (updated via scanAllStream callbacks)
   const [total, setTotal] = useState(0)
   const [scanned, setScanned] = useState(0)
@@ -37,8 +46,10 @@ const ScannerPage = () => {
     setMatchedCount(0)
     setLocalError(null)
 
+    const days = getScanDays(interval)
+
     await new Promise<void>((resolve, reject) => {
-      scanAllStream({ source, ruleType: selectedRule, interval }, {
+      scanAllStream({ source, ruleType: selectedRule, interval, from: Date.now() - days * 86400000, to: Date.now() }, {
         onProgress: (p) => {
           setScanned(p.scanned)
           setTotal(p.total)

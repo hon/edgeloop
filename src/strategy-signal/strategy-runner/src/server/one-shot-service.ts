@@ -37,9 +37,9 @@ function ensureInitialized(): void {
 export async function runOneShot(store: PgDataStore, request: OneShotRequest): Promise<OneShotResult> {
   ensureInitialized()
 
-  const WINDOW_MS = 7 * 24 * 60 * 60 * 1000
-  if (request.to - request.from > WINDOW_MS) {
-    throw new RangeError(`查询窗口不能超过 7 天，当前为 ${request.to - request.from}ms`)
+  // 窗口由调用端控制，不再设置上限；过大窗口仅影响查询耗时，不会导致数据错误
+  if (request.to <= request.from) {
+    throw new RangeError(`查询窗口无效: from=${request.from} >= to=${request.to}`)
   }
 
   const start = Date.now()

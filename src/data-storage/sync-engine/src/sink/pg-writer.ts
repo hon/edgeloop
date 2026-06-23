@@ -343,7 +343,7 @@ export class PgWriter implements DbWriter {
           AND interval = ${interval}
           AND data_source = ${exchange}
       `
-      return rows[0]?.max_ts ?? null
+      return rows[0]?.max_ts != null ? Number(rows[0].max_ts) : null
     }
     const rows = await this.sql<{ max_ts: number | null }[]>`
       SELECT MAX(timestamp_start) AS max_ts
@@ -352,7 +352,7 @@ export class PgWriter implements DbWriter {
         AND symbol = ${symbol}
         AND interval = ${interval}
     `
-    return rows[0]?.max_ts ?? null
+    return rows[0]?.max_ts != null ? Number(rows[0].max_ts) : null
   }
 
   /**

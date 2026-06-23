@@ -9,10 +9,10 @@
 | # | 模式 | 症状 | 根因 | 影响领域 |
 |---|------|------|------|---------|
 | 001 | [DuckDB 并发写入导致索引损坏](#bug-001duckdb-并发写入导致索引损坏) | `Invalid bitmask for FixedSizeAllocator`，数据库永久失效 | pause/resume 竞态导致两个 DuckDBWriter 同时打开同一 `.duckdb` 文件 | 数据管道 |
-| 002 | [金融市场时间计算未考虑本地规则](#bug-002金融市场时间计算未考虑本地规则) | 有收盘时间的市场在收盘后多算"待同步"bar | 用 `Date.now()` 挂钟时间而非市场有效时间计算 | 编排与AI |
+| 002 | [金融市场时间计算未考虑本地规则](#bug-002金融市场时间计算未考虑本地规则) | 有收盘时间的市场在收盘后多算"待同步"bar | 用 `Date.now()` 挂钟时间而非市场有效时间计算 | 编排与AI → ✅ 已根本修复（fix-a-stock-pending-bars-algorithm） |
 | 003 | [静默提前返回阻断数据路径](#bug-003静默提前返回阻断数据路径) | PYTDX 增量同步始终返回空，无报错无数据写入 | `fetchKlines` 中 `if (_from > 0) return []` guard clause 静默阻断增量路径 | 数据管道 |
-| 004 | [调用链配置传播缺口导致修复失效](#bug-004调用链配置传播缺口导致修复失效) | A 股收盘后 `estimatedMissingBars` 与 BUG-002 相同症状，尽管 `getEffectiveNow()` 已实现 | 调用方未传递 autoSync 配置给 `aggregateIntervalStatus` | 数据管道、编排与AI |
-| 005 | [跨日时间窗口截断导致待同步归零](#bug-005跨日时间窗口截断导致待同步归零) | A 股收盘后待同步显示为 0，即使上一个交易日数据尚未同步 | clamp 逻辑只检查 bar 是否在收盘时间后，未检查 bar 是否来自当天 | 编排与AI、数据管道 |
+| 004 | [调用链配置传播缺口导致修复失效](#bug-004调用链配置传播缺口导致修复失效) | A 股收盘后 `estimatedMissingBars` 与 BUG-002 相同症状，尽管 `getEffectiveNow()` 已实现 | 调用方未传递 autoSync 配置给 `aggregateIntervalStatus` | 数据管道、编排与AI → ✅ 已修复 |
+| 005 | [跨日时间窗口截断导致待同步归零](#bug-005跨日时间窗口截断导致待同步归零) | A 股收盘后待同步显示为 0，即使上一个交易日数据尚未同步 | clamp 逻辑只检查 bar 是否在收盘时间后，未检查 bar 是否来自当天 | 编排与AI、数据管道 → ✅ 已根本修复（fix-a-stock-pending-bars-algorithm） |
 
 ## 添加规则
 

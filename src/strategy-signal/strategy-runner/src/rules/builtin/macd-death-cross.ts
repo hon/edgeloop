@@ -1,7 +1,9 @@
 import type { Rule } from '../types'
 
 /**
- * MACD 死叉规则——当 MACD 柱由正转负时触发做空信号（SHORT）。
+ * MACD 死叉规则——在完整 K 线窗口内查找最近一次 MACD 柱由正转负（SHORT）。
+ *
+ * 从最新柱线向前扫描，返回最近一次死叉信号。若窗口内无交叉则返回 null。
  */
 export const macdDeathCrossRule: Rule = {
   id: 'macd-death-cross',
@@ -15,17 +17,19 @@ export const macdDeathCrossRule: Rule = {
 
     if (result.values.length < 2 || isNaN(result.latest)) return null
 
-    const prev = result.values[result.values.length - 2]
-    const curr = result.values[result.values.length - 1]
-
-    if (prev >= 0 && curr < 0) {
-      return {
-        ruleId: 'macd-death-cross',
-        verdict: 'SHORT',
-        confidence: 0.7,
-        evidence: `MACD 死叉（${prev.toFixed(2)} → ${curr.toFixed(2)}）`,
-        params: { fast, slow, signal },
-        timestamp: Date.now(),
+    // 从最新柱线向前扫描，查找最近一次死叉（prev ≥ 0 → curr < 0）
+    for (let i = result.values.length - 1; i >= 1; i--) {
+      const prev = result.values[i - 1]
+      const curr = result.values[i]
+      if (prev >= 0 && curr < 0) {
+        return {
+          ruleId: 'macd-death-cross',
+          verdict: 'SHORT',
+          confidence: 0.7,
+          evidence: `MACD 死叉（${prev.toFixed(2)} → ${curr.toFixed(2)}）`,
+          params: { fast, slow, signal },
+          timestamp: Date.now(),
+        }
       }
     }
     return null

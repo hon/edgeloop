@@ -1,3 +1,10 @@
+---
+status: deprecated
+deprecated_at: 2026-06-23
+deprecated_reason: "Scanner 代码已迁至 src/services/scanner/，内容已被 services--scanner/spec.md 完全覆盖"
+superseded_by: "services--scanner/spec.md"
+---
+
 # Scanner 服务器规范
 
 ## Purpose

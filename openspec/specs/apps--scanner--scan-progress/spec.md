@@ -1,3 +1,9 @@
+---
+status: deprecated
+deprecated_at: 2026-06-23
+deprecated_reason: "DataSourcePlugin→LocalDataStore 迁移过渡期文档，迁移已完成，内容已过时"
+---
+
 # 扫描实时进度展示规范 — 增量修改
 
 > 代码位置：`src/services/scanner/`（原 `src/apps/scanner/`，2026-06-23 迁入 services/ 层）。本规范描述的行为契约不变。

@@ -1,6 +1,13 @@
-# Scanner 错误处理与重试规范
+---
+status: deprecated
+deprecated_at: 2026-06-23
+deprecated_reason: "此规范描述的是 Scanner UI（Dashboard 前端）的错误处理行为，已迁至正确的 apps--dashboard 域下"
+superseded_by: "apps--dashboard--error-retry/spec.md"
+---
 
-> Scanner 后端已迁入 `src/services/scanner/`（2026-06-23）。本规范描述的 Scanner UI 错误处理行为契约不变。
+# Dashboard 错误处理与重试规范
+
+> 本文档已迁入 `apps--dashboard--error-retry/spec.md`（2026-06-23）。本历史版本保留以供引用。
 
 ## 概述
 

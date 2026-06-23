@@ -1,3 +1,10 @@
+---
+status: deprecated
+deprecated_at: 2026-06-23
+deprecated_reason: "Scanner 代码已迁至 src/services/scanner/，内容已被 shared--telemetry + services--scanner/spec.md 覆盖"
+superseded_by: "shared--telemetry/spec.md"
+---
+
 # Scanner 可观测性规范
 
 > 代码位置：`src/services/scanner/`（原 `src/apps/scanner/`，2026-06-23 迁入 services/ 层）。

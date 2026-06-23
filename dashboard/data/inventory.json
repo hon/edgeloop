@@ -51,7 +51,7 @@
       "status": "implemented",
       "category": "backend",
       "spec": "openspec/specs/apps--scanner/spec.md",
-      "location": "src/apps/scanner/",
+      "location": "src/services/scanner/",
       "dependencies": [
         "market-data",
         "core-types"
@@ -59,7 +59,7 @@
       "description": "Fastify 服务 (端口 3000), POST /scan, POST /api/scan-all, GET /api/rules, 扫描编排 performScan(), 规则注册表",
       "testFiles": 13,
       "testCases": 53,
-      "archLayer": "apps/scanner"
+      "archLayer": "services/scanner"
     },
     {
       "id": "ta-rules",
@@ -67,14 +67,14 @@
       "status": "implemented",
       "category": "backend",
       "spec": "openspec/specs/apps--scanner/spec.md",
-      "location": "src/apps/scanner/server/",
+      "location": "src/services/scanner/server/",
       "dependencies": [
         "scanner-backend"
       ],
       "description": "RSI, MACD, 布林带, 随机指标, 均线交叉, 放量, 突破",
       "testFiles": 7,
       "testCases": 30,
-      "archLayer": "apps/scanner"
+      "archLayer": "services/scanner"
     },
     {
       "id": "scanner-ui",
@@ -158,14 +158,14 @@
       "status": "partial",
       "category": "backend",
       "spec": "openspec/specs/apps--scanner/spec.md",
-      "location": "src/apps/scanner/",
+      "location": "src/services/scanner/",
       "dependencies": [
         "scanner-backend"
       ],
       "description": "手动基础类型检查; JSON Schema 校验待添加",
       "testFiles": 0,
       "testCases": 0,
-      "archLayer": "apps/scanner"
+      "archLayer": "services/scanner"
     },
     {
       "id": "smc-rules",
@@ -173,14 +173,14 @@
       "status": "partial",
       "category": "backend",
       "spec": "openspec/specs/apps--scanner/spec.md",
-      "location": "src/apps/scanner/server/rules/smc/",
+      "location": "src/services/scanner/server/rules/smc/",
       "dependencies": [
         "scanner-backend"
       ],
       "description": "目录已预留但不存在; 订单块/流动性/FVG 检测待实现",
       "testFiles": 0,
       "testCases": 0,
-      "archLayer": "apps/scanner"
+      "archLayer": "services/scanner"
     },
     {
       "id": "multi-rule-combination",
@@ -195,7 +195,7 @@
       "description": "后端支持多条规则 AND, 但前端 UI 仅单选 radio; OR 条件和嵌套未实现",
       "testFiles": 0,
       "testCases": 0,
-      "archLayer": "apps/scanner"
+      "archLayer": "services/scanner"
     },
     {
       "id": "rule-persistence",
@@ -203,12 +203,12 @@
       "status": "planned",
       "category": "backend",
       "spec": "openspec/specs/apps--scanner/spec.md",
-      "location": "src/apps/scanner/",
+      "location": "src/services/scanner/",
       "dependencies": [
         "scanner-backend"
       ],
       "description": "规则在代码中硬编码注册, 无数据库/文件持久化",
-      "archLayer": "apps/scanner"
+      "archLayer": "services/scanner"
     },
     {
       "id": "cli-entry",
@@ -216,12 +216,12 @@
       "status": "planned",
       "category": "backend",
       "spec": "openspec/specs/apps--scanner/spec.md",
-      "location": "src/apps/scanner/",
+      "location": "src/services/scanner/",
       "dependencies": [
         "scanner-backend"
       ],
       "description": "仅实现了 Fastify HTTP 服务, CLI 模式待添加",
-      "archLayer": "apps/scanner"
+      "archLayer": "services/scanner"
     },
     {
       "id": "agent-package",
@@ -295,7 +295,7 @@
       "status": "planned",
       "category": "frontend",
       "spec": "openspec/specs/apps--dashboard--scanner-ui/spec.md",
-      "location": "src/apps/scanner/, src/apps/dashboard/web/",
+      "location": "src/services/scanner/, src/apps/dashboard/web/",
       "dependencies": [
         "scanner-ui",
         "websocket-subscription"
@@ -405,16 +405,16 @@
       "order": 5
     },
     {
-      "id": "apps/scanner",
+      "id": "services/scanner",
       "name": "Scanner 扫描服务",
-      "path": "src/apps/scanner/",
+      "path": "src/services/scanner/",
       "phase": "Phase 1",
       "order": 6
     },
     {
-      "id": "apps/scanner/rules",
+      "id": "services/scanner/rules",
       "name": "扫描规则",
-      "path": "src/apps/scanner/server/",
+      "path": "src/services/scanner/server/",
       "phase": "Phase 1",
       "order": 7
     },

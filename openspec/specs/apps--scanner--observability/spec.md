@@ -1,5 +1,7 @@
 # Scanner 可观测性规范
 
+> 代码位置：`src/services/scanner/`（原 `src/apps/scanner/`，2026-06-23 迁入 services/ 层）。
+
 ## 概述
 
 Scanner 服务的可观测性由 `shared/telemetry` 包提供，涵盖分布式追踪（OpenTelemetry）和 Prometheus 指标暴露。

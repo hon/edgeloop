@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/arch-guardian/v1.json",
-  "description": "项目架构边界规则配置 — 6 层单向依赖架构",
+  "description": "项目架构边界规则配置 — 7 层单向依赖架构",
   "layers": [
     {
       "id": "apps",
@@ -13,6 +13,12 @@
       "name": "AI 编排层",
       "paths": ["src/ai-orchestrator/**"],
       "description": "LLM 网关、Agent 运行时、工具注册表"
+    },
+    {
+      "id": "services",
+      "name": "共享服务层",
+      "paths": ["src/services/**"],
+      "description": "市场无关的业务流程编排 (Scanner、盘前评分、交易复盘)"
     },
     {
       "id": "strategy-signal",
@@ -83,8 +89,15 @@
     },
     {
       "id": "ai-orchestrator-scope",
-      "description": "AI 编排层可调用所有下层暴露的工具",
+      "description": "AI 编排层可调用 services 层和所有下层暴露的工具",
       "from": ["ai-orchestrator"],
+      "allowedLayers": ["services", "strategy-signal", "trading-engine", "market-interface", "data-storage", "shared"],
+      "severity": "error"
+    },
+    {
+      "id": "services-scope",
+      "description": "services 层可访问下层 (strategy-signal、trading-engine、market-interface、data-storage、shared)，通过 HTTP 调用而非编译时依赖",
+      "from": ["services"],
       "allowedLayers": ["strategy-signal", "trading-engine", "market-interface", "data-storage", "shared"],
       "severity": "error"
     },
@@ -113,7 +126,14 @@
       "id": "no-upward-dependency-market",
       "description": "market-interface 不能引用 upper 层",
       "from": ["market-interface"],
-      "forbiddenLayers": ["trading-engine", "strategy-signal", "ai-orchestrator", "apps"],
+      "forbiddenLayers": ["services", "trading-engine", "strategy-signal", "ai-orchestrator", "apps"],
+      "severity": "error"
+    },
+    {
+      "id": "no-upward-dependency-services",
+      "description": "services 层不能引用上层 (apps、ai-orchestrator)",
+      "from": ["services"],
+      "forbiddenLayers": ["apps", "ai-orchestrator"],
       "severity": "error"
     },
     {
@@ -138,6 +158,7 @@
     ],
     "codeDirectories": [
       "src/apps/**",
+      "src/services/**",
       "src/ai-orchestrator/**",
       "src/strategy-signal/**",
       "src/trading-engine/**",

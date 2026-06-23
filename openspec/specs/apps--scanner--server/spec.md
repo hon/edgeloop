@@ -2,7 +2,9 @@
 
 ## Purpose
 
-Scanner 是 edgeloop 的应用层服务，提供交易标的后端扫描服务。基于 Fastify，通过 `ai-orchestrator` HTTP API 获取标的列表，通过 `Strategy Runner` HTTP API 执行规则扫描。
+Scanner 是 edgeloop 的 `services/` 共享服务层服务，提供交易标的后端扫描。基于 Fastify，通过 `ai-orchestrator` HTTP API 获取标的列表，通过 `Strategy Runner` HTTP API 执行规则扫描。
+
+> 代码位置：`src/services/scanner/`（原 `src/apps/scanner/`，2026-06-23 迁入 services/ 层）
 
 ## Requirements
 

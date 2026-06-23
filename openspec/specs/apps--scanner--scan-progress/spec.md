@@ -1,5 +1,7 @@
 # 扫描实时进度展示规范 — 增量修改
 
+> 代码位置：`src/services/scanner/`（原 `src/apps/scanner/`，2026-06-23 迁入 services/ 层）。本规范描述的行为契约不变。
+
 ## MODIFIED Requirements
 
 ### Requirement: scanner-service.ts — performScanStreamed 参数类型变更

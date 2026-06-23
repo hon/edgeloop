@@ -45,3 +45,6 @@ src/ai-orchestrator/server/data/market-data-sync/kline.db
 src/ai-orchestrator/server/data/market-data-sync/kline.db.wal
 src/ai-orchestrator/server/data/market-data-sync/sync.state.json
 binaries/data/*.db
+
+# OpenCode internals
+.omo/

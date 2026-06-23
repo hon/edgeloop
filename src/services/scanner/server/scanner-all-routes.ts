@@ -27,8 +27,8 @@ export async function registerScannerAllRoutes(
   app.post<{ Body: ScanAllRequest }>('/api/scan-all', async (request, reply) => {
     const {
       source,
-      interval = '1D',
-      from = Date.now() - 90 * 86_400_000,
+      interval = '1h',
+      from = Date.now() - 7 * 86_400_000,
       to = Date.now(),
       rules,
     } = request.body
@@ -66,8 +66,8 @@ export async function registerScannerAllRoutes(
   app.post<{ Body: ScanAllRequest }>('/api/scan-all/stream', async (request, reply) => {
     const {
       source,
-      interval = '1D',
-      from = Date.now() - 90 * 86_400_000,
+      interval = '1h',
+      from = Date.now() - 7 * 86_400_000,
       to = Date.now(),
       rules,
     } = request.body

@@ -1,5 +1,22 @@
 {
-  "lastScanAt": "2026-06-22",
+  "lastScanAt": "2026-06-23",
   "orphans": {},
-  "deprecated": {}
+  "deprecated": {
+    "apps--scanner--server": {
+      "deprecatedAt": "2026-06-23",
+      "archived": false
+    },
+    "apps--scanner--error-retry": {
+      "deprecatedAt": "2026-06-23",
+      "archived": false
+    },
+    "apps--scanner--observability": {
+      "deprecatedAt": "2026-06-23",
+      "archived": false
+    },
+    "apps--scanner--scan-progress": {
+      "deprecatedAt": "2026-06-23",
+      "archived": false
+    }
+  }
 }

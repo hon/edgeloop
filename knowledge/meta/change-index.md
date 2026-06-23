@@ -4,7 +4,7 @@
 > **入选标准**：确立了新的架构模式/跨模块契约/关键设计决策的变更。
 >
 > 源文件：`openspec/changes/archive/`
-> 最后更新: 2026-06-22
+> 最后更新: 2026-06-23（修正 scanner 迁移条目名称：to-apps → to-services）
 
 ## 行情数据域
 
@@ -18,8 +18,8 @@
 | 变更 | 日期 | 为什么重要 |
 |------|------|-----------|
 | [`2026-06-06-add-ta-rules`](../../openspec/changes/archive/2026-06-06-add-ta-rules/) | 06-06 | 确立**规则插件模式** |
-| [`design-strategy-runner`](../../openspec/specs/strategy-signal--strategy-runner/spec.md) | 06-22 | 确立**策略运行时框架**：Strategy 注册契约、事件驱动评估、Indicator/Rule 分层、Continuous/One-shot 双模式。Scanner 迁移至应用层的前置条件 |
-| [`2026-06-22-migrate-scanner-to-apps`](../../openspec/changes/archive/2026-06-22-migrate-scanner-to-apps/) | 06-22 | Scanner 从平台层迁移到应用层，规则能力统一由 Strategy Runner 提供
+| [`design-strategy-runner`](../../openspec/specs/strategy-signal--strategy-runner/spec.md) | 06-22 | 确立**策略运行时框架**：Strategy 注册契约、事件驱动评估、Indicator/Rule 分层、Continuous/One-shot 双模式。Scanner 迁移至共享服务层的前置条件 |
+| [`2026-06-22-migrate-scanner-to-services`](../../openspec/changes/archive/2026-06-22-migrate-scanner-to-apps/) | 06-22 | Scanner 从平台层迁移到 `services/` 共享服务层，规则能力统一由 Strategy Runner 提供
 
 ## 数据管道域
 
@@ -45,5 +45,5 @@
 | 变更 | 日期 | 为什么重要 |
 |------|------|-----------|
 | [`2026-06-07-scanner-ui`](../../openspec/changes/archive/2026-06-07-scanner-ui/) | 06-07 | 确立**首个 Dashboard 应用模式** |
-| [`2026-06-22-migrate-scanner-to-apps`](../../openspec/changes/archive/2026-06-22-migrate-scanner-to-apps/) | 06-22 | Scanner 正式迁入应用层，确立**应用消费平台层能力**的架构模式 |
+| [`2026-06-22-migrate-scanner-to-services`](../../openspec/changes/archive/2026-06-22-migrate-scanner-to-apps/) | 06-22 | Scanner 正式迁入共享服务层，确立**服务层消费平台层能力**的架构模式 |
 | [`fix-scanner-boundary-violation`](../../openspec/changes/fix-scanner-boundary-violation/) | 06-22 | 修复 Scanner 对 market-interface 的直接依赖边界违规，确立 **apps → orchestrator HTTP API** 作为 apps 层访问数据层的唯一入口模式 |

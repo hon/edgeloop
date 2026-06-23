@@ -484,7 +484,9 @@ export class SyncManager {
       if (full) {
         this.state.resetSession(exchange, symbol, interval)
       }
-      const lastTs = this.state.getLastTimestamp(exchange, symbol, interval)
+      // 增量模式从 DB 查询最后时间戳（PG 是唯一真相源），而非 state 文件
+      // full 模式置 0，从最早可用数据全量拉取
+      const lastTs = full ? 0 : (await this.db.getMaxTimestamp(exchange, symbol, interval) ?? 0)
       const intervalMs = parseIntervalMs(interval)
       // 如果最后同步时间距现在不足一个周期，且 lastTs 不为 0，说明该周期的
       // 数据可能尚未产生变化（如日线昨天同步过，今天的新日线还未到时间）。

@@ -1,7 +1,11 @@
-# doc-governance-orphan-detection Specification
+# global--doc-governance-orphan-detection Specification
 
 ## Purpose
-TBD - created by archiving change doc-governance-batch1. Update Purpose after archive.
+
+定义 Spec Orphan 检测脚本的检测逻辑、持久化状态 schema、dry-run 模式和 CTO 治理流程。该脚本是 `doc-governance.md` 治理政策的自动化实现，位于 `.opencode/skills/knowledge-curator/scripts/spec-orphan-detector.ts`。
+
+本文档为全局治理工具 spec，使用 `global--` 前缀豁免于路径映射检测。
+
 ## Requirements
 ### Requirement: Spec Orphan 检测脚本 SHALL 实现 2 级回退路径检测
 
@@ -49,4 +53,3 @@ TBD - created by archiving change doc-governance-batch1. Update Purpose after ar
 
 - **WHEN** 以 `--dry-run` 运行，状态文件为空
 - **THEN** 脚本输出预期会标记的 orphan 列表，不写入状态文件
-

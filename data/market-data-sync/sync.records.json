@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-06-23T02:49:14.058Z",
+  "lastUpdated": "2026-06-23T15:02:07.125Z",
   "records": [
     {
       "id": "session_1781684053718_qz70c5",
@@ -56,7 +56,7 @@
       }
     },
     {
-      "id": "session_1781702079930_7z5l2a",
+      "id": "session_1782207410228_ijmqq2",
       "userId": null,
       "params": {
         "exchange": "OKX",
@@ -67,11 +67,11 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1781702079930,
-      "updatedAt": 1781702088677,
+      "startedAt": 1782207410228,
+      "updatedAt": 1782207852388,
       "progress": {
-        "totalRows": 0,
-        "durationMs": 8720
+        "totalRows": 24388,
+        "durationMs": 442095
       }
     },
     {
@@ -94,7 +94,7 @@
       }
     },
     {
-      "id": "session_1782182490727_c0o9ge",
+      "id": "session_1782223053061_51gdkf",
       "userId": null,
       "params": {
         "exchange": "OKX",
@@ -105,11 +105,11 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1782182490727,
-      "updatedAt": 1782182954058,
+      "startedAt": 1782223053061,
+      "updatedAt": 1782223273019,
       "progress": {
-        "totalRows": 1550,
-        "durationMs": 463254
+        "totalRows": 6904,
+        "durationMs": 219880
       }
     },
     {
@@ -201,6 +201,25 @@
       "progress": {
         "totalRows": 6970,
         "durationMs": 589700
+      }
+    },
+    {
+      "id": "session_1782223308413_37973m",
+      "userId": null,
+      "params": {
+        "exchange": "OKX",
+        "intervals": [
+          "1D"
+        ],
+        "mode": "full",
+        "dataType": "kline"
+      },
+      "state": "completed",
+      "startedAt": 1782223308413,
+      "updatedAt": 1782226927125,
+      "progress": {
+        "totalRows": 227171,
+        "durationMs": 3618650
       }
     }
   ]

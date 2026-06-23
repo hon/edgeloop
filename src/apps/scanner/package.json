@@ -1,9 +1,0 @@
-{
-  "name": "@hon/edgeloop/scanner",
-  "version": "0.1.0",
-  "private": true,
-  "description": "⚠️ 已废弃 — Scanner 已迁移至 @hon/edgeloop/service-scanner（src/services/scanner/）",
-  "dependencies": {
-    "@hon/edgeloop/service-scanner": "workspace:*"
-  }
-}

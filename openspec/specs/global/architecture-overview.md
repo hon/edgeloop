@@ -1,6 +1,6 @@
 # 系统架构总览
 
-> 最后更新: 2026-06-22 | 版本: v7
+> 最后更新: 2026-06-23 | 版本: v8（新增 services/ 共享服务层 + 配置驱动市场模型）
 
 ---
 
@@ -39,6 +39,11 @@
 │  阶段二 (Phase 4)：渐进引入 AI——LLM 网关 → 工具路由 → Agent 循环         │
 │  Tech: TypeScript                                                     │
 ├──────────────────────────────────────────────────────────────────────┤
+│  services / 共享服务层                                                 │
+│  市场无关的业务流程编排，被所有市场共用。每个服务 = 独立 Fastify 进程     │
+│  Scanner、盘前评分、交易复盘等后端服务                                  │
+│  Tech: TypeScript                                                     │
+├──────────────────────────────────────────────────────────────────────┤
 │  strategy-signal / 策略与信号层                                       │
 │  策略注册、信号计算、技术形态识别。计算热点可下沉 Rust napi             │
 │  Tech: TypeScript + Rust (napi-rs)                                    │
@@ -68,12 +73,19 @@
 ```
 edgeloop/
 ├── src/
-│   ├── apps/
-│   │   ├── scanner/               ✅ Scanner 应用（消费 strategy-runner one-shot API）
-│   │   ├── dashboard/             ✅ Dashboard 仪表盘
+│   ├── apps/                            # 市场专属 UI（各市场独立部署）
+│   │   ├── crypto/                📋 数字货币 Web UI（Scanner Dashboard 等，逐步迁移）
+│   │   ├── a-shares/              📋 A股 Web UI（占位）
+│   │   ├── dashboard/             ✅ Dashboard 仪表盘（逐步迁移至各市场）
 │   │   ├── chart/                 🔲 交易图表终端 (占位)
 │   │   ├── notebook/              🔲 Python Jupyter (占位)
 │   │   └── alerting/              🔲 告警系统 (占位)
+│   │
+│   ├── services/                         # 共享后端服务（市场无关，被所有市场共用）
+│   │   ├── scanner/               ✅ 多市场扫描后端服务（从 apps/scanner 迁入，代码不变）
+│   │   ├── premarket-scoring/     📋 盘前综合评分（规划）
+│   │   ├── trade-journal/         📋 交易记录复盘（规划）
+│   │   └── live-trading/          📋 实盘交易执行（规划）
 │   │
 │   ├── ai-orchestrator/
 │   │   ├── server/                 📋 Phase 2.2 建设 (Fastify + 硬编码路由)
@@ -81,7 +93,7 @@ edgeloop/
 │   │
 │   ├── strategy-signal/
 │   │   ├── strategy-runner/       ✅ 策略运行时框架（Continuous/One-shot 双模式、Indicator/Rule 分层）
-│   │   ├── scanner/               ✅ Scanner 后端服务（已迁移到 apps/scanner/）
+│   │   ├── scanner/               ✅ Scanner 后端服务（已迁移到 services/scanner/）
 │   │   ├── rules/                 🔲（规则已统一归入 strategy-runner）
 │   │   ├── agent-engine/          📋 Phase 2.1 建设 (TS 原型)
 │   │   └── backtester/            🔲 回测引擎 (占位)
@@ -117,7 +129,30 @@ edgeloop/
 
 > **目录纪律**：未实现的层用单文件 `README.md` 占位，描述职责和建设前置条件。子模块目录仅在进入对应 Phase 的 Sprint 时才创建，不与当前状态脱节。
 
-### 3.1 数据同步与消费流程
+### 3.1 配置驱动的市场模型
+
+`services/` 层的所有服务是**市场无关**的——它们通过 `source` 参数接收数据源标识，自身不做任何市场假设。市场定义集中在 `config/markets.json`：
+
+```jsonc
+{
+  "markets": {
+    "crypto": {
+      "enabled": true,
+      "sources": [{ "name": "okx", "type": "crypto" }],
+      "services": { "scanner": { "enabled": true, "defaultInterval": "1h" } }
+    },
+    "a-shares": {
+      "enabled": true,
+      "sources": [{ "name": "tickflow", "type": "a-stock" }, { "name": "pytdx", "type": "a-stock" }],
+      "services": { "scanner": { "enabled": true, "defaultInterval": "1D" } }
+    }
+  }
+}
+```
+
+**原则**：新增市场 = 加一段 JSON 配置，不改代码。配置变更需重启服务（热重载为未来优化项）。各服务启动时通过 `MARKET_CONFIG_PATH` 环境变量加载。
+
+### 3.2 数据同步与消费流程
 
 ```
 各平台 API ──→ sync-engine ──→ PgWriter ──→ PostgreSQL + TimescaleDB ──→ PgDataStore ──→ 消费者 (Scanner / Orchestrator / 未来回测等)
@@ -414,13 +449,14 @@ fn compute_risk(params: RiskParams) -> Result<RiskResult> {
 ### 静态依赖（编译期）
 
 ```
-apps → ai-orchestrator → strategy-signal → trading-engine → market-interface
-                                                             ↘→ data-storage
+apps → ai-orchestrator → services → strategy-signal → trading-engine → market-interface
+                                                                          ↘→ data-storage
 ```
 
 - 上层可 import 下层的类型和接口
 - **下层不能 import 上层的任何代码**
 - `ai-orchestrator` 可调用所有层暴露的工具
+- `services/` 层的服务通过 HTTP 调用下层（`strategy-signal`、`trading-engine` 等），不引入编译期依赖
 - `shared/` 被所有层引用，不能引用任何业务层
 
 ### 动态通信（运行时）
@@ -661,12 +697,12 @@ LLM 理解意图 → 规划工具调用 →
 
 | 层级 | 功能 | 状态 |
 |------|------|------|
-| apps | Scanner | ✅ 已实现（消费 strategy-runner one-shot API） |
 | apps | Dashboard | ✅ 已实现 |
+| services | Scanner | ✅ 已实现（多市场扫描后端，从 apps/scanner 迁入） |
 | ai-orchestrator | 普通编排 (Fastify + 硬编码路由) | 📋 Phase 2.2 |
 | ai-orchestrator | AI 能力 (LLM / Agent / 策略路由器) | ⬜ Phase 4 |
 | strategy-signal | Strategy Runner（Continuous/One-shot、Indicator/Rule） | ✅ 已实现 |
-| strategy-signal | Scanner + 7 条规则 | ✅ 已实现 → 迁移至 apps/scanner |
+| strategy-signal | Scanner + 7 条规则 | ✅ 已实现 → 迁移至 services/scanner |
 | strategy-signal | Agent Engine (决策引擎) | 📋 Phase 2.1 |
 | trading-engine | 订单管理 + Paper Broker + 风控 | 📋 Phase 2.2 |
 | market-interface | 数据抽象 + PgDataStore | ✅ 已实现 |

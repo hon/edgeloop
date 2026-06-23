@@ -2,6 +2,7 @@ packages:
   - src/apps/dashboard/web
   - src/apps/admin/web
   - src/apps/scanner
+  - src/services/*
   - src/strategy-signal/*
   - src/market-interface/*
   - src/market-interface/plugins/*

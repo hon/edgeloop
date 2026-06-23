@@ -2,40 +2,8 @@
   "name": "@hon/edgeloop/scanner",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
-    }
-  },
-  "files": [
-    "dist"
-  ],
-  "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
-    "start": "node dist/index.cjs",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
-  },
+  "description": "⚠️ 已废弃 — Scanner 已迁移至 @hon/edgeloop/service-scanner（src/services/scanner/）",
   "dependencies": {
-    "@fastify/static": "^9.1.3",
-    "@hon/edgeloop-types": "workspace:*",
-    "@hon/edgeloop/telemetry": "workspace:*",
-    "dotenv": "^17.4.2",
-    "fastify": "^5.3.2",
-    "wickra": "^0.5.8"
-  },
-  "devDependencies": {
-    "@types/node": "^22.19.20",
-    "tsup": "^8.4.0",
-    "typescript": "^6.0.0",
-    "vitest": "^4.0.0"
+    "@hon/edgeloop/service-scanner": "workspace:*"
   }
 }

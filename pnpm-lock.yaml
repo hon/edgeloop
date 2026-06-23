@@ -174,40 +174,6 @@ importers:
         specifier: ^4.1.8
         version: 4.1.9(@opentelemetry/api@1.9.1)(@types/node@22.20.0)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.20.0)(typescript@6.0.3))(vite@6.4.3(@types/node@22.20.0)(tsx@4.22.4))
 
-  src/apps/scanner:
-    dependencies:
-      '@fastify/static':
-        specifier: ^9.1.3
-        version: 9.1.3
-      '@hon/edgeloop-types':
-        specifier: workspace:*
-        version: link:../../shared/core-types
-      '@hon/edgeloop/telemetry':
-        specifier: workspace:*
-        version: link:../../shared/telemetry
-      dotenv:
-        specifier: ^17.4.2
-        version: 17.4.2
-      fastify:
-        specifier: ^5.3.2
-        version: 5.8.5
-      wickra:
-        specifier: ^0.5.8
-        version: 0.5.9
-    devDependencies:
-      '@types/node':
-        specifier: ^22.19.20
-        version: 22.20.0
-      tsup:
-        specifier: ^8.4.0
-        version: 8.5.1(postcss@8.5.15)(tsx@4.22.4)(typescript@6.0.3)
-      typescript:
-        specifier: ^6.0.0
-        version: 6.0.3
-      vitest:
-        specifier: ^4.0.0
-        version: 4.1.9(@opentelemetry/api@1.9.1)(@types/node@22.20.0)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.20.0)(typescript@6.0.3))(vite@6.4.3(@types/node@22.20.0)(tsx@4.22.4))
-
   src/data-storage/sync-engine:
     dependencies:
       '@hon/edgeloop-types':
@@ -251,6 +217,40 @@ importers:
       '@hon/edgeloop-types':
         specifier: workspace:*
         version: link:../../shared/core-types
+      '@types/node':
+        specifier: ^22.19.20
+        version: 22.20.0
+      tsup:
+        specifier: ^8.4.0
+        version: 8.5.1(postcss@8.5.15)(tsx@4.22.4)(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.0
+        version: 6.0.3
+      vitest:
+        specifier: ^4.0.0
+        version: 4.1.9(@opentelemetry/api@1.9.1)(@types/node@22.20.0)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.20.0)(typescript@6.0.3))(vite@6.4.3(@types/node@22.20.0)(tsx@4.22.4))
+
+  src/services/scanner:
+    dependencies:
+      '@fastify/static':
+        specifier: ^9.1.3
+        version: 9.1.3
+      '@hon/edgeloop-types':
+        specifier: workspace:*
+        version: link:../../shared/core-types
+      '@hon/edgeloop/telemetry':
+        specifier: workspace:*
+        version: link:../../shared/telemetry
+      dotenv:
+        specifier: ^17.4.2
+        version: 17.4.2
+      fastify:
+        specifier: ^5.3.2
+        version: 5.8.5
+      wickra:
+        specifier: ^0.5.8
+        version: 0.5.9
+    devDependencies:
       '@types/node':
         specifier: ^22.19.20
         version: 22.20.0

@@ -13,9 +13,10 @@ interface Props {
   retryAttempt?: number
   maxRetries?: number
   needsManualRetry?: boolean
+  scanCompleted?: boolean
 }
 
-const ScanResult: FC<Props> = ({ matched, scanning, error, total = 0, scanned = 0, matchedCount = 0, onRetry, autoRetrying, retryAttempt = 0, maxRetries = 0, needsManualRetry }) => {
+const ScanResult: FC<Props> = ({ matched, scanning, error, total = 0, scanned = 0, matchedCount = 0, onRetry, autoRetrying, retryAttempt = 0, maxRetries = 0, needsManualRetry, scanCompleted = false }) => {
   if (error) {
     return (
       <div className="scan-result">
@@ -29,6 +30,13 @@ const ScanResult: FC<Props> = ({ matched, scanning, error, total = 0, scanned = 
     )
   }
   if (scanning) {
+    if (total === 0 && !autoRetrying) {
+      return (
+        <div className="scan-progress">
+          <span className="progress-text connecting">正在连接扫描服务...</span>
+        </div>
+      )
+    }
     const percent = total > 0 ? Math.round((scanned / total) * 100) : 0
     return (
       <div className="scan-progress" role="progressbar" aria-label="扫描进度" aria-valuenow={scanned} aria-valuemin={0} aria-valuemax={total}>
@@ -44,30 +52,45 @@ const ScanResult: FC<Props> = ({ matched, scanning, error, total = 0, scanned = 
       </div>
     )
   }
-  if (matched.length === 0) return null
 
-  return (
-    <div className="scan-result">
-      <label className="section-label">
-        扫描结果（{matched.length} 个匹配）
-      </label>
-      <div className="result-list">
-        {matched.map((item) => (
-          <div key={item.symbol} className="result-item">
-            <div className="result-info">
-              <span className="result-symbol">{item.symbol}</span>
-              <span className="result-name">{item.name}</span>
+  // 有匹配时始终渲染结果
+  if (matched.length > 0) {
+    return (
+      <div className="scan-result">
+        <label className="section-label">
+          扫描结果（{matched.length} 个匹配）
+        </label>
+        <div className="result-list">
+          {matched.map((item) => (
+            <div key={item.symbol} className="result-item">
+              <div className="result-info">
+                <span className="result-symbol">{item.symbol}</span>
+                <span className="result-name">{item.name}</span>
+              </div>
+              <div className="result-evidence">
+                {Object.entries(item.evidence).map(([key, val]) => (
+                  <span key={key} className="evidence-tag">{val}</span>
+                ))}
+              </div>
             </div>
-            <div className="result-evidence">
-              {Object.entries(item.evidence).map(([key, val]) => (
-                <span key={key} className="evidence-tag">{val}</span>
-              ))}
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
-    </div>
-  )
+    )
+  }
+
+  // 扫描完成无线索（scanCompleted 区分"从未扫描"和"扫描完成"）
+  if (scanCompleted) {
+    return (
+      <div className="scan-result">
+        <div className="empty-result">
+          扫描完成，没有匹配标的
+        </div>
+      </div>
+    )
+  }
+
+  return null
 }
 
 export default ScanResult

@@ -1,5 +1,6 @@
 packages:
   - src/apps/dashboard/web
+  - src/apps/crypto/web
   - src/apps/admin/web
   - src/services/*
   - src/strategy-signal/*

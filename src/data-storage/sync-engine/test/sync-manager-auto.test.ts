@@ -19,6 +19,7 @@ const mockDbWriter: DbWriter = {
   insertPytdxFinancial: vi.fn().mockResolvedValue(undefined),
   insertPytdxXdxr: vi.fn().mockResolvedValue(undefined),
   insertPytdxCategory: vi.fn().mockResolvedValue(undefined),
+  getMaxTimestamp: vi.fn().mockResolvedValue(0),
 }
 
 class MockCryptoSource implements SyncSource {

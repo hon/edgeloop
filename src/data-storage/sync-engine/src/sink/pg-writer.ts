@@ -335,8 +335,9 @@ export class PgWriter implements DbWriter {
   async getMaxTimestamp(exchange: string, symbol: string, interval: string): Promise<number | null> {
     const aStockSources = ['TICKFLOW', 'PYTDX']
     if (aStockSources.includes(exchange)) {
+      // kline_a 的时间字段为 date_closed (DATE 类型)，需转换为 Unix ms
       const rows = await this.sql<{ max_ts: number | null }[]>`
-        SELECT MAX(timestamp_start) AS max_ts
+        SELECT MAX(EXTRACT(EPOCH FROM date_closed) * 1000)::bigint AS max_ts
         FROM kline_a
         WHERE instrument_id = ${symbol}
           AND interval = ${interval}

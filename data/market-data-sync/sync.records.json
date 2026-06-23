@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-06-19T13:11:50.836Z",
+  "lastUpdated": "2026-06-23T02:49:14.058Z",
   "records": [
     {
       "id": "session_1781684053718_qz70c5",
@@ -94,7 +94,7 @@
       }
     },
     {
-      "id": "session_1781874276990_co039i",
+      "id": "session_1782182490727_c0o9ge",
       "userId": null,
       "params": {
         "exchange": "OKX",
@@ -105,11 +105,11 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1781874276990,
-      "updatedAt": 1781874710835,
+      "startedAt": 1782182490727,
+      "updatedAt": 1782182954058,
       "progress": {
-        "totalRows": 392,
-        "durationMs": 433717
+        "totalRows": 1550,
+        "durationMs": 463254
       }
     },
     {
@@ -151,7 +151,7 @@
       }
     },
     {
-      "id": "session_1781777237886_p12o4r",
+      "id": "session_1782133082434_046p9z",
       "userId": null,
       "params": {
         "exchange": "PYTDX",
@@ -162,11 +162,45 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1781777237886,
-      "updatedAt": 1781777260951,
+      "startedAt": 1782133082434,
+      "updatedAt": 1782135377100,
       "progress": {
-        "totalRows": 0,
-        "durationMs": 23028
+        "totalRows": 27897,
+        "durationMs": 2294583
+      }
+    },
+    {
+      "id": "session_1782140127334_8kfp82",
+      "userId": null,
+      "params": {
+        "exchange": "PYTDX",
+        "intervals": [
+          "1D"
+        ],
+        "mode": "incremental",
+        "dataType": "kline"
+      },
+      "state": "running",
+      "startedAt": 1782140127334,
+      "updatedAt": 1782140127334
+    },
+    {
+      "id": "session_1782181168724_79ccb5",
+      "userId": null,
+      "params": {
+        "exchange": "OKX",
+        "intervals": [
+          "4h"
+        ],
+        "mode": "incremental",
+        "dataType": "kline"
+      },
+      "state": "completed",
+      "startedAt": 1782181168724,
+      "updatedAt": 1782181758501,
+      "progress": {
+        "totalRows": 6970,
+        "durationMs": 589700
       }
     }
   ]

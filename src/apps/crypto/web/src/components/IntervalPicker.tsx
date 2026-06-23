@@ -5,14 +5,13 @@ interface Props {
   onChange: (interval: string) => void
 }
 
+/** OKX 数据源支持的 K 线周期（与 data/market-data-sync/sync.config.json 保持一致） */
 const INTERVALS = [
-  { value: '5m', label: '5m' },
+  { value: '3m', label: '3m' },
   { value: '15m', label: '15m' },
-  { value: '30m', label: '30m' },
   { value: '1h', label: '1h' },
   { value: '4h', label: '4h' },
   { value: '1D', label: '1D' },
-  { value: '1W', label: '1W' },
 ]
 
 const IntervalPicker: FC<Props> = ({ value, onChange }) => (

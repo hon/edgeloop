@@ -67,11 +67,17 @@ describe('performScanStreamed', () => {
     vi.unstubAllGlobals()
   })
 
-  it('每个 symbol 都调用 onProgress', async () => {
-    vi.mocked(fetch).mockResolvedValue(mockFetch({
-      matched: [{ symbol: 'TEST:A', signals: [] }],
-      durationMs: 100,
-    } as any))
+  it('逐标的扫描并推送进度，仅匹配的标的触发 onMatched', async () => {
+    // 模拟逐标的 Runner 调用：只有 TEST:A 匹配，其余返回空
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(mockFetch({
+        matched: [{ symbol: 'TEST:A', signals: [{ ruleId: 'rsi-oversold', evidence: 'RSI=28', ruleName: 'RSI超卖', verdict: 'LONG', confidence: 0.9, params: {}, evaluatedAt: Date.now() }] }],
+        durationMs: 100,
+      } as any))
+      .mockResolvedValue(mockFetch({
+        matched: [],
+        durationMs: 100,
+      } as any))
 
     const onProgress = vi.fn()
     const onMatched = vi.fn()
@@ -86,5 +92,35 @@ describe('performScanStreamed', () => {
 
     expect(onProgress).toHaveBeenCalledTimes(3)
     expect(onMatched).toHaveBeenCalledTimes(1)
+    expect(onMatched).toHaveBeenCalledWith(expect.objectContaining({ symbol: 'TEST:A' }))
+  })
+
+  it('单个标的扫描失败不中断整体流程', async () => {
+    // TEST:B 的 Runner 调用返回 500，其余正常
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(mockFetch({
+        matched: [{ symbol: 'TEST:A', signals: [] }],
+        durationMs: 100,
+      } as any))
+      .mockRejectedValueOnce(new Error('Runner 500'))
+      .mockResolvedValueOnce(mockFetch({
+        matched: [{ symbol: 'TEST:C', signals: [] }],
+        durationMs: 100,
+      } as any))
+
+    const onProgress = vi.fn()
+    const onMatched = vi.fn()
+
+    const count = await performScanStreamed(undefined, {
+      symbols: ['TEST:A', 'TEST:B', 'TEST:C'],
+      interval: '1D',
+      from: 100,
+      to: 200,
+      rules: [{ type: 'rsi-oversold', params: {} }],
+    }, { onProgress, onMatched })
+
+    expect(onProgress).toHaveBeenCalledTimes(3)
+    expect(onMatched).toHaveBeenCalledTimes(2) // TEST:A + TEST:C
+    expect(count).toBe(2)
   })
 })

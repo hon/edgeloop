@@ -8,11 +8,12 @@ afterEach(() => cleanup())
 describe('IntervalPicker', () => {
   it('渲染所有周期选项', () => {
     render(<IntervalPicker value="1D" onChange={() => {}} />)
-    expect(screen.getByText('5m')).toBeInTheDocument()
+    expect(screen.getByText('3m')).toBeInTheDocument()
+    expect(screen.getByText('15m')).toBeInTheDocument()
     expect(screen.getByText('1h')).toBeInTheDocument()
+    expect(screen.getByText('4h')).toBeInTheDocument()
     expect(screen.getByText('1D')).toBeInTheDocument()
-    expect(screen.getByText('1W')).toBeInTheDocument()
-    expect(screen.getAllByRole('button')).toHaveLength(7)
+    expect(screen.getAllByRole('button')).toHaveLength(5)
   })
 
   it('当前选中的按钮有 active class', () => {

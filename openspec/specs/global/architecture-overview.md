@@ -74,7 +74,7 @@
 edgeloop/
 ├── src/
 │   ├── apps/                            # 市场专属 UI（各市场独立部署）
-│   │   ├── crypto/                📋 数字货币 Web UI（Scanner Dashboard 等，逐步迁移）
+│   │   ├── crypto/                ✅ 数字货币 Web UI（Scanner Dashboard 已移植）
 │   │   ├── a-shares/              📋 A股 Web UI（占位）
 │   │   ├── dashboard/             ✅ Dashboard 仪表盘（逐步迁移至各市场）
 │   │   ├── chart/                 🔲 交易图表终端 (占位)
@@ -698,6 +698,7 @@ LLM 理解意图 → 规划工具调用 →
 | 层级 | 功能 | 状态 |
 |------|------|------|
 | apps | Dashboard | ✅ 已实现 |
+| apps | Crypto Scanner | ✅ 已实现（数字货币 Scanner UI，OKX 数据源） |
 | services | Scanner | ✅ 已实现（多市场扫描后端，从 apps/scanner 迁入） |
 | ai-orchestrator | 普通编排 (Fastify + 硬编码路由) | 📋 Phase 2.2 |
 | ai-orchestrator | AI 能力 (LLM / Agent / 策略路由器) | ⬜ Phase 4 |

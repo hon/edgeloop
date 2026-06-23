@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import IntervalPicker from './components/IntervalPicker'
 import RulePicker from './components/RulePicker'
 import ScanButton from './components/ScanButton'
 import ScanResult from './components/ScanResult'
@@ -8,6 +9,7 @@ import type { RuleMeta, MatchedSymbol } from './types'
 
 const ScannerPage = () => {
   const source = 'okx'
+  const [interval, setInterval] = useState('1D')
   const [rules, setRules] = useState<RuleMeta[]>([])
   const [selectedRule, setSelectedRule] = useState('')
   const [rulesLoading, setRulesLoading] = useState(true)
@@ -36,7 +38,7 @@ const ScannerPage = () => {
     setLocalError(null)
 
     await new Promise<void>((resolve, reject) => {
-      scanAllStream({ source, ruleType: selectedRule }, {
+      scanAllStream({ source, ruleType: selectedRule, interval }, {
         onProgress: (p) => {
           setScanned(p.scanned)
           setTotal(p.total)
@@ -53,7 +55,7 @@ const ScannerPage = () => {
 
     setScanCompleted(true)
     return [...matchedRef.current]
-  }, [selectedRule])
+  }, [selectedRule, interval])
 
   // useApiCall manages loading / autoRetrying / error / needsManualRetry for the scan lifecycle
   const { state, execute, reset } = useApiCall(fetcher, {
@@ -86,6 +88,7 @@ const ScannerPage = () => {
         <p className="app-subtitle">加密货币市场扫描器 · OKX</p>
       </header>
       <main className="app-main">
+        <IntervalPicker value={interval} onChange={setInterval} />
         <RulePicker
           rules={rules}
           selected={selectedRule}

@@ -123,7 +123,7 @@ export interface StreamCallbacks {
  * @param callbacks - 事件回调
  */
 export async function scanAllStream(
-  options: { source: string; ruleType: string },
+  options: { source: string; ruleType: string; interval?: string },
   callbacks: StreamCallbacks,
 ): Promise<void> {
   const { onProgress, onMatched, onComplete, onError } = callbacks
@@ -135,6 +135,7 @@ export async function scanAllStream(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           source: options.source,
+          interval: options.interval ?? '1D',
           rules: [{ type: options.ruleType, params: {} }],
         }),
       })

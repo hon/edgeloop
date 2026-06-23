@@ -127,6 +127,16 @@ export interface DbWriter {
   insertPytdxCategory(rows: PytdxCategoryRow[]): Promise<void>
 
   /**
+   * 查询指定标的指定周期在 DB 中的最大时间戳。
+   *
+   * @param exchange - 交易所名称（crypto）或数据源名称（A 股）
+   * @param symbol - 交易对或证券代码
+   * @param interval - K 线周期
+   * @returns 最大 timestamp_start 值（Unix ms），无数据时返回 null
+   */
+  getMaxTimestamp(exchange: string, symbol: string, interval: string): Promise<number | null>
+
+  /**
    * 关闭数据库连接。
    *
    * 关闭后不可再调用写入方法。

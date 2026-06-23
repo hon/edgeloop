@@ -323,6 +323,39 @@ export class PgWriter implements DbWriter {
   }
 
   /**
+   * 查询指定标的指定周期在 DB 中的最大时间戳。
+   *
+   * Crypto 数据查 kline_crypto，A 股查 kline_a。
+   *
+   * @param exchange - 交易所/数据源名称
+   * @param symbol - 交易对/证券代码
+   * @param interval - K 线周期
+   * @returns 最大 timestamp_start，无数据返回 null
+   */
+  async getMaxTimestamp(exchange: string, symbol: string, interval: string): Promise<number | null> {
+    const aStockSources = ['TICKFLOW', 'PYTDX']
+    if (aStockSources.includes(exchange)) {
+      // kline_a 的时间字段为 date_closed (DATE 类型)，需转换为 Unix ms
+      const rows = await this.sql<{ max_ts: number | null }[]>`
+        SELECT MAX(EXTRACT(EPOCH FROM date_closed) * 1000)::bigint AS max_ts
+        FROM kline_a
+        WHERE instrument_id = ${symbol}
+          AND interval = ${interval}
+          AND data_source = ${exchange}
+      `
+      return rows[0]?.max_ts != null ? Number(rows[0].max_ts) : null
+    }
+    const rows = await this.sql<{ max_ts: number | null }[]>`
+      SELECT MAX(timestamp_start) AS max_ts
+      FROM kline_crypto
+      WHERE exchange = ${exchange}
+        AND symbol = ${symbol}
+        AND interval = ${interval}
+    `
+    return rows[0]?.max_ts != null ? Number(rows[0].max_ts) : null
+  }
+
+  /**
    * 关闭数据库连接。
    *
    * 调用后不可再执行写入操作。

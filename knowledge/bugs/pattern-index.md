@@ -2,7 +2,7 @@
 
 > **目的**：按根因模式分类已知 Bug，让 AI 在排查时能识别同类问题。
 >
-> 最后更新: 2026-06-22
+> 最后更新: 2026-06-23
 
 ## 模式索引
 
@@ -13,6 +13,7 @@
 | 003 | [静默提前返回阻断数据路径](#bug-003静默提前返回阻断数据路径) | PYTDX 增量同步始终返回空，无报错无数据写入 | `fetchKlines` 中 `if (_from > 0) return []` guard clause 静默阻断增量路径 | 数据管道 |
 | 004 | [调用链配置传播缺口导致修复失效](#bug-004调用链配置传播缺口导致修复失效) | A 股收盘后 `estimatedMissingBars` 与 BUG-002 相同症状，尽管 `getEffectiveNow()` 已实现 | 调用方未传递 autoSync 配置给 `aggregateIntervalStatus` | 数据管道、编排与AI → ✅ 已修复 |
 | 005 | [跨日时间窗口截断导致待同步归零](#bug-005跨日时间窗口截断导致待同步归零) | A 股收盘后待同步显示为 0，即使上一个交易日数据尚未同步 | clamp 逻辑只检查 bar 是否在收盘时间后，未检查 bar 是否来自当天 | 编排与AI、数据管道 → ✅ 已根本修复（fix-a-stock-pending-bars-algorithm） |
+| 006 | [状态真相源与持久化层分离导致漂移](#bug-006状态真相源与持久化层分离导致漂移) | 增量同步"正常运行"但 PG 中大部分标的数据缺失 | state 文件与 DB 平行作为进度真相源，无事务性保证（PG 重置、中断、个别失败后漂移） | 数据管道、编排与AI → ✅ 已根本修复（db-driven-sync-state） |
 
 ## 添加规则
 
@@ -84,3 +85,22 @@
 - **关联修复**：`src/ai-orchestrator/server/src/routes/admin.ts` — `aggregateIntervalStatus()` 新增 `lastBarDay === todayDay` 检查
 - **关联经验**：[lesson-014](../lessons/lesson-014-market-aware-time.md)
 - **影响领域**：[编排与AI](../INDEX.md#领域编排与-ai-orchestration)、[数据管道](../INDEX.md#领域数据管道-data-pipeline)
+
+### BUG-006：状态真相源与持久化层分离导致漂移
+
+- **症状**：增量同步"正常运行"，管理后台显示进度正常推进，但 PG 中对应标的的实际行数远少于预期。具体受害案例（OKX 1D，2026-06-22 复盘）：state 记录每个标的已同步到 2026-06-12，但 PG 中仅 BTC/ETH 有完整数据，其余 386 个标的仅有 4 根日线。
+- **根因**：`SyncManager` 历史上使用 `sync.state.json` 文件作为"已同步时间戳"的**决策真相源**，PG 作为**事后写入目标**——两个真相源记录同一事实但无事务性绑定。漂移路径有四：
+  1. **PG 容器被重建** — `docker compose down -v` 清空数据卷后，state 文件未同步删除，增量从旧时间戳开始，跳过所有"已同步"历史数据
+  2. **同步中途中断** — 中断前已处理的 symbol 写入了新时间戳，中断后未处理的 symbol 仍保留旧时间戳，重启后只增量未完成的
+  3. **个别失败变永久跳过** — 某标的某周期 API 临时故障后写入了错误 state，后续增量永远跨过该缺口
+  4. **管理后台显示失真** — admin 页面从 state 计算行数而非 `COUNT(*)`，运维误判同步健康度
+- **修复原则**：
+  1. **进度/状态决策点必须从持久化层（DB）派生**——DB 是事实唯一持有者；JSON state 文件、内存变量都是派生数据
+  2. **派生数据与源数据之间的不一致是必然**——架构上必须接受"派生数据可能过期"，保证关键决策不依赖过期数据
+  3. **`DbWriter` 接口扩展** `getMaxTimestamp(exchange, symbol, interval): Promise<number | null>`，从 PG 直接 `SELECT MAX(timestamp_start)`
+  4. **`SyncManager.syncSymbol` 改用** `db.getMaxTimestamp(...)` 替换 `state.getLastTimestamp(...)`，state 文件**继续写入但仅作展示缓存**
+  5. **管理后台/监控指标的真相源**应与决策真相源保持一致——两者都用 DB 避免"看板上显示正常但实际数据缺失"
+- **关联修复**：`src/data-storage/sync-engine/src/sink/types.ts` — `DbWriter` 接口新增 `getMaxTimestamp`；`src/data-storage/sync-engine/src/sink/pg-writer.ts:335-356` — 实现 `getMaxTimestamp`（查 `kline_crypto` 和 `kline_a`）；`src/data-storage/sync-engine/src/sync-manager.ts` — `syncSymbol` 改用 `db.getMaxTimestamp`
+- **关联经验**：[lesson-021](../lessons/lesson-021-single-source-of-truth-for-sync-state.md)
+- **关联 spec**：[data-storage--sync-engine--db-driven-sync](../../openspec/changes/archive/2026-06-23-db-driven-sync-state/specs/data-storage--sync-engine--db-driven-sync/spec.md)
+- **影响领域**：[数据管道](../INDEX.md#领域数据管道-data-pipeline)、[编排与AI](../INDEX.md#领域编排与-ai-orchestration)

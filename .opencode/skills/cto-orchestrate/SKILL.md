@@ -4,7 +4,7 @@ description: 当用户提出功能需求、改动请求、新功能想法或报�
 category: code-quality-review
 status: active
 created: 2026-06-08
-updated: 2026-06-18
+updated: 2026-06-24
 ---
 
 # CTO 工作流编排
@@ -167,6 +167,40 @@ updated: 2026-06-18
    - 删除临时分支：`git branch -d <branch-name>`
    - 如果使用了 worktree，确认 worktree 已清理
    - 如果变更涉及 OpenSpec 记录的 Bug 追踪条目，使用 `/opsx-archive` 归档
+
+6. **编译与部署**（归档后或合并后执行）
+
+   根据变更涉及的文件类型，自动判断哪些编译/重启步骤是必要的：
+
+   ```bash
+   # 获取变更文件列表
+   CHANGED=$(git diff --name-only main...HEAD 2>/dev/null || git diff --name-only HEAD~1)
+   ```
+
+   ### 判断矩阵
+
+   | 变更涉及的文件模式 | 需要执行的操作 |
+   |-------------------|---------------|
+   | `src/**/web/**` 或 `src/shared/ui/**` | 编译前端（`pnpm --filter <package> build`） |
+   | `src/services/**` | 重启 Scanner 服务 |
+   | `src/strategy-signal/**/server/**` 或 `src/strategy-signal/**/dist/**` | 编译 + 重启 Strategy Runner |
+   | `src/ai-orchestrator/**` | 重启 Orchestrator（`pm2 restart orchestrator`） |
+   | `src/market-interface/**` | 重启相关数据服务 |
+   | `src/data-storage/**` | 重启相关数据服务 |
+   | `pnpm-lock.yaml` 或 `package.json` | `pnpm install` |
+
+   **执行步骤**：
+
+   a. 从 `git diff --name-only` 提取变更文件列表
+   b. 对照判断矩阵，标记需要执行的操作（去重）
+   c. 按以下顺序依次执行：
+      1. `pnpm install`（仅当依赖变更时）
+      2. `pnpm --filter <package> build`（仅当前端文件变更时）
+      3. `pnpm --filter <package> build` + 重启服务（仅当后端文件变更时）
+   d. 启动/重启服务后，验证关键端口是否在监听
+   e. **如果服务启动失败** → 报告错误日志，提示用户手动排查，不阻塞其他步骤
+
+   > **原则**：删繁就简。无事可做就不做，有事做就按需做。不要无差别全量编译重启。
 
 ## Bug → 功能缺失 切换规则
 
@@ -336,7 +370,41 @@ updated: 2026-06-18
    
    > **注意**：`/opsx-archive` 现在包含自动清理步骤 — 删除本地 `opsx/` 分支、询问删除远程分支、清理 worktree 残留。归档完成后无需手动清理。
 
-6. **输出标准化完工报告**（归档后）
+6. **编译与部署**（归档后执行）
+
+   根据变更涉及的文件类型，自动判断哪些编译/重启步骤是必要的：
+
+   ```bash
+   # 获取变更文件列表
+   CHANGED=$(git diff --name-only main...HEAD 2>/dev/null || git diff --name-only HEAD~1)
+   ```
+
+   ### 判断矩阵
+
+   | 变更涉及的文件模式 | 需要执行的操作 |
+   |-------------------|---------------|
+   | `src/**/web/**` 或 `src/shared/ui/**` | 编译前端（`pnpm --filter <package> build`） |
+   | `src/services/**` | 重启 Scanner 服务 |
+   | `src/strategy-signal/**/server/**` 或 `src/strategy-signal/**/dist/**` | 编译 + 重启 Strategy Runner |
+   | `src/ai-orchestrator/**` | 重启 Orchestrator（`pm2 restart orchestrator`） |
+   | `src/market-interface/**` | 重启相关数据服务 |
+   | `src/data-storage/**` | 重启相关数据服务 |
+   | `pnpm-lock.yaml` 或 `package.json` | `pnpm install` |
+
+   **执行步骤**：
+
+   a. 从 `git diff --name-only` 提取变更文件列表
+   b. 对照判断矩阵，标记需要执行的操作（去重）
+   c. 按以下顺序依次执行：
+      1. `pnpm install`（仅当依赖变更时）
+      2. `pnpm --filter <package> build`（仅当前端文件变更时）
+      3. `pnpm --filter <package> build` + 重启服务（仅当后端文件变更时）
+   d. 启动/重启服务后，验证关键端口是否在监听
+   e. **如果服务启动失败** → 报告错误日志，提示用户手动排查，不阻塞其他步骤
+
+   > **原则**：删繁就简。无事可做就不做，有事做就按需做。不要无差别全量编译重启。
+
+7. **输出标准化完工报告**（部署后）
    向用户展示以下格式的变更总结：
 
    ```markdown
@@ -352,11 +420,12 @@ updated: 2026-06-18
    | 📑 **Tasks** — N 个 step 的实施计划 | ✅ |
    | 💻 **Implementation** — N 个文件修改，N 行新增 | ✅ |
    | 🧪 **Tests** — N tests, N passed | ✅ |
-     | 🔍 **Code Review** — N Critical + N Important + N Minor | 全部修复/无需修复 |
-     | 📚 **Knowledge Curator** — 文档同步 + 知识层维护 + 轻型治理扫描 | 见下方详情 |
-     | 🔀 **Merge** — `opsx/<name>` → `main` | ✅ |
-    | 🧹 **Cleanup** — 本地分支/远程分支/worktree | ✅ |
-    | 📦 **Archive** — 已归档到 `openspec/changes/archive/YYYY-MM-DD-<name>/` | ✅ |
+   | 🔍 **Code Review** — N Critical + N Important + N Minor | 全部修复/无需修复 |
+   | 📚 **Knowledge Curator** — 文档同步 + 知识层维护 + 轻型治理扫描 | 见下方详情 |
+   | 🔀 **Merge** — `opsx/<name>` → `main` | ✅ |
+   | 🧹 **Cleanup** — 本地分支/远程分支/worktree | ✅ |
+   | 📦 **Archive** — 已归档到 `openspec/changes/archive/YYYY-MM-DD-<name>/` | ✅ |
+   | 🚀 **Build & Deploy** — 前端编译 + 后端服务重启 | 见下方详情 |
 
    ### 核心交付
 
@@ -368,6 +437,7 @@ updated: 2026-06-18
     - 核心交付要抓"用户最关心的东西"——CLI 新增了什么参数、API 新增了什么方法、配置怎么用
     - 如果 knowledge-curator 在报告中标注了经验升格建议，也要在报告中注明
     - **Knowledge Curator** 项：knowledge-curator subagent 在 code-reviewer 通过后自动运行，涵盖 README 同步、architecture-overview 检查、知识层维护（bugs/lessons/change-index/INDEX.md/domains）、经验捕获。详情见 subagent 返回的结构化报告。
+    - **Build & Deploy** 项：根据变更文件类型自动判断需要编译的包和需要重启的服务。编译结果（成功/失败）和端口验证结果在此列出。无相关变更则标记为"无需操作"。
 
 ---
 

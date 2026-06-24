@@ -2,7 +2,7 @@
 
 > **目的**：按根因模式分类已知 Bug，让 AI 在排查时能识别同类问题。
 >
-> 最后更新: 2026-06-23
+> 最后更新: 2026-06-24（新增 BUG-007：postgres.js 多行 INSERT 超过 PG 参数上限）
 
 ## 模式索引
 
@@ -14,6 +14,20 @@
 | 004 | [调用链配置传播缺口导致修复失效](#bug-004调用链配置传播缺口导致修复失效) | A 股收盘后 `estimatedMissingBars` 与 BUG-002 相同症状，尽管 `getEffectiveNow()` 已实现 | 调用方未传递 autoSync 配置给 `aggregateIntervalStatus` | 数据管道、编排与AI → ✅ 已修复 |
 | 005 | [跨日时间窗口截断导致待同步归零](#bug-005跨日时间窗口截断导致待同步归零) | A 股收盘后待同步显示为 0，即使上一个交易日数据尚未同步 | clamp 逻辑只检查 bar 是否在收盘时间后，未检查 bar 是否来自当天 | 编排与AI、数据管道 → ✅ 已根本修复（fix-a-stock-pending-bars-algorithm） |
 | 006 | [状态真相源与持久化层分离导致漂移](#bug-006状态真相源与持久化层分离导致漂移) | 增量同步"正常运行"但 PG 中大部分标的数据缺失 | state 文件与 DB 平行作为进度真相源，无事务性保证（PG 重置、中断、个别失败后漂移） | 数据管道、编排与AI → ✅ 已根本修复（db-driven-sync-state） |
+| 007 | [postgres.js 多行 INSERT 超过 PG 参数上限](#bug-007postgres-js-多行-insert-超过-pg-参数上限) | `MAX_PARAMETERS_EXCEEDED: Max number of parameters (65534) exceeded`，同步流程正常但写入 PG 失败 | postgres.js 将每行每列转为 SQL 参数，大批量数据 × 列数 > 65534 触发 PG 硬限制 | 数据管道 |
+
+### BUG-007：postgres.js 多行 INSERT 超过 PG 参数上限
+
+- **症状**：同步流程正常（数据源成功返回、分页循环正常工作），但调用 `PgWriter.insertAStock()` 时抛出 `MAX_PARAMETERS_EXCEEDED: Max number of parameters (65534) exceeded`。具体表现为目标标的开始同步后立即报错退出，同步后续标的也无法继续。
+- **根因**：postgres.js 的 `this.sql(values, ...columns)` 将每行对象的每个属性转为独立 SQL 参数（`$1, $2, ..., $N`）。PostgreSQL 硬限制每个查询最多 **65534** 个参数。当单次 INSERT 行数 × 列数 > 65534 时，PG 拒接该查询。PytdxAdapter.fetchKlines() 对 `1D` 周期返回最多 5000 行 × 14 列 = 70000 参数，触发此限制。
+- **修复原则**：
+  1. 所有 postgres.js 多行 INSERT 在组装 SQL 前必须按参数数分批：每批行数 = `floor(安全上限 / columnsPerRow)`
+  2. PostgreSQL 参数硬限制 65534，留 50% 余量，安全上限设为 30000
+  3. 此限制具通用性——任何调用 insertXxx 传入大量行的路径都可能触发，不应只修复特定 insert 方法
+  4. 工具函数 `chunkRows<T>(rows, columnsPerRow)` 可复用，batch chaining 是纯防御性逻辑，不影响正确性
+- **关联修复**：`src/data-storage/sync-engine/src/sink/pg-writer.ts` — 新增 `MAX_PG_PARAMS = 30000` + `chunkRows()` 工具函数，全部 7 个 insert 方法改用分批写入
+- **关联经验**：[lesson-026](../lessons/lesson-026-postgres-js-max-parameters-exceeded.md)
+- **影响领域**：[数据管道](../INDEX.md#领域数据管道-data-pipeline)
 
 ## 添加规则
 

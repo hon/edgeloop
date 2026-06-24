@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-06-23
+> 最后更新: 2026-06-24（新增 lesson-026：postgres.js 多行 INSERT 超过 PG 参数上限）
 
 ## 经验索引
 
@@ -32,6 +32,9 @@
 | 022 | [postgres.js BIGINT 默认返回 string 隐式拼接陷阱](./lesson-022-postgres-js-bigint-string-context.md) | postgres-js-bigint-string | BIGINT 算术上下文触发字符串拼接而非加法，必须显式 `Number()` | data-pipeline |
 | 023 | [PG 字符串比较区分大小写，DB 边界必须统一规范化](./lesson-023-db-string-case-sensitivity.md) | db-string-case-sensitivity | PG = 区分大小写，前端传 'okx' 但 PG 存 'OKX'，DB 边界统一转大写 | data-pipeline |
 | 024 | [Vite 需 resolve.alias 才能解析 workspace 包的 TS 源码](./lesson-024-vite-workspace-ts-source-alias.md) | vite-workspace-resolution | Vite 不认 workspace 包 exports 指向 .ts 文件，每消费端需手动加 alias | architecture |
+| 025 | [Zigzag 与项目 Wilder ATR 算法的语义不兼容](./lesson-025-zigzag-wilder-atr-semantic-mismatch.md) | indicator-semantic-mismatch | Zigzag 需快速响应的指标，项目 Wilder 平滑滞后膨胀导致零摆动点 | strategy-signal |
+| 026 | [postgres.js 多行 INSERT 超过 PG 参数上限](./lesson-026-postgres-js-max-parameters-exceeded.md) | postgres-js-batch-parameter-limit | postgres.js 将每行每列转为 SQL 参数，大批量数据 × 列数 > 65534 触发 PG 硬限制 | data-pipeline |
+
 
 ## 添加规则
 
@@ -42,3 +45,5 @@
 3. 在上方索引表中追加一行
 4. 在 `knowledge/INDEX.md` 对应领域条目的「已知陷阱」小节追加链接
 5. 如果该经验被第二次遇到 → 考虑升格为 skill
+5. 标注本 lesson 的 domain（如 `strategy-signal`）和 related_skills——便于后续 knowledge-curator 的 Gotcha 反向推送和 topic 聚合扫描
+

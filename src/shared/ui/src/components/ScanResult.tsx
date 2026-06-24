@@ -16,7 +16,36 @@ interface Props {
   scanCompleted?: boolean
 }
 
-const ScanResult: FC<Props> = ({ matched, scanning, error, total = 0, scanned = 0, matchedCount = 0, onRetry, autoRetrying, retryAttempt = 0, maxRetries = 0, needsManualRetry, scanCompleted = false }) => {
+/**
+ * 扫描结果展示面板，涵盖进度、匹配列表、错误与重试。
+ *
+ * @param matched - 匹配的标的列表
+ * @param scanning - 是否正在扫描
+ * @param error - 错误信息
+ * @param total - 总扫描数
+ * @param scanned - 已扫描数
+ * @param matchedCount - 匹配数
+ * @param onRetry - 重试回调
+ * @param autoRetrying - 是否正在自动重试
+ * @param retryAttempt - 当前重试次数
+ * @param maxRetries - 最大重试次数
+ * @param needsManualRetry - 是否需要手动重试
+ * @param scanCompleted - 扫描是否已完成（区别于"从未扫描"）
+ */
+const ScanResult: FC<Props> = ({
+  matched,
+  scanning,
+  error,
+  total = 0,
+  scanned = 0,
+  matchedCount = 0,
+  onRetry,
+  autoRetrying,
+  retryAttempt = 0,
+  maxRetries = 0,
+  needsManualRetry,
+  scanCompleted = false,
+}) => {
   if (error) {
     return (
       <div className="scan-result">
@@ -29,6 +58,7 @@ const ScanResult: FC<Props> = ({ matched, scanning, error, total = 0, scanned = 
       </div>
     )
   }
+
   if (scanning) {
     if (total === 0 && !autoRetrying) {
       return (

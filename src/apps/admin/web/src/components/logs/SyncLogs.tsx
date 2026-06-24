@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { fetchSyncLogs, fetchLogContent } from '../../api/sync'
-import { useApiCall } from '../../hooks/useApiCall'
+import { useApiCall } from '@hon/edgeloop/shared-ui'
 import type { SyncLogEntry, LogContentResponse } from '../../types'
 
 /**

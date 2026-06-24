@@ -1,10 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import MarketSelector from './components/MarketSelector'
-import RulePicker from './components/RulePicker'
-import ScanButton from './components/ScanButton'
-import ScanResult from './components/ScanResult'
+import { MarketSelector, RulePicker, ScanButton, ScanResult, useApiCall } from '@hon/edgeloop/shared-ui'
 import { fetchRules, scanAllStream } from './api/scan'
-import { useApiCall } from './hooks/useApiCall'
 import type { RuleMeta, MatchedSymbol } from './types'
 
 const App = () => {

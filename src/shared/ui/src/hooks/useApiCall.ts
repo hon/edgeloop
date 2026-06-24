@@ -1,12 +1,19 @@
 import { useState, useCallback, useRef } from 'react'
 import type { RetryOptions } from '../types'
 
+/** API 调用状态 */
 export interface ApiCallState<T> {
+  /** 成功返回的数据，类型为 T */
   data: T | null
+  /** 错误信息（字符串） */
   error: string | null
+  /** 是否正在加载（包括首次调用和自动重试期间） */
   loading: boolean
+  /** 是否正在自动重试 */
   autoRetrying: boolean
+  /** 当前自动重试次数 */
   retryAttempt: number
+  /** 是否需要手动重试（所有自动重试耗尽） */
   needsManualRetry: boolean
 }
 

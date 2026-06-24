@@ -62,7 +62,7 @@
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-`shared/`（跨层共享）：TypeScript 类型 + gRPC protobuf + 统一错误码 + OpenTelemetry 配置。
+`shared/`（跨层共享）：TypeScript 类型 + gRPC protobuf + 统一错误码 + OpenTelemetry 配置 + 前端共享 UI 组件库。
 
 ---
 
@@ -711,6 +711,7 @@ LLM 理解意图 → 规划工具调用 →
 | data-storage | sync-engine + PG+TimescaleDB | ✅ 已实现 |
 | shared | core-types + telemetry | ✅ 已实现 |
 | shared | proto / errors / utils | 📋 待建设 |
+| shared | ui (前端共享组件库) | ✅ 已实现 |
 
 ---
 

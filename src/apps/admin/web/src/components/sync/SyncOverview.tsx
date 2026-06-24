@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { fetchSyncStatus, fetchSyncSources, runSync, fetchSyncHealth } from '../../api/sync'
-import { useApiCall } from '../../hooks/useApiCall'
+import { useApiCall } from '@hon/edgeloop/shared-ui'
 import type { ExchangeSyncSummary, HealthResponse, IntervalSyncStatus } from '../../types'
 
 /**

@@ -10,6 +10,7 @@ export async function registerRunnerRoutes(app: FastifyInstance, runner: RunnerS
       id: r.id,
       name: r.name,
       description: r.description,
+      type: r.type,
     }))
   })
   app.post('/api/strategies', async (req, reply) => {

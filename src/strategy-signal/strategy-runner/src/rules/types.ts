@@ -15,5 +15,7 @@ export interface Rule {
   id: string
   name: string
   description: string
+  /** 规则类型，'template' 表示规则模版，缺省为 basic */
+  type?: 'template'
   evaluate(candles: Candle[], params: Record<string, unknown>, ctx: RuleContext): RuleJudgement | null
 }

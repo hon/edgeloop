@@ -47,7 +47,23 @@ await runner.activate('my-strat')
 | `atr` | 平均真实波幅 | ATR(period=14) |
 | `volume` | 成交量统计 | 相对变化率 |
 
+## 内置规则
+
+### 基础规则
+| ID | 名称 | 说明 |
+|----|------|------|
+| `rsi-oversold` | RSI 超卖 | RSI 低于阈值时触发超卖信号 |
+| `macd-golden-cross` | MACD 金叉 | MACD 柱由负转正时触发金叉信号 |
+| `macd-death-cross` | MACD 死叉 | MACD 柱由正转负时触发死叉信号 |
+| `bollinger-touch` | 布林带触及 | 收盘价触及布林带上轨（看空）或下轨（看多）时触发信号 |
+
+### 规则模版
+| ID | 名称 | 说明 |
+|----|------|------|
+| `oversold-bounce` | 超卖反弹 | RSI 超卖 + MACD 金叉组合信号 |
+
 ## 关联文档
 
 - [Strategy Runner 规范](../../openspec/specs/strategy-signal--strategy-runner/spec.md)
+- [规则模版规范](../../openspec/changes/add-rule-templates/specs/strategy-signal--strategy-runner--rule-templates/spec.md)
 - [系统架构总览](../../openspec/specs/global/architecture-overview.md)

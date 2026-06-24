@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "lastUpdated": "2026-06-23T15:02:07.125Z",
+  "lastUpdated": "2026-06-24T07:48:47.019Z",
   "records": [
     {
-      "id": "session_1781684053718_qz70c5",
+      "id": "session_1782287327019_007oue",
       "userId": null,
       "params": {
         "exchange": "PYTDX",
@@ -13,9 +13,9 @@
         "mode": "full",
         "dataType": "kline"
       },
-      "state": "error",
-      "startedAt": 1781684053718,
-      "updatedAt": 1781684053739
+      "state": "running",
+      "startedAt": 1782287327019,
+      "updatedAt": 1782287327019
     },
     {
       "id": "session_1781683598555_257st9",

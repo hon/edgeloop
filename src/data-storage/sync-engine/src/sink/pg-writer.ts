@@ -21,6 +21,33 @@ import type {
   PytdxCategoryRow,
 } from './types'
 
+/**
+ * PostgreSQL 单查询最大参数数量（留 50% 安全余量，PG 硬限制 65534）。
+ * postgres.js 将每行对象的每个属性转为一个 SQL 参数，多个行组成多行 VALUES 子句。
+ * 当总参数数超过 PG 限制时，PG 返回 MAX_PARAMETERS_EXCEEDED 错误。
+ */
+const MAX_PG_PARAMS = 30000
+
+/**
+ * 按 PG 参数上限分批切分行数组。
+ *
+ * 防止 postgres.js 多行 INSERT 时参数数超过 PostgreSQL 硬限制（65534）。
+ * 适用于所有 insertXxx 方法。
+ *
+ * @param rows - 要写入的行数组
+ * @param columnsPerRow - 每行的列数（即每行产生的 SQL 参数数）
+ * @returns 安全批次数组，每批不超过 MAX_PG_PARAMS / columnsPerRow 行
+ */
+function chunkRows<T>(rows: T[], columnsPerRow: number): T[][] {
+  const maxRowsPerBatch = Math.floor(MAX_PG_PARAMS / columnsPerRow)
+  if (maxRowsPerBatch <= 0 || rows.length <= maxRowsPerBatch) return [rows]
+  const batches: T[][] = []
+  for (let i = 0; i < rows.length; i += maxRowsPerBatch) {
+    batches.push(rows.slice(i, i + maxRowsPerBatch))
+  }
+  return batches
+}
+
 /** kline_crypto 插入列名（与 PG schema 字段顺序一致） */
 const CRYPTO_COLUMNS = [
   'exchange', 'symbol', 'interval', 'timestamp_start',
@@ -153,27 +180,30 @@ export class PgWriter implements DbWriter {
    */
   async insertCrypto(rows: CryptoKlineRow[]): Promise<void> {
     if (rows.length === 0) return
-    const values = rows.map(r => ({
-      exchange: r.exchange,
-      symbol: r.symbol,
-      interval: r.interval,
-      timestamp_start: r.timestampStart,
-      open: r.open,
-      high: r.high,
-      low: r.low,
-      close: r.close,
-      volume: r.volume,
-      quote_volume: r.quoteVolume,
-      trades_count: r.tradesCount,
-      taker_buy_volume: r.takerBuyVolume,
-      taker_buy_quote: r.takerBuyQuote,
-      open_interest: r.openInterest,
-      is_complete: r.isComplete,
-    }))
-    await this.sql`
-      INSERT INTO kline_crypto ${this.sql(values, ...CRYPTO_COLUMNS)}
-      ON CONFLICT (exchange, symbol, "interval", timestamp_start) DO NOTHING
-    `
+    const batches = chunkRows(rows, CRYPTO_COLUMNS.length)
+    for (const batch of batches) {
+      const values = batch.map(r => ({
+        exchange: r.exchange,
+        symbol: r.symbol,
+        interval: r.interval,
+        timestamp_start: r.timestampStart,
+        open: r.open,
+        high: r.high,
+        low: r.low,
+        close: r.close,
+        volume: r.volume,
+        quote_volume: r.quoteVolume,
+        trades_count: r.tradesCount,
+        taker_buy_volume: r.takerBuyVolume,
+        taker_buy_quote: r.takerBuyQuote,
+        open_interest: r.openInterest,
+        is_complete: r.isComplete,
+      }))
+      await this.sql`
+        INSERT INTO kline_crypto ${this.sql(values, ...CRYPTO_COLUMNS)}
+        ON CONFLICT (exchange, symbol, "interval", timestamp_start) DO NOTHING
+      `
+    }
   }
 
   /**
@@ -183,26 +213,29 @@ export class PgWriter implements DbWriter {
    */
   async insertAStock(rows: AKlineRow[]): Promise<void> {
     if (rows.length === 0) return
-    const values = rows.map(r => ({
-      instrument_id: r.instrumentId,
-      data_source: r.dataSource,
-      interval: r.interval,
-      date_closed: r.dateClosed,
-      open: r.open,
-      high: r.high,
-      low: r.low,
-      close: r.close,
-      volume: r.volume,
-      amount: r.amount,
-      adjust_flag: r.adjustFlag,
-      change_ratio: r.changeRatio,
-      turnover_rate: r.turnoverRate,
-      trade_days: r.tradeDays,
-    }))
-    await this.sql`
-      INSERT INTO kline_a ${this.sql(values, ...A_STOCK_COLUMNS)}
-      ON CONFLICT (instrument_id, "interval", date_closed, adjust_flag, data_source) DO NOTHING
-    `
+    const batches = chunkRows(rows, A_STOCK_COLUMNS.length)
+    for (const batch of batches) {
+      const values = batch.map(r => ({
+        instrument_id: r.instrumentId,
+        data_source: r.dataSource,
+        interval: r.interval,
+        date_closed: r.dateClosed,
+        open: r.open,
+        high: r.high,
+        low: r.low,
+        close: r.close,
+        volume: r.volume,
+        amount: r.amount,
+        adjust_flag: r.adjustFlag,
+        change_ratio: r.changeRatio,
+        turnover_rate: r.turnoverRate,
+        trade_days: r.tradeDays,
+      }))
+      await this.sql`
+        INSERT INTO kline_a ${this.sql(values, ...A_STOCK_COLUMNS)}
+        ON CONFLICT (instrument_id, "interval", date_closed, adjust_flag, data_source) DO NOTHING
+      `
+    }
   }
 
   /**
@@ -212,16 +245,19 @@ export class PgWriter implements DbWriter {
    */
   async insertAdjustFactor(rows: AdjustFactorRow[]): Promise<void> {
     if (rows.length === 0) return
-    const values = rows.map(r => ({
-      instrument_id: r.instrumentId,
-      data_source: r.dataSource,
-      date: r.date,
-      adj_factor: r.adjFactor,
-    }))
-    await this.sql`
-      INSERT INTO adjust_factor_a ${this.sql(values, ...ADJUST_FACTOR_COLUMNS)}
-      ON CONFLICT (instrument_id, date, data_source) DO NOTHING
-    `
+    const batches = chunkRows(rows, ADJUST_FACTOR_COLUMNS.length)
+    for (const batch of batches) {
+      const values = batch.map(r => ({
+        instrument_id: r.instrumentId,
+        data_source: r.dataSource,
+        date: r.date,
+        adj_factor: r.adjFactor,
+      }))
+      await this.sql`
+        INSERT INTO adjust_factor_a ${this.sql(values, ...ADJUST_FACTOR_COLUMNS)}
+        ON CONFLICT (instrument_id, date, data_source) DO NOTHING
+      `
+    }
   }
 
   /**
@@ -231,20 +267,23 @@ export class PgWriter implements DbWriter {
    */
   async insertStockInfo(rows: StockInfoRow[]): Promise<void> {
     if (rows.length === 0) return
-    const values = rows.map(r => ({
-      instrument_id: r.instrumentId,
-      data_source: r.dataSource,
-      stock_name: r.stockName,
-      list_date: r.listDate,
-      delist_date: r.delistDate,
-      market: r.market,
-      industry: r.industry,
-      status: r.status,
-    }))
-    await this.sql`
-      INSERT INTO stock_info ${this.sql(values, ...STOCK_INFO_COLUMNS)}
-      ON CONFLICT (instrument_id, data_source) DO NOTHING
-    `
+    const batches = chunkRows(rows, STOCK_INFO_COLUMNS.length)
+    for (const batch of batches) {
+      const values = batch.map(r => ({
+        instrument_id: r.instrumentId,
+        data_source: r.dataSource,
+        stock_name: r.stockName,
+        list_date: r.listDate,
+        delist_date: r.delistDate,
+        market: r.market,
+        industry: r.industry,
+        status: r.status,
+      }))
+      await this.sql`
+        INSERT INTO stock_info ${this.sql(values, ...STOCK_INFO_COLUMNS)}
+        ON CONFLICT (instrument_id, data_source) DO NOTHING
+      `
+    }
   }
 
   /**
@@ -254,20 +293,23 @@ export class PgWriter implements DbWriter {
    */
   async insertPytdxFinancial(rows: PytdxFinancialRow[]): Promise<void> {
     if (rows.length === 0) return
-    const values = rows.map(r => ({
-      instrument_id: r.instrumentId,
-      data_source: r.dataSource,
-      report_date: r.reportDate,
-      eps: r.eps,
-      roe: r.roe,
-      profit_yoy: r.profitYoy,
-      gross_margin: r.grossMargin,
-      debt_ratio: r.debtRatio,
-    }))
-    await this.sql`
-      INSERT INTO pytdx_financial ${this.sql(values, ...PYTDX_FINANCIAL_COLUMNS)}
-      ON CONFLICT (instrument_id, report_date) DO NOTHING
-    `
+    const batches = chunkRows(rows, PYTDX_FINANCIAL_COLUMNS.length)
+    for (const batch of batches) {
+      const values = batch.map(r => ({
+        instrument_id: r.instrumentId,
+        data_source: r.dataSource,
+        report_date: r.reportDate,
+        eps: r.eps,
+        roe: r.roe,
+        profit_yoy: r.profitYoy,
+        gross_margin: r.grossMargin,
+        debt_ratio: r.debtRatio,
+      }))
+      await this.sql`
+        INSERT INTO pytdx_financial ${this.sql(values, ...PYTDX_FINANCIAL_COLUMNS)}
+        ON CONFLICT (instrument_id, report_date) DO NOTHING
+      `
+    }
   }
 
   /**
@@ -277,18 +319,21 @@ export class PgWriter implements DbWriter {
    */
   async insertPytdxXdxr(rows: PytdxXdxrRow[]): Promise<void> {
     if (rows.length === 0) return
-    const values = rows.map(r => ({
-      instrument_id: r.instrumentId,
-      data_source: r.dataSource,
-      ex_date: r.exDate,
-      category: r.category,
-      fenghong_before: r.fenghongBefore,
-      fenghong_after: r.fenghongAfter,
-    }))
-    await this.sql`
-      INSERT INTO pytdx_xdxr ${this.sql(values, ...PYTDX_XDXR_COLUMNS)}
-      ON CONFLICT (instrument_id, ex_date, category) DO NOTHING
-    `
+    const batches = chunkRows(rows, PYTDX_XDXR_COLUMNS.length)
+    for (const batch of batches) {
+      const values = batch.map(r => ({
+        instrument_id: r.instrumentId,
+        data_source: r.dataSource,
+        ex_date: r.exDate,
+        category: r.category,
+        fenghong_before: r.fenghongBefore,
+        fenghong_after: r.fenghongAfter,
+      }))
+      await this.sql`
+        INSERT INTO pytdx_xdxr ${this.sql(values, ...PYTDX_XDXR_COLUMNS)}
+        ON CONFLICT (instrument_id, ex_date, category) DO NOTHING
+      `
+    }
   }
 
   /**
@@ -298,16 +343,19 @@ export class PgWriter implements DbWriter {
    */
   async insertPytdxCategory(rows: PytdxCategoryRow[]): Promise<void> {
     if (rows.length === 0) return
-    const values = rows.map(r => ({
-      instrument_id: r.instrumentId,
-      data_source: r.dataSource,
-      category_name: r.categoryName,
-      category_type: r.categoryType,
-    }))
-    await this.sql`
-      INSERT INTO pytdx_category ${this.sql(values, ...PYTDX_CATEGORY_COLUMNS)}
-      ON CONFLICT (instrument_id, category_name, category_type) DO NOTHING
-    `
+    const batches = chunkRows(rows, PYTDX_CATEGORY_COLUMNS.length)
+    for (const batch of batches) {
+      const values = batch.map(r => ({
+        instrument_id: r.instrumentId,
+        data_source: r.dataSource,
+        category_name: r.categoryName,
+        category_type: r.categoryType,
+      }))
+      await this.sql`
+        INSERT INTO pytdx_category ${this.sql(values, ...PYTDX_CATEGORY_COLUMNS)}
+        ON CONFLICT (instrument_id, category_name, category_type) DO NOTHING
+      `
+    }
   }
 
   /**

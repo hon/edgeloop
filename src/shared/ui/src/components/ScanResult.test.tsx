@@ -6,6 +6,13 @@ const mockMatched = [
   { symbol: 'AAPL', name: 'Apple Inc.', interval: '1d', evidence: { pattern: 'bullish' } },
 ]
 
+const manyMatches = Array.from({ length: 12 }, (_, i) => ({
+  symbol: `SYM${i + 1}`,
+  name: `Symbol ${i + 1}`,
+  interval: '1d',
+  evidence: { tag: `val${i}` },
+}))
+
 describe('ScanResult', () => {
   it('should show error message', () => {
     render(
@@ -79,5 +86,64 @@ describe('ScanResult', () => {
       <ScanResult matched={[]} scanning={false} error={null} />,
     )
     expect(container.innerHTML).toBe('')
+  })
+
+  describe('pagination', () => {
+    it('should show first page of results by default', () => {
+      render(
+        <ScanResult matched={manyMatches} scanning={false} error={null} pageSize={5} />,
+      )
+      expect(screen.getByText('SYM1')).toBeInTheDocument()
+      expect(screen.getByText('SYM5')).toBeInTheDocument()
+      expect(screen.queryByText('SYM6')).not.toBeInTheDocument()
+    })
+
+    it('should show pagination controls when more than pageSize', () => {
+      render(
+        <ScanResult matched={manyMatches} scanning={false} error={null} pageSize={5} />,
+      )
+      // Should show page buttons
+      expect(screen.getByText('1')).toBeInTheDocument()
+      expect(screen.getByText('2')).toBeInTheDocument()
+      expect(screen.getByText('3')).toBeInTheDocument()
+    })
+
+    it('should not show pagination when fewer than pageSize', () => {
+      render(
+        <ScanResult matched={mockMatched} scanning={false} error={null} />,
+      )
+      expect(screen.queryByText('‹')).not.toBeInTheDocument()
+    })
+
+    it('should call onPageChange when clicking page button', () => {
+      const onPageChange = vi.fn()
+      render(
+        <ScanResult
+          matched={manyMatches}
+          scanning={false}
+          error={null}
+          pageSize={5}
+          onPageChange={onPageChange}
+        />,
+      )
+      fireEvent.click(screen.getByText('2'))
+      expect(onPageChange).toHaveBeenCalledWith(2)
+    })
+
+    it('should render items for the current page', () => {
+      render(
+        <ScanResult
+          matched={manyMatches}
+          scanning={false}
+          error={null}
+          page={2}
+          pageSize={5}
+          onPageChange={vi.fn()}
+        />,
+      )
+      expect(screen.getByText('SYM6')).toBeInTheDocument()
+      expect(screen.getByText('SYM10')).toBeInTheDocument()
+      expect(screen.queryByText('SYM5')).not.toBeInTheDocument()
+    })
   })
 })

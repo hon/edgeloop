@@ -14,6 +14,12 @@ interface Props {
   maxRetries?: number
   needsManualRetry?: boolean
   scanCompleted?: boolean
+  /** 当前页码（从 1 开始） */
+  page?: number
+  /** 每页显示条数 */
+  pageSize?: number
+  /** 页码变化回调 */
+  onPageChange?: (page: number) => void
 }
 
 /**
@@ -31,6 +37,9 @@ interface Props {
  * @param maxRetries - 最大重试次数
  * @param needsManualRetry - 是否需要手动重试
  * @param scanCompleted - 扫描是否已完成（区别于"从未扫描"）
+ * @param page - 当前页码，开启分页
+ * @param pageSize - 每页条数，默认 10
+ * @param onPageChange - 翻页回调
  */
 const ScanResult: FC<Props> = ({
   matched,
@@ -45,6 +54,9 @@ const ScanResult: FC<Props> = ({
   maxRetries = 0,
   needsManualRetry,
   scanCompleted = false,
+  page = 1,
+  pageSize = 10,
+  onPageChange,
 }) => {
   if (error) {
     return (
@@ -85,13 +97,51 @@ const ScanResult: FC<Props> = ({
 
   // 有匹配时始终渲染结果
   if (matched.length > 0) {
+    const totalPages = Math.ceil(matched.length / pageSize)
+    const startIdx = (page - 1) * pageSize
+    const pageItems = matched.slice(startIdx, startIdx + pageSize)
+
+    const renderPagination = () => {
+      if (totalPages <= 1) return null
+      const pages: number[] = []
+      for (let i = 1; i <= totalPages; i++) pages.push(i)
+
+      return (
+        <div className="pagination">
+          <button
+            className="pagination-btn"
+            disabled={page <= 1}
+            onClick={() => onPageChange?.(page - 1)}
+          >
+            ‹
+          </button>
+          {pages.map((p) => (
+            <button
+              key={p}
+              className={`pagination-btn ${p === page ? 'active' : ''}`}
+              onClick={() => onPageChange?.(p)}
+            >
+              {p}
+            </button>
+          ))}
+          <button
+            className="pagination-btn"
+            disabled={page >= totalPages}
+            onClick={() => onPageChange?.(page + 1)}
+          >
+            ›
+          </button>
+        </div>
+      )
+    }
+
     return (
       <div className="scan-result">
         <label className="section-label">
           扫描结果（{matched.length} 个匹配）
         </label>
         <div className="result-list">
-          {matched.map((item) => (
+          {pageItems.map((item) => (
             <div key={item.symbol} className="result-item">
               <div className="result-info">
                 <span className="result-symbol">{item.symbol}</span>
@@ -105,6 +155,7 @@ const ScanResult: FC<Props> = ({
             </div>
           ))}
         </div>
+        {renderPagination()}
       </div>
     )
   }

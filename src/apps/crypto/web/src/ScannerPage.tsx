@@ -4,6 +4,8 @@ import { RulePicker, ScanButton, ScanResult, useApiCall } from '@hon/edgeloop/sh
 import { fetchRules, scanAllStream } from './api/scan'
 import type { RuleMeta, MatchedSymbol } from './types'
 
+const PAGE_SIZE = 5
+
 const ScannerPage = () => {
   const source = 'okx'
   const [interval, setInterval] = useState('1D')
@@ -29,6 +31,9 @@ const ScannerPage = () => {
 
   // Tracks whether a scan has completed (for result display after scan)
   const [scanCompleted, setScanCompleted] = useState(false)
+
+  // Pagination state
+  const [page, setPage] = useState(1)
 
   // Ref to track accumulative matched array inside fetcher closure
   const matchedRef = useRef<MatchedSymbol[]>([])
@@ -84,6 +89,7 @@ const ScannerPage = () => {
   const handleScan = useCallback(() => {
     reset()
     setLiveMatched([])
+    setPage(1)
     execute()
   }, [reset, execute])
 
@@ -124,6 +130,9 @@ const ScannerPage = () => {
           maxRetries={2}
           needsManualRetry={state.needsManualRetry}
           scanCompleted={scanCompleted}
+          page={page}
+          pageSize={PAGE_SIZE}
+          onPageChange={setPage}
         />
       </main>
     </div>

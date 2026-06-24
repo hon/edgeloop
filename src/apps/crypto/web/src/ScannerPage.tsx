@@ -4,7 +4,7 @@ import { RulePicker, ScanButton, ScanResult, useApiCall } from '@hon/edgeloop/sh
 import { fetchRules, scanAllStream } from './api/scan'
 import type { RuleMeta, MatchedSymbol } from './types'
 
-const PAGE_SIZE = 5
+const PAGE_SIZE = 10
 
 const ScannerPage = () => {
   const source = 'okx'

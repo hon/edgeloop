@@ -47,3 +47,4 @@
 | [`2026-06-07-scanner-ui`](../../openspec/changes/archive/2026-06-07-scanner-ui/) | 06-07 | 确立**首个 Dashboard 应用模式** |
 | [`2026-06-22-migrate-scanner-to-services`](../../openspec/changes/archive/2026-06-22-migrate-scanner-to-apps/) | 06-22 | Scanner 正式迁入共享服务层，确立**服务层消费平台层能力**的架构模式 |
 | [`fix-scanner-boundary-violation`](../../openspec/changes/fix-scanner-boundary-violation/) | 06-22 | 修复 Scanner 对 market-interface 的直接依赖边界违规，确立 **apps → orchestrator HTTP API** 作为 apps 层访问数据层的唯一入口模式 |
+| [`shared-ui-package`](../../openspec/changes/shared-ui-package/) | 06-24 | 确立**前端共享 UI 组件模式**：`src/shared/ui/` 统一管理跨应用的 hooks 和扫描器业务组件，消除了 3 个 app 之间的代码重复 |

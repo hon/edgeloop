@@ -1,0 +1,41 @@
+import { describe, it, expect, vi } from 'vitest'
+import { render, fireEvent, screen } from '@testing-library/react'
+import RulePicker from './RulePicker'
+
+const mockRules = [
+  { id: 'r1', name: '规则一', description: '第一条规则' },
+  { id: 'r2', name: '规则二', description: '第二条规则' },
+]
+
+describe('RulePicker', () => {
+  it('should show loading text when loading', () => {
+    render(<RulePicker rules={[]} selected="" onSelect={() => {}} loading={true} />)
+    expect(screen.getByText('加载规则中...')).toBeInTheDocument()
+  })
+
+  it('should show empty text when no rules', () => {
+    render(<RulePicker rules={[]} selected="" onSelect={() => {}} loading={false} />)
+    expect(screen.getByText('暂无可用规则')).toBeInTheDocument()
+  })
+
+  it('should render rules', () => {
+    render(<RulePicker rules={mockRules} selected="" onSelect={() => {}} loading={false} />)
+    expect(screen.getByText('规则一')).toBeInTheDocument()
+    expect(screen.getByText('规则二')).toBeInTheDocument()
+  })
+
+  it('should call onSelect when clicking a rule', () => {
+    const onSelect = vi.fn()
+    render(<RulePicker rules={mockRules} selected="" onSelect={onSelect} loading={false} />)
+
+    fireEvent.click(screen.getByText('规则一'))
+    expect(onSelect).toHaveBeenCalledWith('r1')
+  })
+
+  it('should highlight selected rule', () => {
+    render(<RulePicker rules={mockRules} selected="r1" onSelect={() => {}} loading={false} />)
+
+    const radio = screen.getByDisplayValue('r1') as HTMLInputElement
+    expect(radio.checked).toBe(true)
+  })
+})

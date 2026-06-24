@@ -8,6 +8,14 @@ interface Props {
   loading: boolean
 }
 
+/**
+ * 规则选择器组件，从规则列表中单选一条。
+ *
+ * @param rules - 规则列表
+ * @param selected - 当前选中的规则 ID
+ * @param onSelect - 选中回调
+ * @param loading - 是否正在加载
+ */
 const RulePicker: FC<Props> = ({ rules, selected, onSelect, loading }) => (
   <div className="rule-picker">
     <label className="section-label">
@@ -16,6 +24,8 @@ const RulePicker: FC<Props> = ({ rules, selected, onSelect, loading }) => (
     </label>
     {loading ? (
       <p className="loading-text">加载规则中...</p>
+    ) : rules.length === 0 ? (
+      <p className="loading-text">暂无可用规则</p>
     ) : (
       <div className="rule-list">
         {rules.map((rule) => (

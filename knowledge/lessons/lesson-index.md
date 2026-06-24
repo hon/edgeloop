@@ -31,6 +31,7 @@
 | 021 | [增量同步的进度真相源应从持久化层派生](./lesson-021-single-source-of-truth-for-sync-state.md) | single-source-of-truth-sync-state | JSON state 与 DB 平行作为决策输入会自然漂移，决策点必须从 DB 派生 | data-pipeline |
 | 022 | [postgres.js BIGINT 默认返回 string 隐式拼接陷阱](./lesson-022-postgres-js-bigint-string-context.md) | postgres-js-bigint-string | BIGINT 算术上下文触发字符串拼接而非加法，必须显式 `Number()` | data-pipeline |
 | 023 | [PG 字符串比较区分大小写，DB 边界必须统一规范化](./lesson-023-db-string-case-sensitivity.md) | db-string-case-sensitivity | PG = 区分大小写，前端传 'okx' 但 PG 存 'OKX'，DB 边界统一转大写 | data-pipeline |
+| 024 | [Vite 需 resolve.alias 才能解析 workspace 包的 TS 源码](./lesson-024-vite-workspace-ts-source-alias.md) | vite-workspace-resolution | Vite 不认 workspace 包 exports 指向 .ts 文件，每消费端需手动加 alias | architecture |
 
 ## 添加规则
 

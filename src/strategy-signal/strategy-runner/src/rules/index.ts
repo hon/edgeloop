@@ -5,6 +5,7 @@ import { macdDeathCrossRule } from './builtin/macd-death-cross'
 import { bollingerTouchRule } from './builtin/bollinger-touch'
 import { marketStructureRule } from './builtin/market-structure'
 import { bosRule } from './builtin/bos'
+import { risingStructureRule } from './builtin/rising-structure'
 
 /**
  * 注册所有内置规则到全局 ruleRegistry。
@@ -16,4 +17,5 @@ export function registerBuiltinRules(): void {
   registerRule(bollingerTouchRule)
   registerRule(marketStructureRule)
   registerRule(bosRule)
+  registerRule(risingStructureRule)
 }

@@ -64,6 +64,24 @@ await runner.activate('my-strat')
 |----|------|------|
 | `oversold-bounce` | 超卖反弹 | RSI 超卖 + MACD 金叉组合信号 |
 
+## Library 入口
+
+通过 `@hon/edgeloop/strategy-runner/dist/lib` 导入纯类型和注册函数，在应用层实现自定义规则和策略：
+
+```ts
+import { registerRule, registerBuiltinIndicators, registerBuiltinRules } from '@hon/edgeloop/strategy-runner/dist/lib'
+import type { Rule, RuleContext, RuleJudgement } from '@hon/edgeloop/strategy-runner/dist/lib'
+
+// 注册内置指标和规则（幂等）
+registerBuiltinIndicators()
+registerBuiltinRules()
+
+// 注册自定义规则
+registerRule({ id: 'my-rule', name: '...', description: '...', evaluate(candles, params, ctx) { ... } })
+```
+
+Library 入口仅导出类型和注册函数，不含服务端启动逻辑（`main()`、`RunnerService`、`PgDataStore` 等），导入无副作用。
+
 ## 关联文档
 
 - [Strategy Runner 规范](../../openspec/specs/strategy-signal--strategy-runner/spec.md)

@@ -29,3 +29,7 @@
 ### Requirement: CRYPTO_RULE_IDS 注册
 
 系统 SHALL 将 `rising-structure` 规则 ID 加入 crypto server 的 `CRYPTO_RULE_IDS` 数组，使其出现在 `GET /api/rules` 接口返回中。
+
+#### Scenario: 规则出现在 API 返回中
+- **WHEN** 客户端请求 `GET /api/rules`
+- **THEN** 返回的规则列表中包含 `id: 'rising-structure'` 的项

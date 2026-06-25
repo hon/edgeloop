@@ -16,6 +16,7 @@ import Fastify from 'fastify'
 import { registerBuiltinIndicators, registerBuiltinRules, registerRule, ruleRegistry } from '@hon/edgeloop/strategy-runner/dist/lib'
 import { oversoldBounceRule } from './rules/oversold-bounce'
 import { risingStructureRule } from './rules/rising-structure'
+import { fallingStructureRule } from './rules/falling-structure'
 
 const PORT = Number(process.env.CRYPTO_SERVER_PORT) || 3002
 const HOST = process.env.HOST || '0.0.0.0'
@@ -30,6 +31,7 @@ const CRYPTO_RULE_IDS = [
   'bollinger-touch',
   'oversold-bounce',      // crypto 专属：RSI+MACD 组合模版
   'rising-structure',     // crypto 专属：HH/HL 上升结构
+  'falling-structure',    // crypto 专属：LH/LL 下降结构
 ]
 
 /**
@@ -43,6 +45,7 @@ export async function main(): Promise<void> {
   try { registerBuiltinRules() } catch {}
   try { registerRule(oversoldBounceRule) } catch {}
   try { registerRule(risingStructureRule) } catch {}
+  try { registerRule(fallingStructureRule) } catch {}
 
   // 2. 启动 Fastify HTTP 服务
   const app = Fastify({ logger: true })

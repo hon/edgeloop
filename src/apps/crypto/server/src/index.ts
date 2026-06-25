@@ -27,7 +27,6 @@ const CRYPTO_RULE_IDS = [
   'macd-golden-cross',
   'macd-death-cross',
   'bollinger-touch',
-  'rising-structure',     // 上升结构：HH/HL 检测
   'oversold-bounce',      // crypto 专属：RSI+MACD 组合模版
 ]
 

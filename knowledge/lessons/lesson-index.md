@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-06-24（新增 lesson-026：postgres.js 多行 INSERT 超过 PG 参数上限）
+> 最后更新: 2026-06-25（新增 lesson-027：postgres.js 连接失败时错误 message 为空）
 
 ## 经验索引
 
@@ -34,6 +34,7 @@
 | 024 | [Vite 需 resolve.alias 才能解析 workspace 包的 TS 源码](./lesson-024-vite-workspace-ts-source-alias.md) | vite-workspace-resolution | Vite 不认 workspace 包 exports 指向 .ts 文件，每消费端需手动加 alias | architecture |
 | 025 | [Zigzag 与项目 Wilder ATR 算法的语义不兼容](./lesson-025-zigzag-wilder-atr-semantic-mismatch.md) | indicator-semantic-mismatch | Zigzag 需快速响应的指标，项目 Wilder 平滑滞后膨胀导致零摆动点 | strategy-signal |
 | 026 | [postgres.js 多行 INSERT 超过 PG 参数上限](./lesson-026-postgres-js-max-parameters-exceeded.md) | postgres-js-batch-parameter-limit | postgres.js 将每行每列转为 SQL 参数，大批量数据 × 列数 > 65534 触发 PG 硬限制 | data-pipeline |
+| 027 | [postgres.js 连接失败时错误 message 为空](./lesson-027-postgres-js-empty-message-on-connection-failure.md) | postgres-js-empty-error-message | postgres.js ECONNREFUSED 时 message 可能为空，需检查 Node.js 错误码提供 fallback | orchestration-ai |
 
 
 ## 添加规则

@@ -29,7 +29,16 @@ export async function getAvailableSymbols(source: string): Promise<SymbolDescrip
   const response = await fetch(url)
 
   if (!response.ok) {
-    throw new Error(`Orchestrator 返回错误: ${response.status} ${response.statusText}`)
+    const body = await response.text().catch(() => '')
+    let detail = body
+    try {
+      const parsed = JSON.parse(body)
+      detail = parsed.error ?? body
+    } catch { /* 非 JSON 响应体，使用原始文本 */ }
+    if (!detail.trim()) {
+      detail = response.statusText || `HTTP ${response.status}`
+    }
+    throw new Error(`Orchestrator 返回错误 (${response.status}): ${detail}`)
   }
 
   const data = await response.json() as { symbols: Array<{ exchange: string; symbol: string }> }

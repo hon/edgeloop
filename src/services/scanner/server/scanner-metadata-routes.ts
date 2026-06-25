@@ -1,20 +1,19 @@
 import type { FastifyInstance } from 'fastify'
 
-const CRYPTO_SERVER_URL = process.env.CRYPTO_SERVER_URL || 'http://localhost:3002'
+const RUNNER_URL = process.env.RUNNER_URL || 'http://localhost:3001'
 
 /**
  * 注册规则元数据路由到 Fastify 实例。
  *
- * 代理 crypto-server 的规则菜单（crypto 精选规则列表），
- * 而非 Strategy Runner 的全部规则注册表。
+ * 代理 Strategy Runner 的规则注册表，Scanner 不持有本地规则。
  */
 export async function registerScannerMetadataRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/rules', async (_req, reply) => {
     try {
-      const res = await fetch(`${CRYPTO_SERVER_URL}/api/rules`)
+      const res = await fetch(`${RUNNER_URL}/api/rules`)
       if (!res.ok) {
         reply.code(502)
-        return { error: `Crypto server returned ${res.status}` }
+        return { error: `Runner returned ${res.status}` }
       }
       return res.json()
     } catch (err) {

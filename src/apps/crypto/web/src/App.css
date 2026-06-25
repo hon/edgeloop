@@ -121,6 +121,10 @@ body {
 }
 
 /* Rule Picker */
+.rule-group + .rule-group {
+  margin-top: 8px;
+}
+
 .rule-list {
   border: 1px solid var(--border);
   border-radius: 8px;

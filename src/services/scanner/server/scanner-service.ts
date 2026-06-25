@@ -39,7 +39,7 @@ export async function performScan(
       symbol: m.symbol,
       name: m.symbol,
       interval: request.interval,
-      evidence: Object.fromEntries(m.signals.map((s: any) => [s.ruleId, s.evidence])),
+      evidence: Object.fromEntries(m.signals.map((s: any) => [s.factorId, s.evidence])),
     })),
   }
 }

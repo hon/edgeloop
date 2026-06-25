@@ -1,6 +1,7 @@
 import type { PgDataStore } from '@hon/edgeloop/market-data'
 import type { Interval, Candle } from '@hon/edgeloop-types'
-import type { OneShotRequest, OneShotResult, OneShotMatchedSymbol } from '../core/types'
+import type { OneShotRequest, OneShotResult, OneShotMatchedSymbol, SignalAssessment } from '../core/types'
+import { toSignal } from '../core/types'
 import { getRule } from '../rules/registry'
 import { createRuleContext } from '../core/context'
 import { registerBuiltinIndicators } from '../indicators'
@@ -57,27 +58,27 @@ export async function runOneShot(store: PgDataStore, request: OneShotRequest): P
     if (candles.length === 0) continue
 
     const rctx = createRuleContext()
-    const signals: any[] = []
+    const signals: SignalAssessment[] = []
     let allPassed = true
 
     for (const ruleId of request.ruleIds) {
       const rule = getRule(ruleId)
       const params = request.params?.[ruleId] ?? {}
-      const judgement = rule.evaluate(candles, params, rctx)
+      const fv = rule.evaluate(candles, params, rctx)
 
-      if (!judgement) {
+      if (!fv || toSignal(fv) === 0) {
         allPassed = false
         break
       }
 
       signals.push({
-        ruleId: judgement.ruleId,
-        ruleName: rule.name,
-        verdict: judgement.verdict,
-        confidence: judgement.confidence,
-        evidence: judgement.evidence,
-        params: judgement.params,
-        evaluatedAt: judgement.timestamp,
+        factorId: fv.factorId,
+        factorName: rule.name,
+        value: fv.value,
+        confidence: fv.confidence,
+        evidence: fv.evidence,
+        params: fv.params,
+        evaluatedAt: fv.timestamp,
       })
     }
 

@@ -28,8 +28,8 @@ export const macdGoldenCrossRule: Rule = {
       if (curr <= minMagnitude) continue
       if (prev <= 0 && curr > 0) {
         return {
-          ruleId: 'macd-golden-cross',
-          verdict: 'LONG',
+          factorId: 'macd-golden-cross',
+          value: 0.7,
           confidence: 0.7,
           evidence: `MACD 金叉（${prev.toFixed(2)} → ${curr.toFixed(2)}）`,
           params: { fast, slow, signal },

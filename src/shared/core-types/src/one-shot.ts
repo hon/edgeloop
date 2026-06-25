@@ -39,12 +39,12 @@ export interface OneShotMatchedSymbol {
 
 /** 信号评估详情 */
 export interface SignalAssessment {
-  /** 规则 ID */
-  ruleId: string
-  /** 规则名称 */
-  ruleName: string
-  /** 评估结论 */
-  verdict: 'LONG' | 'SHORT' | 'NEUTRAL' | 'CLOSE'
+  /** 因子 ID */
+  factorId: string
+  /** 因子名称 */
+  factorName: string
+  /** 连续因子值 [-1, 1] */
+  value: number
   /** 置信度 0~1 */
   confidence: number
   /** 证据描述 */

@@ -17,8 +17,8 @@ export const rsiOversoldRule: Rule = {
     if (isNaN(result.latest)) return null
     if (result.latest < threshold) {
       return {
-        ruleId: 'rsi-oversold',
-        verdict: 'LONG',
+        factorId: 'rsi-oversold',
+        value: Math.min(1, (threshold - result.latest) / threshold),
         confidence: Math.min(1, (threshold - result.latest) / threshold + 0.5),
         evidence: `RSI=${result.latest.toFixed(1)}，低于阈值 ${threshold}`,
         params: { period, threshold },

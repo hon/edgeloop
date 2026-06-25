@@ -10,7 +10,7 @@
  * @example
  * ```ts
  * // 在 apps/crypto/server/src/rules/my-rule.ts 中
- * import type { Rule, RuleContext, RuleJudgement } from '@hon/edgeloop/strategy-runner/lib'
+ * import type { Rule, RuleContext, FactorValue } from '@hon/edgeloop/strategy-runner/lib'
  * import type { Candle } from '@hon/edgeloop-types'
  *
  * export const myRule: Rule = {
@@ -44,8 +44,11 @@ export type {
   DiagnosticEntry,
   OutputMetadata,
   // 指标 & 规则
+  FactorValue,
   IndicatorResult,
-  RuleJudgement,
+  RuleJudgement,  // @deprecated — 请使用 FactorValue
+  // 信号
+  TradingSignal,
   // One-shot API
   OneShotRequest,
   OneShotResult,
@@ -61,3 +64,4 @@ export { registerIndicator, getIndicator, indicatorRegistry } from './indicators
 export { registerBuiltinIndicators } from './indicators'
 export { registerBuiltinRules } from './rules'
 export { createRuleContext } from './core/context'
+export { toSignal } from './core/types'

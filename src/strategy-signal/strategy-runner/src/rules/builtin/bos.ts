@@ -166,7 +166,7 @@ function detectBreakOfStructure(
  * @example
  * ```ts
  * const result = bosRule.evaluate(candles, {}, ctx)
- * // result?.verdict → 'LONG' | 'SHORT'
+ * // result?.value → 正值看多、负值看空
  * // result?.confidence → 0.7
  * ```
  */
@@ -193,12 +193,12 @@ export const bosRule: Rule = {
     const bos = detectBreakOfStructure(candles, swings)
     if (!bos.broken || !bos.direction) return null
 
-    const verdict = bos.direction === 'up' ? ('LONG' as const) : ('SHORT' as const)
+    const value = bos.direction === 'up' ? 0.7 : -0.7
     const directionLabel = bos.direction === 'up' ? '向上' : '向下'
 
     return {
-      ruleId: 'bos',
-      verdict,
+      factorId: 'bos',
+      value,
       confidence: 0.7,
       evidence: `结构破坏${directionLabel}突破（${swings.length}个摆动点）`,
       params: { period, baseAtrMult },

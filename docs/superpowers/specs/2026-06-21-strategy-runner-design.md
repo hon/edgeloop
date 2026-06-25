@@ -288,8 +288,8 @@ interface RuleContext {
 #### 依赖关系
 
 ```
-apps/rules/ ──→ 实现 Rule 接口 ──→ registerRule() ──→ strategy-signal/strategy-runner
-apps/strategies/ ──→ 实现 Strategy 接口 ──→ registerStrategy() ──→ same
+apps/crypto/server/rules/ ──→ 实现 Rule 接口 ──→ registerRule() ──→ strategy-signal/strategy-runner
+apps/crypto/server/strategies/ ──→ 实现 Strategy 接口 ──→ registerStrategy() ──→ same
 
                     strategy-signal/strategy-runner
                          │            │
@@ -956,7 +956,7 @@ Strategy Runner 的职责止于输出结构化结果。以下职责由消费者�
 ### 9.1 Continuous 模式典型生命周期
 
 ```
-1. 策略实现 Strategy 接口 → 策略放 apps/strategies/mean-revert.ts
+1. 策略实现 Strategy 接口 → 策略放 `src/apps/crypto/server/src/strategies/mean-revert.ts`
 2. Runner 启动 → registerStrategy(meanRevertStrategy) → status: registered
 3. 用户通过 Scanner 扫全市场 → 选 3 个标的
 4. Runner.attach('mean-revert', ['OKX:BTC-USDT-SWAP', ...])
@@ -1039,7 +1039,7 @@ Strategy Runner 的职责止于输出结构化结果。以下职责由消费者�
 - ✅ 内置 Rule 实现（如 `rsi-oversold`，基于 `computeRSI` + 阈值判断）
 - ✅ `StrategyContext.compute()` + `StrategyContext.evaluateRule()` 双入口
 - ✅ `RuleContext.compute()` — Rule 内部调 indicator 的通道
-- ✅ 规则插件机制基础（`apps/rules/` + 1 条示例用户规则）
+- ✅ 规则插件机制基础（`src/apps/crypto/server/src/rules/` + 1 条示例用户规则）
 - ✅ 策略注册表（`registry.ts`）
 - ✅ 标的绑定管理（`symbol-manager.ts`：attach / updateSymbols / getSymbols）
 - ✅ 生命周期状态机（五种状态 + 异常处理 + 激活前标的检查）
@@ -1049,7 +1049,7 @@ Strategy Runner 的职责止于输出结构化结果。以下职责由消费者�
 - ✅ `StrategyOutput` 输出结构（信号 + 指令 + 诊断 + 元信息）
 - ✅ Fastify 服务骨架 + 路由
 - ✅ 从 PgDataStore 消费 K 线数据
-- ✅ 1 条示例策略实现（`apps/strategies/` 下）
+- ✅ 1 条示例策略实现（`src/apps/crypto/server/src/strategies/` 下）
 
 **非功能性指标（Phase 2.1）：**
 

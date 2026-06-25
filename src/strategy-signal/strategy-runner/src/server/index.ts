@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const scriptDir = typeof __dirname !== 'undefined'
   ? __dirname
   : path.dirname(fileURLToPath(import.meta.url))
-config({ path: path.resolve(scriptDir, '../../../../.env') })
+config({ path: path.resolve(scriptDir, '../../../../../.env') })
 import Fastify from 'fastify'
 import { PgDataStore } from '@hon/edgeloop/market-data'
 import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'

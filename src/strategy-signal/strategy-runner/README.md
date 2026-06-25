@@ -59,11 +59,6 @@ await runner.activate('my-strat')
 | `market-structure` | 市场结构 | 通过 Zigzag 摆动点检测上升趋势（LONG）、下降趋势（SHORT）、震荡区间（NEUTRAL） |
 | `bos` | 结构破坏 | 检测趋势结构破坏（BoS），向上突破看多，向下突破看空 |
 
-### 规则模版
-| ID | 名称 | 说明 |
-|----|------|------|
-| `oversold-bounce` | 超卖反弹 | RSI 超卖 + MACD 金叉组合信号 |
-
 ## Library 入口
 
 通过 `@hon/edgeloop/strategy-runner/dist/lib` 导入纯类型和注册函数，在应用层实现自定义规则和策略：
@@ -81,6 +76,8 @@ registerRule({ id: 'my-rule', name: '...', description: '...', evaluate(candles,
 ```
 
 Library 入口仅导出类型和注册函数，不含服务端启动逻辑（`main()`、`RunnerService`、`PgDataStore` 等），导入无副作用。
+
+> **规则模版**（如 `oversold-bounce`）已迁移至 `@hon/edgeloop/crypto-server`。参见 [crypto server README](../../apps/crypto/server/README.md)。
 
 ## 关联文档
 

@@ -120,17 +120,17 @@ export interface StrategyOutput {
 }
 
 /**
- * 策略对单条规则的评估结果。
+ * 策略对单条因子的评估结果。
  *
- * 一条策略可能内部用多个规则组合，每条规则的评估独立记录。
+ * 一条策略可能内部用多个因子组合，每条因子的评估独立记录。
  */
 export interface SignalAssessment {
-  /** 规则 ID（如 'rsi-oversold', 'hhhl-uptrend'） */
-  ruleId: string
-  /** 规则名称（人类可读） */
-  ruleName: string
-  /** 评估结论 */
-  verdict: 'LONG' | 'SHORT' | 'NEUTRAL' | 'CLOSE'
+  /** 因子 ID（如 'rsi-oversold', 'hhhl-uptrend'） */
+  factorId: string
+  /** 因子名称（人类可读） */
+  factorName: string
+  /** 连续因子值 [-1, 1] */
+  value: number
   /**
    * 置信度 0~1。
    * - 0.9+：强信号
@@ -266,7 +266,7 @@ export interface StrategyContext {
    * @param params - 规则参数
    * @returns 判断结论（null = 无匹配）
    */
-  evaluateRule(ruleId: string, candles: Candle[], params: Record<string, unknown>): RuleJudgement | null
+  evaluateRule(ruleId: string, candles: Candle[], params: Record<string, unknown>): FactorValue | null
 }
 
 /**
@@ -282,22 +282,57 @@ export interface IndicatorResult {
 }
 
 /**
- * Rule 判断结论。
+ * L3 合成因子输出——连续因子值 + 置信度。
+ *
+ * `value` 归一化到 [-1, 1]：
+ * - +1.0 = 极度看多
+ * -  0.0 = 完全中性
+ * - -1.0 = 极度看空
+ * `confidence` 表示因子计算质量 [0, 1]，不受方向影响。
+ *
+ * @see {@link toSignal} 将连续因子值离散化为 L4 交易信号
+ * @see {@link RuleJudgement} 旧名称（@deprecated，Phase 3 移除）
  */
-export interface RuleJudgement {
-  /** 规则 ID */
-  ruleId: string
-  /** 判断结论 */
-  verdict: 'LONG' | 'SHORT' | 'NEUTRAL' | 'CLOSE'
-  /** 置信度 0~1 */
+export interface FactorValue {
+  /** 因子 ID（如 'rsi-oversold', 'macd-golden-cross'） */
+  factorId: string
+  /** 连续因子值 [-1, 1]，正值看多、负值看空、0 中性 */
+  value: number
+  /** 因子计算置信度 [0, 1] */
   confidence: number
   /** 人类可读的证据描述 */
   evidence: string
-  /** 评估时使用的参数快照 */
+  /** 计算时使用的参数快照 */
   params: Record<string, unknown>
-  /** 判断时间戳 (Unix ms) */
+  /** 计算时间戳 (Unix ms) */
   timestamp: number
 }
+
+/**
+ * L4 交易信号——对 L3 因子值做离散化后的方向信号。
+ */
+export type TradingSignal = 1 | -1 | 0
+
+/**
+ * 将 L3 因子值离散化为 L4 交易信号。
+ *
+ * @param fv - 因子值
+ * @param longThreshold - 做多阈值，默认 0.5（value >= 0.5 触发 LONG）
+ * @param shortThreshold - 做空阈值，默认 -0.5（value <= -0.5 触发 SHORT）
+ * @returns 1（多）、-1（空）、0（无信号）
+ */
+export function toSignal(fv: FactorValue, longThreshold = 0.5, shortThreshold = -0.5): TradingSignal {
+  if (fv.value >= longThreshold) return 1
+  if (fv.value <= shortThreshold) return -1
+  return 0
+}
+
+/**
+ * Rule 判断结论。
+ *
+ * @deprecated 请使用 {@link FactorValue}。Phase 3 将移除本别名。
+ */
+export type RuleJudgement = FactorValue
 
 // ── One-shot API ──
 

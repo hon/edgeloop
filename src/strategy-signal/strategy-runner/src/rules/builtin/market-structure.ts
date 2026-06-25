@@ -221,7 +221,7 @@ function detectState(structure: StructurePoint[], minPoints: number): MarketStat
  * @example
  * ```ts
  * const result = marketStructureRule.evaluate(candles, {}, ctx)
- * // result.verdict → 'LONG' | 'SHORT' | 'NEUTRAL'
+ * // result.value → 正值看多、负值看空、0 中性
  * // result.confidence → 看多/看空点的净优势比（0~1）
  * ```
  */
@@ -264,15 +264,15 @@ export const marketStructureRule: Rule = {
       range: '震荡区间',
     }
 
-    const verdictMap: Record<MarketState, 'LONG' | 'SHORT' | 'NEUTRAL'> = {
-      uptrend: 'LONG',
-      downtrend: 'SHORT',
-      range: 'NEUTRAL',
+    const valueMap: Record<MarketState, number> = {
+      uptrend: confidence,
+      downtrend: -confidence,
+      range: 0,
     }
 
     return {
-      ruleId: 'market-structure',
-      verdict: verdictMap[state],
+      factorId: 'market-structure',
+      value: valueMap[state],
       confidence,
       evidence: `${stateLabel[state]}（看多:${bullish}, 看空:${bearish}，最近${Math.min(10, structure.length)}个结构点）`,
       params: { period, baseAtrMult, minPoints },

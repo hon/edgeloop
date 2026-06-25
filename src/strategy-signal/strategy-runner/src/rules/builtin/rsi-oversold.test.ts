@@ -27,7 +27,7 @@ describe('rsi-oversold rule', () => {
     const candles = Array.from({ length: 16 }, (_, i) => mc(100 - i * 2))
     const result = rsiOversoldRule.evaluate(candles, { period: 14, threshold: 30 }, makeCtx())
     expect(result).not.toBeNull()
-    expect(result!.verdict).toBe('LONG')
+    expect(result!.value).toBeGreaterThan(0)
     expect(result!.confidence).toBeGreaterThan(0.5)
   })
 

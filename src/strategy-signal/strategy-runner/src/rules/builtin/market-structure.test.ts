@@ -41,7 +41,7 @@ describe('market-structure rule', () => {
 
     const result = marketStructureRule.evaluate(candles, { baseAtrMult: 1.0 }, makeCtx())
     expect(result).not.toBeNull()
-    expect(result!.verdict).toBe('LONG')
+    expect(result!.value).toBeGreaterThan(0)
     expect(result!.confidence).toBeGreaterThan(0)
     expect(result!.evidence).toContain('上升趋势')
   })

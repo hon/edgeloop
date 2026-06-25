@@ -1,5 +1,5 @@
 import type { Candle } from '@hon/edgeloop-types'
-import type { StrategyContext, IndicatorResult, RuleJudgement } from './types'
+import type { StrategyContext, IndicatorResult, FactorValue } from './types'
 import type { RuleContext } from '../rules/types'
 import { getIndicator } from '../indicators/registry'
 import { getRule } from '../rules/registry'
@@ -45,7 +45,7 @@ export function createStrategyContext(opts: {
 
     compute: computeFn,
 
-    evaluateRule(ruleId: string, candles: Candle[], params: Record<string, unknown>): RuleJudgement | null {
+    evaluateRule(ruleId: string, candles: Candle[], params: Record<string, unknown>): FactorValue | null {
       const rule = getRule(ruleId)
       const rctx = createRuleContext()
       return rule.evaluate(candles, params, rctx)

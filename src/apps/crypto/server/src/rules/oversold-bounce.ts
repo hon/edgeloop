@@ -29,8 +29,8 @@ export const oversoldBounceRule: Rule = {
 
     // 3. 两者都满足
     return {
-      ruleId: 'oversold-bounce',
-      verdict: 'LONG',
+      factorId: 'oversold-bounce',
+      value: (rsiJudgement.value + macdJudgement.value) / 2,
       confidence: (rsiJudgement.confidence + macdJudgement.confidence) / 2,
       evidence: `${rsiJudgement.evidence} + ${macdJudgement.evidence}`,
       params: { rsiThreshold, minMagnitude },

@@ -1,5 +1,5 @@
 import type { Candle } from '@hon/edgeloop-types'
-import type { IndicatorResult, RuleJudgement } from '../core/types'
+import type { IndicatorResult, FactorValue } from '../core/types'
 
 /**
  * Rule 计算上下文——提供指标计算和规则调用能力。
@@ -15,14 +15,14 @@ export interface RuleContext {
   /** 调用基础因子（Indicator），返回原始数值序列 */
   compute(indicatorId: string, candles: Candle[], params: Record<string, unknown>): IndicatorResult
   /**
-   * 调用已注册的复合因子（Rule），返回判断结论。
+   * 调用已注册的合成因子（Rule），返回 L3 因子值。
    *
    * @param ruleId - 目标规则 ID
    * @param candles - K 线序列（时间升序）
    * @param params - 传递给目标规则的参数
-   * @returns 判断结论（目标规则无匹配时返回 null，超过递归深度上限也返回 null）
+   * @returns 因子值（目标规则无匹配时返回 null，超过递归深度上限也返回 null）
    */
-  evaluateRule(ruleId: string, candles: Candle[], params: Record<string, unknown>): RuleJudgement | null
+  evaluateRule(ruleId: string, candles: Candle[], params: Record<string, unknown>): FactorValue | null
 }
 
 /**
@@ -34,5 +34,5 @@ export interface Rule {
   description: string
   /** 规则类型，'template' 表示规则模版（可组合其他规则），缺省为 basic */
   type?: 'template'
-  evaluate(candles: Candle[], params: Record<string, unknown>, ctx: RuleContext): RuleJudgement | null
+  evaluate(candles: Candle[], params: Record<string, unknown>, ctx: RuleContext): FactorValue | null
 }

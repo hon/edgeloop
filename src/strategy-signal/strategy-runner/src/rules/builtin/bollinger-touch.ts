@@ -24,8 +24,8 @@ export const bollingerTouchRule: Rule = {
 
     if (close >= upper * 0.995) {
       return {
-        ruleId: 'bollinger-touch',
-        verdict: 'SHORT',
+        factorId: 'bollinger-touch',
+        value: -0.6,
         confidence: 0.6,
         evidence: `价格触及布林上轨 ${close.toFixed(2)} ≥ ${upper.toFixed(2)}`,
         params: { period, stddev },
@@ -34,8 +34,8 @@ export const bollingerTouchRule: Rule = {
     }
     if (close <= lower * 1.005) {
       return {
-        ruleId: 'bollinger-touch',
-        verdict: 'LONG',
+        factorId: 'bollinger-touch',
+        value: 0.6,
         confidence: 0.6,
         evidence: `价格触及布林下轨 ${close.toFixed(2)} ≤ ${lower.toFixed(2)}`,
         params: { period, stddev },

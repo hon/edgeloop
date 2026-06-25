@@ -27,8 +27,8 @@ export const macdDeathCrossRule: Rule = {
       if (Math.abs(curr) <= minMagnitude) continue
       if (prev >= 0 && curr < 0) {
         return {
-          ruleId: 'macd-death-cross',
-          verdict: 'SHORT',
+          factorId: 'macd-death-cross',
+          value: -0.7,
           confidence: 0.7,
           evidence: `MACD 死叉（${prev.toFixed(2)} → ${curr.toFixed(2)}）`,
           params: { fast, slow, signal },

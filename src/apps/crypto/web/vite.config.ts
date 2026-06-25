@@ -12,12 +12,6 @@ export default defineConfig({
   server: {
     port: 5175,
     proxy: {
-      // 规则列表 → crypto-server（同层 apps → apps，合法）
-      '/api/rules': {
-        target: 'http://localhost:3002',
-        changeOrigin: true,
-      },
-      // 其他 API → scanner（apps → services，向下调用）
       '/api': {
         target: 'http://localhost:3000',
         changeOrigin: true,

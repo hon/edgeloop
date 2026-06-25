@@ -1,3 +1,9 @@
+---
+# 注意：本 spec 的代码实现位于 data-storage 层而非 shared 层
+# 代码入口：src/data-storage/sync-engine/src/http/
+# 命名 `shared--error-handling` 为历史遗留，建议重命名为 `data-storage--sync-engine--error-handling`
+---
+
 # 基础设施层错误处理规范
 
 ## 概述

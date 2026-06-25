@@ -163,6 +163,9 @@ importers:
       '@hon/edgeloop/strategy-runner':
         specifier: workspace:*
         version: link:../../../strategy-signal/strategy-runner
+      fastify:
+        specifier: ^5.3.2
+        version: 5.8.5
     devDependencies:
       '@types/node':
         specifier: ^22.19.20

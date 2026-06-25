@@ -5,7 +5,7 @@ module.exports = {
   apps: [
     {
       name: 'scanner',
-      cwd: './src/apps/scanner',
+      cwd: './src/services/scanner',
       script: 'dist/index.cjs',
       env: {
         PORT: '3000',
@@ -39,7 +39,8 @@ module.exports = {
     },
     {
       name: 'market-data-sync',
-      script: 'packages/market-data-sync/dist/cli.js',
+      cwd: './src/data-storage/sync-engine',
+      script: 'dist/cli.js',
       args: '--auto',
       cron_restart: '*/15 * * * *',
       autorestart: false,

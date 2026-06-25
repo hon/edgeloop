@@ -1,4 +1,13 @@
+---
+status: deprecated
+deprecated_at: 2026-06-25
+superseded_by: openspec/specs/market-interface--data/spec.md
+reason: "DuckDB 已移除，LocalDataStore 已被 PgDataStore 取代，代码入口为 src/market-interface/data/"
+---
+
 # LocalDataStore 本地数据存储规范
+
+> ⚠️ **已废弃** — DuckDB 已移除，LocalDataStore 已被 `PgDataStore` 取代，详见 [market-interface--data](../market-interface--data/spec.md)。
 
 ## ADDED Requirements
 

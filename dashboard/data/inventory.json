@@ -1,6 +1,6 @@
 {
   "schema": "1.0",
-    "lastUpdated": "2026-06-14T15:30:00.000Z",
+    "lastUpdated": "2026-06-25T10:00:00.000Z",
   "summary": {
     "implemented": 12,
     "partial": 3,
@@ -38,7 +38,7 @@
       "name": "market-data 数据抽象层",
       "status": "implemented",
       "category": "infrastructure",
-      "spec": "openspec/specs/market-interface--local-data-store/spec.md",
+      "spec": "openspec/specs/market-interface--data/spec.md",
       "location": "src/market-interface/data/",
       "description": "LocalDataStore 本地数据读取, 自动路由到 kline_crypto / kline_a 表",
       "testFiles": 1,
@@ -50,7 +50,7 @@
       "name": "Scanner 后端服务",
       "status": "implemented",
       "category": "backend",
-      "spec": "openspec/specs/apps--scanner/spec.md",
+      "spec": "openspec/specs/services--scanner/spec.md",
       "location": "src/services/scanner/",
       "dependencies": [
         "market-data",
@@ -66,7 +66,7 @@
       "name": "7 条交易扫描规则",
       "status": "implemented",
       "category": "backend",
-      "spec": "openspec/specs/apps--scanner/spec.md",
+      "spec": "openspec/specs/services--scanner/spec.md",
       "location": "src/services/scanner/server/",
       "dependencies": [
         "scanner-backend"
@@ -157,7 +157,7 @@
       "name": "请求参数校验",
       "status": "partial",
       "category": "backend",
-      "spec": "openspec/specs/apps--scanner/spec.md",
+      "spec": "openspec/specs/services--scanner/spec.md",
       "location": "src/services/scanner/",
       "dependencies": [
         "scanner-backend"
@@ -172,7 +172,7 @@
       "name": "SMC 聪明钱概念规则",
       "status": "partial",
       "category": "backend",
-      "spec": "openspec/specs/apps--scanner/spec.md",
+      "spec": "openspec/specs/services--scanner/spec.md",
       "location": "src/services/scanner/server/rules/smc/",
       "dependencies": [
         "scanner-backend"
@@ -202,7 +202,7 @@
       "name": "规则持久化存储",
       "status": "planned",
       "category": "backend",
-      "spec": "openspec/specs/apps--scanner/spec.md",
+      "spec": "openspec/specs/services--scanner/spec.md",
       "location": "src/services/scanner/",
       "dependencies": [
         "scanner-backend"
@@ -215,7 +215,7 @@
       "name": "CLI 命令行入口",
       "status": "planned",
       "category": "backend",
-      "spec": "openspec/specs/apps--scanner/spec.md",
+      "spec": "openspec/specs/services--scanner/spec.md",
       "location": "src/services/scanner/",
       "dependencies": [
         "scanner-backend"
@@ -309,7 +309,7 @@
       "status": "implemented",
       "category": "infrastructure",
       "archLayer": "shared/telemetry",
-      "spec": "openspec/specs/global/architecture-overview.md",
+      "spec": "openspec/specs/shared--telemetry/spec.md",
       "location": "src/shared/telemetry/",
       "dependencies": [
         "core-types"
@@ -324,7 +324,7 @@
       "status": "implemented",
       "category": "infrastructure",
       "archLayer": "shared/proto",
-      "spec": "openspec/specs/global/architecture-overview.md",
+      "spec": "openspec/specs/shared--proto/spec.md",
       "location": "src/shared/proto/",
       "dependencies": [
         "scanner-backend"

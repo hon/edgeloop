@@ -1,6 +1,35 @@
 {
-  "lastScanAt": "2026-06-23",
-  "orphans": {},
+  "lastScanAt": "2026-06-25",
+  "orphans": {
+    "apps--scanner--error-retry": {
+      "firstDetectedAt": "2026-06-25",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/apps/scanner/error-retry",
+      "fallbackChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/apps/scanner",
+      "reason": "main-and-fallback-missing",
+      "status": "orphan"
+    },
+    "apps--scanner--observability": {
+      "firstDetectedAt": "2026-06-25",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/apps/scanner/observability",
+      "fallbackChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/apps/scanner",
+      "reason": "main-and-fallback-missing",
+      "status": "orphan"
+    },
+    "apps--scanner--scan-progress": {
+      "firstDetectedAt": "2026-06-25",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/apps/scanner/scan-progress",
+      "fallbackChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/apps/scanner",
+      "reason": "main-and-fallback-missing",
+      "status": "orphan"
+    },
+    "apps--scanner--server": {
+      "firstDetectedAt": "2026-06-25",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/apps/scanner/server",
+      "fallbackChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/apps/scanner",
+      "reason": "main-and-fallback-missing",
+      "status": "orphan"
+    }
+  },
   "deprecated": {
     "apps--scanner--server": {
       "deprecatedAt": "2026-06-23",

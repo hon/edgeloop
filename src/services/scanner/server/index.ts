@@ -54,6 +54,10 @@ async function main() {
       prefix: '/',
       wildcard: true,
     })
+    // SPA fallback: 未匹配静态文件的路由返回 index.html
+    app.setNotFoundHandler(async (_request, reply) => {
+      await reply.sendFile('index.html')
+    })
     app.log.info(`✓ 前端静态文件已挂载: ${publicDir}`)
   } catch {
     app.log.info('前端静态文件目录不存在，仅 API 模式运行')

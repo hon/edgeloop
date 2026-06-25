@@ -23,7 +23,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hon/edgeloop/strategy-runner": "workspace:*"
+    "@hon/edgeloop/strategy-runner": "workspace:*",
+    "fastify": "^5.3.2"
   },
   "devDependencies": {
     "@types/node": "^22.19.20",

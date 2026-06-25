@@ -1,3 +1,9 @@
+---
+topic: "project-rename-desktop"
+related_skills: []
+gotcha: "项目目录重命名后 OpenCode Desktop 的 4 层状态（project 表、session 表、global.dat、项目配置文件）需全部同步更新；Desktop 运行时修改 global.dat 会被关闭时的内存覆盖"
+---
+
 # 项目目录重命名后 OpenCode Desktop 状态修复
 
 ## 背景

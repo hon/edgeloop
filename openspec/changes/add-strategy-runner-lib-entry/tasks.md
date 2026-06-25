@@ -408,14 +408,14 @@ pnpm --filter @hon/edgeloop/crypto-server typecheck
 
 ## 自检清单
 
-- [ ] `src/lib.ts` 导出所有 spec 要求的类型和函数
-- [ ] `tsup.config.ts` 多入口构建成功
-- [ ] `package.json` exports 包含 `./lib` 子路径
-- [ ] Library 入口不导出 `main()`、`RunnerService`、`runOneShot`
-- [ ] Library 入口 import 不触发副作用（无服务器启动、无 DB 连接）
-- [ ] `pnpm-workspace.yaml` 注册 `src/apps/crypto/server`
-- [ ] crypto-server 的 `package.json` 依赖 `@hon/edgeloop/strategy-runner: workspace:*`
-- [ ] crypto-server 可 import `@hon/edgeloop/strategy-runner/lib`
-- [ ] `pnpm install` 成功
-- [ ] `rules/` 和 `strategies/` 目录各含 `.gitkeep` 和 `README.md`
-- [ ] 设计文档更新后与代码一致
+- [x] `src/lib.ts` 导出所有 spec 要求的类型和函数
+- [x] `tsup.config.ts` 多入口构建成功
+- [x] `package.json` exports 包含 `./lib` 子路径
+- [x] Library 入口不导出 `main()`、`RunnerService`、`runOneShot`
+- [x] Library 入口 import 不触发副作用（无服务器启动、无 DB 连接）
+- [x] `pnpm-workspace.yaml` 注册 `src/apps/crypto/server`
+- [x] crypto-server 的 `package.json` 依赖 `@hon/edgeloop/strategy-runner: workspace:*`
+- [x] crypto-server 可 import `@hon/edgeloop/strategy-runner/dist/lib`
+- [x] `pnpm install` 成功
+- [x] `rules/` 和 `strategies/` 目录各含 `.gitkeep` 和 `README.md`
+- [x] 设计文档更新后与代码一致

@@ -1,8 +1,9 @@
 # Strategy Runner 设计规范
 
-> 状态：草案 | 最后更新：2026-06-21（修订 6）
+> 状态：已实施 | 最后更新：2026-06-25（修订 7）
 > 原名：agent-engine（已废弃）
 >
+> **修订 7（2026-06-25）**：新增 library 入口 `src/lib.ts`（`@hon/edgeloop/strategy-runner/dist/lib`）供应用层 import 类型和注册函数；策略/规则从全局 `apps/strategies/`、`apps/rules/` 迁移至各 app 的 `server/` 子目录（如 `src/apps/crypto/server/src/rules/`）；更新所有示例代码的 import 路径；tsup 启用 `dts: true` 生成类型声明；package.json 新增 `./dist/*` wildcard export 支持 deep import。
 > **修订 6（2026-06-21）**：新增 §1.1「数据边界」——明确 Runner 只提供交易基础设施数据（K 线/持仓/订单/指标），策略自行 import 外部世界数据（情绪/新闻/日历等）。
 > **修订 5（2026-06-21）**：清理重复类型定义、修正示例代码、补充 Indicator 注册 API、澄清 Scanner 迁移依赖链。
 > **修订 4（2026-06-21）**：拆分 Indicator（纯计算）与 Rule（判断单元）两层；新增 Rule 插件机制（用户贡献规则）。
@@ -123,6 +124,7 @@ src/
 │   │   │   └── data-provider.ts       ← 从 PgDataStore 拉取 K 线
 │   │   ├── output/                    ← 输出管道
 │   │   │   └── emitter.ts             ← 结果发射器 (回调 / NATS / gRPC)
+│   │   ├── lib.ts                      ✅ Library 入口（供应用层 import 类型和注册函数）
 │   │   └── README.md
 │   │
 │   ├── indicators/                    ✅ 内置指标（纯计算，平台维护）
@@ -136,20 +138,19 @@ src/
 │       └── builtin/                   ← 内置规则（组合 indicator + 条件判断）
 │
 └── apps/                              ← 应用层：用户代码
-    ├── scanner/                       ← 扫描器（使用 Runner one-shot 模式）
-    │   └── ...
-    ├── strategies/                    ← 用户策略（实现 Strategy 接口）
-    │   ├── mean-revert.ts
-    │   ├── trend-follow.ts
-    │   └── ...
-    ├── rules/                         ← 用户规则（实现 Rule 接口，社区贡献）
-    │   ├── hhhl-uptrend.ts
-    │   ├── volume-divergence.ts
+    ├── crypto/                         ← 数字货币市场专属
+    │   ├── web/                        ← React 前端
+    │   └── server/                     ✅ crypto 专属后端
+    │       ├── strategies/             ← crypto 策略（实现 Strategy 接口）
+    │       └── rules/                  ← crypto 自定义规则（实现 Rule 接口）
+    ├── scanner/                        ← 扫描器（使用 Runner one-shot 模式）
     │   └── ...
     ├── dashboard/                     ✅ 仪表盘
     ├── trade-journal/                 🔲 未来：交易记录/复盘
     └── pre-trade-score/              🔲 未来：盘前打分
 ```
+
+> **修订 7 说明**：原设计中 `apps/strategies/` 和 `apps/rules/` 作为全局目录，现按市场作用域迁移至各 app 的 `server/` 子目录（如 `src/apps/crypto/server/src/rules/`），因为不同市场的规则逻辑差异显著。
 
 ### 2.2 分层职责
 
@@ -158,18 +159,20 @@ src/
 | `strategy-signal/strategy-runner/` | 运行时引擎 | 平台 | 依赖 `shared/`、`market-interface/data/`、同层 `indicators/`、`rules/` |
 | `strategy-signal/indicators/` | 内置指标（纯计算） | 平台 | 无业务依赖 |
 | `strategy-signal/rules/` | 内置规则（判断单元） | 平台 | 依赖同层 `indicators/` |
-| `apps/strategies/` | 用户策略 | 用户 | 实现 `Strategy` 接口（来自 Runner） |
-| `apps/rules/` | 用户规则（插件） | 用户/社区 | 实现 `Rule` 接口（来自 Runner） |
+| `strategy-signal/strategy-runner/src/lib.ts` | Library 入口（纯类型 + 注册函数） | 平台 | 无副作用，供应用层 `import` |
+| `apps/crypto/server/rules/` | crypto 自定义规则 | 用户 | 实现 `Rule` 接口（来自 Runner lib） |
+| `apps/crypto/server/strategies/` | crypto 自定义策略 | 用户 | 实现 `Strategy` 接口（来自 Runner lib） |
 | `apps/scanner/` | 扫描器 | 应用 | 调用 Runner one-shot 模式 |
 
 **关键规则**：
-- `apps/strategies/` 和 `apps/rules/` 只和 Runner 有注册关系
+- 各 app 的 `server/rules/` 和 `server/strategies/` 通过 `@hon/edgeloop/strategy-runner/dist/lib` 导入类型和注册函数
 - 其他应用（trade-journal、pre-trade-score 等）不直接 import 策略/规则代码，通过 Runner 的统一 API 驱动
+- `registerBuiltinIndicators()` 和 `registerBuiltinRules()` 已纳入 library 入口，应用层可安全调用（幂等）
 
 ```
 所有应用 ──→ strategy-signal/strategy-runner（接口 + API）
                           ↑
-          apps/strategies/ + apps/rules/ 在此注册
+          apps/crypto/server/rules/ + apps/crypto/server/strategies/ 在此注册
 ```
 
 ### 2.3 与 Scanner 的关系
@@ -318,11 +321,11 @@ StrategyContext.evaluateRule('rsi-oversold', candles, params)
 
 ### 2.5 规则插件机制
 
-与 Strategy 插件模式一致，Rule 接口由平台定义（`strategy-signal/rules/types.ts`），用户和社区在 `apps/rules/` 下实现，通过 `registerRule()` 注入。
+与 Strategy 插件模式一致，Rule 接口由平台定义（`strategy-signal/rules/types.ts`），用户在各 app 的 `server/rules/` 下实现，通过 `registerRule()` 注入。
 
 ```typescript
-// apps/rules/hhhl-uptrend.ts
-import type { Rule, RuleContext } from '@hon/edgeloop/strategy-runner'
+// src/apps/crypto/server/src/rules/hhhl-uptrend.ts
+import type { Rule, RuleContext } from '@hon/edgeloop/strategy-runner/dist/lib'
 
 export const hhhlUptrendRule: Rule = {
   id: 'hhhl-uptrend',
@@ -550,10 +553,10 @@ interface RuleJudgement {
 
 ### 3.2 策略独立性
 
-策略代码不放在 `strategy-runner/` 内部。策略是用户实现的插件，放在 `apps/strategies/` 下，实现 `Strategy` 接口后通过 Runner 的注册表接入。
+策略代码不放在 `strategy-runner/` 内部。策略是用户实现的插件，放在各 app 的 `server/strategies/` 下（如 `src/apps/crypto/server/src/strategies/`），实现 `Strategy` 接口后通过 Runner 的注册表接入。类型和注册函数通过 `@hon/edgeloop/strategy-runner/dist/lib` 导入。
 
 ```
-apps/strategies/ → implements Strategy → registerStrategy() → Runner 管理其生命周期
+apps/crypto/server/strategies/ → implements Strategy → registerStrategy() → Runner 管理其生命周期
 ```
 
 ---

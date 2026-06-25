@@ -15,7 +15,8 @@ import { registerBuiltinIndicators, registerBuiltinRules } from '@hon/edgeloop/s
 /**
  * 初始化 crypto 服务器——注册内置指标和规则。
  *
- * 内置注册为幂等调用（已存在则跳过），调用方可安全地多次调用。
+ * 首次调用时注册所有内置指标和规则。重复调用会因"already registered"抛出异常，
+ * 调用方可使用 try-catch 静默忽略。
  * 自定义规则/策略通过 `registerRule()`、`registerIndicator()` 在调用本函数后按需注册。
  */
 export function main(): void {

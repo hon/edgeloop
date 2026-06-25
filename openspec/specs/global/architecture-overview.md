@@ -1,6 +1,6 @@
 # 系统架构总览
 
-> 最后更新: 2026-06-23 | 版本: v8（新增 services/ 共享服务层 + 配置驱动市场模型）
+> 最后更新: 2026-06-25 | 版本: v9（新增 §3 因子管线 5 层模型；§4-§6 编号顺延）
 
 ---
 
@@ -66,7 +66,65 @@
 
 ---
 
-## 3. 目录结构
+## 3. 因子管线（Factor Pipeline）
+
+> 因子从原始行情到交易策略的五层递进模型。每一层只依赖它的下一层，不能跳级。
+
+| 层级 | 专业名称 | 核心产出 | 数据依赖 | 代码映射 | 状态 |
+|------|---------|---------|---------|---------|------|
+| **L1** | 原始行情 (Raw Data) | `Candle`, Tick, 订单簿 | 交易所 / 行情源 | `src/market-interface/data/`（PgDataStore）<br>`src/data-storage/sync-engine/`（同步引擎） | ✅ |
+| **L2** | 基础因子 (Raw Factor) | `IndicatorResult { values, latest }` | 依赖 L1 | `Indicator` 接口 (`src/strategy-signal/strategy-runner/src/indicators/`)<br>`ctx.compute()` 调用 | ✅ |
+| **L3** | 合成因子 (Synthetic Factor) | `RuleJudgement { verdict, confidence }` | 依赖 L2（可组合 L3） | `Rule` 接口 (`src/strategy-signal/strategy-runner/src/rules/`)<br>`ctx.evaluateRule()` 调用链 | ✅ |
+| **L4** | 交易信号 (Trading Signal) | `+1` / `-1` / `0` | 依赖 L3（阈值判断） | 混在 `RuleJudgement.verdict` 中（L3/L4 耦合，待分离） | ⚠️ |
+| **L5** | 交易策略 (Trading Strategy) | `Instruction { type, symbol, qty, price }` | 依赖 L4 + 资金/风控参数 | `Strategy` 接口 + `Instruction` 类型<br>`src/strategy-signal/strategy-runner/src/core/types.ts` | 📋 |
+
+### 3.1 命名约定
+
+当前代码沿用了早期命名，与标准因子术语有偏差：
+
+| 当前代码名称 | 建议术语 | 变更计划 |
+|-------------|---------|---------|
+| `Indicator` | Raw Factor（基础因子） | Phase 3 重命名 |
+| `Rule` | Synthetic Factor（合成因子） | Phase 3 重命名 |
+| `Rule.type='template'` | Meta Factor（高阶合成因子） | Phase 3 重命名 |
+| `RuleJudgement` | FactorValue (L3) + Signal (L4) | Phase 3 拆分 |
+
+> **说明**：命名改造成本高（涉及类型、接口、文档、spec 文件），按 `openspec/specs/strategy-signal--strategy-runner/spec.md` 的 Phase 规划在 Phase 3 统一执行。当前阶段（Phase 2）维持现有名称，但以下文档和讨论中按标准术语理解。
+
+### 3.2 L3/L4 已拆分
+
+`FactorValue` 独立表示 L3 合成因子输出（连续值 `value: [-1,1]`），`TradingSignal` + `toSignal()` 处理 L3→L4 离散化。
+原有 `RuleJudgement` 保留为 `FactorValue` 的 `@deprecated` 别名，Phase 3 移除。
+
+```typescript
+// L3：合成因子产出连续值
+interface FactorValue {
+  factorId: string
+  value: number          // [-1, 1]，连续因子值
+  confidence: number     // [0, 1]，因子质量
+}
+
+// L4：信号层做离散化决策
+type TradingSignal = 1 | -1 | 0
+function toSignal(fv: FactorValue, longThreshold = 0.5, shortThreshold = -0.5): TradingSignal
+```
+
+### 3.3 因子组合规则
+
+- **L2 → L2**：不允许（基础因子之间不互相依赖）
+- **L2 → L3**：基础因子被合成因子通过 `ctx.compute()` 消费
+- **L3 → L3**：合成因子可通过 `ctx.evaluateRule()` 组合其他合成因子（递归深度上限 5）
+- **L3 → L4**：合成因子的连续值经阈值判断后离散化为信号（当前混在 `RuleJudgement.verdict` 中）
+- **L4 → L5**：信号触发策略生成交易指令（Phase 3+）
+
+### 3.4 L3→L3 递归保护
+
+合成因子调用合成因子时，`createRuleContext(depth, maxDepth=5)` 跟踪递归深度。
+达到 `maxDepth` 后 `evaluateRule()` 返回 `null`，防止 A→B→A 循环调用导致栈溢出。
+
+---
+
+## 4. 目录结构
 
 已实现的模块用 `✅` 标注，计划中的用 `📋`，未展开的用 `🔲` 占位。
 

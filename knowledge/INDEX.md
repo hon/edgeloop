@@ -253,7 +253,7 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 - [lesson-012](./lessons/lesson-index.md#lesson-012duckdb-pauseresume-竞态导致索引损坏)：Admin 路由中 pause/resume 操作的 DuckDB 并发安全问题（跨域影响数据管道）
 - [lesson-014](./lessons/lesson-index.md#lesson-014金融市场时间计算需考虑市场本地规则)：用 `Date.now()` 估算待同步 bar 对有收盘时间的市场（A 股）收盘后多算
 - [lesson-015](./lessons/lesson-index.md#lesson-015面向用户的耗时必须-humanize-格式化)：原始毫秒值直接显示秒数不直观，必须 humanize 格式化
-- [lesson-027](./lessons/lesson-index.md#lesson-027postgres-js-连接失败时错误-message-为空)：postgres.js ECONNREFUSED 时 message 可能为空，路由错误处理需检查 Node.js 错误码
+- [lesson-027](./lessons/lesson-index.md#lesson-027基础设施依赖不可用时的错误传播与故障排查)：Docker 升级/重启后容器不自动启动，错误信息逐层丢失形成静默故障，排查「服务在跑但数据不可用」时先检查容器状态
 - [BUG-004](./bugs/pattern-index.md#bug-004调用链配置传播缺口导致修复失效)：Admin 路由未传递 autoSync 配置给 `aggregateIntervalStatus`，`getEffectiveNow()` 因配置缺失回退到 `Date.now()`
 - [BUG-005](./bugs/pattern-index.md#bug-005跨日时间窗口截断导致待同步归零)：A 股收盘时间 clamp 逻辑未检查 bar 所在日和 todayDay 是否同一天，跨日场景下待同步错误归零
 

@@ -34,7 +34,7 @@
 | 024 | [Vite 需 resolve.alias 才能解析 workspace 包的 TS 源码](./lesson-024-vite-workspace-ts-source-alias.md) | vite-workspace-resolution | Vite 不认 workspace 包 exports 指向 .ts 文件，每消费端需手动加 alias | architecture |
 | 025 | [Zigzag 与项目 Wilder ATR 算法的语义不兼容](./lesson-025-zigzag-wilder-atr-semantic-mismatch.md) | indicator-semantic-mismatch | Zigzag 需快速响应的指标，项目 Wilder 平滑滞后膨胀导致零摆动点 | strategy-signal |
 | 026 | [postgres.js 多行 INSERT 超过 PG 参数上限](./lesson-026-postgres-js-max-parameters-exceeded.md) | postgres-js-batch-parameter-limit | postgres.js 将每行每列转为 SQL 参数，大批量数据 × 列数 > 65534 触发 PG 硬限制 | data-pipeline |
-| 027 | [postgres.js 连接失败时错误 message 为空](./lesson-027-postgres-js-empty-message-on-connection-failure.md) | postgres-js-empty-error-message | postgres.js ECONNREFUSED 时 message 可能为空，需检查 Node.js 错误码提供 fallback | orchestration-ai |
+| 027 | [基础设施依赖不可用时的错误传播与故障排查](./lesson-027-postgres-js-empty-message-on-connection-failure.md) | docker-infrastructure-down | Docker 升级/重启后容器停止运行，错误信息逐层丢失形成静默故障；启动项目前应检查容器状态 | orchestration-ai |
 
 
 ## 添加规则

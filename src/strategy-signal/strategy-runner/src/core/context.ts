@@ -54,15 +54,24 @@ export function createStrategyContext(opts: {
 }
 
 /**
- * 创建规则上下文，用于 Rule.evaluate 内部调用 Indicator 计算。
+ * 创建规则上下文，用于 Rule.evaluate 内部调用 Indicator 计算和 Rule 评估。
  *
- * @returns 规则上下文，提供 compute 代理
+ * @param depth - 当前递归深度（首次调用传 0 或不传）
+ * @param maxDepth - 最大递归深度，默认 5。达到上限后 `evaluateRule()` 返回 null
+ * @returns 规则上下文
  */
-export function createRuleContext(): RuleContext {
+export function createRuleContext(depth = 0, maxDepth = 5): RuleContext {
   return {
     compute(indicatorId, candles, params) {
       const ind = getIndicator(indicatorId)
       return ind.compute(candles, params)
+    },
+
+    evaluateRule(ruleId, candles, params) {
+      if (depth >= maxDepth) return null
+      const rule = getRule(ruleId)
+      const rctx = createRuleContext(depth + 1, maxDepth)
+      return rule.evaluate(candles, params, rctx)
     },
   }
 }

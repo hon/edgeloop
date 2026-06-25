@@ -12,7 +12,8 @@ export default defineConfig({
   },
   base: '/admin/',
   server: {
-    port: 5174,
+    port: 5176,
+    strictPort: true,
     proxy: {
       '/api': {
         target: 'http://localhost:4000',

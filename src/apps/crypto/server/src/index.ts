@@ -10,10 +10,11 @@
  * await main()
  * ```
  */
-import { registerBuiltinIndicators, registerBuiltinRules } from '@hon/edgeloop/strategy-runner/dist/lib'
+import { registerBuiltinIndicators, registerBuiltinRules, registerRule } from '@hon/edgeloop/strategy-runner/dist/lib'
+import { oversoldBounceRule } from './rules/oversold-bounce'
 
 /**
- * 初始化 crypto 服务器——注册内置指标和规则。
+ * 初始化 crypto 服务器——注册内置指标、基础规则和 crypto 专属规则。
  *
  * 首次调用时注册所有内置指标和规则。重复调用会因"already registered"抛出异常，
  * 调用方可使用 try-catch 静默忽略。
@@ -22,5 +23,6 @@ import { registerBuiltinIndicators, registerBuiltinRules } from '@hon/edgeloop/s
 export function main(): void {
   registerBuiltinIndicators()
   registerBuiltinRules()
-  console.log('[crypto-server] 内置指标和规则已初始化')
+  registerRule(oversoldBounceRule)
+  console.log('[crypto-server] 内置指标和规则已初始化，crypto 专属规则已注册')
 }

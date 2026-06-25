@@ -1,4 +1,4 @@
-import type { Rule } from '../types'
+import type { Rule, RuleContext } from '@hon/edgeloop/strategy-runner/dist/lib'
 
 /**
  * 超卖反弹规则模版——当 RSI 超卖且 MACD 出现金叉时触发买入信号（LONG）。

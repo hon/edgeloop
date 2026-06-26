@@ -10,6 +10,7 @@ import { PgDataStore } from '@hon/edgeloop/market-data'
 import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
 import { registerBuiltinIndicators } from '../indicators'
 import { registerBuiltinRules } from '../rules'
+import { registerCryptoRules } from '../rules/custom/crypto'
 import { RunnerService } from './runner-service'
 import { createLifecycle } from '../core/lifecycle'
 import { createSymbolManager } from '../core/symbol-manager'
@@ -26,6 +27,7 @@ export async function main() {
 
   registerBuiltinIndicators()
   registerBuiltinRules()
+  registerCryptoRules()
 
   const lifecycle = createLifecycle()
   const symbolManager = createSymbolManager()

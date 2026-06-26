@@ -6,6 +6,7 @@ import { getRule } from '../rules/registry'
 import { createRuleContext } from '../core/context'
 import { registerBuiltinIndicators } from '../indicators'
 import { registerBuiltinRules } from '../rules'
+import { registerCryptoRules } from '../rules/custom/crypto'
 
 /**
  * 确保内置指标和规则已注册（幂等）。
@@ -22,6 +23,11 @@ function ensureInitialized(): void {
   try { registerBuiltinRules() } catch (e) {
     if (!(e instanceof Error && e.message.includes('already registered'))) {
       console.warn('[one-shot] Failed to register rules:', e)
+    }
+  }
+  try { registerCryptoRules() } catch (e) {
+    if (!(e instanceof Error && e.message.includes('already registered'))) {
+      console.warn('[one-shot] Failed to register crypto rules:', e)
     }
   }
   initialized = true

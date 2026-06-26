@@ -160,6 +160,9 @@ importers:
 
   src/apps/crypto/server:
     dependencies:
+      '@hon/edgeloop/market-data':
+        specifier: workspace:*
+        version: link:../../../market-interface/data
       '@hon/edgeloop/strategy-runner':
         specifier: workspace:*
         version: link:../../../strategy-signal/strategy-runner

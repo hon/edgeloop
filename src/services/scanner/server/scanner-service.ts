@@ -1,7 +1,7 @@
 import type { MatchedSymbol, ScanRequest, ScanResponse } from './types'
 import type { OneShotRequest, OneShotResult } from '@hon/edgeloop-types'
 
-const RUNNER_URL = process.env.RUNNER_URL || 'http://localhost:3001'
+const RUNNER_URL = process.env.RUNNER_URL || 'http://localhost:3002'
 
 /**
  * 执行扫描——委托给 Strategy Runner 的 one-shot API。

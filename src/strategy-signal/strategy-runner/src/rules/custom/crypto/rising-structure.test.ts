@@ -2,83 +2,51 @@ import { describe, it, expect } from 'vitest'
 import { risingStructureRule } from './rising-structure'
 import type { Candle } from '@hon/edgeloop-types'
 import type { RuleContext } from '../../types'
-import type { FactorValue } from '../../../core/types'
+import type { FactorValue, IndicatorResult } from '../../../core/types'
 
-function mockCtx(marketStructureResult: FactorValue | null): RuleContext {
+function mockCtx(msResult: FactorValue | null, emaValue: number): RuleContext {
   return {
-    evaluateRule(_ruleId: string, _candles: Candle[], _params: Record<string, unknown>): FactorValue | null {
-      return marketStructureResult
+    evaluateRule(ruleId: string, _c: Candle[], _p: Record<string, unknown>): FactorValue | null {
+      return ruleId === 'market-structure' ? msResult : null
     },
-    compute(_indicatorId: string, _candles: Candle[], _params: Record<string, unknown>) {
-      throw new Error('should not be called')
+    compute(indicatorId: string, _c: Candle[], _p: Record<string, unknown>): IndicatorResult {
+      if (indicatorId === 'ema') return { values: [emaValue, emaValue, emaValue], params: {} }
+      throw new Error(`unexpected: ${indicatorId}`)
     },
   }
 }
 
-function makeUptrendResult(value = 0.6): FactorValue {
-  return {
-    factorId: 'market-structure',
-    value,
-    confidence: 0.6,
-    evidence: '看多:4, 看空:1，最近5个结构点',
-    params: { period: 14, baseAtrMult: 1.5, minPoints: 4 },
-    timestamp: Date.now(),
-  }
+function uptrend(v = 0.6): FactorValue {
+  return { factorId: 'market-structure', value: v, confidence: 0.6, evidence: '看多:4,看空:1', params: {}, timestamp: 0 }
 }
 
-function makeDowntrendResult(value = -0.6): FactorValue {
-  return {
-    factorId: 'market-structure',
-    value,
-    confidence: 0.6,
-    evidence: '看多:1, 看空:4，最近5个结构点',
-    params: { period: 14, baseAtrMult: 1.5, minPoints: 4 },
-    timestamp: Date.now(),
-  }
+function downtrend(): FactorValue {
+  return { factorId: 'market-structure', value: -0.6, confidence: 0.6, evidence: '看空:4,看多:1', params: {}, timestamp: 0 }
 }
 
-function makeRangeResult(): FactorValue {
-  return {
-    factorId: 'market-structure',
-    value: 0,
-    confidence: 0,
-    evidence: '震荡区间（看多:2, 看空:2，最近4个结构点）',
-    params: { period: 14, baseAtrMult: 1.5, minPoints: 4 },
-    timestamp: Date.now(),
-  }
-}
+const candles: Candle[] = [
+  { interval: '1h' as any, open: 98, high: 100, low: 97, close: 99, volume: 1000 },
+  { interval: '1h' as any, open: 99, high: 102, low: 98, close: 101, volume: 1000 },
+  { interval: '1h' as any, open: 101, high: 105, low: 100, close: 104, volume: 1000 },
+]
 
-const dummyCandles: Candle[] = [{
-  interval: '1h' as any,
-  open: 100,
-  high: 110,
-  low: 90,
-  close: 105,
-  volume: 1000,
-}]
-
-describe('rising-structure rule', () => {
-  it('上升趋势时返回上升结构信号', () => {
-    const ctx = mockCtx(makeUptrendResult())
-    const result = risingStructureRule.evaluate(dummyCandles, {}, ctx)
-    expect(result).not.toBeNull()
-    expect(result!.value).toBeGreaterThan(0)
-    expect(result!.factorId).toBe('rising-structure')
-    expect(result!.evidence).toContain('HH/HL')
+describe('rising-structure（EMA20验证）', () => {
+  it('上升趋势 + 价格 > EMA20 → 通过', () => {
+    const r = risingStructureRule.evaluate(candles, {}, mockCtx(uptrend(), 100))
+    expect(r).not.toBeNull()
+    expect(r!.value).toBeGreaterThan(0)
+    expect(r!.evidence).toContain('EMA20 上方')
   })
 
-  it('下降趋势时返回 null', () => {
-    const ctx = mockCtx(makeDowntrendResult())
-    expect(risingStructureRule.evaluate(dummyCandles, {}, ctx)).toBeNull()
+  it('上升趋势但价格 < EMA20 → null（反弹假信号）', () => {
+    expect(risingStructureRule.evaluate(candles, {}, mockCtx(uptrend(), 110))).toBeNull()
   })
 
-  it('震荡区间时返回 null', () => {
-    const ctx = mockCtx(makeRangeResult())
-    expect(risingStructureRule.evaluate(dummyCandles, {}, ctx)).toBeNull()
+  it('下降趋势 → null', () => {
+    expect(risingStructureRule.evaluate(candles, {}, mockCtx(downtrend(), 100))).toBeNull()
   })
 
-  it('market-structure 数据不足时返回 null', () => {
-    const ctx = mockCtx(null)
-    expect(risingStructureRule.evaluate(dummyCandles, {}, ctx)).toBeNull()
+  it('无 market-structure 信号 → null', () => {
+    expect(risingStructureRule.evaluate(candles, {}, mockCtx(null, 100))).toBeNull()
   })
 })

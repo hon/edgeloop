@@ -1,7 +1,9 @@
 import { registerRule } from '../../registry'
 import { oversoldBounceRule } from './oversold-bounce'
 import { risingStructureRule } from './rising-structure'
+import { risingStructureV2Rule } from './rising-structure-v2'
 import { fallingStructureRule } from './falling-structure'
+import { fallingStructureV2Rule } from './falling-structure-v2'
 
 /**
  * 注册加密币域自定义规则到全局 ruleRegistry。
@@ -12,7 +14,9 @@ import { fallingStructureRule } from './falling-structure'
 export function registerCryptoRules(): void {
   registerRule(oversoldBounceRule)
   registerRule(risingStructureRule)
+  registerRule(risingStructureV2Rule)
   registerRule(fallingStructureRule)
+  registerRule(fallingStructureV2Rule)
 }
 
-export { oversoldBounceRule, risingStructureRule, fallingStructureRule }
+export { oversoldBounceRule, risingStructureRule, risingStructureV2Rule, fallingStructureRule, fallingStructureV2Rule }

@@ -4,6 +4,7 @@ import { macdGoldenCrossRule } from './builtin/macd-golden-cross'
 import { macdDeathCrossRule } from './builtin/macd-death-cross'
 import { bollingerTouchRule } from './builtin/bollinger-touch'
 import { marketStructureRule } from './builtin/market-structure'
+import { marketStructureV2Rule } from './builtin/market-structure-v2'
 import { bosRule } from './builtin/bos'
 
 /**
@@ -18,5 +19,6 @@ export function registerBuiltinRules(): void {
   registerRule(macdDeathCrossRule)
   registerRule(bollingerTouchRule)
   registerRule(marketStructureRule)
+  registerRule(marketStructureV2Rule)
   registerRule(bosRule)
 }

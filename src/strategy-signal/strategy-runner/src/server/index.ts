@@ -18,6 +18,7 @@ import { createEventBus } from '../core/event-bus'
 import { createOutputEmitter } from '../output/emitter'
 import { registerRunnerRoutes } from './runner-routes'
 import { registerOneShotRoutes } from './one-shot-routes'
+import { registerDebugRoutes } from './debug-routes'
 
 const PORT = Number(process.env.STRATEGY_RUNNER_PORT) || 3001
 const HOST = process.env.HOST || '0.0.0.0'
@@ -53,6 +54,7 @@ export async function main() {
   await registerRunnerRoutes(app, runner, store)
   if (store) {
     await registerOneShotRoutes(app, store)
+    await registerDebugRoutes(app, store)
   }
 
   try {

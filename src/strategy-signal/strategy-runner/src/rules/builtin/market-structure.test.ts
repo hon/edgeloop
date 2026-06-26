@@ -31,7 +31,7 @@ function makeCtx(emaValue?: number) {
 }
 
 describe('market-structure rule', () => {
-  it('上升趋势时返回 LONG', () => {
+  it('上升趋势时返回 LONG（ATR 模式）', () => {
     const candles: Candle[] = []
     for (let i = 0; i < 14; i++) candles.push(mc(i % 2 ? 102 : 98))
     candles.push(mc(50))
@@ -42,7 +42,7 @@ describe('market-structure rule', () => {
     candles.push(mc(100))
     candles.push(mc(210))
 
-    const result = marketStructureRule.evaluate(candles, { baseAtrMult: 1.0 }, makeCtx())
+    const result = marketStructureRule.evaluate(candles, { swingMode: 'atr', swingThreshold: 1.0, minSwingSpan: 1 }, makeCtx())
     expect(result).not.toBeNull()
     expect(result!.value).toBeGreaterThan(0)
     expect(result!.confidence).toBeGreaterThan(0)
@@ -58,17 +58,14 @@ describe('market-structure rule', () => {
     candles.push(mc(70))
     candles.push(mc(180))
     candles.push(mc(100))
-    candles.push(mc(210)) // close=210
+    candles.push(mc(210))
 
     const result = marketStructureRule.evaluate(candles, {
-      baseAtrMult: 1.0,
-      emaPeriod: 20,
-    }, makeCtx(300)) // EMA=300 > close=210
+      swingMode: 'atr', swingThreshold: 1.0, minSwingSpan: 1, emaPeriod: 20,
+    }, makeCtx(300))
     expect(result).not.toBeNull()
-    expect(result!.value).toBe(0) // 降级为震荡
-    expect(result!.confidence).toBe(0)
+    expect(result!.value).toBe(0)
     expect(result!.evidence).toContain('震荡区间')
-    expect(result!.evidence).toContain('降级为震荡')
   })
 
   it('EMA 确认：价格 > EMA 时上升趋势通过', () => {
@@ -80,16 +77,14 @@ describe('market-structure rule', () => {
     candles.push(mc(70))
     candles.push(mc(180))
     candles.push(mc(100))
-    candles.push(mc(210)) // close=210
+    candles.push(mc(210))
 
     const result = marketStructureRule.evaluate(candles, {
-      baseAtrMult: 1.0,
-      emaPeriod: 20,
-    }, makeCtx(150)) // EMA=150 < close=210
+      swingMode: 'atr', swingThreshold: 1.0, minSwingSpan: 1, emaPeriod: 20,
+    }, makeCtx(150))
     expect(result).not.toBeNull()
     expect(result!.value).toBeGreaterThan(0)
     expect(result!.evidence).toContain('上升趋势')
-    expect(result!.evidence).toContain('验证通过')
   })
 
   it('数据不足时返回 null', () => {

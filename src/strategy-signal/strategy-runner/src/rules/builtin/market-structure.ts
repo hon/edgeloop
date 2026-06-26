@@ -4,14 +4,14 @@ import type { Rule, RuleContext } from '../types'
 // ── 内部类型 ──
 
 /** 摆动点：Zigzag 检测到的价格极值点 */
-interface Swing {
+export interface Swing {
   index: number
   price: number
   type: 'high' | 'low'
 }
 
 /** 结构点：基于摆动点标注的市场结构标签 */
-interface StructurePoint {
+export interface StructurePoint {
   index: number
   price: number
   /** HH:更高高点, HL:更高低点, LH:更低高点, LL:更低低点 */
@@ -19,7 +19,7 @@ interface StructurePoint {
 }
 
 /** 市场状态 */
-type MarketState = 'uptrend' | 'downtrend' | 'range'
+export type MarketState = 'uptrend' | 'downtrend' | 'range'
 
 // ── 内部 Helper ──
 
@@ -34,7 +34,7 @@ type MarketState = 'uptrend' | 'downtrend' | 'range'
  * @param period - ATR 周期，默认 14
  * @returns 长度 === candles.length 的 ATR 数组
  */
-function computeZigzagAtr(candles: Candle[], period: number = 14): number[] {
+export function computeZigzagAtr(candles: Candle[], period: number = 14): number[] {
   const arr: number[] = new Array(candles.length).fill(0)
   if (candles.length < 2) return arr
 
@@ -61,21 +61,29 @@ function computeZigzagAtr(candles: Candle[], period: number = 14): number[] {
 }
 
 /**
- * Zigzag 摆动点检测——基于 ATR 动态阈值识别价格极值点。
+ * Zigzag 摆动点检测——支持 ATR 和百分比两种阈值模式。
  *
  * 从趋势起点开始跟踪价格变化，当反向运动超过阈值时确认前一个极值点。
- * 阈值随当前波动率动态调整（`currentAtr * baseAtrMult * volatilityFactor`），
- * volatilityFactor 限制在 [0.6, 2.0]。
+ * 相邻摆动点必须间隔至少 `minSwingSpan` 根 K 线。
  *
  * @param candles - K 线序列
- * @param atrMap - candleIndex → ATR 的映射表
- * @param baseAtrMult - 基准 ATR 倍数
+ * @param atrMap - candleIndex → ATR 的映射表（仅 atr 模式使用）
+ * @param swingMode - 'atr' | 'percent'，阈值计算方式
+ * @param swingThreshold - atr 模式：ATR 倍数；percent 模式：百分比（如 5 表示 5%）
+ * @param minSwingSpan - 相邻摆动点间最少 K 线数
  * @returns 检测到的摆动点序列（交替 high/low）
  */
-function zigzag(candles: Candle[], atrMap: number[], baseAtrMult: number): Swing[] {
+export function zigzag(
+  candles: Candle[],
+  atrMap: number[],
+  swingMode: 'atr' | 'percent',
+  swingThreshold: number,
+  minSwingSpan: number,
+): Swing[] {
   const swings: Swing[] = []
+  if (candles.length < 2) return swings
 
-  // 基准 ATR：取最近 100 个有效值的均值，防止极值干扰
+  // 基准 ATR（仅 atr 模式使用）
   const validAtrs = atrMap.slice(-100).filter(v => v > 0)
   const avgAtr = validAtrs.length > 0
     ? validAtrs.reduce((a, b) => a + b, 0) / validAtrs.length
@@ -83,38 +91,43 @@ function zigzag(candles: Candle[], atrMap: number[], baseAtrMult: number): Swing
 
   let lastSwingIndex = 0
   let lastSwingPrice = candles[0].close
+  let lastConfirmedIndex = -minSwingSpan // 确保第一根可以确认
   let trend: 'up' | 'down' = 'up'
 
   for (let i = 1; i < candles.length; i++) {
-    const currentAtr = atrMap[i] || avgAtr
-    const volatilityFactor = currentAtr / (avgAtr || 1)
-    const clampedFactor = Math.min(2.0, Math.max(0.6, volatilityFactor))
-    const threshold = currentAtr * baseAtrMult * clampedFactor
+    // 距离上一个 swing 不够 minSwingSpan 根 K 线 → 跳过
+    if (i - lastConfirmedIndex < minSwingSpan) {
+      if (trend === 'down') lastSwingPrice = Math.min(lastSwingPrice, candles[i].close)
+      continue
+    }
 
     const price = candles[i].close
     const move = price - lastSwingPrice
+    const threshold = swingMode === 'percent'
+      ? lastSwingPrice * (swingThreshold / 100)
+      : (atrMap[i] || avgAtr) * swingThreshold * Math.min(2.0, Math.max(0.6, (atrMap[i] || avgAtr) / (avgAtr || 1)))
 
     if (trend === 'up') {
       if (move < -threshold) {
-        // 确认摆动高点：取上一段区间的最高价
         swings.push({
           index: lastSwingIndex,
           price: candles[lastSwingIndex].high,
           type: 'high',
         })
         trend = 'down'
+        lastConfirmedIndex = i
         lastSwingIndex = i
         lastSwingPrice = price
       }
     } else {
       if (move > threshold) {
-        // 确认摆动低点：取上一段区间的最低价
         swings.push({
           index: lastSwingIndex,
           price: candles[lastSwingIndex].low,
           type: 'low',
         })
         trend = 'up'
+        lastConfirmedIndex = i
         lastSwingIndex = i
         lastSwingPrice = price
       }
@@ -134,7 +147,7 @@ function zigzag(candles: Candle[], atrMap: number[], baseAtrMult: number): Swing
  * @param swings - Zigzag 摆动点序列
  * @returns 结构点序列
  */
-function buildStructure(swings: Swing[]): StructurePoint[] {
+export function buildStructure(swings: Swing[]): StructurePoint[] {
   const result: StructurePoint[] = []
   let lastHigh: number | null = null
   let lastLow: number | null = null
@@ -176,7 +189,7 @@ function buildStructure(swings: Swing[]): StructurePoint[] {
  * @param minPoints - 最少结构点数要求
  * @returns 市场状态
  */
-function detectState(structure: StructurePoint[], minPoints: number): MarketState {
+export function detectState(structure: StructurePoint[], minPoints: number): MarketState {
   const recent = structure.slice(-Math.min(10, structure.length))
   if (recent.length < minPoints) return 'range'
 
@@ -217,7 +230,7 @@ function detectState(structure: StructurePoint[], minPoints: number): MarketStat
  * @param ctx - 规则计算上下文（用于计算 EMA）
  * @returns 修正后的市场状态
  */
-function confirmWithEma(
+export function confirmWithEma(
   state: MarketState,
   candles: Candle[],
   emaPeriod: number,
@@ -247,15 +260,18 @@ function confirmWithEma(
  * 结构标注（HH/HL/LH/LL）、趋势判定、EMA 均线验证五步流程产出市场状态判断。
  *
  * @param params.period - ATR 计算周期，默认 14
- * @param params.baseAtrMult - Zigzag 基准 ATR 倍数，默认 1.5
+ * @param params.swingMode - 摆动阈值模式：'atr'（ATR 倍数）| 'percent'（价格百分比），默认 'atr'
+ * @param params.swingThreshold - 摆动阈值：atr 模式默认 1.5，percent 模式默认 5（即 5%）
+ * @param params.minSwingSpan - 相邻摆动点最少 K 线间隔，默认 3
  * @param params.minPoints - 最少结构点数要求，默认 4
  * @param params.emaPeriod - EMA 趋势验证周期，默认 0（禁用）。>0 时要求价格站在趋势正确一侧
  *
  * @example
  * ```ts
- * const result = marketStructureRule.evaluate(candles, { emaPeriod: 20 }, ctx)
- * // result.value → 正值看多、负值看空、0 中性
- * // result.confidence → 看多/看空点的净优势比（0~1）
+ * // 百分比模式：5% 回调确认摆动，至少间隔 3 根 K 线
+ * const result = marketStructureRule.evaluate(candles, {
+ *   swingMode: 'percent', swingThreshold: 5, minSwingSpan: 3, emaPeriod: 20
+ * }, ctx)
  * ```
  */
 export const marketStructureRule: Rule = {
@@ -264,20 +280,25 @@ export const marketStructureRule: Rule = {
   description: '通过 Zigzag 摆动点检测上升趋势、下降趋势和震荡区间',
   evaluate(candles, params, ctx) {
     const period = (params.period as number) ?? 14
-    const baseAtrMult = (params.baseAtrMult as number) ?? 1.5
+    const swingMode = ((params.swingMode as string) ?? 'atr') as 'atr' | 'percent'
+    const swingThreshold = (params.swingThreshold as number)
+      ?? (params.baseAtrMult as number) // 兼容旧参数
+      ?? (swingMode === 'percent' ? 5 : 1.5)
+    const minSwingSpan = (params.minSwingSpan as number) ?? 3
     const minPoints = (params.minPoints as number) ?? 4
     const emaPeriod = (params.emaPeriod as number) ?? 0
 
-    // 参数合法性门禁：防止除零、负阈值、反向信号
+    // 参数合法性门禁
     if (!Number.isFinite(period) || period < 1) return null
-    if (!Number.isFinite(baseAtrMult) || baseAtrMult <= 0) return null
+    if (!Number.isFinite(swingThreshold) || swingThreshold <= 0) return null
+    if (!Number.isFinite(minSwingSpan) || minSwingSpan < 1) return null
     if (!Number.isFinite(minPoints) || minPoints < 1) return null
 
     // 数据量门禁：ATR 初始化 + minPoints 建立足够的结构点
     if (candles.length < period + minPoints) return null
 
     const atrMap = computeZigzagAtr(candles, period)
-    const swings = zigzag(candles, atrMap, baseAtrMult)
+    const swings = zigzag(candles, atrMap, swingMode, swingThreshold, minSwingSpan)
     const structure = buildStructure(swings)
     const state = detectState(structure, minPoints)
     const verifiedState = confirmWithEma(state, candles, emaPeriod, ctx)
@@ -312,7 +333,7 @@ export const marketStructureRule: Rule = {
       value: valueMap[verifiedState],
       confidence: verifiedState === 'range' && state !== 'range' ? 0 : confidence,
       evidence: `${stateLabel[verifiedState]}（看多:${bullish}, 看空:${bearish}，最近${Math.min(10, structure.length)}个结构点${emaInfo}）`,
-      params: { period, baseAtrMult, minPoints, ...(emaPeriod > 0 ? { emaPeriod } : {}) },
+      params: { period, swingMode, swingThreshold, minSwingSpan, minPoints, ...(emaPeriod > 0 ? { emaPeriod } : {}) },
       timestamp: Date.now(),
     }
   },

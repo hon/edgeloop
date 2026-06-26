@@ -18,7 +18,9 @@ export const fallingStructureRule: Rule = {
 
   evaluate(candles: Candle[], _params: Record<string, unknown>, ctx): FactorValue | null {
     const msResult = ctx.evaluateRule('market-structure', candles, {
-      baseAtrMult: 2.0,
+      swingMode: 'percent',
+      swingThreshold: 5,
+      minSwingSpan: 3,
       minPoints: 5,
       emaPeriod: 20,
     })

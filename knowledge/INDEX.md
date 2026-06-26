@@ -4,7 +4,7 @@
 >
 > 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
 >
-> 最后更新: 2026-06-23（db-driven-sync-state 归档：新增 lesson-021/022、BUG-006，追加 db-driven-sync spec）
+> 最后更新: 2026-06-27（add-market-structure-v2：新增 CHoCH 锚定的市场结构 V2 规则）
 
 ---
 
@@ -74,7 +74,8 @@
 
 - `strategy-signal--strategy-runner/spec.md` — Strategy Runner 运行时框架（Continuous/One-shot 双模式、Indicator/Rule 分层）
 - `services--scanner/spec.md` — Scanner 共享服务层（HTTP API 服务，详见 `services--scanner/spec.md`）
-- `strategy-signal--strategy-runner--*` — 内置扫描规则实现（RSI、MACD、布林带等，详见 `strategy-signal--strategy-runner--{name}/spec.md`）
+- `strategy-signal--strategy-runner--*` — 内置扫描规则实现（RSI、MACD、布林带、市场结构等，详见 `strategy-signal--strategy-runner--{name}/spec.md`）
+- `strategy-signal--strategy-runner--market-structure-v2` — CHoCH 锚定的市场结构 V2 检测规则（`openspec/changes/add-market-structure-v2/specs/`）
 - `strategy-signal--rules--*` — 内置扫描规则（已统一归入 strategy-runner）
 
 ### 数据流

@@ -57,6 +57,7 @@ await runner.activate('my-strat')
 | `macd-death-cross` | MACD 死叉 | MACD 柱由正转负时触发死叉信号 |
 | `bollinger-touch` | 布林带触及 | 收盘价触及布林带上轨（看空）或下轨（看多）时触发信号 |
 | `market-structure` | 市场结构 | 通过 Zigzag 摆动点检测上升趋势（LONG）、下降趋势（SHORT）、震荡区间（NEUTRAL） |
+| `market-structure-v2` | 市场结构 V2 | 通过 CHoCH 锚定当前趋势起点，仅分析当前趋势的结构，避免多段趋势混合 |
 | `bos` | 结构破坏 | 检测趋势结构破坏（BoS），向上突破看多，向下突破看空 |
 
 ### 域自定义规则（`rules/custom/`）

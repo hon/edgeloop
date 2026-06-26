@@ -1,107 +1,6 @@
 import type { Candle } from '@hon/edgeloop-types'
 import type { Rule } from '../types'
-
-// ── 内部类型 ──
-
-/** 摆动点：Zigzag 检测到的价格极值点 */
-interface Swing {
-  index: number
-  price: number
-  type: 'high' | 'low'
-}
-
-// ── 内部 Helper ──
-
-/**
- * 为 Zigzag 计算 ATR（True Range 的简单平均→滑动窗口，非 Wilder 平滑）。
- *
- * @see {@link market-structure.ts} 中的同名函数，保持一致的 ATR 算法
- * @param candles - K 线序列
- * @param period - ATR 周期，默认 14
- * @returns 长度 === candles.length 的 ATR 数组
- */
-function computeZigzagAtr(candles: Candle[], period: number = 14): number[] {
-  const arr: number[] = new Array(candles.length).fill(0)
-  if (candles.length < 2) return arr
-
-  const trCache: number[] = new Array(candles.length).fill(0)
-  let sum = 0
-
-  for (let i = 1; i < candles.length; i++) {
-    const tr = Math.max(
-      candles[i].high - candles[i].low,
-      Math.abs(candles[i].high - candles[i - 1].close),
-      Math.abs(candles[i].low - candles[i - 1].close),
-    )
-    trCache[i] = tr
-
-    if (i <= period) {
-      sum += tr
-      arr[i] = sum / i
-    } else {
-      sum += tr - trCache[i - period]
-      arr[i] = sum / period
-    }
-  }
-  return arr
-}
-
-/**
- * Zigzag 摆动点检测——基于 ATR 动态阈值识别价格极值点。
- *
- * @see {@link market-structure.ts} 中的同名函数，保持一致的摆动检测逻辑
- * @param candles - K 线序列
- * @param atrMap - candleIndex → ATR 的映射表
- * @param baseAtrMult - 基准 ATR 倍数
- * @returns 检测到的摆动点序列（交替 high/low）
- */
-function zigzag(candles: Candle[], atrMap: number[], baseAtrMult: number): Swing[] {
-  const swings: Swing[] = []
-
-  const validAtrs = atrMap.slice(-100).filter(v => v > 0)
-  const avgAtr = validAtrs.length > 0
-    ? validAtrs.reduce((a, b) => a + b, 0) / validAtrs.length
-    : 1
-
-  let lastSwingIndex = 0
-  let lastSwingPrice = candles[0].close
-  let trend: 'up' | 'down' = 'up'
-
-  for (let i = 1; i < candles.length; i++) {
-    const currentAtr = atrMap[i] || avgAtr
-    const volatilityFactor = currentAtr / (avgAtr || 1)
-    const clampedFactor = Math.min(2.0, Math.max(0.6, volatilityFactor))
-    const threshold = currentAtr * baseAtrMult * clampedFactor
-
-    const price = candles[i].close
-    const move = price - lastSwingPrice
-
-    if (trend === 'up') {
-      if (move < -threshold) {
-        swings.push({
-          index: lastSwingIndex,
-          price: candles[lastSwingIndex].high,
-          type: 'high',
-        })
-        trend = 'down'
-        lastSwingIndex = i
-        lastSwingPrice = price
-      }
-    } else {
-      if (move > threshold) {
-        swings.push({
-          index: lastSwingIndex,
-          price: candles[lastSwingIndex].low,
-          type: 'low',
-        })
-        trend = 'up'
-        lastSwingIndex = i
-        lastSwingPrice = price
-      }
-    }
-  }
-  return swings
-}
+import { computeZigzagAtr, zigzag, type Swing } from './zigzag-utils'
 
 /**
  * 趋势结构破坏检测——在 Zigzag 摆动点中寻找最后两个同类型摆动点，
@@ -186,7 +85,7 @@ export const bosRule: Rule = {
     if (candles.length < period + 3) return null
 
     const atrMap = computeZigzagAtr(candles, period)
-    const swings = zigzag(candles, atrMap, baseAtrMult)
+    const swings = zigzag(candles, atrMap, 'atr', baseAtrMult, 0)
 
     if (swings.length < 3) return null
 

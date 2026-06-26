@@ -4,8 +4,7 @@
  * 供应用层通过 `@hon/edgeloop/strategy-runner/lib` 导入纯类型和注册函数，
  * 在应用层实现自定义规则（Rule）和策略（Strategy）。
  *
- * 不含服务端启动逻辑（`main()`、`RunnerService`、`PgDataStore` 等），
- * 但提供 `runOneShot()` 以便应用层自行管理数据源后调用扫描。
+ * 不含服务端启动逻辑（`main()`、`RunnerService`、`runOneShot()`、`PgDataStore` 等），
  * 导入无副作用——不会启动 HTTP 服务器或连接数据库。
  *
  * @example
@@ -66,4 +65,3 @@ export { registerBuiltinIndicators } from './indicators'
 export { registerBuiltinRules } from './rules'
 export { createRuleContext } from './core/context'
 export { toSignal } from './core/types'
-export { runOneShot } from './server/one-shot-service'

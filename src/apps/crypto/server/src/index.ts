@@ -3,11 +3,9 @@
  *
  * 启动 Fastify HTTP 服务，暴露：
  * - `GET /api/rules` — crypto 精选规则列表（builtin 子集 + 自定义规则）
- * - `POST /api/one-shot` — 一次性扫描（委托 Strategy Runner 库执行）
  * - `GET /health` — 健康检查
  *
- * 启动时注册内置指标、基础规则和 crypto 专属规则到本地 ruleRegistry，
- * 使得所有 crypto 自定义规则无需放入 builtin 即可参与扫描。
+ * 启动时注册内置指标、基础规则和 crypto 专属规则到本地 ruleRegistry。
  *
  * @example
  * ```bash
@@ -15,19 +13,7 @@
  * ```
  */
 import Fastify from 'fastify'
-import { config } from 'dotenv'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-// 加载根目录 .env 文件（与 strategy-runner 相同）
-const scriptDir = typeof __dirname !== 'undefined'
-  ? __dirname
-  : path.dirname(fileURLToPath(import.meta.url))
-config({ path: path.resolve(scriptDir, '../../../../../.env') })
-
-import { registerBuiltinIndicators, registerBuiltinRules, registerRule, runOneShot, ruleRegistry } from '@hon/edgeloop/strategy-runner/dist/lib'
-import { PgDataStore } from '@hon/edgeloop/market-data'
-import type { OneShotRequest } from '@hon/edgeloop/strategy-runner/dist/lib'
+import { registerBuiltinIndicators, registerBuiltinRules, registerRule, ruleRegistry } from '@hon/edgeloop/strategy-runner/dist/lib'
 import { oversoldBounceRule } from './rules/oversold-bounce'
 import { risingStructureRule } from './rules/rising-structure'
 import { fallingStructureRule } from './rules/falling-structure'
@@ -64,16 +50,6 @@ export async function main(): Promise<void> {
   // 2. 启动 Fastify HTTP 服务
   const app = Fastify({ logger: true })
 
-  // 3. 初始化 PgDataStore（用于 one-shot 扫描）
-  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
-  let store: PgDataStore | undefined
-  try {
-    store = new PgDataStore(pgUrl)
-    app.log.info(`PgDataStore 已连接 (${pgUrl.replace(/\/\/.*@/, '//***@')})`)
-  } catch (e) {
-    app.log.warn({ err: (e as Error).message }, 'PgDataStore 连接失败，/api/one-shot 将不可用')
-  }
-
   app.get('/health', async () => ({ status: 'ok', timestamp: Date.now() }))
 
   // crypto 规则列表：只返回 CRYPTO_RULE_IDS 中声明的规则
@@ -83,14 +59,6 @@ export async function main(): Promise<void> {
       .filter(Boolean)
       .map(r => ({ id: r!.id, name: r!.name, description: r!.description, type: r!.type }))
   })
-
-  // one-shot 扫描：使用本地 ruleRegistry（含 crypto 自定义规则）执行扫描
-  if (store) {
-    app.post('/api/one-shot', async (req) => {
-      const body = req.body as OneShotRequest
-      return runOneShot(store!, body)
-    })
-  }
 
   try {
     await app.listen({ port: PORT, host: HOST })

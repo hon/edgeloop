@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-06-26T00:44:00.280Z",
+  "lastUpdated": "2026-06-26T00:36:49.501Z",
   "records": [
     {
       "id": "session_1782287327019_007oue",
@@ -70,13 +70,9 @@
         "mode": "incremental",
         "dataType": "kline"
       },
-      "state": "completed",
+      "state": "running",
       "startedAt": 1782434209501,
-      "updatedAt": 1782434640280,
-      "progress": {
-        "totalRows": 3467,
-        "durationMs": 430686
-      }
+      "updatedAt": 1782434209501
     },
     {
       "id": "session_1781746439396_4tdqvp",

@@ -13,9 +13,7 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": [
-    "dist"
-  ],
+  "files": ["dist"],
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
@@ -25,7 +23,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hon/edgeloop/market-data": "workspace:*",
     "@hon/edgeloop/strategy-runner": "workspace:*",
     "fastify": "^5.3.2"
   },

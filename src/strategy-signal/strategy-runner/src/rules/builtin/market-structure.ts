@@ -1,5 +1,5 @@
 import type { Candle } from '@hon/edgeloop-types'
-import type { Rule } from '../types'
+import type { Rule, RuleContext } from '../types'
 
 // ── 内部类型 ──
 
@@ -204,23 +204,56 @@ function detectState(structure: StructurePoint[], minPoints: number): MarketStat
   return 'range'
 }
 
+/**
+ * EMA 趋势验证——确保价格在趋势方向上运行。
+ *
+ * 当 detectState 判为趋势时，检查收盘价是否站在均线正确一侧：
+ * - 上升趋势：收盘价必须 > EMA，否则降级为震荡
+ * - 下降趋势：收盘价必须 < EMA，否则降级为震荡
+ *
+ * @param state - detectState 的结果
+ * @param candles - K 线序列
+ * @param emaPeriod - EMA 周期（>0 启用，0 跳过）
+ * @param ctx - 规则计算上下文（用于计算 EMA）
+ * @returns 修正后的市场状态
+ */
+function confirmWithEma(
+  state: MarketState,
+  candles: Candle[],
+  emaPeriod: number,
+  ctx: RuleContext,
+): MarketState {
+  if (emaPeriod <= 0 || state === 'range') return state
+
+  const emaResult = ctx.compute('ema', candles, { period: emaPeriod })
+  if (!emaResult || emaResult.values.length === 0) return state
+
+  const lastClose = candles[candles.length - 1].close
+  const lastEma = emaResult.values[emaResult.values.length - 1]
+
+  if (state === 'uptrend' && lastClose <= lastEma) return 'range'
+  if (state === 'downtrend' && lastClose >= lastEma) return 'range'
+  return state
+}
+
 // ══════════════════════════════════════════════
 //  Rule 定义
 // ══════════════════════════════════════════════
 
 /**
- * 市场结构规则——通过 Zigzag 摆动点检测上升、下降、震荡三种市场结构。
+ * 市场结构规则——通过 Zigzag 摆动点 + EMA 趋势验证检测上升、下降、震荡三种市场结构。
  *
  * 内部通过 ATR 指标计算动态阈值、Zigzag 识别摆动高低点、
- * 结构标注（HH/HL/LH/LL）、趋势判定三步流程产出市场状态判断。
+ * 结构标注（HH/HL/LH/LL）、趋势判定、EMA 均线验证五步流程产出市场状态判断。
  *
  * @param params.period - ATR 计算周期，默认 14
  * @param params.baseAtrMult - Zigzag 基准 ATR 倍数，默认 1.5
  * @param params.minPoints - 最少结构点数要求，默认 4
+ * @param params.emaPeriod - EMA 趋势验证周期，默认 0（禁用）。>0 时要求价格站在趋势正确一侧
  *
  * @example
  * ```ts
- * const result = marketStructureRule.evaluate(candles, {}, ctx)
+ * const result = marketStructureRule.evaluate(candles, { emaPeriod: 20 }, ctx)
  * // result.value → 正值看多、负值看空、0 中性
  * // result.confidence → 看多/看空点的净优势比（0~1）
  * ```
@@ -229,10 +262,11 @@ export const marketStructureRule: Rule = {
   id: 'market-structure',
   name: '市场结构',
   description: '通过 Zigzag 摆动点检测上升趋势、下降趋势和震荡区间',
-  evaluate(candles, params, _ctx) {
+  evaluate(candles, params, ctx) {
     const period = (params.period as number) ?? 14
     const baseAtrMult = (params.baseAtrMult as number) ?? 1.5
     const minPoints = (params.minPoints as number) ?? 4
+    const emaPeriod = (params.emaPeriod as number) ?? 0
 
     // 参数合法性门禁：防止除零、负阈值、反向信号
     if (!Number.isFinite(period) || period < 1) return null
@@ -246,6 +280,7 @@ export const marketStructureRule: Rule = {
     const swings = zigzag(candles, atrMap, baseAtrMult)
     const structure = buildStructure(swings)
     const state = detectState(structure, minPoints)
+    const verifiedState = confirmWithEma(state, candles, emaPeriod, ctx)
 
     // 置信度：看多/看空点的净优势比
     let bullish = 0
@@ -270,12 +305,14 @@ export const marketStructureRule: Rule = {
       range: 0,
     }
 
+    const emaInfo = emaPeriod > 0 ? `，EMA${emaPeriod}验证${verifiedState === state ? '通过' : '降级为震荡'}` : ''
+
     return {
       factorId: 'market-structure',
-      value: valueMap[state],
-      confidence,
-      evidence: `${stateLabel[state]}（看多:${bullish}, 看空:${bearish}，最近${Math.min(10, structure.length)}个结构点）`,
-      params: { period, baseAtrMult, minPoints },
+      value: valueMap[verifiedState],
+      confidence: verifiedState === 'range' && state !== 'range' ? 0 : confidence,
+      evidence: `${stateLabel[verifiedState]}（看多:${bullish}, 看空:${bearish}，最近${Math.min(10, structure.length)}个结构点${emaInfo}）`,
+      params: { period, baseAtrMult, minPoints, ...(emaPeriod > 0 ? { emaPeriod } : {}) },
       timestamp: Date.now(),
     }
   },

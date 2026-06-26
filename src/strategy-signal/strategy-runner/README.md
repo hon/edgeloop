@@ -59,25 +59,34 @@ await runner.activate('my-strat')
 | `market-structure` | 市场结构 | 通过 Zigzag 摆动点检测上升趋势（LONG）、下降趋势（SHORT）、震荡区间（NEUTRAL） |
 | `bos` | 结构破坏 | 检测趋势结构破坏（BoS），向上突破看多，向下突破看空 |
 
+### 域自定义规则（`rules/custom/`）
+
+域自定义规则按市场域组织在 `rules/custom/<domain>/` 目录下，通过 `register<Domain>Rules()` 在 Runner 启动时注册。
+
+| 域 | 目录 | 规则 |
+|----|------|------|
+| crypto | `custom/crypto/` | `oversold-bounce`、`rising-structure`、`falling-structure` |
+
+> **未来方向：** 当前规则较少，采用方案 A（`custom/<domain>/` 目录）。当某域规则增多（>10 条）或有独立发版需求时，可拆为独立包（方案 C）：`src/strategy-signal/strategy-runner-crypto-rules/`。目录位置已预留。
+
 ## Library 入口
 
-通过 `@hon/edgeloop/strategy-runner/dist/lib` 导入纯类型和注册函数，在应用层实现自定义规则和策略：
+通过 `@hon/edgeloop/strategy-runner/dist/lib` 导入纯类型、注册函数和域自定义规则：
 
 ```ts
-import { registerRule, registerBuiltinIndicators, registerBuiltinRules } from '@hon/edgeloop/strategy-runner/dist/lib'
+import { registerRule, registerBuiltinIndicators, registerBuiltinRules, registerCryptoRules } from '@hon/edgeloop/strategy-runner/dist/lib'
 import type { Rule, RuleContext, RuleJudgement } from '@hon/edgeloop/strategy-runner/dist/lib'
 
 // 注册内置指标和规则（幂等）
 registerBuiltinIndicators()
 registerBuiltinRules()
+registerCryptoRules()  // 加密币域自定义规则
 
-// 注册自定义规则
+// 注册应用层自定义规则
 registerRule({ id: 'my-rule', name: '...', description: '...', evaluate(candles, params, ctx) { ... } })
 ```
 
 Library 入口仅导出类型和注册函数，不含服务端启动逻辑（`main()`、`RunnerService`、`PgDataStore` 等），导入无副作用。
-
-> **规则模版**（如 `oversold-bounce`）已迁移至 `@hon/edgeloop/crypto-server`。参见 [crypto server README](../../apps/crypto/server/README.md)。
 
 ## 关联文档
 

@@ -1,11 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { fallingStructureRule } from './falling-structure'
 import type { Candle } from '@hon/edgeloop-types'
-import type { RuleContext, FactorValue } from '@hon/edgeloop/strategy-runner/dist/lib'
+import type { RuleContext } from '../../types'
+import type { FactorValue } from '../../../core/types'
 
-/**
- * 构造测试用 mock RuleContext。
- */
 function mockCtx(marketStructureResult: FactorValue | null): RuleContext {
   return {
     evaluateRule(_ruleId: string, _candles: Candle[], _params: Record<string, unknown>): FactorValue | null {
@@ -63,7 +61,6 @@ describe('falling-structure rule', () => {
   it('下降趋势时返回下降结构信号', () => {
     const ctx = mockCtx(makeDowntrendResult())
     const result = fallingStructureRule.evaluate(dummyCandles, {}, ctx)
-
     expect(result).not.toBeNull()
     expect(result!.value).toBeLessThan(0)
     expect(result!.factorId).toBe('falling-structure')
@@ -72,22 +69,16 @@ describe('falling-structure rule', () => {
 
   it('上升趋势时返回 null', () => {
     const ctx = mockCtx(makeUptrendResult())
-    const result = fallingStructureRule.evaluate(dummyCandles, {}, ctx)
-
-    expect(result).toBeNull()
+    expect(fallingStructureRule.evaluate(dummyCandles, {}, ctx)).toBeNull()
   })
 
   it('震荡区间时返回 null', () => {
     const ctx = mockCtx(makeRangeResult())
-    const result = fallingStructureRule.evaluate(dummyCandles, {}, ctx)
-
-    expect(result).toBeNull()
+    expect(fallingStructureRule.evaluate(dummyCandles, {}, ctx)).toBeNull()
   })
 
   it('market-structure 数据不足时返回 null', () => {
     const ctx = mockCtx(null)
-    const result = fallingStructureRule.evaluate(dummyCandles, {}, ctx)
-
-    expect(result).toBeNull()
+    expect(fallingStructureRule.evaluate(dummyCandles, {}, ctx)).toBeNull()
   })
 })

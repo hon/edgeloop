@@ -1,27 +1,20 @@
 import { describe, it, expect } from 'vitest'
 import { risingStructureRule } from './rising-structure'
 import type { Candle } from '@hon/edgeloop-types'
-import type { RuleContext, FactorValue } from '@hon/edgeloop/strategy-runner/dist/lib'
+import type { RuleContext } from '../../types'
+import type { FactorValue } from '../../../core/types'
 
-/**
- * 构造测试用 mock RuleContext，控制 evaluateRule 的返回结果。
- */
 function mockCtx(marketStructureResult: FactorValue | null): RuleContext {
   return {
-    evaluateRule(ruleId: string, _candles: Candle[], _params: Record<string, unknown>): FactorValue | null {
-      if (ruleId === 'market-structure') return marketStructureResult
-      return null
+    evaluateRule(_ruleId: string, _candles: Candle[], _params: Record<string, unknown>): FactorValue | null {
+      return marketStructureResult
     },
-    // compute 不会被 rising-structure 调用，但必须满足接口
     compute(_indicatorId: string, _candles: Candle[], _params: Record<string, unknown>) {
       throw new Error('should not be called')
     },
   }
 }
 
-/**
- * 构造一个代表上升结构的 market-structure 结果。
- */
 function makeUptrendResult(value = 0.6): FactorValue {
   return {
     factorId: 'market-structure',
@@ -33,9 +26,6 @@ function makeUptrendResult(value = 0.6): FactorValue {
   }
 }
 
-/**
- * 构造一个代表下降结构的 market-structure 结果。
- */
 function makeDowntrendResult(value = -0.6): FactorValue {
   return {
     factorId: 'market-structure',
@@ -47,9 +37,6 @@ function makeDowntrendResult(value = -0.6): FactorValue {
   }
 }
 
-/**
- * 构造一个代表震荡区间的 market-structure 结果。
- */
 function makeRangeResult(): FactorValue {
   return {
     factorId: 'market-structure',
@@ -74,7 +61,6 @@ describe('rising-structure rule', () => {
   it('上升趋势时返回上升结构信号', () => {
     const ctx = mockCtx(makeUptrendResult())
     const result = risingStructureRule.evaluate(dummyCandles, {}, ctx)
-
     expect(result).not.toBeNull()
     expect(result!.value).toBeGreaterThan(0)
     expect(result!.factorId).toBe('rising-structure')
@@ -83,22 +69,16 @@ describe('rising-structure rule', () => {
 
   it('下降趋势时返回 null', () => {
     const ctx = mockCtx(makeDowntrendResult())
-    const result = risingStructureRule.evaluate(dummyCandles, {}, ctx)
-
-    expect(result).toBeNull()
+    expect(risingStructureRule.evaluate(dummyCandles, {}, ctx)).toBeNull()
   })
 
   it('震荡区间时返回 null', () => {
     const ctx = mockCtx(makeRangeResult())
-    const result = risingStructureRule.evaluate(dummyCandles, {}, ctx)
-
-    expect(result).toBeNull()
+    expect(risingStructureRule.evaluate(dummyCandles, {}, ctx)).toBeNull()
   })
 
   it('market-structure 数据不足时返回 null', () => {
     const ctx = mockCtx(null)
-    const result = risingStructureRule.evaluate(dummyCandles, {}, ctx)
-
-    expect(result).toBeNull()
+    expect(risingStructureRule.evaluate(dummyCandles, {}, ctx)).toBeNull()
   })
 })

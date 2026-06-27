@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-06-27T07:14:19.382Z",
+  "lastUpdated": "2026-06-27T08:35:21.421Z",
   "records": [
     {
       "id": "session_1782287327019_007oue",
@@ -193,7 +193,7 @@
       }
     },
     {
-      "id": "session_1782402809197_kkflc3",
+      "id": "session_1782547799491_dvdxcp",
       "userId": null,
       "params": {
         "exchange": "OKX",
@@ -204,11 +204,11 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1782402809197,
-      "updatedAt": 1782403501584,
+      "startedAt": 1782547799491,
+      "updatedAt": 1782548318745,
       "progress": {
-        "totalRows": 6096,
-        "durationMs": 692305
+        "totalRows": 4216,
+        "durationMs": 519142
       }
     },
     {
@@ -246,7 +246,7 @@
       "updatedAt": 1782291528239
     },
     {
-      "id": "session_1782440392370_4tlvvb",
+      "id": "session_1782548490302_wmk40f",
       "userId": null,
       "params": {
         "exchange": "OKX",
@@ -257,11 +257,11 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1782440392370,
-      "updatedAt": 1782443629973,
+      "startedAt": 1782548490302,
+      "updatedAt": 1782549321421,
       "progress": {
-        "totalRows": 330226,
-        "durationMs": 3237477
+        "totalRows": 47552,
+        "durationMs": 831012
       }
     },
     {

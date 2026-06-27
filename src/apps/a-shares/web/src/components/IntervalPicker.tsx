@@ -6,16 +6,13 @@ interface Props {
 }
 
 /**
- * A 股数据源当前支持的 K 线周期。
- *
- * - TICKFLOW 免费层：仅 `1D`（日线）
- * - PYTDX：`1h`, `1D`, `1W`
- *
- * 与 `data/market-data-sync/sync.config.json` 的 TICKFLOW/PYTDX intervals 字段保持一致。
- * `1W` 预留，PYTDX 接入后启用。
+ * PYTDX（通达信）数据源支持的 K 线周期。
+ * 与 `data/market-data-sync/sync.config.json` 的 PYTDX intervals 字段保持一致。
  */
 const INTERVALS = [
+  { value: '1h', label: '1h' },
   { value: '1D', label: '1D' },
+  { value: '1W', label: '1W' },
 ]
 
 const IntervalPicker: FC<Props> = ({ value, onChange }) => (

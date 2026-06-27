@@ -7,7 +7,7 @@ import type { RuleMeta, MatchedSymbol } from './types'
 const PAGE_SIZE = 10
 
 const ScannerPage = () => {
-  const source = 'tickflow'
+  const source = 'pytdx'
   const [interval, setInterval] = useState('1D')
   const [rules, setRules] = useState<RuleMeta[]>([])
   const [selectedRule, setSelectedRule] = useState('')
@@ -15,10 +15,16 @@ const ScannerPage = () => {
   const [localError, setLocalError] = useState<string | null>(null)
 
   /**
-   * 按 A 股交易时段计算扫描窗口（天）。
-   * 当前仅支持日线（TICKFLOW 免费层 / PYTDX），365 天 ≈ 250 个交易日，足够 MACD 等指标使用。
+   * 按 A 股交易时段计算扫描窗口（天）。A 股日交易 4h，非 7×24。
+   * 目标 ~240 根 bar 供 MACD 等指标使用。
    */
-  const getScanDays = (_iv: string): number => 365
+  const getScanDays = (iv: string): number => {
+    switch (iv) {
+      case '1W': return 730  // 730 天 ≈ 100 根周线，足够 MACD
+      case '1D': return 365  // 365 天 ≈ 250 个交易日
+      default:   return 60   // 1h: 每天 4 根，60 天 ≈ 240 根
+    }
+  }
 
   // Real-time scan progress state (updated via scanAllStream callbacks)
   const [total, setTotal] = useState(0)
@@ -96,7 +102,7 @@ const ScannerPage = () => {
     <div className="app">
       <header className="app-header">
         <h1>A股 Scanner</h1>
-        <p className="app-subtitle">A股市场扫描器 · TickFlow / 通达信</p>
+        <p className="app-subtitle">A股市场扫描器 · 通达信</p>
       </header>
       <main className="app-main">
         <IntervalPicker value={interval} onChange={setInterval} />

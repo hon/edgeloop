@@ -1,0 +1,139 @@
+import { useState, useEffect, useCallback, useRef } from 'react'
+import IntervalPicker from './components/IntervalPicker'
+import { RulePicker, ScanButton, ScanResult, useApiCall } from '@hon/edgeloop/shared-ui'
+import { fetchRules, scanAllStream } from './api/scan'
+import type { RuleMeta, MatchedSymbol } from './types'
+
+const PAGE_SIZE = 10
+
+const ScannerPage = () => {
+  const source = 'tickflow'
+  const [interval, setInterval] = useState('1D')
+  const [rules, setRules] = useState<RuleMeta[]>([])
+  const [selectedRule, setSelectedRule] = useState('')
+  const [rulesLoading, setRulesLoading] = useState(true)
+  const [localError, setLocalError] = useState<string | null>(null)
+
+  /**
+   * 按 A 股交易时段计算扫描窗口（天）。
+   * 当前仅支持日线（TICKFLOW 免费层 / PYTDX），365 天 ≈ 250 个交易日，足够 MACD 等指标使用。
+   */
+  const getScanDays = (_iv: string): number => 365
+
+  // Real-time scan progress state (updated via scanAllStream callbacks)
+  const [total, setTotal] = useState(0)
+  const [scanned, setScanned] = useState(0)
+  const [matchedCount, setMatchedCount] = useState(0)
+  const [liveMatched, setLiveMatched] = useState<MatchedSymbol[]>([])
+
+  // Tracks whether a scan has completed (for result display after scan)
+  const [scanCompleted, setScanCompleted] = useState(false)
+
+  // Pagination state
+  const [page, setPage] = useState(1)
+
+  // Ref to track accumulative matched array inside fetcher closure
+  const matchedRef = useRef<MatchedSymbol[]>([])
+
+  // Fetcher: wraps scanAllStream callbacks into a Promise
+  const fetcher = useCallback(async () => {
+    setScanCompleted(false)
+    matchedRef.current = []
+    setLiveMatched([])
+    setTotal(0)
+    setScanned(0)
+    setMatchedCount(0)
+    setLocalError(null)
+
+    const days = getScanDays(interval)
+
+    await new Promise<void>((resolve, reject) => {
+      scanAllStream({ source, ruleType: selectedRule, interval, from: Date.now() - days * 86400000, to: Date.now() }, {
+        onProgress: (p) => {
+          setScanned(p.scanned)
+          setTotal(p.total)
+          setMatchedCount(p.matched)
+        },
+        onMatched: (symbol) => {
+          matchedRef.current.push(symbol)
+          setLiveMatched([...matchedRef.current])
+        },
+        onComplete: () => resolve(),
+        onError: (message) => reject(new Error(message)),
+      })
+    })
+
+    setScanCompleted(true)
+    return [...matchedRef.current]
+  }, [selectedRule, interval])
+
+  // useApiCall manages loading / autoRetrying / error / needsManualRetry for the scan lifecycle
+  const { state, execute, reset } = useApiCall(fetcher, {
+    retry: { maxRetries: 2, baseDelay: 200 },
+  })
+
+  // Load rules on mount
+  useEffect(() => {
+    fetchRules()
+      .then((data) => {
+        setRules(data)
+        if (data.length > 0) setSelectedRule(data[0].id)
+      })
+      .catch((e) => setLocalError(e.message))
+      .finally(() => setRulesLoading(false))
+  }, [])
+
+  const handleScan = useCallback(() => {
+    reset()
+    setLiveMatched([])
+    setPage(1)
+    execute()
+  }, [reset, execute])
+
+  const displayError = state.error ?? localError
+
+  return (
+    <div className="app">
+      <header className="app-header">
+        <h1>A股 Scanner</h1>
+        <p className="app-subtitle">A股市场扫描器 · TickFlow / 通达信</p>
+      </header>
+      <main className="app-main">
+        <IntervalPicker value={interval} onChange={setInterval} />
+        <RulePicker
+          rules={rules}
+          selected={selectedRule}
+          onSelect={setSelectedRule}
+          loading={rulesLoading}
+        />
+        <ScanButton
+          disabled={!selectedRule}
+          scanning={state.loading}
+          onClick={handleScan}
+          autoRetrying={state.autoRetrying}
+          retryAttempt={state.retryAttempt}
+          maxRetries={2}
+        />
+        <ScanResult
+          matched={liveMatched}
+          scanning={state.loading}
+          error={displayError}
+          total={total}
+          scanned={scanned}
+          matchedCount={matchedCount}
+          onRetry={handleScan}
+          autoRetrying={state.autoRetrying}
+          retryAttempt={state.retryAttempt}
+          maxRetries={2}
+          needsManualRetry={state.needsManualRetry}
+          scanCompleted={scanCompleted}
+          page={page}
+          pageSize={PAGE_SIZE}
+          onPageChange={setPage}
+        />
+      </main>
+    </div>
+  )
+}
+
+export default ScannerPage

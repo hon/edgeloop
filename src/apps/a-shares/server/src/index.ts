@@ -13,7 +13,7 @@
  * ```
  */
 import Fastify from 'fastify'
-import { registerBuiltinIndicators, registerBuiltinRules, ruleRegistry } from '@hon/edgeloop/strategy-runner/dist/lib'
+import { registerBuiltinIndicators, registerBuiltinRules, registerCryptoRules, ruleRegistry } from '@hon/edgeloop/strategy-runner/dist/lib'
 
 const PORT = Number(process.env.A_SHARES_SERVER_PORT) || 3003
 const HOST = process.env.HOST || '0.0.0.0'
@@ -29,9 +29,9 @@ const A_SHARES_RULE_IDS = [
   // 以下规则模版为 crypto 市场设计，A 股暂不启用：
   // 'oversold-bounce',
   // 'rising-structure',
-  // 'rising-structure-v2',
+   'rising-structure-v2',
   // 'falling-structure',
-  // 'falling-structure-v2',
+   'falling-structure-v2',
 ]
 
 /**
@@ -41,6 +41,7 @@ export async function main(): Promise<void> {
   // 1. 注册所有内置指标和基础规则（幂等失败则忽略）
   try { registerBuiltinIndicators() } catch {}
   try { registerBuiltinRules() } catch {}
+  try { registerCryptoRules() } catch {}
 
   // 2. 启动 Fastify HTTP 服务
   const app = Fastify({ logger: true })

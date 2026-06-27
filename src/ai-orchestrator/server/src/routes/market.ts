@@ -59,16 +59,13 @@ export async function registerMarketRoutes(app: FastifyInstance): Promise<void> 
         results.push({ exchange: r.exchange, symbol: r.symbol })
       }
 
-      // A 股：从 stock_info 全量获取（毫秒级），在 JS 侧过滤非股票
-      const allAStock = await sql`
+      // A 股：从 stock_info 获取（已按同步规则过滤，仅含真实股票）
+      const aStock = await sql`
         SELECT instrument_id, stock_name FROM stock_info
         WHERE data_source = ${source}
       `
-      for (const r of allAStock as Array<{ instrument_id: string; stock_name: string | null }>) {
-        // 仅保留以 0/3/6 开头的真实股票（排除 9xxx 指数、1x 债券等）
-        if (/^[036]/.test(r.instrument_id)) {
-          results.push({ exchange: source, symbol: r.instrument_id, name: r.stock_name ?? r.instrument_id })
-        }
+      for (const r of aStock as Array<{ instrument_id: string; stock_name: string | null }>) {
+        results.push({ exchange: source, symbol: r.instrument_id, name: r.stock_name ?? r.instrument_id })
       }
 
       return reply.send({ symbols: results })

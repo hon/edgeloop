@@ -19,7 +19,7 @@ export const handlers = [
     return HttpResponse.json({
       matched: [
         {
-          symbol: 'TICKFLOW:000001.SZ',
+          symbol: 'TICKFLOW:000001',
           name: '平安银行',
           interval: '1D',
           evidence: { [body.rules[0].type]: '触发信号' },
@@ -34,7 +34,7 @@ export const handlers = [
       async start(controller) {
         controller.enqueue(encoder.encode('event: progress\ndata: {"scanned":1,"total":1,"matched":1,"percent":100}\n\n'))
         await new Promise((r) => setTimeout(r, 0))
-        controller.enqueue(encoder.encode('event: matched\ndata: {"symbol":"TICKFLOW:000001.SZ","name":"平安银行","interval":"1D","evidence":{"rsi":"触发信号"}}\n\n'))
+        controller.enqueue(encoder.encode('event: matched\ndata: {"symbol":"TICKFLOW:000001","name":"平安银行","interval":"1D","evidence":{"rsi":"触发信号"}}\n\n'))
         await new Promise((r) => setTimeout(r, 0))
         controller.enqueue(encoder.encode('event: complete\ndata: {"matched":1}\n\n'))
         controller.close()
@@ -48,16 +48,6 @@ export const handlers = [
 
 export const errorHandlers = {
   rules500: [http.get('/api/rules', () => new HttpResponse(null, { status: 500 }))],
-  scan500: [
-    http.post('/api/scan-all', () => new HttpResponse(null, { status: 500 })),
-  ],
-  emptyScan: [
-    http.post('/api/scan-all', () => HttpResponse.json({ matched: [] })),
-  ],
-  networkError: [
-    http.get('/api/rules', () => HttpResponse.error()),
-    http.post('/api/scan-all', () => HttpResponse.error()),
-  ],
   scanStream500: [
     http.post('/api/scan-all/stream', () => new HttpResponse(null, { status: 500 })),
   ],

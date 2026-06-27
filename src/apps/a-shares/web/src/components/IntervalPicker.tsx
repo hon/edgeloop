@@ -5,12 +5,16 @@ interface Props {
   onChange: (interval: string) => void
 }
 
-/** TickFlow / 通达信 数据源支持的 A 股常用 K 线周期 */
+/**
+ * A 股数据源当前支持的 K 线周期。
+ *
+ * - TICKFLOW 免费层：仅 `1D`（日线）
+ * - PYTDX：`1h`, `1D`, `1W`
+ *
+ * 与 `data/market-data-sync/sync.config.json` 的 TICKFLOW/PYTDX intervals 字段保持一致。
+ * `1W` 预留，PYTDX 接入后启用。
+ */
 const INTERVALS = [
-  { value: '5m', label: '5m' },
-  { value: '15m', label: '15m' },
-  { value: '30m', label: '30m' },
-  { value: '1h', label: '1h' },
   { value: '1D', label: '1D' },
 ]
 

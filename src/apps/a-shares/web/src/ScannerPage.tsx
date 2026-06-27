@@ -16,18 +16,9 @@ const ScannerPage = () => {
 
   /**
    * 按 A 股交易时段计算扫描窗口（天）。
-   * A 股日交易时段 4 小时（9:30-11:30, 13:00-15:00），非 7×24，
-   * 需更长日历跨度获取足够 K 线——目标 ~240 根 bar 供 MACD 等指标使用。
+   * 当前仅支持日线（TICKFLOW 免费层 / PYTDX），365 天 ≈ 250 个交易日，足够 MACD 等指标使用。
    */
-  const getScanDays = (iv: string): number => {
-    switch (iv) {
-      case '1D': return 365  // 365 天 ≈ 250 个交易日
-      case '1h': return 60   // 每天 4 根 1h 线，60 天 ≈ 240 根
-      case '30m': return 30  // 每天 8 根，30 天 ≈ 240 根
-      case '15m': return 15  // 每天 16 根，15 天 ≈ 240 根
-      default:   return 5    // 5m: 每天 48 根，5 天 ≈ 240 根
-    }
-  }
+  const getScanDays = (_iv: string): number => 365
 
   // Real-time scan progress state (updated via scanAllStream callbacks)
   const [total, setTotal] = useState(0)

@@ -1,18 +1,6 @@
-/** 规则元数据（来自 GET /api/rules） */
-export interface RuleMeta {
-  id: string
-  name: string
-  description: string
-  type?: string
-}
+import type { RuleMeta, MatchedSymbol, RetryOptions } from '@hon/edgeloop/shared-ui'
 
-/** 匹配的标的 */
-export interface MatchedSymbol {
-  symbol: string
-  name: string
-  interval: string
-  evidence: Record<string, string>
-}
+export type { RuleMeta, MatchedSymbol, RetryOptions }
 
 /** 扫描响应 */
 export interface ScanResponse {
@@ -35,12 +23,4 @@ export interface ScanCompleteEvent {
 /** SSE 错误事件 */
 export interface ScanErrorEvent {
   message: string
-}
-
-/** 重试配置 */
-export interface RetryOptions {
-  /** 最大自动重试次数（不含首次调用），默认 2 */
-  maxRetries?: number
-  /** 基础延迟（ms），默认 1000 */
-  baseDelay?: number
 }

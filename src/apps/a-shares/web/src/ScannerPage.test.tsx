@@ -33,7 +33,7 @@ describe('ScannerPage 集成测试', () => {
     })
 
     await waitFor(() => {
-      expect(screen.getByText('TICKFLOW:000001.SZ')).toBeInTheDocument()
+      expect(screen.getByText('TICKFLOW:000001')).toBeInTheDocument()
     })
     expect(screen.getByText('触发信号')).toBeInTheDocument()
   })
@@ -91,7 +91,7 @@ describe('ScannerPage retry', () => {
     await userEvent.click(screen.getByRole('button', { name: /重试/ }))
 
     await waitFor(() => {
-      expect(screen.getByText('TICKFLOW:000001.SZ')).toBeInTheDocument()
+      expect(screen.getByText('TICKFLOW:000001')).toBeInTheDocument()
     }, { timeout: 10000 })
   })
 })

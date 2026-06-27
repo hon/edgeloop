@@ -248,6 +248,15 @@ export class SyncManager {
 
     try {
       let symbols = await source.fetchSymbols()
+      // 将标的名称持久化到 stock_info 表（供 Scanner 展示中文名称）
+      if (source.getSymbolName) {
+        const stockInfoRows: Array<{ instrumentId: string; dataSource: string; stockName: string | null; listDate: null; delistDate: null; market: null; industry: null; status: null }> = []
+        for (const s of symbols) {
+          const name = source.getSymbolName(s)
+          if (name) stockInfoRows.push({ instrumentId: s, dataSource: exName, stockName: name, listDate: null, delistDate: null, market: null, industry: null, status: null })
+        }
+        if (stockInfoRows.length > 0) await this.db.insertStockInfo(stockInfoRows)
+      }
       // 如果传了 symbolsFilter，取交集
       if (symbolsFilter && symbolsFilter.length > 0) {
         symbols = symbols.filter(s => symbolsFilter.includes(s))
@@ -352,6 +361,14 @@ export class SyncManager {
 
     try {
       let symbols = await source.fetchSymbols()
+      if (source.getSymbolName) {
+        const rows: Array<{ instrumentId: string; dataSource: string; stockName: string | null; listDate: null; delistDate: null; market: null; industry: null; status: null }> = []
+        for (const s of symbols) {
+          const name = source.getSymbolName(s)
+          if (name) rows.push({ instrumentId: s, dataSource: exName, stockName: name, listDate: null, delistDate: null, market: null, industry: null, status: null })
+        }
+        if (rows.length > 0) await this.db.insertStockInfo(rows)
+      }
       // 如果传了 symbolsFilter，取交集
       if (symbolsFilter && symbolsFilter.length > 0) {
         symbols = symbols.filter(s => symbolsFilter.includes(s))

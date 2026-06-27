@@ -95,8 +95,8 @@ export function detectState(structure: StructurePoint[], minPoints: number): Mar
   if (priceRange / avgPrice < 0.005) return 'range'
 
   const diff = bullish - bearish
-  if (diff >= 1) return 'uptrend'
-  if (diff <= -1) return 'downtrend'
+  if (diff >= 2) return 'uptrend'
+  if (diff <= -2) return 'downtrend'
   return 'range'
 }
 

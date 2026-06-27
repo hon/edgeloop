@@ -1,7 +1,8 @@
 import type { Candle } from '@hon/edgeloop-types'
 import type { Rule, RuleContext } from '../types'
-import { computeZigzagAtr, zigzag, type Swing } from './zigzag-utils'
-import { findCHoCHs, findLastCHoCH } from './choch'
+import { computeZigzagAtr, type Swing } from './zigzag-utils'
+import { zigzagV2 } from './zigzag-v2'
+import { findCHoCHs } from './choch'
 import { buildStructure, detectState, confirmWithEma, type MarketState } from './market-structure'
 
 // ══════════════════════════════════════════════
@@ -61,34 +62,27 @@ export const marketStructureV2Rule: Rule = {
     if (candles.length < period + minPoints) return null
 
     const atrMap = computeZigzagAtr(candles, period)
-    const swings = zigzag(candles, atrMap, swingMode, swingThreshold, minSwingSpan)
+    const swings = zigzagV2(candles, atrMap, swingMode, swingThreshold, minSwingSpan)
 
-    // ── CHoCH 锚定：找到最后一个趋势反转点 ──
+    // ── CHoCH 锚定：从最后一个 CHoCH 往前找，直到切片后 swing 足够 ──
     const chocEvents = findCHoCHs(swings)
     let chocAnchored = false
 
-    // 从最后一个 CHoCH 往前找，直到找到一个切片后 swing 足够的
-    let currentSwings: Swing[] | null = null
     for (let i = chocEvents.length - 1; i >= 0; i--) {
       const event = chocEvents[i]
       const triggerIndex = event.triggerSwingIndex
       if (triggerIndex >= 0 && swings.length - triggerIndex >= 3) {
-        currentSwings = swings.slice(triggerIndex)
-        chocAnchored = true
-        break
+        const currentSwings = swings.slice(triggerIndex)
+        const structure = buildStructure(currentSwings)
+        const state = detectState(structure, minPoints)
+        const verifiedState = confirmWithEma(state, candles, emaPeriod, ctx)
+
+        const { bullish, bearish } = countStructure(structure)
+        return buildJudgement(verifiedState, state, bullish, bearish, structure, emaPeriod, {
+          period, swingMode, swingThreshold, minSwingSpan, minPoints,
+          chocAnchored: true,
+        })
       }
-    }
-
-    if (currentSwings !== null) {
-      const structure = buildStructure(currentSwings)
-      const state = detectState(structure, minPoints)
-      const verifiedState = confirmWithEma(state, candles, emaPeriod, ctx)
-
-      const { bullish, bearish } = countStructure(structure)
-      return buildJudgement(verifiedState, state, bullish, bearish, structure, emaPeriod, {
-        period, swingMode, swingThreshold, minSwingSpan, minPoints,
-        chocAnchored: true,
-      })
     }
 
     // ── 未找到 CHoCH → 退化全量分析 ──

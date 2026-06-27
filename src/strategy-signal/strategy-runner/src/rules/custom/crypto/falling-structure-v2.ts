@@ -16,22 +16,24 @@ import type { Candle } from '@hon/edgeloop-types'
 export const fallingStructureV2Rule: Rule = {
   id: 'falling-structure-v2',
   name: '下降结构 V2',
-  description: '通过 CHoCH 锚定 + EMA20 验证识别当前 LH/LL 主导的下降结构',
+  description: '通过 CHoCH 锚定识别当前 LH/LL 下降结构。参数可调：swingThreshold(默认5), minSwingSpan(3), minPoints(3)',
   type: 'template',
 
-  evaluate(candles: Candle[], _params: Record<string, unknown>, ctx): FactorValue | null {
-    const msResult = ctx.evaluateRule('market-structure-v2', candles, {
-      swingMode: 'percent',
-      swingThreshold: 5,
-      minSwingSpan: 3,
-      minPoints: 3,
-      emaPeriod: 0,
-    })
+  evaluate(candles: Candle[], params: Record<string, unknown>, ctx): FactorValue | null {
+    const mergedParams = {
+      swingMode: (params.swingMode as string) ?? 'percent',
+      swingThreshold: (params.swingThreshold as number) ?? 5,
+      minSwingSpan: (params.minSwingSpan as number) ?? 3,
+      minPoints: (params.minPoints as number) ?? 3,
+      emaPeriod: (params.emaPeriod as number) ?? 0,
+      ...params,
+    }
+    const msResult = ctx.evaluateRule('market-structure-v2', candles, mergedParams)
     if (!msResult || msResult.value >= 0) return null
 
     return {
       factorId: 'falling-structure-v2',
-      value: -0.7,
+      value: msResult.value,
       confidence: msResult.confidence,
       evidence: `下降结构 V2：LH/LL 主导（${msResult.evidence}）`,
       params: {},

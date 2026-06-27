@@ -33,7 +33,7 @@ function makeCtx(emaValue?: number) {
 describe('market-structure rule', () => {
   it('上升趋势时返回 LONG（ATR 模式）', () => {
     const candles: Candle[] = []
-    for (let i = 0; i < 14; i++) candles.push(mc(100))
+    for (let i = 0; i < 14; i++) candles.push(mc(i % 2 ? 102 : 98))
     candles.push(mc(50))
     candles.push(mc(48))
     candles.push(mc(140))
@@ -51,7 +51,7 @@ describe('market-structure rule', () => {
 
   it('EMA 过滤：价格 < EMA 时上升趋势降级为震荡', () => {
     const candles: Candle[] = []
-    for (let i = 0; i < 14; i++) candles.push(mc(100))
+    for (let i = 0; i < 14; i++) candles.push(mc(i % 2 ? 102 : 98))
     candles.push(mc(50))
     candles.push(mc(48))
     candles.push(mc(140))
@@ -70,7 +70,7 @@ describe('market-structure rule', () => {
 
   it('EMA 确认：价格 > EMA 时上升趋势通过', () => {
     const candles: Candle[] = []
-    for (let i = 0; i < 14; i++) candles.push(mc(100))
+    for (let i = 0; i < 14; i++) candles.push(mc(i % 2 ? 102 : 98))
     candles.push(mc(50))
     candles.push(mc(48))
     candles.push(mc(140))

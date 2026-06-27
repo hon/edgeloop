@@ -90,17 +90,6 @@ export function zigzag(
     }
 
     const price = candles[i].close
-
-    // 跟踪运行极值：上升趋势中记录最高点，下降趋势中记录最低点。
-    // 这样当价格从极值反向突破阈值时，能在正确的摆动点确认。
-    if (trend === 'up' && price > lastSwingPrice) {
-      lastSwingPrice = price
-      lastSwingIndex = i
-    } else if (trend === 'down' && price < lastSwingPrice) {
-      lastSwingPrice = price
-      lastSwingIndex = i
-    }
-
     const move = price - lastSwingPrice
     const threshold = swingMode === 'percent'
       ? lastSwingPrice * (swingThreshold / 100)

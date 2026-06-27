@@ -3,6 +3,7 @@ packages:
   - src/apps/crypto/web
   - src/apps/crypto/server
   - src/apps/a-shares/web
+  - src/apps/a-shares/server
   - src/apps/admin/web
   - src/services/*
   - src/strategy-signal/*

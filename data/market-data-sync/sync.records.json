@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-06-27T08:35:21.421Z",
+  "lastUpdated": "2026-06-27T09:55:19.213Z",
   "records": [
     {
       "id": "session_1782287327019_007oue",
@@ -155,7 +155,7 @@
       }
     },
     {
-      "id": "session_1782133082434_046p9z",
+      "id": "session_1782553507016_lpcq6a",
       "userId": null,
       "params": {
         "exchange": "PYTDX",
@@ -166,11 +166,11 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1782133082434,
-      "updatedAt": 1782135377100,
+      "startedAt": 1782553507016,
+      "updatedAt": 1782554119213,
       "progress": {
-        "totalRows": 27897,
-        "durationMs": 2294583
+        "totalRows": 23060,
+        "durationMs": 612011
       }
     },
     {

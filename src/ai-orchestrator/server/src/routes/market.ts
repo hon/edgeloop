@@ -59,10 +59,16 @@ export async function registerMarketRoutes(app: FastifyInstance): Promise<void> 
         results.push({ exchange: r.exchange, symbol: r.symbol })
       }
 
-      // A 股数据源：source 作为 data_source 过滤
-      const aStock = await sql`SELECT DISTINCT instrument_id FROM kline_a WHERE data_source = ${source}`
-      for (const r of aStock as Array<{ instrument_id: string }>) {
-        results.push({ exchange: source, symbol: r.instrument_id })
+      // A 股数据源：source 作为 data_source 过滤，JOIN stock_info 获取名称
+      const aStock = await sql`
+        SELECT k.instrument_id, s.stock_name
+        FROM kline_a k
+        LEFT JOIN stock_info s ON k.instrument_id = s.instrument_id AND k.data_source = s.data_source
+        WHERE k.data_source = ${source}
+        GROUP BY k.instrument_id, s.stock_name
+      `
+      for (const r of aStock as Array<{ instrument_id: string; stock_name: string | null }>) {
+        results.push({ exchange: source, symbol: r.instrument_id, name: r.stock_name ?? r.instrument_id })
       }
 
       return reply.send({ symbols: results })

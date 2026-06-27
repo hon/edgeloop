@@ -12,8 +12,9 @@ const RUNNER_URL = process.env.RUNNER_URL || 'http://localhost:3001'
  */
 export async function performScan(
   _store: unknown,
-  request: Pick<ScanRequest, 'symbols' | 'interval' | 'from' | 'to' | 'rules'>,
+  request: Pick<ScanRequest, 'symbols' | 'interval' | 'from' | 'to' | 'rules'> & { nameMap?: Map<string, string> },
 ): Promise<ScanResponse> {
+  const { nameMap } = request
   const oneShotReq: OneShotRequest = {
     ruleIds: request.rules.map(r => r.type),
     symbols: request.symbols,
@@ -37,7 +38,7 @@ export async function performScan(
   return {
     matched: result.matched.map(m => ({
       symbol: m.symbol,
-      name: m.symbol,
+      name: nameMap?.get(m.symbol) ?? m.symbol,
       interval: request.interval,
       evidence: Object.fromEntries(m.signals.map((s: any) => [s.factorId, s.evidence])),
     })),

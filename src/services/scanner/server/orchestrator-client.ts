@@ -13,6 +13,8 @@ export interface SymbolDescriptor {
   base: string
   quote?: string
   suffix?: string
+  /** 标的名称（A 股为 stock_name，Crypto 与 base 相同） */
+  name?: string
 }
 
 /**
@@ -41,9 +43,10 @@ export async function getAvailableSymbols(source: string): Promise<SymbolDescrip
     throw new Error(`Orchestrator 返回错误 (${response.status}): ${detail}`)
   }
 
-  const data = await response.json() as { symbols: Array<{ exchange: string; symbol: string }> }
+  const data = await response.json() as { symbols: Array<{ exchange: string; symbol: string; name?: string }> }
   return data.symbols.map(s => ({
     exchange: s.exchange,
     base: s.symbol,
+    name: s.name,
   }))
 }

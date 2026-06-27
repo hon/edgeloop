@@ -48,7 +48,12 @@ export async function registerScannerAllRoutes(
         : `${d.exchange}:${d.base}`,
       )
 
-      const result = await performScan(undefined, { symbols, interval, from, to, rules })
+      const nameMap = new Map(descriptors.map(d => [
+        d.quote ? `${d.exchange}:${d.base}/${d.quote}` : `${d.exchange}:${d.base}`,
+        d.name ?? d.base,
+      ] as const))
+
+      const result = await performScan(undefined, { symbols, interval, from, to, rules, nameMap })
       return reply.send(result)
     } catch (error) {
       const message = error instanceof Error ? error.message : '全市场扫描执行失败'
@@ -94,6 +99,11 @@ export async function registerScannerAllRoutes(
       : `${d.exchange}:${d.base}`,
     )
 
+    const nameMap = new Map(descriptors.map(d => [
+      d.quote ? `${d.exchange}:${d.base}/${d.quote}` : `${d.exchange}:${d.base}`,
+      d.name ?? d.base,
+    ] as const))
+
     reply.code(200)
       .header('Content-Type', 'text/event-stream')
       .header('Cache-Control', 'no-cache')
@@ -120,7 +130,7 @@ export async function registerScannerAllRoutes(
       stream.destroy()
     })
 
-    performScanStreamed(undefined, { symbols, interval, from, to, rules }, emitter)
+    performScanStreamed(undefined, { symbols, interval, from, to, rules, nameMap }, emitter)
       .then((matchedCount) => {
         stream.push(`event: complete\ndata: ${JSON.stringify({ matched: matchedCount })}\n\n`)
         stream.push(null)

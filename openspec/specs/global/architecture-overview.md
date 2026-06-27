@@ -1,6 +1,6 @@
 # 系统架构总览
 
-> 最后更新: 2026-06-25 | 版本: v9（新增 §3 因子管线 5 层模型；§4-§6 编号顺延）
+> 最后更新: 2026-06-27 | 版本: v10（新增 §2.1 分层职责口诀；§4.1 补全 config/markets.json 字段；目录树新增 shared/ui/；修正 §4 子章节编号）
 
 ---
 
@@ -63,6 +63,18 @@
 ```
 
 `shared/`（跨层共享）：TypeScript 类型 + gRPC protobuf + 统一错误码 + OpenTelemetry 配置 + 前端共享 UI 组件库。
+
+### 2.1 分层职责口诀
+
+> **apps 管 UI 差异，services 管逻辑复用，shared/ui/ 管 UI 复用。三层各司其职，不互相渗透。**
+
+| 层 | 一句职责 | 禁止放入 |
+|----|---------|---------|
+| `apps/{market}/web/` | **管 UI 差异** — 每个市场的专属界面，独立部署、独立演进 | 业务逻辑、后端服务代码（`server/`） |
+| `services/{name}/server/` | **管逻辑复用** — 跨市场共享的后端编排，市场无关 | 前端 UI（`web/`）、市场特定硬编码 |
+| `shared/ui/` | **管 UI 复用** — 跨 app 共享的前端组件、hooks、工具函数 | 业务组件、app 专属样式 |
+
+> **新增市场 = 在 `apps/{market}/web/` 建 UI + 在 `config/markets.json` 加配置。后端逻辑放 `services/` 复用，不重复实现。**
 
 ---
 
@@ -172,6 +184,7 @@ edgeloop/
 │   └── shared/
 │       ├── core-types/            ✅ TS 共享类型
 │       ├── telemetry/             ✅ OpenTelemetry 基础设施
+│       ├── ui/                    ✅ 前端共享 UI 组件库（hooks、工具函数、扫描组件）
 │       ├── proto/                 📋 gRPC .proto 定义 (buf 管理)
 │       ├── errors/                📋 统一错误码体系
 │       └── utils/                 📋 工具函数
@@ -187,22 +200,61 @@ edgeloop/
 
 > **目录纪律**：未实现的层用单文件 `README.md` 占位，描述职责和建设前置条件。子模块目录仅在进入对应 Phase 的 Sprint 时才创建，不与当前状态脱节。
 
-### 3.1 配置驱动的市场模型
+### 4.1 配置驱动的市场模型
 
 `services/` 层的所有服务是**市场无关**的——它们通过 `source` 参数接收数据源标识，自身不做任何市场假设。市场定义集中在 `config/markets.json`：
 
 ```jsonc
+// config/markets.json — 项目根级部署配置
 {
   "markets": {
     "crypto": {
+      "displayName": "数字货币",
       "enabled": true,
-      "sources": [{ "name": "okx", "type": "crypto" }],
-      "services": { "scanner": { "enabled": true, "defaultInterval": "1h" } }
+      "sources": [
+        { "name": "okx", "displayName": "OKX", "type": "crypto" }
+      ],
+      "services": {
+        "scanner": {
+          "enabled": true,
+          "defaultInterval": "1h",
+          "defaultLookback": 90,
+          "rules": ["volume_spike", "ma_cross", "rsi", "macd", "bollinger", "stochastic", "breakout"]
+        },
+        "premarket-scoring": { "enabled": true },
+        "trade-journal": { "enabled": true },
+        "live-trading": { "enabled": true }
+      }
     },
     "a-shares": {
+      "displayName": "A股",
       "enabled": true,
-      "sources": [{ "name": "tickflow", "type": "a-stock" }, { "name": "pytdx", "type": "a-stock" }],
-      "services": { "scanner": { "enabled": true, "defaultInterval": "1D" } }
+      "sources": [
+        { "name": "tickflow", "displayName": "TickFlow", "type": "a-stock" },
+        { "name": "pytdx", "displayName": "通达信", "type": "a-stock" }
+      ],
+      "services": {
+        "scanner": {
+          "enabled": true,
+          "defaultInterval": "1D",
+          "defaultLookback": 365,
+          "rules": ["volume_spike", "ma_cross", "breakout"]
+        },
+        "premarket-scoring": { "enabled": true },
+        "trade-journal": { "enabled": true },
+        "live-trading": { "enabled": false }
+      }
+    },
+    "forex": {
+      "displayName": "外汇",
+      "enabled": false,
+      "sources": [],
+      "services": {
+        "scanner": { "enabled": false },
+        "premarket-scoring": { "enabled": false },
+        "trade-journal": { "enabled": false },
+        "live-trading": { "enabled": false }
+      }
     }
   }
 }
@@ -210,7 +262,12 @@ edgeloop/
 
 **原则**：新增市场 = 加一段 JSON 配置，不改代码。配置变更需重启服务（热重载为未来优化项）。各服务启动时通过 `MARKET_CONFIG_PATH` 环境变量加载。
 
-### 3.2 数据同步与消费流程
+**配置归属规则**：
+- 部署拓扑（哪些市场、哪些数据源、哪些服务启停）→ `config/markets.json`
+- 市场特定的策略参数（如 Crypto RSI 超卖阈值 = 30）→ `config/markets.json` → `strategy.overrides` 段
+- 算法固有参数（如 `period=14`）→ `strategy-signal/` 规则定义内，不放配置
+
+### 4.2 数据同步与消费流程
 
 ```
 各平台 API ──→ sync-engine ──→ PgWriter ──→ PostgreSQL + TimescaleDB ──→ PgDataStore ──→ 消费者 (Scanner / Orchestrator / 未来回测等)

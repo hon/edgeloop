@@ -2,7 +2,8 @@ import type { Candle } from '@hon/edgeloop-types'
 import type { Rule, RuleContext } from '../types'
 
 // Re-export shared zigzag utilities for backward compatibility
-export { Swing, computeZigzagAtr, zigzag } from './zigzag-utils'
+export { computeZigzagAtr, zigzag } from './zigzag-utils'
+export type { Swing } from './zigzag-utils'
 import { computeZigzagAtr, zigzag } from './zigzag-utils'
 import type { Swing } from './zigzag-utils'
 

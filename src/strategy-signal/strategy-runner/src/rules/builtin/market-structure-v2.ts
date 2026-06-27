@@ -2,164 +2,237 @@ import type { Candle } from '@hon/edgeloop-types'
 import type { Rule, RuleContext } from '../types'
 import { computeZigzagAtr, type Swing } from './zigzag-utils'
 import { zigzagV2 } from './zigzag-v2'
-import { findCHoCHs } from './choch'
-import { buildStructure, detectState, confirmWithEma, type MarketState } from './market-structure'
+import { findCHoCHs, type CHoCHEvent } from './choch'
+import { confirmWithEma } from './market-structure'
+import type { MarketState } from './market-structure'
 
 // ══════════════════════════════════════════════
 //  Rule 定义
 // ══════════════════════════════════════════════
 
 /**
- * 市场结构 V2 规则——以最后一个 CHoCH 为锚点，仅分析当前趋势的市场结构。
+ * 市场结构 V2 规则——以最后一个 CHoCH 为锚点，用 HL/LH 防守系统判定当前趋势。
  *
  * **与 v1 的核心差异**：
- * v1 对全量结构点混合计数，多段趋势切换时新旧趋势结构点互相抵消。
- * v2 先通过 CHoCH 锚定当前趋势起点，仅分析起点之后的结构点，
- * 从而输出更干净的上升/下降/震荡判断。
+ * v1 对所有结构点混合统计看多/看空比例，趋势内部的自然回调（LH/LL）会被计为看空。
+ * v2 用「HL 防守」逻辑：上升趋势中，只要价格不跌破最近一个 HL 低点，趋势就持续。
+ * 中间的回调（LH/LL）不改变趋势判定。
  *
- * **内部流程**：
- * 1. Zigzag 摆动点检测
- * 2. CHoCH 检测 → 找到最后一个趋势反转点
- * 3. 若找到 CHoCH：以 CHoCH 前的反向极点作为当前趋势起点，切片 swing
- * 4. 若未找到 CHoCH：退化为全量 swing 分析
- * 5. 结构标注 → 趋势判定 → EMA 验证 → 输出
- *
- * @param params.period - ATR 计算周期，默认 14
- * @param params.swingMode - 摆动阈值模式：'atr' | 'percent'，默认 'atr'
- * @param params.swingThreshold - 摆动阈值：atr 模式默认 1.5，percent 模式默认 5
- * @param params.minSwingSpan - 相邻摆动点最少 K 线间隔，默认 3
- * @param params.minPoints - 最少结构点数要求，默认 4
- * @param params.emaPeriod - EMA 趋势验证周期，默认 0（禁用）
- *
- * @example
- * ```ts
- * const result = marketStructureV2Rule.evaluate(candles, {}, ctx)
- * // result?.factorId → 'market-structure-v2'
- * // result?.evidence → '上升趋势（CHoCH锚定，看多:3, 看空:0，最近6个结构点）'
- * ```
+ * @param params.swingMode - 摆动阈值模式，默认 'percent'
+ * @param params.swingThreshold - 摆动阈值，默认 5
+ * @param params.minSwingSpan - 相邻摆动最少 K 线间隔，默认 3
+ * @param params.emaPeriod - EMA 验证周期，默认 0（禁用）
  */
 export const marketStructureV2Rule: Rule = {
   id: 'market-structure-v2',
   name: '市场结构 V2',
-  description: '通过 CHoCH 锚定当前趋势起点，检测上升/下降/震荡市场结构',
+  description: 'CHoCH 锚定 + HL/LH 防守系统判定当前趋势',
   evaluate(candles, params, ctx) {
     const period = (params.period as number) ?? 14
-    const swingMode = ((params.swingMode as string) ?? 'atr') as 'atr' | 'percent'
+    const swingMode = ((params.swingMode as string) ?? 'percent') as 'atr' | 'percent'
     const swingThreshold = (params.swingThreshold as number)
       ?? (params.baseAtrMult as number)
       ?? (swingMode === 'percent' ? 5 : 1.5)
     const minSwingSpan = (params.minSwingSpan as number) ?? 3
-    const minPoints = (params.minPoints as number) ?? 4
     const emaPeriod = (params.emaPeriod as number) ?? 0
 
-    // 参数合法性门禁
     if (!Number.isFinite(period) || period < 1) return null
     if (!Number.isFinite(swingThreshold) || swingThreshold <= 0) return null
     if (!Number.isFinite(minSwingSpan) || minSwingSpan < 1) return null
-    if (!Number.isFinite(minPoints) || minPoints < 1) return null
 
-    // 数据量门禁：ATR 初始化 + 结构点建立
-    if (candles.length < period + minPoints) return null
+    if (candles.length < period + 4) return null
 
     const atrMap = computeZigzagAtr(candles, period)
     const swings = zigzagV2(candles, atrMap, swingMode, swingThreshold, minSwingSpan)
 
-    // ── CHoCH 锚定：从最后一个 CHoCH 往前找，直到切片后 swing 足够 ──
+    // ── CHoCH 锚定：以最后 CHoCH 方向为准，同方向回溯 ──
     const chocEvents = findCHoCHs(swings)
-    let chocAnchored = false
 
-    for (let i = chocEvents.length - 1; i >= 0; i--) {
-      const event = chocEvents[i]
-      const triggerIndex = event.triggerSwingIndex
-      if (triggerIndex >= 0 && swings.length - triggerIndex >= 3) {
-        const currentSwings = swings.slice(triggerIndex)
-        const structure = buildStructure(currentSwings)
-        const state = detectState(structure, minPoints)
-        const verifiedState = confirmWithEma(state, candles, emaPeriod, ctx)
-
-        const { bullish, bearish } = countStructure(structure)
-        return buildJudgement(verifiedState, state, bullish, bearish, structure, emaPeriod, {
-          period, swingMode, swingThreshold, minSwingSpan, minPoints,
-          chocAnchored: true,
-        })
+    if (chocEvents.length > 0) {
+      const lastDirection = chocEvents[chocEvents.length - 1].type
+      for (let i = chocEvents.length - 1; i >= 0; i--) {
+        const event = chocEvents[i]
+        if (event.type !== lastDirection) continue
+        if (event.triggerSwingIndex >= 0 && swings.length - event.triggerSwingIndex >= 3) {
+          const sliced = swings.slice(event.triggerSwingIndex)
+          const result = judgeByDefense(sliced, event)
+          if (result !== null && result.state !== 'range') {
+            const verifiedState = confirmWithEma(result.state, candles, emaPeriod, ctx)
+            return buildOutput(verifiedState, result, emaPeriod, {
+              period, swingMode, swingThreshold, minSwingSpan,
+              chocAnchored: true,
+            })
+          }
+        }
       }
     }
 
-    // ── 未找到 CHoCH → 退化全量分析 ──
-    const structure = buildStructure(swings)
-    const state = detectState(structure, minPoints)
-    const verifiedState = confirmWithEma(state, candles, emaPeriod, ctx)
-
-    const { bullish, bearish } = countStructure(structure)
-    return buildJudgement(verifiedState, state, bullish, bearish, structure, emaPeriod, {
-      period, swingMode, swingThreshold, minSwingSpan, minPoints,
-      chocAnchored: false,
-    })
+    // ── 无有效 CHoCH → 保守返回 range（不做全量分析，避免新旧趋势混合） ──
+    return buildOutputFallback(swings, period, swingMode, swingThreshold, minSwingSpan, false)
   },
 }
 
-// ── 内部 Helper ──
+// ── HL/LH 防守判定 ──
 
-/**
- * 统计结构点中的看多/看空数量。
- */
-function countStructure(structure: ReturnType<typeof buildStructure>) {
-  const recent = structure.slice(-Math.min(10, structure.length))
-  let bullish = 0
-  let bearish = 0
-  for (const p of recent) {
-    if (p.type === 'HH' || p.type === 'HL') bullish++
-    if (p.type === 'LH' || p.type === 'LL') bearish++
-  }
-  return { bullish, bearish }
+interface DefenseResult {
+  state: 'uptrend' | 'downtrend' | 'range'
+  /** HL（上升）/ LH（下降）已确认的数量 */
+  defenseLevels: number
+  description: string
 }
 
 /**
- * 构造 RuleJudgement 返回值。
+ * 用 HL/LH 防守逻辑判定当前趋势。
+ *
+ * **上升趋势（bullish CHoCH）**：
+ * 1. CHoCH 触发低点 = 第一个 HL
+ * 2. 价格创新高后回调，若回调低点 > 当前 HL → 新 HL 成立
+ * 3. 若任何低点 < 当前 HL → 防守破裂 → 趋势不确定
+ * 4. 至少 1 个确认的 HL → 上升趋势
+ *
+ * **下降趋势（bearish CHoCH）**：对称逻辑用 LH。
+ *
+ * @param swings - CHoCH 触发点开始的摆动序列
+ * @param choc - 触发本次判定的 CHoCH 事件
  */
-function buildJudgement(
-  verifiedState: MarketState,
-  rawState: MarketState,
-  bullish: number,
-  bearish: number,
-  structure: ReturnType<typeof buildStructure>,
-  emaPeriod: number,
-  meta: { period: number; swingMode: string; swingThreshold: number; minSwingSpan: number; minPoints: number; chocAnchored: boolean },
+function judgeByDefense(
+  swings: Swing[],
+  choc: CHoCHEvent,
+): DefenseResult | null {
+  if (swings.length < 3) return null
+
+  if (choc.type === 'bullish') {
+    return judgeUptrend(swings, choc)
+  }
+  return judgeDowntrend(swings, choc)
+}
+
+/** 上升趋势 HL 防守判定 */
+function judgeUptrend(swings: Swing[], choc: CHoCHEvent): DefenseResult {
+  if (swings[0].type !== 'low') return { state: 'range', defenseLevels: 0, description: '触发点不是低点' }
+
+  let hl = swings[0].price
+  let defenseCount = 1
+  let lastHigh: number | null = null
+  let mayBreak = false  // 标记疑似刺穿，等待下一个高点确认
+
+  for (let i = 1; i < swings.length; i++) {
+    const s = swings[i]
+    if (s.type === 'high') {
+      if (mayBreak && lastHigh !== null && s.price > lastHigh) {
+        // 刺穿后创新高 → 假突破，防线恢复
+        mayBreak = false
+      }
+      lastHigh = s.price
+    } else {
+      // s.type === 'low'
+      if (s.price > hl) {
+        hl = s.price
+        defenseCount++
+        lastHigh = null
+        mayBreak = false
+      } else if (s.price < hl) {
+        mayBreak = true  // 疑似刺穿，等下个高点判断
+      }
+    }
+  }
+
+  // 序列结束后若仍处于疑似刺穿且无新高确认 → 防线破裂
+  if (mayBreak) return { state: 'range', defenseLevels: defenseCount, description: `HL@{${hl.toFixed(4)}}被跌破且未收回` }
+
+  // 振幅过滤：最后 HL 防线相对触发点的涨幅 < 5% → 噪声
+  const triggerPrice = swings[0].price
+  if ((hl - triggerPrice) / triggerPrice < 0.05) {
+    return { state: 'range', defenseLevels: defenseCount, description: `HL推进不足(${((hl-triggerPrice)/triggerPrice*100).toFixed(1)}%)` }
+  }
+
+  return {
+    state: defenseCount >= 2 ? 'uptrend' : 'range',
+    defenseLevels: defenseCount,
+    description: `HL@{${hl.toFixed(4)}}防线，已确认${defenseCount}级`,
+  }
+}
+
+/** 下降趋势 LH 防守判定 */
+function judgeDowntrend(swings: Swing[], choc: CHoCHEvent): DefenseResult {
+  if (swings[0].type !== 'high') return { state: 'range', defenseLevels: 0, description: '触发点不是高点' }
+
+  let lh = swings[0].price
+  let defenseCount = 1
+  let lastLow: number | null = null
+  let mayBreak = false
+
+  for (let i = 1; i < swings.length; i++) {
+    const s = swings[i]
+    if (s.type === 'low') {
+      if (mayBreak && lastLow !== null && s.price < lastLow) {
+        mayBreak = false
+      }
+      lastLow = s.price
+    } else {
+      if (s.price < lh) {
+        lh = s.price
+        defenseCount++
+        lastLow = null
+        mayBreak = false
+      } else if (s.price > lh) {
+        mayBreak = true
+      }
+    }
+  }
+
+  if (mayBreak) return { state: 'range', defenseLevels: defenseCount, description: `LH@{${lh.toFixed(4)}}被突破且未收回` }
+
+  // 振幅过滤：触发高点到最后 LH 的跌幅 < 5% → 噪声
+  const triggerPrice = swings[0].price
+  if ((triggerPrice - lh) / triggerPrice < 0.05) {
+    return { state: 'range', defenseLevels: defenseCount, description: `LH推进不足(${((triggerPrice-lh)/triggerPrice*100).toFixed(1)}%)` }
+  }
+
+  return {
+    state: defenseCount >= 2 ? 'downtrend' : 'range',
+    defenseLevels: defenseCount,
+    description: `LH@{${lh.toFixed(4)}}防线，已确认${defenseCount}级`,
+  }
+}
+
+// ── Fallback 输出（无 CHoCH 时） ──
+
+function buildOutputFallback(
+  swings: Swing[],
+  period: number,
+  swingMode: string,
+  swingThreshold: number,
+  minSwingSpan: number,
+  _chocAnchored: boolean,
 ) {
-  const total = bullish + bearish
-  const confidence = total > 0 ? Math.abs(bullish - bearish) / total : 0
-
-  const stateLabel: Record<MarketState, string> = {
-    uptrend: '上升趋势',
-    downtrend: '下降趋势',
-    range: '震荡区间',
+  return {
+    factorId: 'market-structure-v2',
+    value: 0,
+    confidence: 0,
+    evidence: `震荡区间（${swings.length}个摆动点，未找到有效CHoCH）`,
+    params: { period, swingMode, swingThreshold, minSwingSpan },
+    timestamp: Date.now(),
   }
+}
 
-  const valueMap: Record<MarketState, number> = {
-    uptrend: confidence,
-    downtrend: -confidence,
-    range: 0,
-  }
+// ── 输出构造 ──
 
-  const emaInfo = emaPeriod > 0
-    ? `，EMA${emaPeriod}验证${verifiedState === rawState ? '通过' : '降级为震荡'}`
-    : ''
-
-  const anchorLabel = meta.chocAnchored ? 'CHoCH锚定' : '全量分析'
+function buildOutput(
+  verifiedState: MarketState,
+  result: DefenseResult,
+  emaPeriod: number,
+  meta: { period: number; swingMode: string; swingThreshold: number; minSwingSpan: number; chocAnchored: boolean },
+) {
+  const stateLabel: Record<string, string> = { uptrend: '上升趋势', downtrend: '下降趋势', range: '震荡区间' }
+  const emaInfo = emaPeriod > 0 ? `，EMA${emaPeriod}验证${verifiedState === result.state ? '通过' : '降级为震荡'}` : ''
 
   return {
     factorId: 'market-structure-v2',
-    value: valueMap[verifiedState],
-    confidence: verifiedState === 'range' && rawState !== 'range' ? 0 : confidence,
-    evidence: `${stateLabel[verifiedState]}（${anchorLabel}，看多:${bullish}, 看空:${bearish}，最近${Math.min(10, structure.length)}个结构点${emaInfo}）`,
-    params: {
-      period: meta.period,
-      swingMode: meta.swingMode,
-      swingThreshold: meta.swingThreshold,
-      minSwingSpan: meta.minSwingSpan,
-      minPoints: meta.minPoints,
-      ...(emaPeriod > 0 ? { emaPeriod } : {}),
-    },
+    value: verifiedState === 'uptrend' ? 0.7 : verifiedState === 'downtrend' ? -0.7 : 0,
+    confidence: 0.7,
+    evidence: `${stateLabel[verifiedState]}（CHoCH锚定，${result.description}${emaInfo}）`,
+    params: { period: meta.period, swingMode: meta.swingMode, swingThreshold: meta.swingThreshold, minSwingSpan: meta.minSwingSpan },
     timestamp: Date.now(),
   }
 }

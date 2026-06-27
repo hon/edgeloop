@@ -82,6 +82,7 @@ export async function performScanStreamed(
         from: request.from,
         to: request.to,
         rules: request.rules,
+        nameMap: request.nameMap,
       })
       if (result.matched.length > 0) {
         matchedList.push(result.matched[0])

@@ -7,8 +7,21 @@
 | ID | 名称 | 依赖规则 | 说明 |
 |----|------|---------|------|
 | `oversold-bounce` | 超卖反弹 | rsi-oversold, macd-golden-cross | RSI 超卖 + MACD 金叉组合信号 |
-| `rising-structure` | 上升结构 | market-structure | HH/HL 主导的上升结构 |
-| `falling-structure` | 下降结构 | market-structure | LH/LL 主导的下降结构 |
+| `rising-structure` | 上升结构 | market-structure | HH/HL 主导的上升结构（v1 统计模式） |
+| `rising-structure-v2` | 上升结构 V2 | market-structure-v2 | CHoCH 锚定 + HL 防守系统（v2） |
+| `falling-structure` | 下降结构 | market-structure | LH/LL 主导的下降结构（v1 统计模式） |
+| `falling-structure-v2` | 下降结构 V2 | market-structure-v2 | CHoCH 锚定 + LH 防守系统（v2） |
+
+### V2 可调参数
+
+`rising-structure-v2` 和 `falling-structure-v2` 支持以下参数（透传给 `market-structure-v2`）：
+
+| 参数 | 默认值 | 说明 |
+|------|--------|------|
+| `swingThreshold` | 5 | 摆动阈值百分比 |
+| `minSwingSpan` | 3 | 相邻摆动最少 K 线数 |
+| `swingMode` | `'percent'` | 阈值模式（`'percent'` / `'atr'`） |
+| `emaPeriod` | 0 | EMA 验证周期（0=禁用） |
 
 ## 注册方式
 

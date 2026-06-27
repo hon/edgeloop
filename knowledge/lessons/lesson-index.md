@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-06-25（新增 lesson-027：postgres.js 连接失败时错误 message 为空）
+> 最后更新: 2026-06-27（新增 lesson-028：修复合并到 main 后必须重建 workspace 包的 dist/）
 
 ## 经验索引
 
@@ -35,6 +35,7 @@
 | 025 | [Zigzag 与项目 Wilder ATR 算法的语义不兼容](./lesson-025-zigzag-wilder-atr-semantic-mismatch.md) | indicator-semantic-mismatch | Zigzag 需快速响应的指标，项目 Wilder 平滑滞后膨胀导致零摆动点 | strategy-signal |
 | 026 | [postgres.js 多行 INSERT 超过 PG 参数上限](./lesson-026-postgres-js-max-parameters-exceeded.md) | postgres-js-batch-parameter-limit | postgres.js 将每行每列转为 SQL 参数，大批量数据 × 列数 > 65534 触发 PG 硬限制 | data-pipeline |
 | 027 | [基础设施依赖不可用时的错误传播与故障排查](./lesson-027-postgres-js-empty-message-on-connection-failure.md) | docker-infrastructure-down | Docker 升级/重启后容器停止运行，错误信息逐层丢失形成静默故障；启动项目前应检查容器状态 | orchestration-ai |
+| 028 | [修复合并后必须重建 workspace 包的 dist/](./lesson-028-dist-rebuild-required-after-fix.md) | build-deployment-sync | tsx 源码运行 vs package main 加载编译产物形成两套加载机制，单测通过 ≠ 实际环境修复生效 | architecture |
 
 
 ## 添加规则

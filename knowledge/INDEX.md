@@ -189,6 +189,7 @@ Scanner 获取标的列表：
 - [lesson-022](./lessons/lesson-index.md#lesson-022postgresjs-bigint-默认返回-string-隐式拼接陷阱)：postgres.js BIGINT 默认返回 string，算术上下文触发字符串拼接而非加法
 - [lesson-023](./lessons/lesson-index.md#lesson-023pg-字符串比较区分大小写db-边界必须统一规范化)：PG = 区分大小写，DB 边界统一转大写，前端传小写查不出数据
 - [lesson-026](./lessons/lesson-index.md#lesson-026postgres-js-多行-insert-超过-pg-参数上限)：postgres.js `this.sql(values, ...columns)` 将每行每列转为 SQL 参数，5000 行 × 14 列 = 70000 > PG 65534 硬限制，大批量 INSERT 必须分批
+- [lesson-028](./lessons/lesson-index.md#lesson-028修复合并到-main-后必须重建-workspace-包的-dist)：tsx 源码运行 vs package main 加载编译产物形成双加载机制，代码修复后未重建 dist 导致生产仍跑旧代码
 - [BUG-003](./bugs/pattern-index.md#bug-003静默提前返回阻断数据路径)：`fetchKlines` 中 guard clause 静默阻断增量同步数据路径
 - [BUG-007](./bugs/pattern-index.md#bug-007postgres-js-多行-insert-超过-pg-参数上限)：postgres.js 批量写入超过 PG 参数上限，所有 insertXxx 方法均受影响
 - [BUG-004](./bugs/pattern-index.md#bug-004调用链配置传播缺口导致修复失效)：`aggregateIntervalStatus` 的 autoSync 配置未从调用方传递，导致 BUG-002 修复失效

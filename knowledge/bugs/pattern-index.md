@@ -2,7 +2,7 @@
 
 > **目的**：按根因模式分类已知 Bug，让 AI 在排查时能识别同类问题。
 >
-> 最后更新: 2026-06-24（新增 BUG-007：postgres.js 多行 INSERT 超过 PG 参数上限）
+> 最后更新: 2026-06-27（BUG-007 追加踩坑事件：代码已修但 dist 过期；关联 lesson-028）
 
 ## 模式索引
 
@@ -28,6 +28,22 @@
 - **关联修复**：`src/data-storage/sync-engine/src/sink/pg-writer.ts` — 新增 `MAX_PG_PARAMS = 30000` + `chunkRows()` 工具函数，全部 7 个 insert 方法改用分批写入
 - **关联经验**：[lesson-026](../lessons/lesson-026-postgres-js-max-parameters-exceeded.md)
 - **影响领域**：[数据管道](../INDEX.md#领域数据管道-data-pipeline)
+
+#### 踩坑事件：2026-06-27 — 代码已修但 dist 过期
+
+- **现象**：`chunkRows` 代码于 2026-06-24 合并到 main，250 个测试全绿，但生产环境同步仍报 `MAX_PARAMETERS_EXCEEDED`
+- **根因（与本 Bug 主根因不同）**：
+  - `src/data-storage/sync-engine/package.json` 的 `main: "./dist/index.js"`，消费方（orchestrator 内部 import）实际加载的是 **dist 编译产物**，不是源码
+  - orchestrator 自身用 tsx 跑源码（看不到 dist 过期），但 `import` workspace 包时仍走 package main
+  - `pnpm build` 未执行，6月23日编译的旧 dist 仍在线上运行 → 不含 `chunkRows`
+  - **代码已修 ≠ 运行环境已修**——双加载机制导致的隐性失效
+- **修复措施**：`pnpm --filter @hon/edgeloop/market-data-sync build` 重建 dist + 重启 orchestrator
+- **关联经验**：[lesson-028](../lessons/lesson-028-dist-rebuild-required-after-fix.md) — 修复合并到 main 后必须重建 workspace 包的 dist/
+- **预防措施**：
+  1. 把"重建所有受影响包的 dist"加入 `/opsx-archive` / `finishing-a-development-branch` skill 的合并后 checklist
+  2. 长期方向：统一加载机制（要么全 tsx 跑源码，要么全 dist 编译产物）
+  3. 端到端验证必须包含"重建 + 重启 + 触发真实路径"三步
+- **状态说明**：BUG-007 主根因（postgres.js 参数膨胀）代码层面已修，但**不应轻率标记 ✅ 已根本修复**——本次事件证明"代码修复"与"运行环境修复"之间存在 dist 同步鸿沟，需结合 lesson-028 的部署流程一起完成才能算彻底闭环
 
 ## 添加规则
 

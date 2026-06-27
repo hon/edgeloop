@@ -24,7 +24,7 @@ pnpm --filter @hon/edgeloop/a-shares-ui test
 
 | 组件 | 说明 |
 |------|------|
-| `App` | 主应用入口，管理扫描状态机与生命周期 |
+| `App` | 应用根入口（BrowserRouter + 路由表）；扫描状态机位于 ScannerPage |
 | `IntervalPicker` | A 股 K 线周期选择器（5m/15m/30m/1h/1D） |
 | `RulePicker` | 规则选择器（从 `GET /api/rules` 加载可用规则列表） |
 | `ScanButton` | 扫描触发按钮，含自动重试状态指示 |

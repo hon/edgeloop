@@ -6,7 +6,7 @@ edgeloop 已通过 `services/scanner/` 和 `config/markets.json` 规划了多市
 
 - 新增 `src/apps/a-shares/web/` — A 股市场 Scanner 前端应用（`@hon/edgeloop/a-shares-ui`），复刻 crypto scanner 的界面与功能结构
 - 市场专有差异：默认数据源 `tickflow`、A 股 K 线周期（5m/15m/30m/1h/1D）、A 股中文显示文本
-- `pnpm-workspace.yaml` 已覆盖 `src/apps/*`，无需修改
+- `pnpm-workspace.yaml` 新增 `src/apps/a-shares/web` 精确路径（apps 层使用显式路径注册模式）
 
 ## Capabilities
 

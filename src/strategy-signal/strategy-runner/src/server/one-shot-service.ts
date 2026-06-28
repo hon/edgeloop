@@ -7,6 +7,7 @@ import { createRuleContext } from '../core/context'
 import { registerBuiltinIndicators } from '../indicators'
 import { registerBuiltinRules } from '../rules'
 import { registerCryptoRules } from '../rules/custom/crypto'
+import { registerASharesRules } from '../rules/custom/a-shares'
 
 /**
  * 确保内置指标和规则已注册（幂等）。
@@ -28,6 +29,11 @@ function ensureInitialized(): void {
   try { registerCryptoRules() } catch (e) {
     if (!(e instanceof Error && e.message.includes('already registered'))) {
       console.warn('[one-shot] Failed to register crypto rules:', e)
+    }
+  }
+  try { registerASharesRules() } catch (e) {
+    if (!(e instanceof Error && e.message.includes('already registered'))) {
+      console.warn('[one-shot] Failed to register a-shares rules:', e)
     }
   }
   initialized = true
@@ -63,7 +69,7 @@ export async function runOneShot(store: PgDataStore, request: OneShotRequest): P
 
     if (candles.length === 0) continue
 
-    const rctx = createRuleContext()
+    const rctx = createRuleContext(0, 5, symbol)
     const signals: SignalAssessment[] = []
     let allPassed = true
 

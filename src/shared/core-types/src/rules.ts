@@ -9,9 +9,9 @@ export interface ParamDef {
   /** 显示标签，如 'RSI 周期' */
   label: string
   /** UI 控件类型 */
-  type: 'number' | 'select'
+  type: 'number' | 'select' | 'checkbox'
   /** 默认值 */
-  default: number | string
+  default: number | string | boolean
   /** 数值最小值（type='number' 时） */
   min?: number
   /** 数值最大值（type='number' 时） */

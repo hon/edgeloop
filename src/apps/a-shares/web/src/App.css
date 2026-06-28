@@ -223,6 +223,10 @@ body {
   cursor: pointer;
 }
 
+.param-checkbox {
+  accent-color: var(--accent);
+}
+
 .rule-name {
   flex: 1;
   font-size: 14px;

@@ -68,3 +68,4 @@ export { toSignal } from './core/types'
 
 // ── 域自定义规则（应用层可通过 lib 导入 re-export）──
 export { registerCryptoRules, risingStructureRule, risingStructureV2Rule, fallingStructureRule, fallingStructureV2Rule } from './rules/custom/crypto'
+export { registerASharesRules, boardSelectRule, limitUpRule, priceGainRangeRule } from './rules/custom/a-shares'

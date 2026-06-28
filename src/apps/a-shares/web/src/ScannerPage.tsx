@@ -84,6 +84,11 @@ const ScannerPage = () => {
     fetchRules()
       .then((data) => {
         setRules(data)
+        // 默认选中板块选择规则，板块参数默认全选
+        if (data.some(r => r.id === 'board-select')) {
+          setSelectedRules(['board-select'])
+          setRuleParams({ 'board-select': { mainBoard: true, gem: true, star: true } })
+        }
       })
       .catch((e) => setLocalError(e.message))
       .finally(() => setRulesLoading(false))

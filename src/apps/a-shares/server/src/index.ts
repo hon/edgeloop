@@ -13,7 +13,7 @@
  * ```
  */
 import Fastify from 'fastify'
-import { registerBuiltinIndicators, registerBuiltinRules, registerCryptoRules, ruleRegistry } from '@hon/edgeloop/strategy-runner/dist/lib'
+import { registerBuiltinIndicators, registerBuiltinRules, registerCryptoRules, registerASharesRules, ruleRegistry } from '@hon/edgeloop/strategy-runner/dist/lib'
 
 const PORT = Number(process.env.A_SHARES_SERVER_PORT) || 3003
 const HOST = process.env.HOST || '0.0.0.0'
@@ -22,16 +22,15 @@ const HOST = process.env.HOST || '0.0.0.0'
 // A 股开发者在此维护面向用户的规则列表。
 // 当前仅保留经典技术指标，暂不包含 crypto 专属规则模版。
 const A_SHARES_RULE_IDS = [
+  'board-select',            // A 股专属：板块选择
+  'limit-up',                // A 股专属：涨停检测
+  'price-gain-range',        // A 股专属：涨幅区间
   'rsi-oversold',
   'macd-golden-cross',
   'macd-death-cross',
   'bollinger-touch',
-  // 以下规则模版为 crypto 市场设计，A 股暂不启用：
-  // 'oversold-bounce',
-  // 'rising-structure',
-   'rising-structure-v2',
-  // 'falling-structure',
-   'falling-structure-v2',
+  'rising-structure-v2',
+  'falling-structure-v2',
 ]
 
 /**
@@ -42,6 +41,7 @@ export async function main(): Promise<void> {
   try { registerBuiltinIndicators() } catch {}
   try { registerBuiltinRules() } catch {}
   try { registerCryptoRules() } catch {}
+  try { registerASharesRules() } catch {}
 
   // 2. 启动 Fastify HTTP 服务
   const app = Fastify({ logger: true })

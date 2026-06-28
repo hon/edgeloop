@@ -12,6 +12,8 @@ import type { IndicatorResult, FactorValue } from '../core/types'
  * 递归深度由 `createRuleContext(depth, maxDepth)` 控制（默认最大 5 层）。
  */
 export interface RuleContext {
+  /** 当前评估的标的标识（如 PYTDX:600519）。用于板块检测、涨停计算等需要标的上下文的规则 */
+  symbol?: string
   /** 调用基础因子（Indicator），返回原始数值序列 */
   compute(indicatorId: string, candles: Candle[], params: Record<string, unknown>): IndicatorResult
   /**

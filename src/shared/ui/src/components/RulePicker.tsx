@@ -48,6 +48,20 @@ const RulePicker: FC<Props> = ({ rules, selected, onSelect, ruleParams, onParamC
 
   /** 渲染单个参数控件 */
   const renderParamInput = (ruleId: string, param: ParamDef, currentVal: unknown) => {
+    if (param.type === 'checkbox') {
+      return (
+        <input
+          key={param.key}
+          type="checkbox"
+          className="param-checkbox"
+          checked={!!currentVal}
+          onChange={e => {
+            const next = { ...getParams(rules.find(r => r.id === ruleId)!), [param.key]: e.target.checked }
+            onParamChange(ruleId, next)
+          }}
+        />
+      )
+    }
     if (param.type === 'select') {
       return (
         <select

@@ -8,6 +8,10 @@ export const bollingerTouchRule: Rule = {
   id: 'bollinger-touch',
   name: '布林带触及',
   description: '收盘价触及布林带上轨（看空）或下轨（看多）时触发信号',
+  paramsSchema: [
+    { key: 'period', label: '布林带周期', type: 'number', default: 20, min: 5, max: 200 },
+    { key: 'stddev', label: '标准差倍数', type: 'number', default: 2, min: 0.5, max: 5, step: 0.5 },
+  ],
   evaluate(candles, params, ctx) {
     const period = (params.period as number) ?? 20
     const stddev = (params.stddev as number) ?? 2

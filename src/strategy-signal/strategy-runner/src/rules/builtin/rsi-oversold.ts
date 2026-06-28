@@ -10,6 +10,10 @@ export const rsiOversoldRule: Rule = {
   id: 'rsi-oversold',
   name: 'RSI 超卖',
   description: 'RSI 低于阈值时触发超卖信号',
+  paramsSchema: [
+    { key: 'period', label: 'RSI 周期', type: 'number', default: 14, min: 2, max: 100 },
+    { key: 'threshold', label: '超卖阈值', type: 'number', default: 30, min: 1, max: 100 },
+  ],
   evaluate(candles, params, ctx) {
     const threshold = (params.threshold as number) ?? 30
     const period = (params.period as number) ?? 14

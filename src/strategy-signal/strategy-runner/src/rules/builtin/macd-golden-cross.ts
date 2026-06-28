@@ -12,6 +12,11 @@ export const macdGoldenCrossRule: Rule = {
   id: 'macd-golden-cross',
   name: 'MACD 金叉',
   description: 'MACD 柱由负转正时触发金叉信号',
+  paramsSchema: [
+    { key: 'fast', label: '快线周期', type: 'number', default: 12, min: 2, max: 100 },
+    { key: 'slow', label: '慢线周期', type: 'number', default: 26, min: 2, max: 200 },
+    { key: 'signal', label: '信号线周期', type: 'number', default: 9, min: 2, max: 100 },
+  ],
   evaluate(candles, params, ctx) {
     const fast = (params.fast as number) ?? 12
     const slow = (params.slow as number) ?? 26

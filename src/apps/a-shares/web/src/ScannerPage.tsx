@@ -11,6 +11,7 @@ const ScannerPage = () => {
   const [interval, setInterval] = useState('1D')
   const [rules, setRules] = useState<RuleMeta[]>([])
   const [selectedRules, setSelectedRules] = useState<string[]>([])
+  const [ruleParams, setRuleParams] = useState<Record<string, Record<string, unknown>>>({})
   const [rulesLoading, setRulesLoading] = useState(true)
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -54,7 +55,7 @@ const ScannerPage = () => {
     const days = getScanDays(interval)
 
     await new Promise<void>((resolve, reject) => {
-      scanAllStream({ source, ruleTypes: selectedRules, interval, from: Date.now() - days * 86400000, to: Date.now() }, {
+      scanAllStream({ source, ruleTypes: selectedRules, ruleParams, interval, from: Date.now() - days * 86400000, to: Date.now() }, {
         onProgress: (p) => {
           setScanned(p.scanned)
           setTotal(p.total)
@@ -71,7 +72,7 @@ const ScannerPage = () => {
 
     setScanCompleted(true)
     return [...matchedRef.current]
-  }, [selectedRules, interval])
+  }, [selectedRules, ruleParams, interval])
 
   // useApiCall manages loading / autoRetrying / error / needsManualRetry for the scan lifecycle
   const { state, execute, reset } = useApiCall(fetcher, {
@@ -87,6 +88,15 @@ const ScannerPage = () => {
       .catch((e) => setLocalError(e.message))
       .finally(() => setRulesLoading(false))
   }, [])
+
+  const handleSelect = useCallback((ids: string[]) => {
+    setSelectedRules(ids)
+    const nextParams: Record<string, Record<string, unknown>> = {}
+    for (const id of ids) {
+      nextParams[id] = ruleParams[id] ?? {}
+    }
+    setRuleParams(nextParams)
+  }, [ruleParams])
 
   const handleScan = useCallback(() => {
     reset()
@@ -108,7 +118,9 @@ const ScannerPage = () => {
         <RulePicker
           rules={rules}
           selected={selectedRules}
-          onSelect={setSelectedRules}
+          onSelect={handleSelect}
+          ruleParams={ruleParams}
+          onParamChange={(id, params) => setRuleParams(prev => ({ ...prev, [id]: params }))}
           loading={rulesLoading}
         />
         <ScanButton

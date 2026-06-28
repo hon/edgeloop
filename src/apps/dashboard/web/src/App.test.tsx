@@ -23,7 +23,8 @@ describe('App 集成测试', () => {
 
     await userEvent.click(screen.getByText('OKX 永续合约'))
     await userEvent.click(screen.getByText('MACD'))
-    await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
+    await userEvent.click(screen.getByText('RSI'))
+await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
 
     // 应该先看到进度条
     await waitFor(() => {
@@ -54,7 +55,8 @@ describe('App 集成测试', () => {
     await screen.findByText('RSI')
 
     server.use(...errorHandlers.emptyScanStream)
-    await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
+    await userEvent.click(screen.getByText('RSI'))
+await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
 
     await waitFor(() => {
       expect(screen.queryByText('ALPACA:BTC/USD')).not.toBeInTheDocument()
@@ -68,7 +70,8 @@ describe('App retry', () => {
 
     render(<App />)
     await screen.findByText('RSI')
-    await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
+    await userEvent.click(screen.getByText('RSI'))
+await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
 
     // 等待所有重试耗尽（withRetry 1s+2s + useApiCall 200ms+400ms，约 10s）
     await waitFor(() => {
@@ -84,7 +87,8 @@ describe('App retry', () => {
 
     render(<App />)
     await screen.findByText('RSI')
-    await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
+    await userEvent.click(screen.getByText('RSI'))
+await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
 
     // 等待错误出现
     await waitFor(() => {

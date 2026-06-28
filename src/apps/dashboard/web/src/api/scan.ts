@@ -123,7 +123,7 @@ export interface StreamCallbacks {
  * @param callbacks - 事件回调
  */
 export async function scanAllStream(
-  options: { source: string; ruleTypes: string[] },
+  options: { source: string; ruleTypes: string[]; ruleParams: Record<string, Record<string, unknown>> },
   callbacks: StreamCallbacks,
 ): Promise<void> {
   const { onProgress, onMatched, onComplete, onError } = callbacks
@@ -135,7 +135,7 @@ export async function scanAllStream(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           source: options.source,
-          rules: options.ruleTypes.map(t => ({ type: t, params: {} })),
+          rules: options.ruleTypes.map(t => ({ type: t, params: options.ruleParams[t] ?? {} })),
         }),
       })
       if (!r.ok) {

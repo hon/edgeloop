@@ -76,7 +76,7 @@ describe('scanAllStream', () => {
       }),
     })
 
-    await scanAllStream({ source: 'okx', ruleTypes: ['rsi'] }, {
+    await scanAllStream({ source: 'okx', ruleTypes: ['rsi'], ruleParams: {} }, {
       onProgress, onMatched, onComplete, onError,
     })
 
@@ -117,7 +117,7 @@ describe('scanAllStream', () => {
       }),
     })
 
-    await scanAllStream({ source: 'okx', ruleTypes: ['rsi'] }, {
+    await scanAllStream({ source: 'okx', ruleTypes: ['rsi'], ruleParams: {} }, {
       onProgress, onMatched, onComplete, onError,
     })
 
@@ -149,7 +149,7 @@ describe('scanAllStream', () => {
       }),
     })
 
-    await scanAllStream({ source: 'okx', ruleTypes: ['rsi'] }, {
+    await scanAllStream({ source: 'okx', ruleTypes: ['rsi'], ruleParams: {} }, {
       onProgress, onMatched, onComplete, onError,
     })
 
@@ -162,7 +162,7 @@ describe('scanAllStream', () => {
 
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('网络错误'))
 
-    await scanAllStream({ source: 'okx', ruleTypes: ['rsi'] }, {
+    await scanAllStream({ source: 'okx', ruleTypes: ['rsi'], ruleParams: {} }, {
       onProgress: vi.fn(), onMatched: vi.fn(), onComplete: vi.fn(), onError,
     })
 
@@ -189,7 +189,7 @@ describe('scanAllStream', () => {
       })
     vi.stubGlobal('fetch', fn)
 
-    await scanAllStream({ source: 'okx', ruleTypes: ['rsi'] }, {
+    await scanAllStream({ source: 'okx', ruleTypes: ['rsi'], ruleParams: {} }, {
       onProgress, onMatched: vi.fn(), onComplete, onError,
     })
 
@@ -208,7 +208,7 @@ describe('scanAllStream', () => {
       text: () => Promise.resolve('服务器错误'),
     })
 
-    await scanAllStream({ source: 'okx', ruleTypes: ['rsi'] }, {
+    await scanAllStream({ source: 'okx', ruleTypes: ['rsi'], ruleParams: {} }, {
       onProgress: vi.fn(), onMatched: vi.fn(), onComplete: vi.fn(), onError,
     })
 

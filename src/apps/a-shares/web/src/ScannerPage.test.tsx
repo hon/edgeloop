@@ -26,7 +26,8 @@ describe('ScannerPage 集成测试', () => {
     render(<ScannerPage />)
     await screen.findByText('RSI')
 
-    await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
+    await userEvent.click(screen.getByText('RSI'))
+await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
 
     await waitFor(() => {
       expect(screen.getByRole('progressbar')).toBeInTheDocument()
@@ -51,7 +52,8 @@ describe('ScannerPage 集成测试', () => {
     await screen.findByText('RSI')
 
     server.use(...errorHandlers.emptyScanStream)
-    await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
+    await userEvent.click(screen.getByText('RSI'))
+await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
 
     await waitFor(() => {
       expect(screen.queryByText('PYTDX:000001.SZ')).not.toBeInTheDocument()
@@ -65,7 +67,8 @@ describe('ScannerPage retry', () => {
 
     render(<ScannerPage />)
     await screen.findByText('RSI')
-    await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
+    await userEvent.click(screen.getByText('RSI'))
+await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
 
     await waitFor(() => {
       expect(screen.getByText(/请求失败/)).toBeInTheDocument()
@@ -80,7 +83,8 @@ describe('ScannerPage retry', () => {
 
     render(<ScannerPage />)
     await screen.findByText('RSI')
-    await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
+    await userEvent.click(screen.getByText('RSI'))
+await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
 
     await waitFor(() => {
       expect(screen.getByText(/请求失败/)).toBeInTheDocument()

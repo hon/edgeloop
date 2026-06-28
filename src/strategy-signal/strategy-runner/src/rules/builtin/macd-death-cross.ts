@@ -12,6 +12,11 @@ export const macdDeathCrossRule: Rule = {
   id: 'macd-death-cross',
   name: 'MACD 死叉',
   description: 'MACD 柱由正转负时触发死叉信号',
+  paramsSchema: [
+    { key: 'fast', label: '快线周期', type: 'number', default: 12, min: 2, max: 100 },
+    { key: 'slow', label: '慢线周期', type: 'number', default: 26, min: 2, max: 200 },
+    { key: 'signal', label: '信号线周期', type: 'number', default: 9, min: 2, max: 100 },
+  ],
   evaluate(candles, params, ctx) {
     const fast = (params.fast as number) ?? 12
     const slow = (params.slow as number) ?? 26

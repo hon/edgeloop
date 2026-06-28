@@ -57,7 +57,6 @@ const App = () => {
     fetchRules()
       .then((data) => {
         setRules(data)
-        if (data.length > 0) setSelectedRules([data[0].id])
       })
       .catch((e) => setLocalError(e.message))
       .finally(() => setRulesLoading(false))

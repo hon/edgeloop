@@ -7,6 +7,7 @@ const App = () => {
   const [source, setSource] = useState('tickflow')
   const [rules, setRules] = useState<RuleMeta[]>([])
   const [selectedRules, setSelectedRules] = useState<string[]>([])
+  const [ruleParams, setRuleParams] = useState<Record<string, Record<string, unknown>>>({})
   const [rulesLoading, setRulesLoading] = useState(true)
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -29,7 +30,7 @@ const App = () => {
     setLocalError(null)
 
     await new Promise<void>((resolve, reject) => {
-      scanAllStream({ source, ruleTypes: selectedRules }, {
+      scanAllStream({ source, ruleTypes: selectedRules, ruleParams }, {
         onProgress: (p) => {
           setScanned(p.scanned)
           setTotal(p.total)
@@ -45,7 +46,7 @@ const App = () => {
     })
 
     return [...matchedRef.current]
-  }, [source, selectedRules])
+  }, [source, selectedRules, ruleParams])
 
   // useApiCall manages loading / autoRetrying / error / needsManualRetry for the scan lifecycle
   const { state, execute, reset } = useApiCall(fetcher, {
@@ -61,6 +62,15 @@ const App = () => {
       .catch((e) => setLocalError(e.message))
       .finally(() => setRulesLoading(false))
   }, [])
+
+  const handleSelect = useCallback((ids: string[]) => {
+    setSelectedRules(ids)
+    const nextParams: Record<string, Record<string, unknown>> = {}
+    for (const id of ids) {
+      nextParams[id] = ruleParams[id] ?? {}
+    }
+    setRuleParams(nextParams)
+  }, [ruleParams])
 
   const handleScan = useCallback(() => {
     reset()
@@ -81,7 +91,9 @@ const App = () => {
         <RulePicker
           rules={rules}
           selected={selectedRules}
-          onSelect={setSelectedRules}
+          onSelect={handleSelect}
+          ruleParams={ruleParams}
+          onParamChange={(id, params) => setRuleParams(prev => ({ ...prev, [id]: params }))}
           loading={rulesLoading}
         />
         <ScanButton

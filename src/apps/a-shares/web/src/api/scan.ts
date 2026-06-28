@@ -47,13 +47,14 @@ export async function fetchRules(): Promise<RuleMeta[]> {
 export async function scanAll(options: {
   source: string
   ruleTypes: string[]
+  ruleParams?: Record<string, Record<string, unknown>>
 }): Promise<ScanResponse> {
   return handleFetch<ScanResponse>(`${API_BASE}/scan-all`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       source: options.source,
-      rules: options.ruleTypes.map(t => ({ type: t, params: {} })),
+      rules: options.ruleTypes.map(t => ({ type: t, params: options.ruleParams?.[t] ?? {} })),
     }),
   })
 }
@@ -78,7 +79,7 @@ export interface StreamCallbacks {
  * @param callbacks - 事件回调
  */
 export async function scanAllStream(
-  options: { source: string; ruleTypes: string[]; interval?: string; from?: number; to?: number },
+  options: { source: string; ruleTypes: string[]; ruleParams: Record<string, Record<string, unknown>>; interval?: string; from?: number; to?: number },
   callbacks: StreamCallbacks,
 ): Promise<void> {
   const { onProgress, onMatched, onComplete, onError } = callbacks
@@ -88,7 +89,7 @@ export async function scanAllStream(
       const body: Record<string, unknown> = {
         source: options.source,
         interval: options.interval ?? '1D',
-        rules: options.ruleTypes.map(t => ({ type: t, params: {} })),
+        rules: options.ruleTypes.map(t => ({ type: t, params: options.ruleParams[t] ?? {} })),
       }
       if (options.from != null) body.from = options.from
       if (options.to != null) body.to = options.to

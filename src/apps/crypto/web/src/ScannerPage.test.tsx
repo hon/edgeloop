@@ -26,6 +26,7 @@ describe('ScannerPage 集成测试', () => {
     render(<ScannerPage />)
     await screen.findByText('RSI')
 
+    await userEvent.click(screen.getByText('RSI'))
     await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
 
     await waitFor(() => {
@@ -51,6 +52,7 @@ describe('ScannerPage 集成测试', () => {
     await screen.findByText('RSI')
 
     server.use(...errorHandlers.emptyScanStream)
+    await userEvent.click(screen.getByText('RSI'))
     await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
 
     await waitFor(() => {
@@ -65,6 +67,7 @@ describe('ScannerPage retry', () => {
 
     render(<ScannerPage />)
     await screen.findByText('RSI')
+    await userEvent.click(screen.getByText('RSI'))
     await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
 
     await waitFor(() => {
@@ -80,6 +83,7 @@ describe('ScannerPage retry', () => {
 
     render(<ScannerPage />)
     await screen.findByText('RSI')
+    await userEvent.click(screen.getByText('RSI'))
     await userEvent.click(screen.getByRole('button', { name: /开始扫描/ }))
 
     await waitFor(() => {

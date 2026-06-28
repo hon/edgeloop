@@ -1,4 +1,4 @@
-import type { Candle } from '@hon/edgeloop-types'
+import type { Candle, ParamDef } from '@hon/edgeloop-types'
 import type { IndicatorResult, FactorValue } from '../core/types'
 
 /**
@@ -34,5 +34,7 @@ export interface Rule {
   description: string
   /** 规则类型，'template' 表示规则模版（可组合其他规则），缺省为 basic */
   type?: 'template'
+  /** 规则可调参数定义（前端渲染参数控件用） */
+  paramsSchema?: ParamDef[]
   evaluate(candles: Candle[], params: Record<string, unknown>, ctx: RuleContext): FactorValue | null
 }

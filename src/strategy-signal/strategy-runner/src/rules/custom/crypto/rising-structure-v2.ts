@@ -18,6 +18,12 @@ export const risingStructureV2Rule: Rule = {
   name: '上升结构 V2',
   description: '通过 CHoCH 锚定识别当前 HH/HL 上升结构。参数可调：swingThreshold(默认5), minSwingSpan(3), minPoints(3)',
   type: 'template',
+  paramsSchema: [
+    { key: 'swingMode', label: '摆动阈值模式', type: 'select', default: 'percent', options: [{ value: 'percent', label: '百分比' }, { value: 'atr', label: 'ATR 倍数' }] },
+    { key: 'swingThreshold', label: '摆动阈值', type: 'number', default: 5, min: 1, max: 20, step: 0.5 },
+    { key: 'minSwingSpan', label: '最小摆动间隔', type: 'number', default: 3, min: 1, max: 20 },
+    { key: 'emaPeriod', label: 'EMA 验证周期', type: 'number', default: 0, min: 0, max: 200 },
+  ],
 
   evaluate(candles: Candle[], params: Record<string, unknown>, ctx): FactorValue | null {
     const mergedParams = {

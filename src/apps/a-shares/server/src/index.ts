@@ -53,7 +53,7 @@ export async function main(): Promise<void> {
     return A_SHARES_RULE_IDS
       .map(id => ruleRegistry.get(id))
       .filter(Boolean)
-      .map(r => ({ id: r!.id, name: r!.name, description: r!.description, type: r!.type }))
+      .map(r => ({ id: r!.id, name: r!.name, description: r!.description, type: r!.type, paramsSchema: r!.paramsSchema }))
   })
 
   try {

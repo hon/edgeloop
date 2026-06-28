@@ -1,9 +1,13 @@
+import type { ParamDef } from '@hon/edgeloop-types'
+
 /** 规则元数据（来自 GET /api/rules） */
 export interface RuleMeta {
   id: string
   name: string
   description: string
   type?: string
+  /** 可调参数定义（后端 rules 返回） */
+  paramsSchema?: ParamDef[]
 }
 
 /** 匹配的标的 */

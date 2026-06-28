@@ -15,7 +15,7 @@
 | 行情、K线、tick、OHLCV、ws-subscription、数据源、交易所、代理、proxy、fetch | [行情数据](#领域行情数据-market-data) |
 | 扫描、信号、规则、RSI、MACD、技术指标、scanner、重试、retry | [策略信号](#领域策略信号-strategy-signal) |
 | 订单、下单、交易、风控、仓位、执行、成交 | [订单执行](#领域订单执行-order-execution) |
-| 同步、syncing、DuckDB、本地数据、pytdx、Okx、TickFlow | [数据管道](#领域数据管道-data-pipeline) |
+| 同步、syncing、DuckDB、本地数据、pytdx、mootdx、Okx、TickFlow | [数据管道](#领域数据管道-data-pipeline) |
 | 编排、路由、API、Fastify、gRPC、Agent、LLM、Dashboard | [编排与AI](#领域编排与-ai-orchestration) |
 | 架构、分层、依赖、编译、部署、进程、构建、tsup、worktree | [架构总览](./architecture/system-overview.md) |
 | 时间戳、交易对、K线周期、branded type、数据格式 | 见 [AGENTS.md](../AGENTS.md) 数据格式规范 |
@@ -30,7 +30,8 @@
 ### 核心 Specs
 
 - `market-interface--data--local-data-store.md` — 本地数据存储抽象（PgDataStore, PG+TimescaleDB）
-- `data-storage--sync-engine--pytdx-source.md` — 通达信数据源集成
+- `data-storage--sync-engine--pytdx-source.md` — 通达信数据源集成（pytdx）
+- `data-storage--sync-engine--mootdx-source.md` — 通达信数据源集成（mootdx）
 - `global/postgresql-timescaledb-migration.md` — PostgreSQL + TimescaleDB 迁移设计（✅ 全部完成）
 
 ### 数据流

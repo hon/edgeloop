@@ -1,6 +1,6 @@
 # @hon/edgeloop/market-data-sync
 
-历史数据同步引擎。通过 `OkxAdapter` / `TickFlowAdapter` / `PytdxAdapter` 从各平台 API 拉取 K 线数据，通过 `PgWriter`（实现 `DbWriter` 接口）写入 PostgreSQL + TimescaleDB，供消费者（Scanner 等）通过 `PgDataStore` 读取。
+历史数据同步引擎。通过 `OkxAdapter` / `TickFlowAdapter` / `PytdxAdapter` / `MootdxAdapter` 从各平台 API 拉取 K 线数据，通过 `PgWriter`（实现 `DbWriter` 接口）写入 PostgreSQL + TimescaleDB，供消费者（Scanner 等）通过 `PgDataStore` 读取。
 
 ## 快速开始
 
@@ -15,6 +15,8 @@ npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --exchange OKX --f
 
 # 通过 pytdx 同步 A 股日线（全量回填，需先 pip install pytdx）
 npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --exchange PYTDX --full
+# 通过 mootdx 同步 A 股日线（全量回填，需先 pip install 'mootdx[all]'）
+npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --exchange MOOTDX --full
 
 # 查看同步状态
 npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --status
@@ -103,6 +105,7 @@ const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
 | `OkxAdapter` | OKX 加密货币 API 适配器，支持代理隧道 | `CryptoRawRow` | HTTP |
 | `TickFlowAdapter` | TickFlow A 股 API 适配器，支持批量查询 | `ARawRow` | HTTP |
 | `PytdxAdapter` | pytdx 直连通达信行情服务器，支持 1h 周期 | `ARawRow` | Python 子进程 (NDJSON) |
+| `MootdxAdapter` | mootdx 直连通达信行情服务器（pytdx 继任者），内置多服务器自动发现 | `ARawRow` | Python 子进程 (NDJSON) |
 
 实现自定义数据源：实现 `SyncSource` 接口（`connect`, `fetchSymbols`, `fetchKlines`），通过 `SyncManager.registerSource()` 注册。
 

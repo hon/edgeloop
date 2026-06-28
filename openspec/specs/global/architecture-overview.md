@@ -280,6 +280,7 @@ edgeloop/
 - **OkxAdapter** — 直连 OKX HTTP API，获取加密货币永续合约数据
 - **TickFlowAdapter** — 直连 TickFlow HTTP API，获取 A 股 K 线数据，支持批量查询
 - **PytdxAdapter** — 通过 Python 子进程（`execa`）调用 pytdx 库，直连通达信行情服务器获取 A 股数据，支持 TickFlow 不覆盖的 1h 周期
+- **MootdxAdapter** — 通过 Python 子进程调用 mootdx（pytdx 的现代化继任者），内置多服务器自动发现和处理编码；数据写入 `kline_a` 表（`dataSource='MOOTDX'`）
 
 消费者（如 Scanner）通过 Strategy Runner 的 one-shot API（内部使用 `PgDataStore`）读取 PG 中的历史 K 线数据执行扫描。标的列表则通过 orchestrator HTTP API（`GET /api/v1/market/symbols`）获取，避免 apps 层直接依赖 `market-interface`。
 
@@ -895,7 +896,7 @@ Phase 2 的普通编排层已跑通全链路，Phase 4 在此基础上**替换�
 
 ### Phase 5 — Python 集成
 
-- **当前阶段**：Python 已通过 `PytdxAdapter` 的子进程模式首次集成。`sync-engine` 通过 `execa` 调用 `fetcher.py`，stdout NDJSON 通信。这是 Python 在系统中的**轻量级先行接入**——无服务进程、无 gRPC、无需运维，一次执行一个请求。
+- **当前阶段**：Python 已通过 `PytdxAdapter` / `MootdxAdapter` 的子进程模式集成。`sync-engine` 通过 `execa` 调用 `fetcher.py`，stdout NDJSON 通信。这是 Python 在系统中的**轻量级先行接入**——无服务进程、无 gRPC、无需运维，一次执行一个请求。
 - **后续规划**：Python 服务放入对应层级（`strategy-signal/factor-lab/`、`apps/notebook/`），回测/模型服务包装为独立 gRPC 服务由 `ai-orchestrator` 调用，通过 NATS 与其他语言服务串联。ONNX 导出路径仅作为性能优化选项，不作为默认方案。
 
 ---

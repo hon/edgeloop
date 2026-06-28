@@ -27,9 +27,9 @@ const CRYPTO_RULE_IDS = [
   'macd-death-cross',
   'bollinger-touch',
   'rising-structure',         // crypto 专属：HH/HL 上升结构 v1
-  'rising-structure-v2',      // crypto 专属：CHoCH 锚定上升结构 v2
+  'rising-structure-v2',      // CHoCH 锚定上升结构 v2
   'falling-structure',        // crypto 专属：LH/LL 下降结构 v1
-  'falling-structure-v2',     // crypto 专属：CHoCH 锚定下降结构 v2
+  'falling-structure-v2',     // CHoCH 锚定下降结构 v2
 ]
 
 /**

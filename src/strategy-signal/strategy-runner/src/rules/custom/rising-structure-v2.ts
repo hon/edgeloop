@@ -1,5 +1,5 @@
-import type { Rule } from '../../types'
-import type { FactorValue } from '../../../core/types'
+import type { Rule } from '../types'
+import type { FactorValue } from '../../core/types'
 import type { Candle } from '@hon/edgeloop-types'
 
 /**

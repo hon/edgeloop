@@ -1,8 +1,8 @@
 import { registerRule } from '../../registry'
 import { risingStructureRule } from './rising-structure'
-import { risingStructureV2Rule } from './rising-structure-v2'
+import { risingStructureV2Rule } from '../rising-structure-v2'
 import { fallingStructureRule } from './falling-structure'
-import { fallingStructureV2Rule } from './falling-structure-v2'
+import { fallingStructureV2Rule } from '../falling-structure-v2'
 
 /**
  * 注册加密币域自定义规则到全局 ruleRegistry。

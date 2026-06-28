@@ -47,7 +47,7 @@ export function createStrategyContext(opts: {
 
     evaluateRule(ruleId: string, candles: Candle[], params: Record<string, unknown>): FactorValue | null {
       const rule = getRule(ruleId)
-      const rctx = createRuleContext()
+      const rctx = createRuleContext(0, 5, opts.symbol)
       return rule.evaluate(candles, params, rctx)
     },
   }
@@ -60,8 +60,9 @@ export function createStrategyContext(opts: {
  * @param maxDepth - 最大递归深度，默认 5。达到上限后 `evaluateRule()` 返回 null
  * @returns 规则上下文
  */
-export function createRuleContext(depth = 0, maxDepth = 5): RuleContext {
+export function createRuleContext(depth = 0, maxDepth = 5, symbol?: string): RuleContext {
   return {
+    symbol,
     compute(indicatorId, candles, params) {
       const ind = getIndicator(indicatorId)
       return ind.compute(candles, params)
@@ -70,7 +71,7 @@ export function createRuleContext(depth = 0, maxDepth = 5): RuleContext {
     evaluateRule(ruleId, candles, params) {
       if (depth >= maxDepth) return null
       const rule = getRule(ruleId)
-      const rctx = createRuleContext(depth + 1, maxDepth)
+      const rctx = createRuleContext(depth + 1, maxDepth, symbol)
       return rule.evaluate(candles, params, rctx)
     },
   }

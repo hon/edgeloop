@@ -103,18 +103,21 @@ body {
   overflow: hidden;
 }
 
+.rule-item-wrapper {
+  border-bottom: 1px solid var(--border);
+}
+
+.rule-item-wrapper:last-child {
+  border-bottom: none;
+}
+
 .rule-item {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
   cursor: pointer;
-  border-bottom: 1px solid var(--border);
   transition: background 0.1s;
-}
-
-.rule-item:last-child {
-  border-bottom: none;
 }
 
 .rule-item:hover {
@@ -125,8 +128,41 @@ body {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
-.rule-item input[type="radio"] {
+.rule-item input[type="checkbox"] {
   accent-color: var(--accent);
+}
+
+.rule-params {
+  padding: 0 14px 10px 32px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.param-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.param-label {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.param-input,
+.param-select {
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 12px;
+  background: var(--bg-secondary);
+  color: var(--text);
+}
+
+.param-input {
+  width: 60px;
 }
 
 .rule-name {

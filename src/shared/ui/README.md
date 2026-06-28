@@ -43,7 +43,7 @@ import { MarketSelector, ScanButton } from '@hon/edgeloop/shared-ui'
 | 组件 | 说明 |
 |------|------|
 | `MarketSelector` | 数据源/交易所选择器，支持自定义选项和标题 |
-| `RulePicker` | 规则选择器，从规则列表中单选 |
+| `RulePicker` | 规则选择器，从规则列表中多选（AND 组合扫描） |
 | `ScanButton` | 扫描触发按钮，含自动重试状态指示 |
 | `ScanResult` | 扫描结果展示面板（进度、匹配列表、错误、重试） |
 

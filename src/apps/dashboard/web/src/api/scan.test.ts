@@ -26,25 +26,25 @@ describe('fetchRules', () => {
 
 describe('scanAll', () => {
   it('发送正确请求体并返回结果', async () => {
-    const result = await scanAll({ source: 'tickflow', ruleType: 'rsi' })
+    const result = await scanAll({ source: 'tickflow', ruleTypes: ['rsi'] })
     expect(result.matched).toHaveLength(1)
     expect(result.matched[0].symbol).toBe('ALPACA:BTC/USD')
   })
 
   it('扫描结果为空时返回空列表', async () => {
     server.use(...errorHandlers.emptyScan)
-    const result = await scanAll({ source: 'tickflow', ruleType: 'rsi' })
+    const result = await scanAll({ source: 'tickflow', ruleTypes: ['rsi'] })
     expect(result.matched).toHaveLength(0)
   })
 
   it('API 错误时抛出异常', async () => {
     server.use(...errorHandlers.scan500)
-    await expect(scanAll({ source: 'tickflow', ruleType: 'rsi' })).rejects.toThrow('请求失败: 500')
+    await expect(scanAll({ source: 'tickflow', ruleTypes: ['rsi'] })).rejects.toThrow('请求失败: 500')
   })
 
   it('网络故障时重试耗尽后抛出异常', async () => {
     server.use(...errorHandlers.networkError)
-    await expect(scanAll({ source: 'tickflow', ruleType: 'rsi' })).rejects.toThrow()
+    await expect(scanAll({ source: 'tickflow', ruleTypes: ['rsi'] })).rejects.toThrow()
   })
 })
 
@@ -77,7 +77,7 @@ describe('scanAllStream', () => {
       }),
     })
 
-    await scanAllStream({ source: 'test', ruleType: 'rsi' }, {
+    await scanAllStream({ source: 'test', ruleTypes: ['rsi'] }, {
       onProgress, onMatched, onComplete, onError,
     })
 
@@ -118,7 +118,7 @@ describe('scanAllStream', () => {
       }),
     })
 
-    await scanAllStream({ source: 'test', ruleType: 'rsi' }, {
+    await scanAllStream({ source: 'test', ruleTypes: ['rsi'] }, {
       onProgress, onMatched, onComplete, onError,
     })
 
@@ -150,7 +150,7 @@ describe('scanAllStream', () => {
       }),
     })
 
-    await scanAllStream({ source: 'test', ruleType: 'rsi' }, {
+    await scanAllStream({ source: 'test', ruleTypes: ['rsi'] }, {
       onProgress, onMatched, onComplete, onError,
     })
 
@@ -163,7 +163,7 @@ describe('scanAllStream', () => {
 
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('网络错误'))
 
-    await scanAllStream({ source: 'test', ruleType: 'rsi' }, {
+    await scanAllStream({ source: 'test', ruleTypes: ['rsi'] }, {
       onProgress: vi.fn(), onMatched: vi.fn(), onComplete: vi.fn(), onError,
     })
 
@@ -190,7 +190,7 @@ describe('scanAllStream', () => {
       })
     vi.stubGlobal('fetch', fn)
 
-    await scanAllStream({ source: 'test', ruleType: 'rsi' }, {
+    await scanAllStream({ source: 'test', ruleTypes: ['rsi'] }, {
       onProgress, onMatched: vi.fn(), onComplete, onError,
     })
 
@@ -209,7 +209,7 @@ describe('scanAllStream', () => {
       text: () => Promise.resolve('服务器错误'),
     })
 
-    await scanAllStream({ source: 'test', ruleType: 'rsi' }, {
+    await scanAllStream({ source: 'test', ruleTypes: ['rsi'] }, {
       onProgress: vi.fn(), onMatched: vi.fn(), onComplete: vi.fn(), onError,
     })
 

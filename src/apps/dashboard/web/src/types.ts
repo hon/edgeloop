@@ -3,6 +3,8 @@ export interface RuleMeta {
   id: string
   name: string
   description: string
+  /** 规则分类：'basic' | 'template'（模板规则） */
+  type?: string
 }
 
 /** 匹配的标的 */

@@ -46,14 +46,14 @@ export async function fetchRules(): Promise<RuleMeta[]> {
 /** 执行全市场扫描 */
 export async function scanAll(options: {
   source: string
-  ruleType: string
+  ruleTypes: string[]
 }): Promise<ScanResponse> {
   return handleFetch<ScanResponse>(`${API_BASE}/scan-all`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       source: options.source,
-      rules: [{ type: options.ruleType, params: {} }],
+      rules: options.ruleTypes.map(t => ({ type: t, params: {} })),
     }),
   })
 }
@@ -78,7 +78,7 @@ export interface StreamCallbacks {
  * @param callbacks - 事件回调
  */
 export async function scanAllStream(
-  options: { source: string; ruleType: string; interval?: string; from?: number; to?: number },
+  options: { source: string; ruleTypes: string[]; interval?: string; from?: number; to?: number },
   callbacks: StreamCallbacks,
 ): Promise<void> {
   const { onProgress, onMatched, onComplete, onError } = callbacks
@@ -88,7 +88,7 @@ export async function scanAllStream(
       const body: Record<string, unknown> = {
         source: options.source,
         interval: options.interval ?? '1D',
-        rules: [{ type: options.ruleType, params: {} }],
+        rules: options.ruleTypes.map(t => ({ type: t, params: {} })),
       }
       if (options.from != null) body.from = options.from
       if (options.to != null) body.to = options.to

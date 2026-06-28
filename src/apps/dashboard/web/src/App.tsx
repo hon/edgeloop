@@ -6,7 +6,7 @@ import type { RuleMeta, MatchedSymbol } from './types'
 const App = () => {
   const [source, setSource] = useState('tickflow')
   const [rules, setRules] = useState<RuleMeta[]>([])
-  const [selectedRule, setSelectedRule] = useState('')
+  const [selectedRules, setSelectedRules] = useState<string[]>([])
   const [rulesLoading, setRulesLoading] = useState(true)
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -29,7 +29,7 @@ const App = () => {
     setLocalError(null)
 
     await new Promise<void>((resolve, reject) => {
-      scanAllStream({ source, ruleType: selectedRule }, {
+      scanAllStream({ source, ruleTypes: selectedRules }, {
         onProgress: (p) => {
           setScanned(p.scanned)
           setTotal(p.total)
@@ -45,7 +45,7 @@ const App = () => {
     })
 
     return [...matchedRef.current]
-  }, [source, selectedRule])
+  }, [source, selectedRules])
 
   // useApiCall manages loading / autoRetrying / error / needsManualRetry for the scan lifecycle
   const { state, execute, reset } = useApiCall(fetcher, {
@@ -57,7 +57,7 @@ const App = () => {
     fetchRules()
       .then((data) => {
         setRules(data)
-        if (data.length > 0) setSelectedRule(data[0].id)
+        if (data.length > 0) setSelectedRules([data[0].id])
       })
       .catch((e) => setLocalError(e.message))
       .finally(() => setRulesLoading(false))
@@ -81,12 +81,12 @@ const App = () => {
         <MarketSelector value={source} onChange={setSource} />
         <RulePicker
           rules={rules}
-          selected={selectedRule}
-          onSelect={setSelectedRule}
+          selected={selectedRules}
+          onSelect={setSelectedRules}
           loading={rulesLoading}
         />
         <ScanButton
-          disabled={!selectedRule}
+          disabled={selectedRules.length === 0}
           scanning={state.loading}
           onClick={handleScan}
           autoRetrying={state.autoRetrying}

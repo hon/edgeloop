@@ -10,7 +10,7 @@ const ScannerPage = () => {
   const source = 'okx'
   const [interval, setInterval] = useState('1D')
   const [rules, setRules] = useState<RuleMeta[]>([])
-  const [selectedRule, setSelectedRule] = useState('')
+  const [selectedRules, setSelectedRules] = useState<string[]>([])
   const [rulesLoading, setRulesLoading] = useState(true)
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -51,7 +51,7 @@ const ScannerPage = () => {
     const days = getScanDays(interval)
 
     await new Promise<void>((resolve, reject) => {
-      scanAllStream({ source, ruleType: selectedRule, interval, from: Date.now() - days * 86400000, to: Date.now() }, {
+      scanAllStream({ source, ruleTypes: selectedRules, interval, from: Date.now() - days * 86400000, to: Date.now() }, {
         onProgress: (p) => {
           setScanned(p.scanned)
           setTotal(p.total)
@@ -68,7 +68,7 @@ const ScannerPage = () => {
 
     setScanCompleted(true)
     return [...matchedRef.current]
-  }, [selectedRule, interval])
+  }, [selectedRules, interval])
 
   // useApiCall manages loading / autoRetrying / error / needsManualRetry for the scan lifecycle
   const { state, execute, reset } = useApiCall(fetcher, {
@@ -80,7 +80,7 @@ const ScannerPage = () => {
     fetchRules()
       .then((data) => {
         setRules(data)
-        if (data.length > 0) setSelectedRule(data[0].id)
+        if (data.length > 0) setSelectedRules([data[0].id])
       })
       .catch((e) => setLocalError(e.message))
       .finally(() => setRulesLoading(false))
@@ -105,12 +105,12 @@ const ScannerPage = () => {
         <IntervalPicker value={interval} onChange={setInterval} />
         <RulePicker
           rules={rules}
-          selected={selectedRule}
-          onSelect={setSelectedRule}
+          selected={selectedRules}
+          onSelect={setSelectedRules}
           loading={rulesLoading}
         />
         <ScanButton
-          disabled={!selectedRule}
+          disabled={selectedRules.length === 0}
           scanning={state.loading}
           onClick={handleScan}
           autoRetrying={state.autoRetrying}

@@ -185,6 +185,7 @@ edgeloop/
 │       ├── core-types/            ✅ TS 共享类型
 │       ├── telemetry/             ✅ OpenTelemetry 基础设施
 │       ├── ui/                    ✅ 前端共享 UI 组件库（hooks、工具函数、扫描组件）
+│       ├── grid-engine/            ✅ Grid Engine — 数据管理网格抽象层（Schema/Registry/Adapter）
 │       ├── proto/                 📋 gRPC .proto 定义 (buf 管理)
 │       ├── errors/                📋 统一错误码体系
 │       └── utils/                 📋 工具函数

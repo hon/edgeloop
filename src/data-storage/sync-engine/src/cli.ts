@@ -15,6 +15,7 @@ import type { SymbolFilter } from './config'
 import { OkxAdapter } from './sources/okx/okx-adapter'
 import { TickFlowAdapter } from './sources/tickflow/tickflow-adapter'
 import { PytdxAdapter } from './sources/pytdx/pytdx-adapter'
+import { MootdxAdapter } from './sources/mootdx/mootdx-adapter'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = resolve(__dirname, '..', '..', '..', '..')
@@ -111,6 +112,10 @@ const aStockFilter: SymbolFilter = {
 }
 
 SyncManager.registerSource('PYTDX', () => new PytdxAdapter({
+  maxRetries: 3,
+  symbolFilter: aStockFilter,
+}))
+SyncManager.registerSource('MOOTDX', () => new MootdxAdapter({
   maxRetries: 3,
   symbolFilter: aStockFilter,
 }))

@@ -12,6 +12,7 @@
 |------|------|-----------|
 | [`2026-06-06-add-okx-plugin`](../../openspec/changes/archive/2026-06-06-add-okx-plugin/) | 06-06 | 确立**数据源插件模式**：`SyncSource` 接口 + 命名规范 |
 | [`2026-06-13-pytdx-source-integration`](../../openspec/changes/archive/2026-06-13-pytdx-source-integration/) | 06-13 | 引入 **Python 子进程集成模式** |
+| [`add-mootdx-source`](../../openspec/changes/add-mootdx-source/) | 06-28 | 确立**渐进式数据源迁移模式**：不替换旧源，新增源并行验证；验证 Canonical 层多源并存架构 |
 
 ## 策略信号域
 

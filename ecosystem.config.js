@@ -23,7 +23,8 @@ module.exports = {
     {
       name: 'orchestrator',
       cwd: './src/ai-orchestrator/server',
-      script: 'dist/index.cjs',
+      script: 'src/index.ts',
+      interpreter: 'node_modules/.bin/tsx',
       env: {
         PORT: '4000',
         HOST: '0.0.0.0',

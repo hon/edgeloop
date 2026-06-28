@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-06-27T13:11:57.853Z",
+  "lastUpdated": "2026-06-28T02:11:47.927Z",
   "records": [
     {
       "id": "session_1782287327019_007oue",
@@ -296,6 +296,40 @@
         "totalRows": 1,
         "durationMs": 4369
       }
+    },
+    {
+      "id": "session_1782612256294_ekntpl",
+      "userId": null,
+      "params": {
+        "exchange": "MOOTDX",
+        "intervals": [
+          "1W"
+        ],
+        "mode": "full",
+        "dataType": "kline"
+      },
+      "state": "completed",
+      "startedAt": 1782612256294,
+      "updatedAt": 1782612256503,
+      "progress": {
+        "totalRows": 0,
+        "durationMs": 85
+      }
+    },
+    {
+      "id": "session_1782612707927_ezx1pt",
+      "userId": null,
+      "params": {
+        "exchange": "MOOTDX",
+        "intervals": [
+          "1W"
+        ],
+        "mode": "incremental",
+        "dataType": "kline"
+      },
+      "state": "running",
+      "startedAt": 1782612707927,
+      "updatedAt": 1782612707927
     }
   ]
 }

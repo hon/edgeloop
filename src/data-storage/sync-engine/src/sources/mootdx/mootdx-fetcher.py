@@ -60,14 +60,14 @@ def fetch_kline(args: argparse.Namespace) -> None:
         records = data.to_dict('records')
         for row in records:
             record: Dict[str, Any] = {
-                "code": str(row.get("code", args.code)),
+                "code": str(row.get("code", args.code)).replace("\x00", ""),
                 "open": float(row.get("open", 0)),
                 "high": float(row.get("high", 0)),
                 "low": float(row.get("low", 0)),
                 "close": float(row.get("close", 0)),
                 "vol": int(row.get("vol", row.get("volume", 0))),
                 "amount": float(row.get("amount", 0)),
-                "datetime": str(row.get("datetime", row.get("date", ""))),
+                "datetime": str(row.get("datetime", row.get("date", ""))).replace("\x00", ""),
             }
             print(json.dumps(record))
 
@@ -91,8 +91,8 @@ def fetch_securities(args: argparse.Namespace) -> None:
         records = page.to_dict('records')
         for row in records:
             record = {
-                "code": str(row.get("code", "")).strip(),
-                "name": str(row.get("name", "")).strip(),
+                "code": str(row.get("code", "")).strip().replace("\x00", ""),
+                "name": str(row.get("name", "")).strip().replace("\x00", ""),
                 "exchange": args.exchange.upper(),
             }
             print(json.dumps(record, ensure_ascii=False))

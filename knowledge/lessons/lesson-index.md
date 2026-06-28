@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-06-28（新增 lesson-029：mootdx API 与线上文档存在差距，必须实测验证）
+> 最后更新: 2026-06-28（新增 lesson-030：新增数据源需跨 6 文件注册 + NULL 字节防御）
 
 ## 经验索引
 
@@ -37,6 +37,7 @@
 | 027 | [基础设施依赖不可用时的错误传播与故障排查](./lesson-027-postgres-js-empty-message-on-connection-failure.md) | docker-infrastructure-down | Docker 升级/重启后容器停止运行，错误信息逐层丢失形成静默故障；启动项目前应检查容器状态 | orchestration-ai |
 | 028 | [修复合并后必须重建 workspace 包的 dist/](./lesson-028-dist-rebuild-required-after-fix.md) | build-deployment-sync | tsx 源码运行 vs package main 加载编译产物形成两套加载机制，单测通过 ≠ 实际环境修复生效 | architecture |
 | 029 | [mootdx API 与线上文档存在差距必须实测验证](./lesson-029-mootdx-api-vs-docs-gap.md) | python-library-integration | frequency 不支持字符串、返回 DataFrame、参数名差异；子进程集成模式隔离了 API 差异 | data-pipeline |
+| 030 | [新增数据源需跨 6 文件注册 + NULL 字节防御](./lesson-030-data-source-registration-checklist.md) | data-source-integration-checklist | 写 adapter+fetcher 只是第一步，还必须 barrel export / orchestrator 注册 / .env 开关 / tsup 复制 / 配置块 / Python NULL 字节清理，缺一不可 | data-pipeline |
 
 
 ## 添加规则

@@ -16,6 +16,7 @@ import {
   OkxAdapter,
   TickFlowAdapter,
   PytdxAdapter,
+  MootdxAdapter,
 } from '@hon/edgeloop/market-data-sync'
 import type { SyncSource } from '@hon/edgeloop/market-data-sync'
 import type { DbWriter } from '@hon/edgeloop/market-data-sync'
@@ -72,6 +73,20 @@ function registerDataSources(): void {
       console.log('[orchestrator] 已注册数据源: PYTDX')
     } catch {
       console.warn('[orchestrator] PYTDX 数据源注册失败（PytdxAdapter 不可用）')
+    }
+  }
+
+  // MOOTDX — 需要 MOOTDX_ENABLED
+  if (process.env.MOOTDX_ENABLED === 'true') {
+    try {
+      SyncManager.registerSource('MOOTDX', (cfg) => {
+        return new MootdxAdapter({
+          symbolFilter: cfg.symbolFilter as { codePrefixes?: string[]; excludeNamePatterns?: string[] } | undefined,
+        }) as SyncSource
+      })
+      console.log('[orchestrator] 已注册数据源: MOOTDX')
+    } catch {
+      console.warn('[orchestrator] MOOTDX 数据源注册失败（MootdxAdapter 不可用）')
     }
   }
 }

@@ -12,7 +12,7 @@
 |------|------|-----------|
 | [`2026-06-06-add-okx-plugin`](../../openspec/changes/archive/2026-06-06-add-okx-plugin/) | 06-06 | 确立**数据源插件模式**：`SyncSource` 接口 + 命名规范 |
 | [`2026-06-13-pytdx-source-integration`](../../openspec/changes/archive/2026-06-13-pytdx-source-integration/) | 06-13 | 引入 **Python 子进程集成模式** |
-| [`add-mootdx-source`](../../openspec/changes/add-mootdx-source/) | 06-28 | 确立**渐进式数据源迁移模式**：不替换旧源，新增源并行验证；验证 Canonical 层多源并存架构 |
+| [`add-mootdx-source`](../../openspec/changes/archive/2026-06-28-add-mootdx-source/) | 06-28 | 确立**渐进式数据源迁移模式**：不替换旧源，新增源并行验证；验证 Canonical 层多源并存架构 |
 
 ## 策略信号域
 
@@ -29,8 +29,8 @@
 | [`2026-06-10-sync-pagination`](../../openspec/changes/archive/2026-06-10-sync-pagination/) | 06-10 | 确立**数据源分页规范** |
 | [`2026-06-12-data-pipeline-restructure`](../../openspec/changes/archive/2026-06-12-data-pipeline-restructure/) | 06-12 | **数据管道重构** |
 | [`2026-06-12-sync-engine-resilience`](../../openspec/changes/archive/2026-06-12-sync-engine-resilience/) | 06-12 | 确立**同步引擎容错设计** |
-| [`pg-migration-phase0`](../../openspec/changes/pg-migration-phase0/) | 06-19 | 确立**PostgreSQL+TimescaleDB 迁移基础设施**（Docker Compose、7 表 DDL、Hypertable 分区策略、数据验证框架） |
-| [`pg-migration-phase1`](../../openspec/changes/pg-migration-phase1/) | 06-19 | 确立 **`DbWriter` 接口抽象模式**：SyncManager 通过接口注入写入端，DuckDB/PG 双实现；引入 `DB_KIND` 环境变量路由 |
+| [`pg-migration-phase0`](../../openspec/changes/archive/2026-06-19-pg-migration-phase0/) | 06-19 | 确立**PostgreSQL+TimescaleDB 迁移基础设施**（Docker Compose、7 表 DDL、Hypertable 分区策略、数据验证框架） |
+| [`pg-migration-phase1`](../../openspec/changes/archive/2026-06-19-pg-migration-phase1/) | 06-19 | 确立 **`DbWriter` 接口抽象模式**：SyncManager 通过接口注入写入端，DuckDB/PG 双实现；引入 `DB_KIND` 环境变量路由 |
 | [`pg-migration-phase2`](../../openspec/changes/pg-migration-phase2/) | 06-19 | 确立 **双后端消费者模式**：`PgDataStore` 查询层实现，Scanner/Orchestrator 通过 `DB_KIND` 和 union 类型松耦合切换 DuckDB/PG 读取端 |
 | [`pg-migration-phase3`](../../openspec/changes/pg-migration-phase3/) | 06-19 | **彻底移除 DuckDB**：删除 DuckDBWriter/LocalDataStore (~758行)、移除 duckdb 依赖、简化所有 DB_KIND 路由至 PG only。确立 PG+TimescaleDB 为唯一存储后端 |
 
@@ -39,7 +39,7 @@
 | 变更 | 日期 | 为什么重要 |
 |------|------|-----------|
 | [`2026-06-14-ai-orchestrator-foundation`](../../openspec/changes/archive/2026-06-14-ai-orchestrator-foundation/) | 06-14 | 确立**编排层演化策略** |
-| [`add-orchestrator-user-auth`](../../openspec/changes/add-orchestrator-user-auth/) | 06-20 | 确立**JWT + RBAC 认证模式**：`User`/`UserRole`/`JwtPayload` 共享类型、`requireAuth`/`requireRole()` 中间件、兼容模式 dev-user |
+| [`add-orchestrator-user-auth`](../../openspec/changes/archive/2026-06-28-add-orchestrator-user-auth/) | 06-20 | 确立**JWT + RBAC 认证模式**：`User`/`UserRole`/`JwtPayload` 共享类型、`requireAuth`/`requireRole()` 中间件、兼容模式 dev-user |
 
 ## 应用层
 
@@ -47,5 +47,5 @@
 |------|------|-----------|
 | [`2026-06-07-scanner-ui`](../../openspec/changes/archive/2026-06-07-scanner-ui/) | 06-07 | 确立**首个 Dashboard 应用模式** |
 | [`2026-06-22-migrate-scanner-to-services`](../../openspec/changes/archive/2026-06-22-migrate-scanner-to-apps/) | 06-22 | Scanner 正式迁入共享服务层，确立**服务层消费平台层能力**的架构模式 |
-| [`fix-scanner-boundary-violation`](../../openspec/changes/fix-scanner-boundary-violation/) | 06-22 | 修复 Scanner 对 market-interface 的直接依赖边界违规，确立 **apps → orchestrator HTTP API** 作为 apps 层访问数据层的唯一入口模式 |
-| [`shared-ui-package`](../../openspec/changes/shared-ui-package/) | 06-24 | 确立**前端共享 UI 组件模式**：`src/shared/ui/` 统一管理跨应用的 hooks 和扫描器业务组件，消除了 3 个 app 之间的代码重复 |
+| [`fix-scanner-boundary-violation`](../../openspec/changes/archive/2026-06-22-fix-scanner-boundary-violation/) | 06-22 | 修复 Scanner 对 market-interface 的直接依赖边界违规，确立 **apps → orchestrator HTTP API** 作为 apps 层访问数据层的唯一入口模式 |
+| [`shared-ui-package`](../../openspec/changes/archive/2026-06-28-shared-ui-package/) | 06-24 | 确立**前端共享 UI 组件模式**：`src/shared/ui/` 统一管理跨应用的 hooks 和扫描器业务组件，消除了 3 个 app 之间的代码重复 |

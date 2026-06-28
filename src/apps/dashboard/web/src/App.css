@@ -133,10 +133,10 @@ body {
 }
 
 .rule-params {
-  padding: 0 14px 10px 32px;
+  padding: 4px 14px 10px 32px;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 6px 18px;
 }
 
 .param-row {
@@ -149,20 +149,50 @@ body {
   font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
+  min-width: fit-content;
 }
 
 .param-input,
 .param-select {
-  padding: 2px 6px;
+  height: 28px;
+  padding: 0 8px;
   border: 1px solid var(--border);
-  border-radius: 4px;
-  font-size: 12px;
-  background: var(--bg-secondary);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  background: var(--bg);
   color: var(--text);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  box-sizing: border-box;
 }
 
 .param-input {
-  width: 60px;
+  width: 64px;
+}
+
+.param-input:hover,
+.param-select:hover {
+  border-color: var(--accent);
+}
+
+.param-input:focus,
+.param-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.param-input::-webkit-inner-spin-button {
+  opacity: 1;
+}
+
+.param-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23666' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  padding-right: 24px;
+  cursor: pointer;
 }
 
 .rule-name {

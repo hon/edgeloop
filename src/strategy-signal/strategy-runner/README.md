@@ -66,7 +66,7 @@ await runner.activate('my-strat')
 
 | 域 | 目录 | 规则 |
 |----|------|------|
-| crypto | `custom/crypto/` | `oversold-bounce`、`rising-structure`、`falling-structure`、`rising-structure-v2`、`falling-structure-v2` |
+| crypto | `custom/crypto/` | `rising-structure`、`falling-structure`、`rising-structure-v2`、`falling-structure-v2` |
 
 > **未来方向：** 当前规则较少，采用方案 A（`custom/<domain>/` 目录）。当某域规则增多（>10 条）或有独立发版需求时，可拆为独立包（方案 C）：`src/strategy-signal/strategy-runner-crypto-rules/`。目录位置已预留。
 

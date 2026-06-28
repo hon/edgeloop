@@ -6,7 +6,6 @@
 
 | ID | 名称 | 依赖规则 | 说明 |
 |----|------|---------|------|
-| `oversold-bounce` | 超卖反弹 | rsi-oversold, macd-golden-cross | RSI 超卖 + MACD 金叉组合信号 |
 | `rising-structure` | 上升结构 | market-structure | HH/HL 主导的上升结构（v1 统计模式） |
 | `rising-structure-v2` | 上升结构 V2 | market-structure-v2 | CHoCH 锚定 + HL 防守系统（v2） |
 | `falling-structure` | 下降结构 | market-structure | LH/LL 主导的下降结构（v1 统计模式） |

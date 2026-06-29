@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
-import ScannerPage from './ScannerPage'
-import HomePage from './HomePage'
+import ScannerPage from './pages/ScannerPage'
+import HomePage from './pages/HomePage'
 
 const RoutesConfig = () => (
   <Routes>

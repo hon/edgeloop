@@ -25,6 +25,7 @@ const A_SHARES_RULE_IDS = [
   'board-select',            // A 股专属：板块选择
   'limit-up',                // A 股专属：涨停检测
   'price-gain-range',        // A 股专属：涨幅区间
+  'price-range',             // A 股专属：价格区间
   'rsi-oversold',
   'macd-golden-cross',
   'macd-death-cross',

@@ -66,6 +66,7 @@ await runner.activate('my-strat')
 
 | 域 | 目录 | 规则 |
 |----|------|------|
+| a-shares | `custom/a-shares/` | `board-select`、`limit-up`、`price-gain-range`、`price-range` |
 | crypto | `custom/crypto/` | `rising-structure`、`falling-structure`、`rising-structure-v2`、`falling-structure-v2` |
 
 > **未来方向：** 当前规则较少，采用方案 A（`custom/<domain>/` 目录）。当某域规则增多（>10 条）或有独立发版需求时，可拆为独立包（方案 C）：`src/strategy-signal/strategy-runner-crypto-rules/`。目录位置已预留。
@@ -75,13 +76,14 @@ await runner.activate('my-strat')
 通过 `@hon/edgeloop/strategy-runner/dist/lib` 导入纯类型、注册函数和域自定义规则：
 
 ```ts
-import { registerRule, registerBuiltinIndicators, registerBuiltinRules, registerCryptoRules } from '@hon/edgeloop/strategy-runner/dist/lib'
+import { registerRule, registerBuiltinIndicators, registerBuiltinRules, registerCryptoRules, registerASharesRules } from '@hon/edgeloop/strategy-runner/dist/lib'
 import type { Rule, RuleContext, RuleJudgement } from '@hon/edgeloop/strategy-runner/dist/lib'
 
 // 注册内置指标和规则（幂等）
 registerBuiltinIndicators()
 registerBuiltinRules()
-registerCryptoRules()  // 加密币域自定义规则
+registerCryptoRules()   // 加密币域自定义规则
+registerASharesRules()  // A 股域自定义规则
 
 // 注册应用层自定义规则
 registerRule({ id: 'my-rule', name: '...', description: '...', evaluate(candles, params, ctx) { ... } })

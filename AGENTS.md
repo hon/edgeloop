@@ -40,7 +40,7 @@
 - 前端框架: React
 
 ## 工作空间目录
-- `src/apps/` — 面向用户的应用 (如 `dashboard/`)
+- `src/apps/` — 面向用户的应用 (如 `crypto/`)
 - `src/ai-orchestrator/` — 编排层
 - `src/strategy-signal/` — 策略与信号层 (strategy-runner, rules)
 - `src/trading-engine/` — 核心交易引擎

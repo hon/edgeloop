@@ -4,6 +4,7 @@
  * 将 GridEngine 的计算结果通过 TanStack Table v8 渲染为 `<table>`。
  * 排序/过滤委托给 GridEngine（manualSorting/manualFiltering），
  * TableView 为纯展示层，不管理排序/过滤状态。
+ * Phase 4 扩展：Cell 编辑、键盘导航、ARIA 标注。
  *
  * @example
  * ```tsx
@@ -21,7 +22,7 @@
  * @packageDocumentation
  */
 
-import React, { useMemo } from 'react'
+import React, { useMemo, useState, useCallback, useRef } from 'react'
 import {
   createColumnHelper,
   getCoreRowModel,
@@ -30,6 +31,10 @@ import {
 } from '@tanstack/react-table'
 import { createTanStackColumns } from '../adapter/TanStackAdapter'
 import type { ColumnSchema, GridEngine, GridStatus } from '../types'
+import { CellEditorScheduler } from './CellEditorScheduler'
+import { useEditState } from './useEditState'
+import { executeValidators } from './validators'
+import { getColumnType } from '../registry/ColumnTypeRegistry'
 
 /**
  * TableView 组件属性。
@@ -45,12 +50,11 @@ export interface TableViewProps<TData extends Record<string, unknown>> {
   columns: ColumnSchema[]
   /** 行点击回调 */
   onRowClick?: (row: TData) => void
+  /** Cell 值变更回调 */
+  onCellChange?: (rowIndex: number, columnId: string, value: unknown) => void
   /** 附加到 `<table>` 的 CSS 类名 */
   className?: string
 }
-
-/** 列可见性过滤后生成的列定义缓存 key */
-type VisibleColumnsKey = string
 
 /**
  * 根据引擎状态或行数据计算当前展示状态。
@@ -63,13 +67,22 @@ function resolveStatus(engine: GridEngine<Record<string, unknown>> | undefined, 
 }
 
 /**
+ * 根据列 ID 和当前排序规则获取 aria-sort 值。
+ */
+function getAriaSort(columnId: string, sortRules?: { columnId: string; direction: 'asc' | 'desc' }[]): 'ascending' | 'descending' | undefined {
+  const rule = sortRules?.find((s) => s.columnId === columnId)
+  if (!rule) return undefined
+  return rule.direction === 'asc' ? 'ascending' : 'descending'
+}
+
+/**
  * Grid Engine 表格展示组件。
  *
  * 接收 GridEngine 实例（可选）和行数据，自动处理四种 GridStatus 状态渲染：
  * - loading → "加载中..." 指示器
  * - error → 错误信息 + 重试按钮
  * - empty → "暂无数据" 空状态
- * - ready → TanStack `<table>` 渲染
+ * - ready → TanStack `<table>` 渲染（支持 Cell 编辑、键盘导航、ARIA）
  *
  * @typeParam TData - 行数据类型，必须扩展 `Record<string, unknown>`
  */
@@ -78,20 +91,154 @@ export function TableView<TData extends Record<string, unknown>>({
   rows,
   columns,
   onRowClick,
+  onCellChange,
   className = '',
 }: TableViewProps<TData>): React.ReactElement {
+  // ── 编辑状态 ──
+
+  const { editCell, enterEdit, exitEdit, cancelEdit } = useEditState()
+  const [focusedCell, setFocusedCell] = useState<{ rowIndex: number; columnId: string } | null>(null)
+  const [validationError, setValidationError] = useState<string | null>(null)
+  const editValueRef = useRef<unknown>(null)
+
   // ── 列可见性：从 engine 当前视图读取 hiddenColumns ──
 
   const visibleColumns = useMemo<ColumnSchema[]>(() => {
     if (!engine) return columns
     const hidden = engine.getCurrentView().hiddenColumns ?? []
-    // ponytail: 每次 engine.getCurrentView() 返回新对象，简单过滤
     return columns.filter((col) => !hidden.includes(col.id))
   }, [engine, columns])
 
+  // ── 排序状态（用于 aria-sort） ──
+
+  const sortRules = engine?.getCurrentView()?.sort
+
+  // ── 编辑器回调 ──
+
+  const handleChange = useCallback((newValue: unknown) => {
+    editValueRef.current = newValue
+    setValidationError(null)
+  }, [])
+
+  const handleCellSave = useCallback(
+    (savedValue: unknown) => {
+      if (!editCell) return
+
+      const col = visibleColumns.find((c) => c.id === editCell.columnId)
+      if (!col) { exitEdit(); return }
+
+      const typeDef = getColumnType(col.type)
+      const validators = [...(typeDef?.defaultValidators ?? []), ...(col.validators ?? [])]
+
+      if (validators.length > 0) {
+        const result = executeValidators(validators, savedValue)
+        if (!result.valid) {
+          setValidationError(result.errors[0].message)
+          return
+        }
+      }
+
+      setValidationError(null)
+      onCellChange?.(editCell.rowIndex, editCell.columnId, savedValue)
+      exitEdit()
+    },
+    [editCell, visibleColumns, onCellChange, exitEdit],
+  )
+
+  const handleBlur = useCallback(() => {
+    handleCellSave(editValueRef.current)
+  }, [handleCellSave])
+
+  const handleCancel = useCallback(() => {
+    editValueRef.current = null
+    setValidationError(null)
+    cancelEdit()
+  }, [cancelEdit])
+
+  const handleCellClick = useCallback(
+    (rowIndex: number, columnId: string, editable: boolean | undefined) => {
+      if (!editable) return
+      editValueRef.current = rows[rowIndex]?.[columnId]
+      enterEdit(rowIndex, columnId)
+    },
+    [enterEdit, rows],
+  )
+
+  // ── 键盘导航 ──
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTableElement>) => {
+      // 无焦点时首次按键从 (0, 第一列) 开始
+      if (!focusedCell && !editCell) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault()
+          setFocusedCell({ rowIndex: 0, columnId: visibleColumns[0]?.id ?? '' })
+        }
+        return
+      }
+
+      const current = editCell ?? focusedCell
+      if (!current) return
+
+      const colIndex = visibleColumns.findIndex((c) => c.id === current.columnId)
+      if (colIndex === -1) return
+
+      const maxRow = rows.length - 1
+      const maxCol = visibleColumns.length - 1
+
+      switch (e.key) {
+        case 'ArrowDown':
+          e.preventDefault()
+          if (current.rowIndex < maxRow) {
+            setFocusedCell({ ...current, rowIndex: current.rowIndex + 1 })
+          }
+          break
+        case 'ArrowUp':
+          e.preventDefault()
+          if (current.rowIndex > 0) {
+            setFocusedCell({ ...current, rowIndex: current.rowIndex - 1 })
+          }
+          break
+        case 'ArrowLeft':
+          e.preventDefault()
+          if (colIndex > 0) {
+            setFocusedCell({ rowIndex: current.rowIndex, columnId: visibleColumns[colIndex - 1].id })
+          }
+          break
+        case 'ArrowRight':
+          e.preventDefault()
+          if (colIndex < maxCol) {
+            setFocusedCell({ rowIndex: current.rowIndex, columnId: visibleColumns[colIndex + 1].id })
+          }
+          break
+        case 'Enter':
+          e.preventDefault()
+          if (editCell) {
+            // 已在编辑中：确认保存
+            handleCellSave(editValueRef.current)
+          } else {
+            // 进入编辑
+            const col = visibleColumns.find((c) => c.id === current.columnId)
+            if (col?.editable) {
+              editValueRef.current = rows[current.rowIndex]?.[current.columnId]
+              enterEdit(current.rowIndex, current.columnId)
+            }
+          }
+          break
+        case 'Escape':
+          e.preventDefault()
+          handleCancel()
+          break
+        case 'Tab':
+          // ponytail: 让 Tab 键使用默认浏览器行为
+          break
+      }
+    },
+    [editCell, focusedCell, visibleColumns, rows, enterEdit, handleCellSave, handleCancel],
+  )
+
   // ── TanStack Table 设置 ──
 
-  // ponytail: columnHelper 不依赖 TData 泛型变化
   const columnHelper = useMemo(() => createColumnHelper<TData>(), [])
 
   const columnDefs = useMemo(
@@ -103,7 +250,6 @@ export function TableView<TData extends Record<string, unknown>>({
     data: rows,
     columns: columnDefs,
     getCoreRowModel: getCoreRowModel(),
-    // ponytail: 排序/过滤委托给 GridEngine，TanStack 不参与
     manualSorting: true,
     manualFiltering: true,
   })
@@ -122,7 +268,6 @@ export function TableView<TData extends Record<string, unknown>>({
           <span>{status.error.message}</span>
           <button
             onClick={() => {
-              // ponytail: 重试时调用 engine.reload()；retry() 也做相同的事
               engine?.reload()
             }}
           >
@@ -134,9 +279,20 @@ export function TableView<TData extends Record<string, unknown>>({
     case 'empty':
       return <div className="ge-empty">{status.message ?? '暂无数据'}</div>
 
-    case 'ready':
+    case 'ready': {
+      const isEditing = (rowIndex: number, colId: string): boolean =>
+        editCell !== null && editCell.rowIndex === rowIndex && editCell.columnId === colId
+
+      const isFocused = (rowIndex: number, colId: string): boolean =>
+        focusedCell !== null && focusedCell.rowIndex === rowIndex && focusedCell.columnId === colId
+
       return (
-        <table className={`ge-table ${className}`.trim()}>
+        <table
+          role="grid"
+          className={`ge-table ${className}`.trim()}
+          onKeyDown={handleKeyDown}
+          tabIndex={0}
+        >
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id} className="ge-header-row">
@@ -144,6 +300,8 @@ export function TableView<TData extends Record<string, unknown>>({
                   <th
                     key={header.id}
                     className="ge-th"
+                    role="columnheader"
+                    aria-sort={getAriaSort(header.column.id, sortRules)}
                     style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}
                   >
                     {flexRender(header.column.columnDef.header, header.getContext())}
@@ -153,22 +311,67 @@ export function TableView<TData extends Record<string, unknown>>({
             ))}
           </thead>
           <tbody>
-            {table.getRowModel().rows.map((row) => (
+            {table.getRowModel().rows.map((row, rowIndex) => (
               <tr
                 key={row.id}
                 className="ge-body-row"
+                aria-rowindex={rowIndex + 1}
                 onClick={() => onRowClick?.(row.original)}
                 style={{ cursor: onRowClick ? 'pointer' : undefined }}
               >
-                {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="ge-td">
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
-                ))}
+                {row.getVisibleCells().map((cell) => {
+                  const colId = cell.column.id
+                  const editing = isEditing(rowIndex, colId)
+                  const focused = isFocused(rowIndex, colId)
+                  const col = visibleColumns.find((c) => c.id === colId)
+
+                  return (
+                    <td
+                      key={cell.id}
+                      className="ge-td"
+                      role="gridcell"
+                      aria-readonly={!col?.editable ? 'true' : undefined}
+                      aria-selected={editing || focused ? 'true' : undefined}
+                      onClick={() => handleCellClick(rowIndex, colId, col?.editable)}
+                      tabIndex={editing ? 0 : -1}
+                      style={{ position: 'relative' }}
+                    >
+                      {editing && col ? (
+                        <>
+                          <CellEditorScheduler
+                            column={col}
+                            value={rows[rowIndex]?.[colId]}
+                            row={(rows[rowIndex] ?? {}) as Record<string, unknown>}
+                            onChange={handleChange}
+                            onBlur={handleBlur}
+                            onCancel={handleCancel}
+                          />
+                          {validationError && (
+                            <span
+                              style={{
+                                color: 'red',
+                                fontSize: '0.75em',
+                                position: 'absolute',
+                                bottom: '-1.2em',
+                                left: 0,
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {validationError}
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        flexRender(cell.column.columnDef.cell, cell.getContext())
+                      )}
+                    </td>
+                  )
+                })}
               </tr>
             ))}
           </tbody>
         </table>
       )
+    }
   }
 }

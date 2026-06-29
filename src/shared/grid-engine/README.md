@@ -99,6 +99,15 @@ registerColumnType({
 |------|------|
 | `TableView<TData>` | 表格渲染组件，集成 TanStack Table v8，处理 GridStatus 四种状态 |
 | `TableViewProps<TData>` | TableView 组件属性类型 |
+| `CellEditorScheduler` | 编辑调度器：根据列类型查找编辑器并渲染 |
+| `useEditState` | Hook：管理 Cell 编辑状态（enterEdit / exitEdit / cancelEdit） |
+
+### 校验
+
+| 导出 | 说明 |
+|------|------|
+| `executeValidators(validators, value)` | 顺序执行校验规则列表，返回 ValidationResult |
+| `registerValidator(rule, handler)` | 注册自定义校验处理器 |
 
 ### 内建列类型
 
@@ -106,6 +115,7 @@ registerColumnType({
 
 > 使用 `TableView` 组件渲染时，需传入 `columns={schema.columns}` 和 `rows` 数据。
 > 与 `useGridEngine` 配合使用效果最佳。
+> 将列设为 `editable: true` 即可启用 Cell 编辑功能。
 
 ## 关联文档
 

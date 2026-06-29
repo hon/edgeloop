@@ -51,8 +51,8 @@ export { useGridView } from './hooks/useGridView'
 export type { UseGridViewResult } from './hooks/useGridView'
 
 // ── Views ──
-export { TableView } from './views'
-export type { TableViewProps } from './views'
+export { TableView, CellEditorScheduler, useEditState, executeValidators, registerValidator } from './views'
+export type { TableViewProps, CellEditorSchedulerProps, EditCell, UseEditStateResult } from './views'
 
 // ── Adapter — @internal，不导出 ──
 // createTanStackColumns 仅供内部使用，业务代码通过 useGridEngine 间接使用

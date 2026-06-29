@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TableView } from '../../src/views/TableView'
 import { registerColumnType, getRegisteredTypes } from '../../src/registry'
@@ -225,6 +225,169 @@ describe('TableView', () => {
 
       const table = container.querySelector('.ge-table')
       expect(table).toHaveClass('my-grid')
+    })
+  })
+
+  describe('ARIA 属性', () => {
+    it('table has role="grid"', () => {
+      const engine = mockEngine()
+      const { container } = render(<TableView engine={engine} rows={sampleRows} columns={columns} />)
+
+      const table = container.querySelector('.ge-table')
+      expect(table).toHaveAttribute('role', 'grid')
+    })
+
+    it('column headers have role="columnheader"', () => {
+      const engine = mockEngine()
+      const { container } = render(<TableView engine={engine} rows={sampleRows} columns={columns} />)
+
+      const headers = container.querySelectorAll('.ge-th')
+      headers.forEach((th) => {
+        expect(th).toHaveAttribute('role', 'columnheader')
+      })
+    })
+
+    it('body cells have role="gridcell"', () => {
+      const engine = mockEngine()
+      const { container } = render(<TableView engine={engine} rows={sampleRows} columns={columns} />)
+
+      const cells = container.querySelectorAll('.ge-td')
+      expect(cells.length).toBeGreaterThan(0)
+      cells.forEach((td) => {
+        expect(td).toHaveAttribute('role', 'gridcell')
+      })
+    })
+
+    it('body rows have aria-rowindex', () => {
+      const engine = mockEngine()
+      const { container } = render(<TableView engine={engine} rows={sampleRows} columns={columns} />)
+
+      const rows_ = container.querySelectorAll('.ge-body-row')
+      rows_.forEach((row, i) => {
+        expect(row).toHaveAttribute('aria-rowindex', String(i + 1))
+      })
+    })
+
+    it('non-editable cells have aria-readonly="true"', () => {
+      const engine = mockEngine()
+      const { container } = render(<TableView engine={engine} rows={sampleRows} columns={columns} />)
+
+      const cells = container.querySelectorAll('.ge-td')
+      cells.forEach((td) => {
+        expect(td).toHaveAttribute('aria-readonly', 'true')
+      })
+    })
+  })
+
+  describe('Cell 编辑', () => {
+    it('renders editor when editable cell is clicked', async () => {
+      const colsWithEditable: ColumnSchema[] = [
+        { id: 'name', title: '名称', type: 'text', editable: true },
+        { id: 'price', title: '价格', type: 'price', width: 120, editable: true },
+      ]
+      const engine = mockEngine()
+
+      render(<TableView engine={engine} rows={sampleRows} columns={colsWithEditable} />)
+
+      const cells = screen.getAllByRole('gridcell')
+      await userEvent.click(cells[0])
+
+      await waitFor(() => {
+        const cellsAfter = screen.getAllByRole('gridcell')
+        const editor = cellsAfter[0].querySelector('input')
+        expect(editor).toBeInTheDocument()
+      })
+    })
+
+    it('calls onCellChange when editor blurs', async () => {
+      const onCellChange = vi.fn()
+      const colsWithEditable: ColumnSchema[] = [
+        { id: 'name', title: '名称', type: 'text', editable: true },
+      ]
+      const engine = mockEngine()
+
+      render(
+        <TableView
+          engine={engine}
+          rows={sampleRows}
+          columns={colsWithEditable}
+          onCellChange={onCellChange}
+        />,
+      )
+
+      const cells = screen.getAllByRole('gridcell')
+      await userEvent.click(cells[0])
+
+      await waitFor(() => {
+        expect(cells[0].querySelector('input')).toBeInTheDocument()
+      })
+
+      // 模拟输入后 blur
+      const input = cells[0].querySelector('input')!
+      await userEvent.type(input, 'NewName')
+      input.blur()
+
+      await waitFor(() => {
+        expect(onCellChange).toHaveBeenCalled()
+      })
+    })
+  })
+
+  describe('键盘导航', () => {
+    it('table has tabIndex={0} to receive keyboard focus', () => {
+      const engine = mockEngine()
+      const { container } = render(<TableView engine={engine} rows={sampleRows} columns={columns} />)
+
+      const table = container.querySelector('.ge-table')
+      expect(table).toHaveAttribute('tabindex', '0')
+    })
+
+    it('enters edit mode on Enter key when cell is editable', async () => {
+      const colsWithEditable: ColumnSchema[] = [
+        { id: 'name', title: '名称', type: 'text', editable: true },
+      ]
+      const engine = mockEngine()
+
+      render(<TableView engine={engine} rows={sampleRows} columns={colsWithEditable} />)
+
+      const table = document.querySelector('.ge-table')!
+      ;(table as HTMLElement).focus()
+      // ArrowDown sets focusedCell
+      fireEvent.keyDown(table, { key: 'ArrowDown' })
+      // Enter on focused cell enters edit mode
+      fireEvent.keyDown(table, { key: 'Enter' })
+
+      await waitFor(() => {
+        const cells = screen.getAllByRole('gridcell')
+        const editor = cells[0].querySelector('input')
+        expect(editor).toBeInTheDocument()
+      })
+    })
+
+    it('cancels edit on Escape key', async () => {
+      const colsWithEditable: ColumnSchema[] = [
+        { id: 'name', title: '名称', type: 'text', editable: true },
+      ]
+      const engine = mockEngine()
+
+      render(<TableView engine={engine} rows={sampleRows} columns={colsWithEditable} />)
+
+      // 先进入编辑模式
+      const cells = screen.getAllByRole('gridcell')
+      await userEvent.click(cells[0])
+
+      await waitFor(() => {
+        expect(cells[0].querySelector('input')).toBeInTheDocument()
+      })
+
+      // 按 Escape
+      const table = document.querySelector('.ge-table')!
+      fireEvent.keyDown(table, { key: 'Escape' })
+
+      await waitFor(() => {
+        const cellsAfter = screen.getAllByRole('gridcell')
+        expect(cellsAfter[0].querySelector('input')).toBeNull()
+      })
     })
   })
 })

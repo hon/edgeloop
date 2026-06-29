@@ -16,10 +16,102 @@ import type { CellEditor, CellFilterMatcher, CellFormatter, CellRenderer, CellSo
 // 通用辅助
 // ═══════════════════════════════════════════════════════════════════
 
-/** noop 编辑器 — Phase 1 无编辑模式，Phase 4 替换 */
-const noopEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
+/** 文本编辑器 — `<input type="text">` */
+const textEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
   React.createElement('input', {
     type: 'text',
+    value: String(value ?? ''),
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value),
+    onBlur,
+    autoFocus,
+  })
+
+/** 数字编辑器 — `<input type="number">` */
+const numberEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
+  React.createElement('input', {
+    type: 'number',
+    value: value ?? '',
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(parseFloat(e.target.value as string)),
+    onBlur,
+    autoFocus,
+  })
+
+/** 价格编辑器 — `<input type="number" step="0.01">` */
+const priceEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
+  React.createElement('input', {
+    type: 'number',
+    step: '0.01',
+    value: value ?? '',
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(parseFloat(e.target.value as string)),
+    onBlur,
+    autoFocus,
+  })
+
+/** 日期编辑器 — `<input type="date">` */
+const dateEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
+  React.createElement('input', {
+    type: 'date',
+    value: String(value ?? ''),
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value),
+    onBlur,
+    autoFocus,
+  })
+
+/** 单选编辑器 — `<select>` */
+const selectEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
+  React.createElement(
+    'select',
+    {
+      value: String(value ?? ''),
+      onChange: (e: React.ChangeEvent<HTMLSelectElement>) => onChange(e.target.value),
+      onBlur,
+      autoFocus,
+    },
+    React.createElement('option', { value: '' }, '--'),
+  )
+
+/** 复选框编辑器 — `<input type="checkbox">` */
+const checkboxEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
+  React.createElement('input', {
+    type: 'checkbox',
+    checked: Boolean(value),
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.checked),
+    onBlur,
+    autoFocus,
+  })
+
+/** 评分编辑器 — 5 个可点击星号 */
+const ratingEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
+  React.createElement(
+    'span',
+    { style: { cursor: 'pointer', fontSize: '1.2em' } },
+    [1, 2, 3, 4, 5].map((star) =>
+      React.createElement(
+        'span',
+        {
+          key: star,
+          onClick: () => { onChange(star); onBlur() },
+          style: { color: star <= Number(value) ? '#f59e0b' : '#d1d5db' },
+        },
+        '★',
+      ),
+    ),
+  )
+
+/** 标签编辑器 — `<input type="text">` */
+const tagEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
+  React.createElement('input', {
+    type: 'text',
+    value: String(value ?? ''),
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value),
+    onBlur,
+    autoFocus,
+  })
+
+/** 链接编辑器 — `<input type="url">` */
+const linkEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
+  React.createElement('input', {
+    type: 'url',
     value: String(value ?? ''),
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value),
     onBlur,
@@ -43,7 +135,7 @@ const booleanSorter: CellSorter = (a, b) => Number(a) - Number(b)
 registerColumnType({
   type: 'text',
   renderer: ((value) => String(value ?? '')) as CellRenderer,
-  editor: noopEditor,
+  editor: textEditor,
   formatter: ((value) => String(value ?? '')) as CellFormatter,
   sorter: textSorter,
 })
@@ -52,7 +144,7 @@ registerColumnType({
 registerColumnType({
   type: 'number',
   renderer: ((value) => String(value ?? '')) as CellRenderer,
-  editor: noopEditor,
+  editor: numberEditor,
   formatter: ((value, opts) => {
     const n = Number(value)
     if (Number.isNaN(n)) return String(value ?? '')
@@ -70,7 +162,7 @@ registerColumnType({
     const cls = n >= 0 ? 'grid-cell-price-positive' : 'grid-cell-price-negative'
     return React.createElement('span', { className: cls }, formatPriceValue(n, 2))
   }) as CellRenderer,
-  editor: noopEditor,
+  editor: priceEditor,
   formatter: ((value, opts) => formatPriceValue(Number(value), (opts?.decimals as number) ?? 2)) as CellFormatter,
   defaultValidators: [
     { rule: 'required', message: '价格不能为空' },
@@ -83,7 +175,7 @@ registerColumnType({
 registerColumnType({
   type: 'date',
   renderer: ((value) => formatDateValue(value)) as CellRenderer,
-  editor: noopEditor,
+  editor: dateEditor,
   formatter: ((value) => formatDateValue(value)) as CellFormatter,
   sorter: numberSorter as CellSorter,
 })
@@ -92,7 +184,7 @@ registerColumnType({
 registerColumnType({
   type: 'select',
   renderer: ((value) => String(value ?? '')) as CellRenderer,
-  editor: noopEditor,
+  editor: selectEditor,
   formatter: ((value) => String(value ?? '')) as CellFormatter,
   sorter: textSorter,
 })
@@ -101,7 +193,7 @@ registerColumnType({
 registerColumnType({
   type: 'checkbox',
   renderer: ((value) => (value ? '☑' : '☐')) as CellRenderer,
-  editor: noopEditor,
+  editor: checkboxEditor,
   formatter: ((value) => (value ? '是' : '否')) as CellFormatter,
   sorter: booleanSorter,
 })
@@ -113,7 +205,7 @@ registerColumnType({
     const n = Math.max(0, Math.min(5, Number(value) || 0))
     return '★'.repeat(n)
   }) as CellRenderer,
-  editor: noopEditor,
+  editor: ratingEditor,
   formatter: ((value) => {
     const n = Math.max(0, Math.min(5, Number(value) || 0))
     return '★'.repeat(n)
@@ -125,7 +217,7 @@ registerColumnType({
 registerColumnType({
   type: 'tag',
   renderer: ((value) => String(value ?? '')) as CellRenderer,
-  editor: noopEditor,
+  editor: tagEditor,
   formatter: ((value) => String(value ?? '')) as CellFormatter,
   sorter: textSorter,
 })
@@ -145,7 +237,7 @@ const linkRenderer: CellRenderer = (value) =>
 registerColumnType({
   type: 'link',
   renderer: linkRenderer,
-  editor: noopEditor,
+  editor: linkEditor,
   formatter: ((value) => String(value ?? '')) as CellFormatter,
   sorter: textSorter,
 })

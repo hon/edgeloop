@@ -1,6 +1,6 @@
 {
   "schema": "1.0",
-    "lastUpdated": "2026-06-25T10:00:00.000Z",
+  "lastUpdated": "2026-06-25T10:00:00.000Z",
   "summary": {
     "implemented": 12,
     "partial": 3,
@@ -77,21 +77,6 @@
       "archLayer": "services/scanner"
     },
     {
-      "id": "scanner-ui",
-      "name": "Scanner UI 前端",
-      "status": "implemented",
-      "category": "frontend",
-      "spec": "openspec/specs/apps--dashboard--scanner-ui/spec.md",
-      "location": "src/apps/dashboard/web/",
-      "dependencies": [
-        "scanner-backend"
-      ],
-      "description": "Vite + React 19 SPA, 4 个组件 (MarketSelector/RulePicker/ScanButton/ScanResult), 深色主题",
-      "testFiles": 0,
-      "testCases": 0,
-      "archLayer": "apps/dashboard"
-    },
-    {
       "id": "admin-sync-management",
       "name": "Admin 后台 — 数据同步管理",
       "status": "implemented",
@@ -106,21 +91,6 @@
       "testFiles": 0,
       "testCases": 0,
       "archLayer": "apps/admin"
-    },
-    {
-      "id": "frontend-testing",
-      "name": "前端测试基础设施",
-      "status": "implemented",
-      "category": "testing",
-      "spec": "openspec/specs/global/frontend-testing-strategy.md",
-      "location": "src/apps/dashboard/web/",
-      "dependencies": [
-        "scanner-ui"
-      ],
-      "description": "Vitest + jsdom + MSW, API 层测试 (7), 组件测试 (14), App 集成测试 (4)",
-      "testFiles": 7,
-      "testCases": 25,
-      "archLayer": "apps/dashboard"
     },
     {
       "id": "error-handling",
@@ -178,21 +148,6 @@
         "scanner-backend"
       ],
       "description": "目录已预留但不存在; 订单块/流动性/FVG 检测待实现",
-      "testFiles": 0,
-      "testCases": 0,
-      "archLayer": "services/scanner"
-    },
-    {
-      "id": "multi-rule-combination",
-      "name": "多条规则 AND/OR 组合",
-      "status": "partial",
-      "category": "frontend",
-      "spec": "openspec/specs/apps--dashboard--scanner-ui/spec.md",
-      "location": "src/apps/dashboard/web/",
-      "dependencies": [
-        "scanner-ui"
-      ],
-      "description": "后端支持多条规则 AND, 但前端 UI 仅单选 radio; OR 条件和嵌套未实现",
       "testFiles": 0,
       "testCases": 0,
       "archLayer": "services/scanner"
@@ -264,46 +219,6 @@
       "archLayer": "trading-engine"
     },
     {
-      "id": "e2e-testing",
-      "name": "E2E 端到端测试",
-      "status": "planned",
-      "category": "testing",
-      "spec": "openspec/specs/global/frontend-testing-strategy.md",
-      "location": "e2e/",
-      "dependencies": [
-        "frontend-testing"
-      ],
-      "description": "Playwright; 明确标注当项目有 2+ app 时启用",
-      "archLayer": "apps/dashboard"
-    },
-    {
-      "id": "advanced-ui-features",
-      "name": "高级 UI 功能",
-      "status": "planned",
-      "category": "frontend",
-      "spec": "openspec/specs/apps--dashboard--scanner-ui/spec.md",
-      "location": "src/apps/dashboard/web/",
-      "dependencies": [
-        "scanner-ui"
-      ],
-      "description": "多规则选择, 时间范围自定义, 规则参数自定义, 结果排序/搜索",
-      "archLayer": "apps/dashboard"
-    },
-    {
-      "id": "scheduled-scan",
-      "name": "定时自动扫描与实时推送",
-      "status": "planned",
-      "category": "frontend",
-      "spec": "openspec/specs/apps--dashboard--scanner-ui/spec.md",
-      "location": "src/services/scanner/, src/apps/dashboard/web/",
-      "dependencies": [
-        "scanner-ui",
-        "websocket-subscription"
-      ],
-      "description": "定时扫描任务 + WebSocket/SSE 实时推送",
-      "archLayer": "apps/dashboard"
-    },
-    {
       "id": "shared-telemetry",
       "name": "共享 Telemetry 可观测性基础设施",
       "status": "implemented",
@@ -362,13 +277,6 @@
     }
   ],
   "archLayers": [
-    {
-      "id": "apps/dashboard",
-      "name": "Dashboard 仪表盘",
-      "path": "src/apps/dashboard/",
-      "phase": "Phase 1",
-      "order": 1
-    },
     {
       "id": "apps/admin",
       "name": "Admin 后台",

@@ -36,7 +36,6 @@ function checkReadmeCoverage(): HealthMetric {
     'shared/telemetry',
     'data-storage/sync-engine',
     'apps/scanner',
-    'apps/dashboard/web',
   ]
 
   const items = coreDirs.map(dir => ({

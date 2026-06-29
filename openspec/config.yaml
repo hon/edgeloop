@@ -7,7 +7,6 @@ context: |
     market-interface--local-data-store   → src/market-interface/data/
     strategy-signal--scanner--bollinger → src/strategy-signal/strategy-runner/src/indicators/ta/bollinger/
     data-storage--sync-engine--auto-sync → src/data-storage/sync-engine/auto-sync/
-    apps--dashboard--scanner-ui         → src/apps/dashboard/scanner-ui/
     shared--core-types                   → src/shared/core-types/
   Cross-cutting specs (architecture-overview.md, infrastructure/, etc.) keep no prefix.
   Separator: -- (double dash), max 3 segments.

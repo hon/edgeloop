@@ -59,7 +59,7 @@
 
 ### 目录与命名规范
 - 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/edgeloop/market-data-tickflow-plugin`，目录 `src/market-interface/plugins/tickflow/`
-- **app 内部目录命名：** 后端用 `server/`，前端用 `web/`。如 `src/apps/scanner/server/` + `src/apps/dashboard/web/`
+- **app 内部目录命名：** 后端用 `server/`，前端用 `web/`。如 `src/apps/scanner/server/` + `src/apps/crypto/web/`
 
 ### Spec 命名规约
 `openspec/specs/` 下的 spec 名称使用 `{module}--{submodule}--{name}` 前缀规约与 `src/` 模块层级对齐：
@@ -67,7 +67,7 @@
 - `apps--scanner--{name}` — 对应 `src/apps/scanner/`
 - `strategy-signal--strategy-runner--{name}` — 对应 `src/strategy-signal/strategy-runner/`
 - `data-storage--sync-engine--{name}` — 对应 `src/data-storage/sync-engine/`
-- `apps--dashboard--{name}` — 对应 `src/apps/dashboard/`
+- `apps--admin--{name}` — 对应 `src/apps/admin/`
 - `shared--{name}` — 对应 `src/shared/`
 - 跨模块/全局性 spec 不使用前缀（如 `architecture-overview.md`）
 - 分隔符 `--`（双横线），最多 3 段

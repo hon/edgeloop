@@ -1,5 +1,4 @@
 packages:
-  - src/apps/dashboard/web
   - src/apps/crypto/web
   - src/apps/crypto/server
   - src/apps/a-shares/web

@@ -272,7 +272,7 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 | `src/ai-orchestrator/server/migrations/002-users.sql` | users 表 DDL | UUID PK、username UNIQUE、password_hash、role CHECK |
 | `src/apps/admin/web/` | Admin 前端 | `Login.tsx`、`Users.tsx`、`auth/token.ts` |
 | `src/ai-orchestrator/` | 编排层 | Phase 2.2 建设 `server/`；市场查询路由 `routes/market.ts` |
-| `src/apps/dashboard/` | Dashboard 应用 | 前端 `web/` + 后端 `server/` |
+
 
 ---
 

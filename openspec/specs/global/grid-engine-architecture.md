@@ -1,9 +1,13 @@
 # EdgeLoop Grid Engine Architecture
 
-> **版本：** v2.2
+> **版本：** v2.4
 > **作者：** EdgeLoop
-> **状态：** Architecture Proposal
+> **状态：** Active — Phase 4 已完成
 > **前身：** `openspec/changes/archive/2026-06-28-grid-engine-architecture-v1/database-engine-architecture.md` (v0.1，已归档)
+>
+> **变更摘要（v2.3→v2.4）：** 实施同步 — Phase 3 TableView 组件落地，`grid-engine--table-view` 变更归档；Phase 4 启动。
+>
+> **变更摘要（v2.2→v2.3）：** 实施同步 — Phase 1 和 Phase 2 核心实施完成（核心类型 + Registry + Adapter + GridEngine + `useGridEngine`/`useGridView` Hooks）；9 种内建列类型注册完成；chart-engine 更名为 fcharts。
 >
 > **变更摘要（v2.1→v2.2）：** 评审修正 — 实时行情 Grid 降级为未来设计（移除 Askturret Grid 硬绑定）；统一 `GridStatus` discriminated union 替代 `isLoading`/`loadError`；删除 `ColumnSchema.hid`，列可见性仅由 `ViewSchema.hiddenColumns` 控制；删除 `GridSchema.initialData`；乐观更新标注待细化；A11y 提前至 Phase 4 内建；TanStack Table 锁定 v8。
 >
@@ -91,7 +95,7 @@ Grid Engine 是**独立的前端大型组件包**，与通用组件库 `shared/u
 │  │  engine/ adapters/   │  │  (MarketSelector, ...)   │   │
 │  │  hooks/ views/       │  │  hooks/ (useApiCall)     │   │
 │  │                      │  │  utils/ (withRetry)      │   │
-│  │  📋 chart-engine/    │  │                          │   │
+│  │  📋 fcharts/         │  │                          │   │
 │  │  (未来，TradingView   │  │                          │   │
 │  │   类图表组件)         │  │                          │   │
 │  └──────────────────────┘  └────────────────────────┘   │
@@ -111,7 +115,7 @@ Grid Engine 是**独立的前端大型组件包**，与通用组件库 `shared/u
 | **定位** | 细粒度、高复用、无独立发布需求 | 规模大、自成体系、未来可能独立 npm 发布 |
 | **发布** | 随项目 workspace 一起 | 独立 `package.json`，独立版本号，独立 changelog |
 | **依赖方向** | 被一切引用 | 可依赖 `shared/ui`，不反向 |
-| **示例** | `MarketSelector`、`RulePicker`、`useApiCall` | Grid Engine、Chart Engine（未来） |
+| **示例** | `MarketSelector`、`RulePicker`、`useApiCall` | Grid Engine、fcharts（未来） |
 
 **依赖规则：**
 - Grid Engine **不直接** import `market-interface`、`data-storage`、PG 连接
@@ -957,15 +961,15 @@ Grid Engine 遵循 WCAG 2.1 AA 标准，确保键盘操作和屏幕阅读器支�
 
 ## 15. 实施计划（概要）
 
-| 阶段 | 内容 | 依赖 |
-|------|------|------|
-| **Phase 1** | 核心类型 + ColumnType Registry + TanStack Adapter | TanStack Table 安装 |
-| **Phase 2** | GridEngine 状态管理 + `useGridEngine` Hook | Phase 1 |
-| **Phase 3** | TableView + 内建列类型（text/number/price/date/select/checkbox） | Phase 2 |
-| **Phase 4** | 编辑模式 + CellEditor 系统 + 校验管道 + 可访问性（键盘导航 + ARIA） | Phase 3 |
-| **Phase 5** | 多 View（Board/Calendar/Gallery/Timeline） | Phase 4 |
-| **Phase 6** | 乐观更新 + 错误回滚 | Phase 5 |
-| **Phase 7** | CSV 导出 + 列宽度/顺序持久化 + 性能优化 | Phase 5 |
+| 阶段 | 内容 | 依赖 | 状态 |
+|------|------|------|------|
+| **Phase 1** | 核心类型 + ColumnType Registry + TanStack Adapter | TanStack Table 安装 | ✅ 完成 |
+| **Phase 2** | GridEngine 状态管理 + `useGridEngine` / `useGridView` Hook | Phase 1 | ✅ 完成 |
+| **Phase 3** | TableView + 内建列类型（text/number/price/date/select/checkbox） | Phase 2 | ✅ 完成 |
+| **Phase 4** | 编辑模式 + CellEditor 系统 + 校验管道 + 可访问性（键盘导航 + ARIA） | Phase 3 | ✅ 完成 |
+| **Phase 5** | 多 View（Board/Calendar/Gallery/Timeline） | Phase 4 | ⏳ 待实施 |
+| **Phase 6** | 乐观更新 + 错误回滚 | Phase 5 | ⏳ 待实施 |
+| **Phase 7** | CSV 导出 + 列宽度/顺序持久化 + 性能优化 | Phase 5 | ⏳ 待实施 |
 
 ---
 

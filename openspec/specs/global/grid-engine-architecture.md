@@ -5,7 +5,7 @@
 > **状态：** Active — Phase 4 已完成
 > **前身：** `openspec/changes/archive/2026-06-28-grid-engine-architecture-v1/database-engine-architecture.md` (v0.1，已归档)
 >
-> **变更摘要（v2.3→v2.4）：** 实施同步 — Phase 3 TableView 组件落地，`grid-engine--table-view` 变更归档；Phase 4 启动。
+> **变更摘要（v2.3→v2.4）：** 实施同步 — Phase 3 TableView 组件落地，`shared--grid-engine--table-view` 变更归档；Phase 4 启动。
 >
 > **变更摘要（v2.2→v2.3）：** 实施同步 — Phase 1 和 Phase 2 核心实施完成（核心类型 + Registry + Adapter + GridEngine + `useGridEngine`/`useGridView` Hooks）；9 种内建列类型注册完成；chart-engine 更名为 fcharts。
 >

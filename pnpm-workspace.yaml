@@ -11,5 +11,3 @@ packages:
   - src/data-storage/*
   - src/shared/*
   - src/ai-orchestrator/*
-
-onlyBuiltDependencies: duckdb

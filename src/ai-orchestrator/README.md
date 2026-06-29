@@ -1,6 +1,6 @@
 # AI 编排层 (Orchestration Layer)
 
-> 跨层调度的普通编排 → 渐进引入 AI。当前 Phase 2：Fastify 服务 + 硬编码路由，通过 `DB_KIND` 环境变量支持 DuckDB/PostgreSQL 双存储后端。
+> 跨层调度的普通编排 → 渐进引入 AI。当前 Phase 2：Fastify 服务 + 硬编码路由，使用 PostgreSQL + TimescaleDB 作为统一存储后端。
 
 ## 当前状态
 

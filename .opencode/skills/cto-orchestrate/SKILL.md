@@ -487,3 +487,6 @@ updated: 2026-06-24
 - 阶段五审查链未完整执行就合并，导致文档过期、问题后补。5 项必检清单缺一不可合（arch-guardian → security-scanner → code-reviewer → knowledge-curator）（from Phase 2-3 review gap）
 - PG 迁移实施中常见的 3 个配置/环境陷阱：docker-compose 端口冲突、ESM 中 __dirname 不可用、TimescaleDB chunk_time_interval 整数溢出、postgres.js 模板字符串类型不兼容（from lesson-017）
 - brainstorming 产出设计文档后直接跳到 writing-plans → subagent-driven，跳过 /opsx-propose，导致设计文档停在 superpowers/specs/ 而 openspec/specs/ 缺失正式规范。修复：功能流程阶段一新增强制衔接规则——brainstorming 产出设计文档后，下一步必须是 /opsx-propose（from strategy-runner design gap）
+- 代码修复合并到 main 后必须重建所有受影响 workspace 包的 dist/；tsx 源码运行（入口应用）与 package main 加载编译产物（workspace 包）形成两套加载机制，单测通过 ≠ 实际环境修复生效（from lesson-028）
+- 第三方 Python 库（如 mootdx）线上文档与实测 API 存在差距——字符串参数被映射为分钟线，日线/周线/月线的 frequency 码与同类库完全不同。子进程集成模式使 API 差异的影响面被限制在单一 Python 脚本中（from lesson-029）
+- 新增一个数据源不止是写 adapter + fetcher。必须跨 6 个文件连锁注册：barrel export / orchestrator 注册 / .env 开关 / tsup 复制 Python 脚本 / 配置块 / Python NULL 字节清理。缺任何一步，admin 后台看不到该源或同步直接报错（from lesson-030）

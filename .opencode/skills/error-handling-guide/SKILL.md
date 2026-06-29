@@ -377,3 +377,6 @@ stream$.pipe(
 - 用 Date.now() 计算金融市场的待同步 bar 数，对有收盘时间的市场会在收盘后多算待同步 bar，必须根据市场类型截断有效时间（from lesson-014）
 - PG 迁移实施中常见的 3 个配置/环境陷阱：docker-compose 端口冲突、ESM 中 __dirname 不可用、TimescaleDB chunk_time_interval 整数溢出、postgres.js 模板字符串类型不兼容（from lesson-017）
 - Guard clause 静默返回空数据与配置未沿调用链传递是两种最常见的数据静默中断模式：前者直接阻断数据路径且无日志；后者让已有修复因调用方未传参而永久失效（from lesson-019）
+- JSON state 文件与持久化层（DB）并行作为"进度真相源"会自然漂移——状态决策应从 DB 派生，JSON 只作展示缓存（from lesson-021）
+- postgres.js 默认将 PG BIGINT 返回为 JavaScript string（精度保护）。在算术上下文中（`lastTs + intervalMs`）会触发字符串拼接而非加法；必须显式 `Number()` 转换（from lesson-022）
+- 第三方 Python 库（如 mootdx）线上文档与实测 API 存在差距——字符串参数被映射为分钟线，日线/周线/月线的 frequency 码与同类库完全不同。子进程集成模式使 API 差异的影响面被限制在单一 Python 脚本中（from lesson-029）

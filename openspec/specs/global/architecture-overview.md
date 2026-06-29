@@ -146,7 +146,6 @@ edgeloop/
 │   ├── apps/                            # 市场专属 UI（各市场独立部署）
 │   │   ├── crypto/                ✅ 数字货币 Web UI（Scanner Dashboard 已移植）
 │   │   ├── a-shares/              📋 A股 Web UI（占位）
-│   │   ├── dashboard/             ✅ Dashboard 仪表盘（逐步迁移至各市场）
 │   │   ├── chart/                 🔲 交易图表终端 (占位)
 │   │   ├── notebook/              🔲 Python Jupyter (占位)
 │   │   └── alerting/              🔲 告警系统 (占位)

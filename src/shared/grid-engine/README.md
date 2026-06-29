@@ -93,9 +93,19 @@ registerColumnType({
 | `useGridEngine(schema, options)` | 绑定 Engine 到 React 组件 |
 | `useGridView(engine)` | 管理视图切换/排序/过滤 |
 
+### Views
+
+| 导出 | 说明 |
+|------|------|
+| `TableView<TData>` | 表格渲染组件，集成 TanStack Table v8，处理 GridStatus 四种状态 |
+| `TableViewProps<TData>` | TableView 组件属性类型 |
+
 ### 内建列类型
 
 `text`, `number`, `price`, `date`, `select`, `checkbox`, `rating`, `tag`, `link`
+
+> 使用 `TableView` 组件渲染时，需传入 `columns={schema.columns}` 和 `rows` 数据。
+> 与 `useGridEngine` 配合使用效果最佳。
 
 ## 关联文档
 

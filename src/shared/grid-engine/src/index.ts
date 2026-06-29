@@ -50,5 +50,9 @@ export type { UseGridEngineResult } from './hooks/useGridEngine'
 export { useGridView } from './hooks/useGridView'
 export type { UseGridViewResult } from './hooks/useGridView'
 
+// ── Views ──
+export { TableView } from './views'
+export type { TableViewProps } from './views'
+
 // ── Adapter — @internal，不导出 ──
 // createTanStackColumns 仅供内部使用，业务代码通过 useGridEngine 间接使用

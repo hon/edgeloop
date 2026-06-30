@@ -9,6 +9,9 @@ export default defineConfig({
       '@hon/edgeloop/shared-ui': path.resolve(__dirname, '../../../shared/ui/src/index.ts'),
     },
   },
+  optimizeDeps: {
+    include: ['lucide-react', 'radix-ui', 'class-variance-authority', 'tailwind-merge'],
+  },
   server: {
     port: 5175,
     strictPort: true,

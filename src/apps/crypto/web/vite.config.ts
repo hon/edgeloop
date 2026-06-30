@@ -8,6 +8,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@hon/edgeloop/shared-ui': path.resolve(__dirname, '../../../shared/ui/src/index.ts'),
+      '@hon/edgeloop/grid-engine': path.resolve(__dirname, '../../../shared/grid-engine/src/index.ts'),
     },
   },
   optimizeDeps: {
@@ -23,7 +24,7 @@ export default defineConfig({
       },
     },
     watch: {
-      ignored: ['!**/shared/ui/src/**'],
+      ignored: ['!**/shared/ui/src/**', '!**/shared/grid-engine/src/**'],
     },
   },
   build: {

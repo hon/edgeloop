@@ -1,0 +1,152 @@
+import { useState, useMemo, useCallback } from 'react'
+import { Link } from 'react-router-dom'
+import { TableView, type ColumnSchema } from '@hon/edgeloop/grid-engine'
+import { mockTradeData } from '../../data/trades'
+import type { TradeRecord, TradeSide } from '../../data/types'
+
+const columns: ColumnSchema[] = [
+  { id: 'date',   title: '日期',   type: 'date',     width: 110, sortable: true },
+  { id: 'time',   title: '时间',   type: 'text',      width: 100, sortable: true },
+  { id: 'symbol', title: '品种',   type: 'symbol',    width: 100, sortable: true },
+  { id: 'name',   title: '名称',   type: 'text',      width: 100, sortable: true },
+  { id: 'side',   title: '方向',   type: 'direction', width: 80,  sortable: true },
+  { id: 'price',  title: '价格',   type: 'price',     width: 110, sortable: true, align: 'right' },
+  { id: 'qty',    title: '数量',   type: 'number',    width: 80,  sortable: true, align: 'right' },
+  { id: 'amount', title: '成交额', type: 'price',     width: 120, sortable: true, align: 'right' },
+  { id: 'fee',    title: '手续费', type: 'price',     width: 110, sortable: true, align: 'right' },
+  { id: 'pnl',    title: '盈亏',   type: 'price',     width: 110, sortable: true, align: 'right' },
+  { id: 'status', title: '状态',   type: 'tag',       width: 90,  sortable: true },
+]
+
+const PAGE_SIZE = 10
+
+const TradingHistoryPage = () => {
+  const [search, setSearch] = useState('')
+  const [sideFilter, setSideFilter] = useState<'all' | TradeSide>('all')
+  const [page, setPage] = useState(1)
+
+  // 过滤
+  const filtered = useMemo(() => {
+    let result = [...mockTradeData]
+    if (search.trim()) {
+      const q = search.trim().toLowerCase()
+      result = result.filter(t => t.symbol.toLowerCase().includes(q) || t.name.includes(q))
+    }
+    if (sideFilter !== 'all') {
+      result = result.filter(t => t.side === sideFilter)
+    }
+    return result
+  }, [search, sideFilter])
+
+  // 分页
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const pagedRows = useMemo(
+    () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) as TradeRecord[],
+    [filtered, page],
+  )
+
+  const handleSearch = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearch(e.target.value)
+    setPage(1)
+  }, [])
+
+  const handleSideFilter = useCallback((side: 'all' | TradeSide) => {
+    setSideFilter(side)
+    setPage(1)
+  }, [])
+
+  return (
+    <div className="app">
+      <header className="app-header">
+        <div className="flex items-center gap-3">
+          <Link to="/trading-journal" className="text-sm text-[var(--muted)] hover:text-[var(--brand)] no-underline">← 返回</Link>
+          <h1>历史交易记录</h1>
+        </div>
+      </header>
+
+      <main className="app-main">
+        {/* 工具栏 */}
+        <div className="flex items-center justify-between p-4 rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+          <div className="flex items-center gap-2">
+            {/* 搜索框 */}
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded border border-[var(--border)] bg-[var(--bg)] focus-within:border-[var(--brand)] transition-all">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-[var(--muted)]">
+                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="text"
+                placeholder="搜索代码/名称..."
+                value={search}
+                onChange={handleSearch}
+                className="border-none bg-transparent text-sm text-[var(--foreground)] outline-none w-[180px] font-['SF_Mono','Fira_Code',monospace] placeholder:text-[var(--muted)]"
+              />
+            </div>
+          </div>
+
+          {/* 方向筛选 */}
+          <div className="flex gap-2">
+            {(['all', 'buy', 'sell'] as const).map(s => (
+              <button
+                key={s}
+                onClick={() => handleSideFilter(s)}
+                className={`px-3 py-1.5 text-xs rounded border cursor-pointer transition-all ${
+                  sideFilter === s
+                    ? 'border-[oklch(0.55_0.20_280_/0.3)] bg-[oklch(0.55_0.20_280_/0.12)] text-[var(--brand)]'
+                    : 'border-[var(--border)] bg-transparent text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--muted-foreground)]'
+                }`}
+              >
+                {s === 'all' ? '全部' : s === 'buy' ? '买入' : '卖出'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 表格 */}
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+          <TableView<TradeRecord>
+            rows={pagedRows}
+            columns={columns}
+            className="w-full"
+          />
+          {filtered.length === 0 && (
+            <div className="text-center py-10 text-sm text-[var(--muted)]">无匹配记录</div>
+          )}
+        </div>
+
+        {/* 分页 */}
+        <div className="flex items-center justify-between px-6 py-4 rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+          <span className="text-xs text-[var(--muted)] font-['SF_Mono','Fira_Code',monospace]">
+            显示 {(page - 1) * PAGE_SIZE + 1}-{Math.min(page * PAGE_SIZE, filtered.length)} / 共 {filtered.length} 笔交易
+          </span>
+          <div className="flex gap-1">
+            <PageButton label="‹" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1} />
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+              <PageButton key={p} label={String(p)} onClick={() => setPage(p)} active={page === p} />
+            ))}
+            <PageButton label="›" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} />
+          </div>
+        </div>
+      </main>
+    </div>
+  )
+}
+
+const PageButton = ({ label, onClick, active, disabled }: {
+  label: string; onClick: () => void; active?: boolean; disabled?: boolean
+}) => (
+  <button
+    onClick={onClick}
+    disabled={disabled}
+    className={`w-8 h-8 flex items-center justify-center border rounded text-xs font-['SF_Mono','Fira_Code',monospace] cursor-pointer transition-all ${
+      active
+        ? 'border-[var(--brand)] bg-[var(--brand)] text-white'
+        : disabled
+          ? 'border-[var(--border)] bg-transparent text-[var(--muted)] opacity-40 cursor-not-allowed'
+          : 'border-[var(--border)] bg-transparent text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--foreground)]'
+    }`}
+  >
+    {label}
+  </button>
+)
+
+export default TradingHistoryPage

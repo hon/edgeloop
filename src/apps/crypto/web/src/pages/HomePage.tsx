@@ -12,6 +12,10 @@ const HomePage = () => {
           <h2>🔍 市场扫描</h2>
           <p>执行技术指标扫描，发现交易机会</p>
         </Link>
+        <Link to="/trading-journal" className="nav-card">
+          <h2>📊 交易日志</h2>
+          <p>记录交易、复盘分析、跟踪统计数据</p>
+        </Link>
       </main>
     </div>
   )

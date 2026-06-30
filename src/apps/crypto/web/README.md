@@ -22,6 +22,8 @@ pnpm --filter @hon/edgeloop/crypto-ui test
 
 ## 组件概览
 
+### Scanner
+
 | 组件 | 说明 |
 |------|------|
 | `App` | 主应用入口，管理扫描状态机与生命周期 |
@@ -29,6 +31,14 @@ pnpm --filter @hon/edgeloop/crypto-ui test
 | `RulePicker` | 规则选择器（从 `GET /api/rules` 加载可用规则列表） |
 | `ScanButton` | 扫描触发按钮，含自动重试状态指示 |
 | `ScanResult` | 扫描结果展示面板（进度、匹配列表、错误、重试） |
+
+### 交易日志
+
+| 组件 | 说明 |
+|------|------|
+| `TradingJournalPage` | 交易统计看板（指标卡、盈亏走势图、品种分布饼图、持仓 TOP） |
+| `TradingLedgerPage` | 交易台账（当月明细 Grid + 末尾行直接录入） |
+| `TradingHistoryPage` | 历史交易记录（搜索、方向筛选、分页表格） |
 
 ### API 层 (`src/api/scan.ts`)
 
@@ -64,4 +74,7 @@ pnpm --filter @hon/edgeloop/crypto-ui test:watch
 
 - [数字货币 Scanner UI 设计规范](../../../../openspec/changes/create-crypto-scanner-app/specs/apps--crypto--scanner-ui/spec.md)
 - [Scanner 后端服务规范](../../../../openspec/specs/services--scanner/spec.md)
+- [交易日志页面规范](../../../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--dashboard.md)
+- [交易台账规范](../../../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--ledger.md)
+- [历史交易记录规范](../../../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--history.md)
 - [系统架构总览](../../../../openspec/specs/global/architecture-overview.md)

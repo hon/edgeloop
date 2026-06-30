@@ -1,7 +1,8 @@
 @import "tailwindcss";
+@source "../../../../shared/ui/src/";
 @import "../../../../shared/ui/src/tokens.css";
 
-@theme inline {
+@theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -19,10 +20,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
-  --radius-xl: var(--radius-xl);
 }
 
 /* 全局重置 */

@@ -76,7 +76,7 @@ const RulePicker: FC<Props> = ({ rules, selected, onSelect, ruleParams, onParamC
       return (
         <select
           key={param.key}
-          className="h-7 rounded-md border border-border bg-background px-2 text-xs outline-none transition-colors focus:border-ring focus:ring-[3px] focus:ring-ring/50"
+          className="rounded-md border border-border bg-background px-2 py-2 text-xs outline-none transition-colors focus:border-ring focus:ring-[3px] focus:ring-ring/50"
           value={String(currentVal ?? param.default)}
           onChange={e => {
             const next = { ...getParams(rules.find(r => r.id === ruleId)!), [param.key]: e.target.value }
@@ -93,7 +93,7 @@ const RulePicker: FC<Props> = ({ rules, selected, onSelect, ruleParams, onParamC
       <Input
         key={param.key}
         type="number"
-        className="h-7 w-16"
+        className="w-16 px-2 py-2"
         min={param.min}
         max={param.max}
         step={param.step ?? 1}
@@ -135,7 +135,7 @@ const RulePicker: FC<Props> = ({ rules, selected, onSelect, ruleParams, onParamC
           <span className="cursor-help text-xs text-muted-foreground" title={rule.description}>ⓘ</span>
         </div>
         {hasParams && (
-          <div className="flex flex-wrap gap-x-4 gap-y-1.5 px-4 pb-3">
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 px-4 pt-2 pb-3">
             {rule.paramsSchema!.map(p => (
               <div key={p.key} className="flex items-center gap-1.5">
                 <span className="text-xs text-muted-foreground">{p.label}</span>
@@ -158,7 +158,7 @@ const RulePicker: FC<Props> = ({ rules, selected, onSelect, ruleParams, onParamC
 
   const renderGroup = (title: string, items: RuleMeta[]) => (
     <div>
-      <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <label className="mb-2 mt-4 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {title}
         <span className="ml-1 font-normal normal-case tracking-normal"> {LABELS.hint}</span>
       </label>

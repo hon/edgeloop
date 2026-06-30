@@ -6,7 +6,8 @@
 /* --- 亮色模式（默认）--- */
 :root {
   /* 品牌色 */
-  --brand: oklch(0.55 0.25 280);
+  --brand-500: oklch(0.55 0.25 280);
+  --brand: var(--brand-500);
   --brand-hover: oklch(0.40 0.20 280);
   --brand-soft: oklch(0.55 0.25 280 / 0.15);
 
@@ -67,7 +68,8 @@
 
 /* --- 暗色模式 --- */
 .dark {
-  --brand: oklch(0.55 0.20 280);
+  --brand-500: oklch(0.55 0.20 280);
+  --brand: var(--brand-500);
   --brand-hover: oklch(0.45 0.18 280);
   --brand-soft: oklch(0.55 0.20 280 / 0.15);
 

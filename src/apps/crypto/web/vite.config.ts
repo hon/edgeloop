@@ -22,6 +22,9 @@ export default defineConfig({
         changeOrigin: true,
       },
     },
+    watch: {
+      ignored: ['!**/shared/ui/src/**'],
+    },
   },
   build: {
     outDir: '../dist-public',

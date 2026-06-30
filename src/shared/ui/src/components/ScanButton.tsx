@@ -43,7 +43,7 @@ const ScanButton: FC<Props> = ({
   return (
     <div className="py-1">
       <Button
-        className="w-full bg-gradient-to-r from-[var(--brand-500)] to-[#6366f1] py-3.5 text-base font-semibold text-white hover:opacity-90"
+        className="w-full bg-gradient-to-b from-[var(--brand-500)] to-[#6366f1] py-3.5 text-base font-semibold text-white hover:opacity-90"
         disabled={disabled || scanning}
         onClick={onClick}
       >

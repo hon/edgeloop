@@ -159,13 +159,13 @@ const ScanResult: FC<Props> = ({
 
     return (
       <div>
-        <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <label className="mb-2 mt-4 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {LABELS.resultTitle(matched.length)}
         </label>
         <div className="flex flex-col gap-1.5">
           {pageItems.map((item) => (
-            <Card key={item.symbol}>
-              <CardContent className="flex items-center justify-between py-3">
+            <Card key={item.symbol} className="py-2">
+              <CardContent className="flex items-center justify-between py-2">
                 <div className="flex flex-col gap-0.5">
                   <span className="text-sm font-medium">{item.symbol}</span>
                   <span className="text-xs text-muted-foreground">{item.name}</span>

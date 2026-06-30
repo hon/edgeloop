@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@hon/edgeloop/shared-ui/tokens.css";
+@import "../../../../shared/ui/src/tokens.css";
 
 @theme inline {
   --color-background: var(--background);

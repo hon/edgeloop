@@ -6,6 +6,12 @@
   --dim: #8b8fa3;
   --accent: #4f8cff;
   --error: #f87171;
+
+  /* 覆盖 tokens.css 亮色默认值，匹配暗色主题 */
+  --fg: var(--text);
+  --muted: var(--dim);
+  --brand: var(--accent);
+  --brand-hover: #3d7ae8;
 }
 
 * {

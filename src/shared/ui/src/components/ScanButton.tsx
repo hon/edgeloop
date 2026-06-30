@@ -1,4 +1,11 @@
 import type { FC } from 'react'
+import { Button } from '../components/ui/button'
+
+const LABELS = {
+  idle: '🚀 开始扫描',
+  scanning: '⏳ 扫描中...',
+  retrying: (n: number, max: number) => `⏳ 重试中 (${n}/${max})`,
+} as const
 
 interface Props {
   disabled: boolean
@@ -28,20 +35,20 @@ const ScanButton: FC<Props> = ({
   maxRetries,
 }) => {
   const buttonText = scanning && autoRetrying
-    ? `⏳ 重试中 (${retryAttempt}/${maxRetries})`
+    ? LABELS.retrying(retryAttempt ?? 0, maxRetries ?? 0)
     : scanning
-      ? '⏳ 扫描中...'
-      : '🚀 开始扫描'
+      ? LABELS.scanning
+      : LABELS.idle
 
   return (
-    <div className="scan-button-wrapper">
-      <button
-        className="scan-button"
+    <div className="py-1">
+      <Button
+        className="w-full bg-gradient-to-r from-[var(--brand-500)] to-[#6366f1] py-3.5 text-base font-semibold text-white hover:opacity-90"
         disabled={disabled || scanning}
         onClick={onClick}
       >
         {buttonText}
-      </button>
+      </Button>
     </div>
   )
 }

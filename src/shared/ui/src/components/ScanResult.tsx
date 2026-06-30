@@ -1,5 +1,20 @@
 import type { FC } from 'react'
 import type { MatchedSymbol } from '../types'
+import { Card, CardContent } from '../components/ui/card'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { cn } from '../lib/utils'
+
+const LABELS = {
+  error: (msg: string) => `❌ ${msg}`,
+  retry: '🔄 重试',
+  connecting: '正在连接扫描服务...',
+  progress: (scanned: number, total: number, matched: number) =>
+    `已扫描 ${scanned}/${total}，匹配 ${matched} 个`,
+  retrying: (n: number, max: number) => `⏳ 重试中 (${n}/${max})...`,
+  resultTitle: (n: number) => `扫描结果（${n} 个匹配）`,
+  empty: '扫描完成，没有匹配标的',
+} as const
 
 interface Props {
   matched: MatchedSymbol[]
@@ -60,12 +75,14 @@ const ScanResult: FC<Props> = ({
 }) => {
   if (error) {
     return (
-      <div className="scan-result">
-        <div className="error-message">❌ {error}</div>
+      <div>
+        <Card className="border-destructive bg-destructive/10">
+          <CardContent className="py-3">{LABELS.error(error)}</CardContent>
+        </Card>
         {needsManualRetry && onRetry && (
-          <button className="retry-button" onClick={onRetry}>
-            🔄 重试
-          </button>
+          <Button variant="outline" className="mt-3" onClick={onRetry}>
+            {LABELS.retry}
+          </Button>
         )}
       </div>
     )
@@ -74,21 +91,21 @@ const ScanResult: FC<Props> = ({
   if (scanning) {
     if (total === 0 && !autoRetrying) {
       return (
-        <div className="scan-progress">
-          <span className="progress-text connecting">正在连接扫描服务...</span>
+        <div className="flex animate-pulse flex-col items-center gap-2.5 py-6">
+          <span className="text-sm text-muted-foreground">{LABELS.connecting}</span>
         </div>
       )
     }
     const percent = total > 0 ? Math.round((scanned / total) * 100) : 0
     return (
-      <div className="scan-progress" role="progressbar" aria-label="扫描进度" aria-valuenow={scanned} aria-valuemin={0} aria-valuemax={total}>
-        <div className="progress-track">
-          <div className="progress-fill" style={{ width: `${percent}%` }} />
+      <div className="flex flex-col items-center gap-2.5 py-6" role="progressbar" aria-label="扫描进度" aria-valuenow={scanned} aria-valuemin={0} aria-valuemax={total}>
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
+          <div className="h-full rounded-full bg-gradient-to-r from-[var(--brand-500)] to-[#6366f1] transition-all duration-300" style={{ width: `${percent}%` }} />
         </div>
-        <span className="progress-text">
+        <span className="animate-pulse text-sm text-muted-foreground">
           {autoRetrying
-            ? `⏳ 重试中 (${retryAttempt}/${maxRetries})...`
-            : `已扫描 ${scanned}/${total}，匹配 ${matchedCount} 个`
+            ? LABELS.retrying(retryAttempt, maxRetries)
+            : LABELS.progress(scanned, total, matchedCount)
           }
         </span>
       </div>
@@ -107,9 +124,9 @@ const ScanResult: FC<Props> = ({
       for (let i = 1; i <= totalPages; i++) pages.push(i)
 
       return (
-        <div className="pagination">
+        <div className="mt-4 flex flex-wrap justify-center gap-1">
           <button
-            className="pagination-btn"
+            className="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-border bg-surface text-sm transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-30"
             disabled={page <= 1}
             onClick={() => onPageChange?.(page - 1)}
           >
@@ -118,14 +135,19 @@ const ScanResult: FC<Props> = ({
           {pages.map((p) => (
             <button
               key={p}
-              className={`pagination-btn ${p === page ? 'active' : ''}`}
+              className={cn(
+                'inline-flex h-8 min-w-8 items-center justify-center rounded-md border text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-30',
+                p === page
+                  ? 'border-brand bg-brand/20 font-semibold text-brand'
+                  : 'border-border bg-surface hover:border-brand hover:text-brand',
+              )}
               onClick={() => onPageChange?.(p)}
             >
               {p}
             </button>
           ))}
           <button
-            className="pagination-btn"
+            className="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-border bg-surface text-sm transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-30"
             disabled={page >= totalPages}
             onClick={() => onPageChange?.(page + 1)}
           >
@@ -136,23 +158,25 @@ const ScanResult: FC<Props> = ({
     }
 
     return (
-      <div className="scan-result">
-        <label className="section-label">
-          扫描结果（{matched.length} 个匹配）
+      <div>
+        <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {LABELS.resultTitle(matched.length)}
         </label>
-        <div className="result-list">
+        <div className="flex flex-col gap-1.5">
           {pageItems.map((item) => (
-            <div key={item.symbol} className="result-item">
-              <div className="result-info">
-                <span className="result-symbol">{item.symbol}</span>
-                <span className="result-name">{item.name}</span>
-              </div>
-              <div className="result-evidence">
-                {Object.entries(item.evidence).map(([key, val]) => (
-                  <span key={key} className="evidence-tag">{val}</span>
-                ))}
-              </div>
-            </div>
+            <Card key={item.symbol}>
+              <CardContent className="flex items-center justify-between py-3">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-sm font-medium">{item.symbol}</span>
+                  <span className="text-xs text-muted-foreground">{item.name}</span>
+                </div>
+                <div className="flex gap-1">
+                  {Object.entries(item.evidence).map(([key, val]) => (
+                    <Badge key={key} variant="secondary">{val}</Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
         {renderPagination()}
@@ -163,10 +187,8 @@ const ScanResult: FC<Props> = ({
   // 扫描完成无线索（scanCompleted 区分"从未扫描"和"扫描完成"）
   if (scanCompleted) {
     return (
-      <div className="scan-result">
-        <div className="empty-result">
-          扫描完成，没有匹配标的
-        </div>
+      <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+        {LABELS.empty}
       </div>
     )
   }

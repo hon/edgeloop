@@ -1,6 +1,18 @@
 import type { FC } from 'react'
 import type { RuleMeta } from '../types'
 import type { ParamDef } from '@hon/edgeloop-types'
+import { Checkbox } from '../components/ui/checkbox'
+import { Input } from '../components/ui/input'
+import { cn } from '../lib/utils'
+
+const LABELS = {
+  scanRules: '扫描规则',
+  ruleTemplates: '规则模版',
+  hint: '（多选·AND 逻辑）',
+  loading: '加载规则中...',
+  empty: '暂无可用规则',
+  noBasicRules: '暂无基础规则',
+} as const
 
 interface Props {
   rules: RuleMeta[]
@@ -50,13 +62,11 @@ const RulePicker: FC<Props> = ({ rules, selected, onSelect, ruleParams, onParamC
   const renderParamInput = (ruleId: string, param: ParamDef, currentVal: unknown) => {
     if (param.type === 'checkbox') {
       return (
-        <input
+        <Checkbox
           key={param.key}
-          type="checkbox"
-          className="param-checkbox"
           checked={!!currentVal}
-          onChange={e => {
-            const next = { ...getParams(rules.find(r => r.id === ruleId)!), [param.key]: e.target.checked }
+          onCheckedChange={(checked) => {
+            const next = { ...getParams(rules.find(r => r.id === ruleId)!), [param.key]: checked }
             onParamChange(ruleId, next)
           }}
         />
@@ -66,7 +76,7 @@ const RulePicker: FC<Props> = ({ rules, selected, onSelect, ruleParams, onParamC
       return (
         <select
           key={param.key}
-          className="param-select"
+          className="h-7 rounded-md border border-border bg-background px-2 text-xs outline-none transition-colors focus:border-ring focus:ring-[3px] focus:ring-ring/50"
           value={String(currentVal ?? param.default)}
           onChange={e => {
             const next = { ...getParams(rules.find(r => r.id === ruleId)!), [param.key]: e.target.value }
@@ -80,10 +90,10 @@ const RulePicker: FC<Props> = ({ rules, selected, onSelect, ruleParams, onParamC
       )
     }
     return (
-      <input
+      <Input
         key={param.key}
         type="number"
-        className="param-input"
+        className="h-7 w-16"
         min={param.min}
         max={param.max}
         step={param.step ?? 1}
@@ -102,25 +112,33 @@ const RulePicker: FC<Props> = ({ rules, selected, onSelect, ruleParams, onParamC
     const params = getParams(rule)
 
     return (
-      <div key={rule.id} className={`rule-item-wrapper ${isChecked ? 'checked' : ''}`}>
-        <label
-          className={`rule-item ${isChecked ? 'selected' : ''}`}
+      <div
+        key={rule.id}
+        className={cn(
+          'border-b border-border last:border-b-0',
+          isChecked && 'bg-accent/10',
+        )}
+      >
+        <div
+          className={cn(
+            'flex cursor-pointer items-center gap-2.5 px-4 py-2.5 transition-colors hover:bg-accent/5',
+            isChecked && 'bg-accent/8',
+          )}
           title={rule.description}
+          onClick={() => handleToggle(rule.id)}
         >
-          <input
-            type="checkbox"
-            value={rule.id}
+          <Checkbox
             checked={isChecked}
-            onChange={() => handleToggle(rule.id)}
+            onCheckedChange={() => handleToggle(rule.id)}
           />
-          <span className="rule-name">{rule.name}</span>
-          <span className="rule-info" title={rule.description}>ⓘ</span>
-        </label>
+          <span className="flex-1 text-sm">{rule.name}</span>
+          <span className="cursor-help text-xs text-muted-foreground" title={rule.description}>ⓘ</span>
+        </div>
         {hasParams && (
-          <div className="rule-params">
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 px-4 pb-3">
             {rule.paramsSchema!.map(p => (
-              <div key={p.key} className="param-row">
-                <span className="param-label">{p.label}</span>
+              <div key={p.key} className="flex items-center gap-1.5">
+                <span className="text-xs text-muted-foreground">{p.label}</span>
                 {renderParamInput(rule.id, p, params[p.key])}
               </div>
             ))}
@@ -131,46 +149,32 @@ const RulePicker: FC<Props> = ({ rules, selected, onSelect, ruleParams, onParamC
   }
 
   if (loading) {
-    return (
-      <div className="rule-picker">
-        <p className="loading-text">加载规则中...</p>
-      </div>
-    )
+    return <p className="py-2 text-sm text-muted-foreground">{LABELS.loading}</p>
   }
 
   if (rules.length === 0) {
-    return (
-      <div className="rule-picker">
-        <p className="loading-text">暂无可用规则</p>
-      </div>
-    )
+    return <p className="py-2 text-sm text-muted-foreground">{LABELS.empty}</p>
   }
 
-  return (
-    <div className="rule-picker">
-      <div className="rule-group">
-        <label className="section-label">
-          扫描规则
-          <span className="label-hint">（多选·AND 逻辑）</span>
-        </label>
-        <div className="rule-list">
-          {basicRules.length > 0
-            ? basicRules.map(renderRuleItem)
-            : <p className="loading-text">暂无基础规则</p>
-          }
-        </div>
+  const renderGroup = (title: string, items: RuleMeta[]) => (
+    <div>
+      <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {title}
+        <span className="ml-1 font-normal normal-case tracking-normal"> {LABELS.hint}</span>
+      </label>
+      <div className="overflow-hidden rounded-lg border border-border">
+        {items.length > 0
+          ? items.map(renderRuleItem)
+          : <p className="px-4 py-2 text-sm text-muted-foreground">{LABELS.noBasicRules}</p>
+        }
       </div>
-      {templateRules.length > 0 && (
-        <div className="rule-group">
-          <label className="section-label">
-            规则模版
-            <span className="label-hint">（多选·AND 逻辑）</span>
-          </label>
-          <div className="rule-list">
-            {templateRules.map(renderRuleItem)}
-          </div>
-        </div>
-      )}
+    </div>
+  )
+
+  return (
+    <div className="flex flex-col gap-2">
+      {renderGroup(LABELS.scanRules, basicRules)}
+      {templateRules.length > 0 && renderGroup(LABELS.ruleTemplates, templateRules)}
     </div>
   )
 }

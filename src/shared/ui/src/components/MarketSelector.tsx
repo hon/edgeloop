@@ -1,4 +1,6 @@
 import type { FC } from 'react'
+import { Button } from '../components/ui/button'
+import { cn } from '../lib/utils'
 
 export interface MarketOption {
   value: string
@@ -35,19 +37,25 @@ const MarketSelector: FC<Props> = ({
   label = '选择市场',
   disabled = false,
 }) => (
-  <div className="market-selector">
-    <label className="section-label">{label}</label>
-    <div className="market-options">
+  <div>
+    <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      {label}
+    </label>
+    <div className="flex gap-2">
       {options.map((m) => (
-        <button
+        <Button
           key={m.value}
-          className={`market-btn ${value === m.value ? 'active' : ''}`}
+          variant="outline"
+          className={cn(
+            'flex-1',
+            value === m.value && 'border-brand bg-brand/15 text-brand',
+          )}
           onClick={() => onChange(m.value)}
           title={m.desc}
           disabled={disabled}
         >
           {m.label}
-        </button>
+        </Button>
       ))}
     </div>
   </div>

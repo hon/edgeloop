@@ -46,10 +46,9 @@ describe('RulePicker', () => {
   it('should highlight multiple selected rules', () => {
     render(<RulePicker rules={mockRules} selected={['r1', 'r2']} onSelect={() => {}} ruleParams={emptyParams} onParamChange={noopParamChange} loading={false} />)
 
-    const cb1 = screen.getByDisplayValue('r1') as HTMLInputElement
-    const cb2 = screen.getByDisplayValue('r2') as HTMLInputElement
-    expect(cb1.checked).toBe(true)
-    expect(cb2.checked).toBe(true)
+    const cbs = screen.getAllByRole('checkbox')
+    expect(cbs).toHaveLength(2)
+    cbs.forEach(cb => expect(cb).toHaveAttribute('data-state', 'checked'))
   })
 
   it('should support toggling multiple rules', () => {

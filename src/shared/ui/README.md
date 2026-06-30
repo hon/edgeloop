@@ -20,7 +20,7 @@ pnpm --filter @hon/edgeloop/shared-ui typecheck
 ```tsx
 import { useApiCall, withRetry } from '@hon/edgeloop/shared-ui'
 import { MarketSelector, ScanButton } from '@hon/edgeloop/shared-ui'
-import { Button, Card, Dialog, Input, Select, Table, Tabs, Badge } from '@hon/edgeloop/shared-ui'
+import { Button, Card, Dialog, Input, Select, Table, Tabs, Badge, Checkbox } from '@hon/edgeloop/shared-ui'
 ```
 
 ## API 概览
@@ -57,6 +57,7 @@ import { Button, Card, Dialog, Input, Select, Table, Tabs, Badge } from '@hon/ed
 |------|------|
 | `Button` | 按钮（default/destructive/outline/secondary/ghost/link 变体） |
 | `Badge` | 徽标（default/secondary/destructive/outline/ghost/link 变体） |
+| `Checkbox` | 复选框（包装 Radix Checkbox，支持 checked/indeterminate 状态） |
 | `Card` | 卡片容器（含 Header/Content/Footer/Title/Description/Action） |
 | `Dialog` | 模态对话框（含 Trigger/Content/Header/Footer/Overlay） |
 | `Input` | 文本输入框 |

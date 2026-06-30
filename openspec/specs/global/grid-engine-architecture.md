@@ -1,9 +1,11 @@
 # EdgeLoop Grid Engine Architecture
 
-> **版本：** v2.4
+> **版本：** v2.5
 > **作者：** EdgeLoop
 > **状态：** Active — Phase 4 已完成
 > **前身：** `openspec/changes/archive/2026-06-28-grid-engine-architecture-v1/database-engine-architecture.md` (v0.1，已归档)
+>
+> **变更摘要（v2.4→v2.5）：** 增量向后兼容 — `ColumnSchema` 新增 `groupId` / `groupTitle` 可选字段，用于声明列的逻辑分组关系；`TanStackAdapter` 支持按 `groupId` 合并相邻连续列为嵌套 `ColumnDef`（多级表头），未设 `groupId` 的列保持原有的平铺行为。
 >
 > **变更摘要（v2.3→v2.4）：** 实施同步 — Phase 3 TableView 组件落地，`shared--grid-engine--table-view` 变更归档；Phase 4 启动。
 >
@@ -282,6 +284,22 @@ interface ColumnSchema {
   editable?: boolean
   /** 对齐方式，默认 'left' */
   align?: 'left' | 'center' | 'right'
+  /**
+   * 所属列组 ID。
+   *
+   * 同一逻辑组的列使用相同的 `groupId`，在表头渲染为嵌套标题。
+   * 需保证同组列在数组中**相邻**且连续（中间无未分组列），
+   * 不设则该列独立平铺。
+   * {@link groupTitle} 为组的显示标题，仅在组内首个列上设置即可。
+   */
+  groupId?: string
+  /**
+   * 列组显示标题。
+   *
+   * 仅在 `groupId` 相同的首个列上设置有效，作为嵌套表头的标题文本。
+   * 同一组其他列无需重复设置。若未设 `groupId` 则此字段无效。
+   */
+  groupTitle?: string
   /** 列级校验规则（按顺序执行） */
   validators?: ValidatorConfig[]
   /** 列级格式化选项（覆盖类型的默认 Formatter 配置） */
@@ -669,6 +687,9 @@ import {
 /**
  * 将 EdgeLoop ColumnSchema 数组转换为 TanStack ColumnDef 数组。
  * 这是 Grid Engine 内部实现细节，业务代码不应直接调用。
+ *
+ * 支持按 {@link ColumnSchema.groupId} 合并连续列为嵌套 ColumnDef（多级表头）；
+ * 未设 `groupId` 的列保持原有平铺行为。实现细节见 `TanStackAdapter.ts`。
  *
  * @param columns - EdgeLoop 列定义
  * @param columnHelper - TanStack ColumnHelper 实例

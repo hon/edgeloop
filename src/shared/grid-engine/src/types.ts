@@ -72,6 +72,21 @@ export interface ColumnSchema {
   editable?: boolean
   /** 对齐方式，默认 'left' */
   align?: 'left' | 'center' | 'right'
+  /**
+   * 所属列组 ID。
+   *
+   * 同一逻辑组的列使用相同的 `groupId`，在表头渲染为嵌套标题。
+   * 不设则该列独立平铺。
+   * {@link groupTitle} 为组的显示标题，仅在组内首个列上设置即可。
+   */
+  groupId?: string
+  /**
+   * 列组显示标题。
+   *
+   * 仅在 `groupId` 相同的首个列上设置有效，作为嵌套表头的标题文本。
+   * 同一组其他列无需重复设置。若未设 `groupId` 则此字段无效。
+   */
+  groupTitle?: string
   /** 列级校验规则（按顺序执行） */
   validators?: ValidatorConfig[]
   /** 列级格式化选项（覆盖类型的默认 Formatter 配置） */

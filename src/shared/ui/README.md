@@ -20,6 +20,7 @@ pnpm --filter @hon/edgeloop/shared-ui typecheck
 ```tsx
 import { useApiCall, withRetry } from '@hon/edgeloop/shared-ui'
 import { MarketSelector, ScanButton } from '@hon/edgeloop/shared-ui'
+import { Button, Card, Dialog, Input, Select, Table, Tabs, Badge } from '@hon/edgeloop/shared-ui'
 ```
 
 ## API 概览
@@ -37,8 +38,11 @@ import { MarketSelector, ScanButton } from '@hon/edgeloop/shared-ui'
 | `withRetry<T>(fn, options?)` | 对可重试错误进行指数退避自动重试 |
 | `sleep(ms)` | 延迟指定毫秒数后 resolve |
 | `isRetryable(error)` | 判断错误是否可重试（TypeError / 5xx） |
+| `cn(...inputs)` | 合并 Tailwind CSS class，处理冲突并去重 |
 
 ### 组件
+
+#### 业务组件
 
 | 组件 | 说明 |
 |------|------|
@@ -46,6 +50,19 @@ import { MarketSelector, ScanButton } from '@hon/edgeloop/shared-ui'
 | `RulePicker` | 规则选择器，从规则列表中多选（AND 组合扫描） |
 | `ScanButton` | 扫描触发按钮，含自动重试状态指示 |
 | `ScanResult` | 扫描结果展示面板（进度、匹配列表、错误、重试） |
+
+#### UI 基础组件
+
+| 组件 | 说明 |
+|------|------|
+| `Button` | 按钮（default/destructive/outline/secondary/ghost/link 变体） |
+| `Badge` | 徽标（default/secondary/destructive/outline/ghost/link 变体） |
+| `Card` | 卡片容器（含 Header/Content/Footer/Title/Description/Action） |
+| `Dialog` | 模态对话框（含 Trigger/Content/Header/Footer/Overlay） |
+| `Input` | 文本输入框 |
+| `Select` | 下拉选择器（含 Trigger/Content/Item/Group/Label） |
+| `Table` | 表格（含 Header/Body/Row/Head/Cell/Caption） |
+| `Tabs` | 标签页（含 List/Trigger/Content，支持 default/line 变体） |
 
 ### 类型
 

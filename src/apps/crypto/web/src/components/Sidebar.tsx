@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, Link } from 'react-router-dom'
 
 /** 侧边导航项定义 */
 interface NavItem {
@@ -31,7 +31,6 @@ const navItems: NavItem[] = [
  */
 const Sidebar = () => {
   const location = useLocation()
-  const navigate = useNavigate()
   const [expanded, setExpanded] = useState<Set<string>>(() => {
     const parents = navItems
       .filter(item => item.children?.some(c => location.pathname.startsWith(c.path)))
@@ -76,12 +75,12 @@ const Sidebar = () => {
                   <ul className="sidebar-sublist">
                     {item.children.map(child => (
                       <li key={child.path}>
-                        <div
+                        <Link
                           className={`sidebar-item sidebar-child ${isActive(child.path) ? 'active' : ''}`}
-                          onClick={() => navigate(child.path)}
+                          to={child.path}
                         >
                           {child.label}
-                        </div>
+                        </Link>
                       </li>
                     ))}
                   </ul>
@@ -91,12 +90,12 @@ const Sidebar = () => {
           }
           return (
             <li key={item.path}>
-              <div
+              <Link
                 className={`sidebar-item ${isActive(item.path!) ? 'active' : ''}`}
-                onClick={() => navigate(item.path!)}
+                to={item.path!}
               >
                 {item.label}
-              </div>
+              </Link>
             </li>
           )
         })}

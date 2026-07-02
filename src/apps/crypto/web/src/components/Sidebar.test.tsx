@@ -1,0 +1,57 @@
+import { describe, it, expect, afterEach } from 'vitest'
+import { render, screen, cleanup } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import Sidebar from './Sidebar'
+
+afterEach(() => cleanup())
+
+const renderSidebar = (path = '/') =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Sidebar />
+    </MemoryRouter>,
+  )
+
+const linkByName = (name: string) => screen.getByRole('link', { name })
+
+describe('Sidebar', () => {
+  it('渲染所有导航项', () => {
+    renderSidebar()
+    expect(linkByName('首页')).toBeInTheDocument()
+    expect(linkByName('扫描器')).toBeInTheDocument()
+    expect(screen.getByText('交易记录')).toBeInTheDocument()
+  })
+
+  it('首页路径高亮首页', () => {
+    renderSidebar('/')
+    expect(linkByName('首页')).toHaveClass('active')
+  })
+
+  it('扫描器路径高亮扫描器', () => {
+    renderSidebar('/scanner')
+    expect(linkByName('扫描器')).toHaveClass('active')
+  })
+
+  it('交易记录子路径默认展开子菜单', () => {
+    renderSidebar('/trading-journal/ledger')
+    expect(screen.getByText('新增')).toBeInTheDocument()
+    expect(screen.getByText('历史')).toBeInTheDocument()
+  })
+
+  it('子菜单项可点击展开/收起', async () => {
+    renderSidebar('/')
+    expect(screen.queryByText('新增')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByText('交易记录'))
+    expect(screen.getByText('新增')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByText('交易记录'))
+    expect(screen.queryByText('新增')).not.toBeInTheDocument()
+  })
+
+  it('子菜单项渲染为 <a> 链接', () => {
+    renderSidebar('/trading-journal/ledger')
+    expect(linkByName('新增')).toHaveAttribute('href', '/trading-journal/ledger')
+  })
+})

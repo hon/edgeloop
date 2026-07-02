@@ -1,5 +1,4 @@
 import { useState, useMemo, useCallback } from 'react'
-import { Link } from 'react-router-dom'
 import { TableView, type ColumnSchema } from '@hon/edgeloop/grid-engine'
 import { mockTradeData } from '../../data/trades'
 import type { TradeRecord, TradeSide } from '../../data/types'
@@ -58,10 +57,7 @@ const TradingHistoryPage = () => {
   return (
     <div className="app">
       <header className="app-header">
-        <div className="flex items-center gap-3">
-          <Link to="/trading-journal" className="text-sm text-[var(--muted)] hover:text-[var(--brand)] no-underline">← 返回</Link>
-          <h1>历史交易记录</h1>
-        </div>
+        <h1>历史交易记录</h1>
       </header>
 
       <main className="app-main">

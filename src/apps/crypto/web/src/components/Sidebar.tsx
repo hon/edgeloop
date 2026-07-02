@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+
+/** 侧边导航项定义 */
+interface NavItem {
+  /** 显示名称 */
+  label: string
+  /** 导航路径（无 children 时必填） */
+  path?: string
+  /** 子菜单项 */
+  children?: { label: string; path: string }[]
+}
+
+const navItems: NavItem[] = [
+  { label: '首页', path: '/' },
+  { label: '扫描器', path: '/scanner' },
+  {
+    label: '交易记录',
+    children: [
+      { label: '新增', path: '/trading-journal/ledger' },
+      { label: '历史', path: '/trading-journal/list' },
+    ],
+  },
+]
+
+/**
+ * 侧边导航栏。
+ *
+ * 根据 navItems 配置渲染导航菜单，支持一级菜单和可展开子菜单。
+ * 当前路由高亮对应的导航项，子页面激活时父菜单同步高亮。
+ */
+const Sidebar = () => {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [expanded, setExpanded] = useState<Set<string>>(() => {
+    const parents = navItems
+      .filter(item => item.children?.some(c => location.pathname.startsWith(c.path)))
+      .map(item => item.label)
+    return new Set(parents)
+  })
+
+  const toggleExpand = (label: string) => {
+    setExpanded(prev => {
+      const next = new Set(prev)
+      if (next.has(label)) next.delete(label)
+      else next.add(label)
+      return next
+    })
+  }
+
+  const isActive = (path: string) => {
+    if (path === '/') return location.pathname === '/'
+    return location.pathname.startsWith(path)
+  }
+  const hasActiveChild = (children: { path: string }[]) =>
+    children.some(c => isActive(c.path))
+
+  return (
+    <nav className="sidebar">
+      <div className="sidebar-header">Edgeloop</div>
+      <ul className="sidebar-list">
+        {navItems.map(item => {
+          if (item.children) {
+            const open = expanded.has(item.label)
+            const childActive = hasActiveChild(item.children)
+            return (
+              <li key={item.label}>
+                <div
+                  className={`sidebar-item sidebar-parent ${childActive ? 'active' : ''}`}
+                  onClick={() => toggleExpand(item.label)}
+                >
+                  <span>{item.label}</span>
+                  <span className={`sidebar-arrow ${open ? 'open' : ''}`}>▶</span>
+                </div>
+                {open && (
+                  <ul className="sidebar-sublist">
+                    {item.children.map(child => (
+                      <li key={child.path}>
+                        <div
+                          className={`sidebar-item sidebar-child ${isActive(child.path) ? 'active' : ''}`}
+                          onClick={() => navigate(child.path)}
+                        >
+                          {child.label}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            )
+          }
+          return (
+            <li key={item.path}>
+              <div
+                className={`sidebar-item ${isActive(item.path!) ? 'active' : ''}`}
+                onClick={() => navigate(item.path!)}
+              >
+                {item.label}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}
+
+export default Sidebar

@@ -12,13 +12,8 @@ const TradingJournalPage = () => {
   return (
     <div className="app">
       <header className="app-header">
-        <div className="flex items-center gap-3">
-          <Link to="/" className="text-sm text-[var(--muted)] hover:text-[var(--brand)] no-underline">← 返回</Link>
-          <div>
-            <h1>交易日志</h1>
-            <p className="app-subtitle">交易统计看板 · 记录与复盘</p>
-          </div>
-        </div>
+        <h1>交易日志</h1>
+        <p className="app-subtitle">交易统计看板 · 记录与复盘</p>
       </header>
 
       <main className="app-main">

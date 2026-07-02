@@ -32,6 +32,12 @@ pnpm --filter @hon/edgeloop/crypto-ui test
 | `ScanButton` | 扫描触发按钮，含自动重试状态指示 |
 | `ScanResult` | 扫描结果展示面板（进度、匹配列表、错误、重试） |
 
+### 布局
+
+| 组件 | 说明 |
+|------|------|
+| `Sidebar` | 左侧导航栏（一级菜单 + 可展开子菜单，当前路由高亮） |
+
 ### 交易日志
 
 | 组件 | 说明 |
@@ -77,4 +83,5 @@ pnpm --filter @hon/edgeloop/crypto-ui test:watch
 - [交易日志页面规范](../../../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--dashboard.md)
 - [交易台账规范](../../../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--ledger.md)
 - [历史交易记录规范](../../../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--history.md)
+- [侧边导航栏规范](../../../../openspec/changes/add-crypto-sidebar-navigation/specs/apps--crypto--sidebar-navigation/spec.md)
 - [系统架构总览](../../../../openspec/specs/global/architecture-overview.md)

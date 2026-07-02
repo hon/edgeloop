@@ -58,7 +58,7 @@
   - 日线以上（含）（日/周/月）用大写: `'1D'`, `'1W'`, `'1M'`
 
 ### 目录与命名规范
-- 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/edgeloop/market-data-tickflow-plugin`，目录 `src/market-interface/plugins/tickflow/`
+- 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/edgeloop/market-data-tickflow-plugin`
 - **app 内部目录命名：** 后端用 `server/`，前端用 `web/`。如 `src/apps/scanner/server/` + `src/apps/crypto/web/`
 
 ### Spec 命名规约
@@ -81,6 +81,35 @@
   - 关联文档链接（对应的 `openspec/specs/` 设计规范）
   - README 不重复 spec 中的设计决策和接口契约，只聚焦"怎么用"
 
-## 工作流
-- `openspec/specs/` — 设计规范
-- `.opencode/` — OpenSpec 技能和命令
+### 测试规范
+- 测试框架: Vitest
+- 测试文件命名: `*.test.ts` / `*.test.tsx`（不使用 `.spec.ts`）
+- 测试文件位置：模块级测试统一放在 `<module>/test/` 目录下，与被测源码保持同层结构
+- 集成测试后缀: `*.integration.test.ts`；端到端测试后缀: `*.e2e.test.ts`
+
+## AI 行为准则
+
+参考 [andrej-karpathy-skills/CLAUDE.md](https://github.com/multica-ai/andrej-karpathy-skills) 提炼。
+
+### 先想后写
+- 显式陈述假设，不确定就问，不隐藏困惑
+- 多个候选方案时，列出权衡而非暗中选一个
+- 发现更简单的方案时，推回不必要的复杂度
+
+### 外科手术式改动
+- 只改用户要求的代码，不动相邻行/格式/注释
+- 不改未坏的东西，不重构不在范围内的事
+- 匹配已有风格，即使你更倾向另一种写法
+- 只清理自己变更产生的孤儿引用
+
+### 目标驱动执行
+- 把模糊任务转化为可验证目标："加校验" → "写测试覆盖非法输入，然后让它通过"
+- 多步骤任务先列简要 plan + verify 清单
+- 强验证标准让你能独立闭环；弱标准（"让它能用"）需要反复澄清
+
+### 适度前瞻：区分领域扩展与投机扩展
+- **投机扩展**（不要做）：猜测"以后可能需要"的抽象、单实现接口、配置化
+- **领域扩展**（必须做）：基于领域知识判断的已知扩展点，如交易系统多数据源、插件化数据接入
+- **判定标准**：这个扩展点在项目路线图/领域模型中是否必然存在？如果是，做轻量接口抽象；如果只是猜测，不做
+- 选了前瞻设计后，用 `ponytail:` 注释标注当前只覆盖了哪些情况、后续扩展点在哪
+

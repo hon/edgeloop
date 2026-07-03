@@ -252,6 +252,8 @@ export function TableView<TData extends Record<string, unknown>>({
     getCoreRowModel: getCoreRowModel(),
     manualSorting: true,
     manualFiltering: true,
+    enableColumnResizing: true,
+    columnResizeMode: 'onChange',
   })
 
   // ── 状态渲染 ──
@@ -297,15 +299,31 @@ export function TableView<TData extends Record<string, unknown>>({
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id} className="ge-header-row">
                 {headerGroup.headers.map((header) => (
-                  <th
-                    key={header.id}
-                    className="ge-th"
-                    role="columnheader"
-                    aria-sort={getAriaSort(header.column.id, sortRules)}
-                    style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}
-                  >
-                    {flexRender(header.column.columnDef.header, header.getContext())}
-                  </th>
+                    <th
+                      key={header.id}
+                      className="ge-th"
+                      role="columnheader"
+                      aria-sort={getAriaSort(header.column.id, sortRules)}
+                      style={{ width: header.getSize() !== 150 ? header.getSize() : undefined, position: 'relative' }}
+                    >
+                      {flexRender(header.column.columnDef.header, header.getContext())}
+                      {header.column.getCanResize() && (
+                        <div
+                          onMouseDown={header.getResizeHandler()}
+                          onTouchStart={header.getResizeHandler()}
+                          style={{
+                            position: 'absolute',
+                            right: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: '5px',
+                            cursor: 'col-resize',
+                            touchAction: 'none',
+                            backgroundColor: header.column.getIsResizing() ? '#3b82f6' : 'transparent',
+                          }}
+                        />
+                      )}
+                    </th>
                 ))}
               </tr>
             ))}

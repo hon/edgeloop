@@ -1,20 +1,64 @@
+import React from 'react'
 import { useState, useMemo, useCallback } from 'react'
-import { TableView, type ColumnSchema } from '@hon/edgeloop/grid-engine'
+import {
+  TableView,
+  registerColumnType,
+  isColumnTypeRegistered,
+  type ColumnSchema,
+  type CellRenderer,
+  type CellFormatter,
+  type CellSorter,
+} from '@hon/edgeloop/grid-engine'
 import { mockTradeData } from '../../data/trades'
 import type { TradeRecord, TradeSide } from '../../data/types'
 
+// ── 自定义列类型注册 ──
+
+const textSorter: CellSorter = (a, b) => String(a).localeCompare(String(b))
+
+if (!isColumnTypeRegistered('trade-time')) {
+  registerColumnType({
+    type: 'trade-time',
+    renderer: ((_value, row) => {
+      const d = row.date as string
+      const t = row.time as string
+      if (!d || !t) return ''
+      const [y, m, day] = d.split('-')
+      return `${Number(y)}/${Number(m)}/${Number(day)}  ${t}`
+    }) as CellRenderer,
+    editor: () => React.createElement('input', { type: 'text' }),
+    formatter: ((value) => String(value ?? '')) as CellFormatter,
+    sorter: textSorter,
+  })
+}
+
+if (!isColumnTypeRegistered('target-asset')) {
+  registerColumnType({
+    type: 'target-asset',
+    renderer: ((_value, row) =>
+      React.createElement('div', { style: { lineHeight: '1.4' } },
+        React.createElement('div', null, row.name as string),
+        React.createElement('div', { style: { fontSize: '11px', color: 'var(--muted)', fontFamily: "'SF Mono','Fira Code',monospace" } }, row.symbol as string),
+      ),
+    ) as CellRenderer,
+    editor: () => React.createElement('input', { type: 'text' }),
+    formatter: ((value, row) => `${row.name} ${row.symbol}`) as CellFormatter,
+    sorter: textSorter,
+  })
+}
+
+// ── 列定义 ──
+
 const columns: ColumnSchema[] = [
-  { id: 'date',   title: '日期',   type: 'date',     width: 110, sortable: true },
-  { id: 'time',   title: '时间',   type: 'text',      width: 100, sortable: true },
-  { id: 'symbol', title: '品种',   type: 'symbol',    width: 100, sortable: true },
-  { id: 'name',   title: '名称',   type: 'text',      width: 100, sortable: true },
-  { id: 'side',   title: '方向',   type: 'direction', width: 80,  sortable: true },
-  { id: 'price',  title: '价格',   type: 'price',     width: 110, sortable: true, align: 'right' },
-  { id: 'qty',    title: '数量',   type: 'number',    width: 80,  sortable: true, align: 'right' },
-  { id: 'amount', title: '成交额', type: 'price',     width: 120, sortable: true, align: 'right' },
-  { id: 'fee',    title: '手续费', type: 'price',     width: 110, sortable: true, align: 'right' },
-  { id: 'pnl',    title: '盈亏',   type: 'price',     width: 110, sortable: true, align: 'right' },
-  { id: 'status', title: '状态',   type: 'tag',       width: 90,  sortable: true },
+  { id: 'tradeTime', title: '交易时间', type: 'trade-time', width: 140, sortable: true },
+  { id: 'target',    title: '标的',    type: 'target-asset', width: 130, sortable: true },
+  { id: 'side',      title: '方向',    type: 'direction', width: 80,  sortable: true },
+  { id: 'price',     title: '价格',    type: 'price',     width: 110, sortable: true, align: 'right' },
+  { id: 'qty',       title: '数量',    type: 'number',    width: 80,  sortable: true, align: 'right' },
+  { id: 'amount',    title: '成交额',  type: 'price',     width: 120, sortable: true, align: 'right' },
+  { id: 'fee',       title: '手续费',  type: 'price',     width: 110, sortable: true, align: 'right' },
+  { id: 'pnl',       title: '盈亏',    type: 'price',     width: 110, sortable: true, align: 'right' },
+  { id: 'status',    title: '状态',    type: 'tag',       width: 90,  sortable: true },
 ]
 
 const PAGE_SIZE = 10

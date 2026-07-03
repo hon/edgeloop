@@ -87,13 +87,13 @@
 
 .app-content {
   flex: 1;
-  padding: 24px 32px;
+  padding: 20px;
   min-width: 0;
   background: var(--bg);
 }
 
-.app {
-  max-width: 800px;
+.app-content .overflow-hidden table td {
+  padding: 5px;
 }
 
 .app-header {

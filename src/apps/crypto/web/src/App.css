@@ -197,7 +197,7 @@
 .ge-table {
   border-collapse: collapse;
   table-layout: fixed;
-  width: fit-content;
+  width: 100%;
 }
 
 .ge-th {

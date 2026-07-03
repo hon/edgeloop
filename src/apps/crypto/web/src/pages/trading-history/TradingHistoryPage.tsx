@@ -53,7 +53,7 @@ if (!isColumnTypeRegistered('target-asset')) {
 // ── 列定义 ──
 
 const columns: ColumnSchema[] = [
-  { id: 'tradeTime', title: '交易时间', type: 'trade-time', width: 140, sortable: true,
+  { id: 'tradeTime', title: '交易时间', type: 'trade-time', width: 180, sortable: true,
     description: '交易执行的日期和具体时间' },
   { id: 'target',    title: '标的',    type: 'target-asset', width: 130, sortable: true,
     description: '交易品种的股票名称和代码' },

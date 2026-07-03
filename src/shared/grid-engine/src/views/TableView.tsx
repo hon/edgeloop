@@ -22,7 +22,7 @@
  * @packageDocumentation
  */
 
-import React, { useMemo, useState, useCallback, useRef } from 'react'
+import React, { useMemo, useState, useCallback, useRef, useLayoutEffect } from 'react'
 import {
   createColumnHelper,
   getCoreRowModel,
@@ -259,6 +259,34 @@ export function TableView<TData extends Record<string, unknown>>({
     columnResizeMode: 'onChange',
   })
 
+  // ── 初始列宽：填满容器 ──
+
+  const wrapperRef = useRef<HTMLDivElement>(null)
+  const sizingDone = useRef(false)
+
+  useLayoutEffect(() => {
+    if (sizingDone.current || visibleColumns.length === 0) return
+    const el = wrapperRef.current
+    if (!el) return
+
+    const containerWidth = el.clientWidth
+    if (containerWidth <= 0) return
+
+    const totalWidth = visibleColumns.reduce((s, c) => s + (c.width ?? 150), 0)
+    if (totalWidth <= 0 || totalWidth >= containerWidth) return
+
+    const ratio = containerWidth / totalWidth
+    const sizing: Record<string, number> = {}
+    for (const col of visibleColumns) {
+      const base = col.width ?? 150
+      const minW = col.minWidth ?? 50
+      const maxW = col.maxWidth ?? 500
+      sizing[col.id] = Math.min(Math.max(Math.round(base * ratio), minW), maxW)
+    }
+    table.setColumnSizing(sizing)
+    sizingDone.current = true
+  }, [visibleColumns, table])
+
   // ── 状态渲染 ──
 
   const status = resolveStatus(engine as GridEngine<Record<string, unknown>> | undefined, rows as unknown[])
@@ -292,6 +320,7 @@ export function TableView<TData extends Record<string, unknown>>({
         focusedCell !== null && focusedCell.rowIndex === rowIndex && focusedCell.columnId === colId
 
       return (
+        <div ref={wrapperRef} className="ge-wrapper">
         <table
           role="grid"
           className={`ge-table ${className}`.trim()}
@@ -307,7 +336,7 @@ export function TableView<TData extends Record<string, unknown>>({
                       className="ge-th"
                       role="columnheader"
                       aria-sort={getAriaSort(header.column.id, sortRules)}
-                      style={{ width: header.getSize() !== 150 ? header.getSize() : undefined, position: 'relative' }}
+                      style={{ width: header.getSize(), position: 'relative' }}
                     >
                       {flexRender(header.column.columnDef.header, header.getContext())}
                       {header.column.getCanResize() && (
@@ -392,6 +421,7 @@ export function TableView<TData extends Record<string, unknown>>({
             ))}
           </tbody>
         </table>
+        </div>
       )
     }
   }

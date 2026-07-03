@@ -188,9 +188,16 @@
 }
 
 /* ── Grid Engine Table ── */
+.ge-wrapper {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
 .ge-table {
   border-collapse: collapse;
-  width: 100%;
+  table-layout: fixed;
+  width: fit-content;
 }
 
 .ge-th {

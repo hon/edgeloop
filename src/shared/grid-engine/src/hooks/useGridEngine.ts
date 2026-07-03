@@ -81,9 +81,6 @@ export function useGridEngine<TData extends Record<string, unknown>>(
   const [rows, setRows] = useState<TData[]>(() => engine.getRows())
   const [status, setStatus] = useState<GridStatus>({ type: 'loading' })
 
-  // 首次加载 + schema/options 变化时重新加载
-  const initRef = useRef(false)
-
   useEffect(() => {
     // 订阅数据变更
     const unsub = engine.subscribe((newRows) => {
@@ -96,7 +93,7 @@ export function useGridEngine<TData extends Record<string, unknown>>(
     const load = async () => {
       setStatus({ type: 'loading' })
       try {
-        const data = await options.dataFetcher()
+        const data = await optionsRef.current.dataFetcher()
         if (cancelled) return
         // 注意：Engine 内部也有一份 rows，通过 subscribe 同步回来
         // ponytail: 简单方案 — reload 时 engine 内部状态和 hook 状态通过 subscribe 对齐
@@ -117,10 +114,7 @@ export function useGridEngine<TData extends Record<string, unknown>>(
       }
     }
 
-    if (!initRef.current) {
-      initRef.current = true
-      load()
-    }
+    load()
 
     return () => {
       cancelled = true

@@ -2,9 +2,12 @@
  * useGridEngine — 主 React Hook。
  *
  * 绑定 Grid Engine 到 React 组件生命周期：
- * - 挂载时调用 createGridEngine + dataFetcher
- * - 管理 GridStatus 四种状态
+ * - 挂载时创建 engine + 触发首次数据加载
+ * - 将 engine 的 status/rows 同步到 React state
  * - 组件卸载时清理订阅
+ *
+ * 数据加载委派给 engine 自身的 `doFetch()` 方法，
+ * TableView 通过 `engine.status` 读取状态，hook 返回的 `status` 同步跟随。
  *
  * @see {@link ../types.ts} GridEngine, GridStatus
  */
@@ -32,6 +35,9 @@ export interface UseGridEngineResult<TData extends Record<string, unknown>> {
 /**
  * 在 React 组件中使用 Grid Engine。
  *
+ * 数据加载完全委派给 engine 的 `reload()` → `doFetch()`，
+ * hook 通过 `engine.subscribe` 同步 rows 和 status。
+ *
  * @param schema - 网格描述
  * @param options - 引擎配置
  * @returns 引擎实例、数据行、状态、重新加载函数
@@ -41,14 +47,7 @@ export interface UseGridEngineResult<TData extends Record<string, unknown>> {
  * function TradeLogGrid() {
  *   const { engine, rows, status, reload } = useGridEngine(
  *     tradeLogSchema,
- *     {
- *       dataFetcher: () => orchAPI.getTradeLogs(),
- *       dataMutator: {
- *         addRow: (row) => orchAPI.addTradeLog(row),
- *         updateRow: (id, changes) => orchAPI.updateTradeLog(id, changes),
- *         deleteRow: (id) => orchAPI.deleteTradeLog(id),
- *       },
- *     },
+ *     { dataFetcher: () => orchAPI.getTradeLogs() },
  *   )
  *
  *   if (status.type === 'loading') return <Spinner />
@@ -62,7 +61,6 @@ export function useGridEngine<TData extends Record<string, unknown>>(
   schema: GridSchema<TData>,
   options: GridEngineOptions<TData>,
 ): UseGridEngineResult<TData> {
-  // 引擎实例 — 仅 schema 变化时重建。
   // ponytail: options 引用频繁变化但 dataFetcher 通常稳定，用 ref 避免不必要的 engine 重建
   const optionsRef = useRef(options)
   const prevDataFetcher = useRef(options.dataFetcher)
@@ -77,68 +75,29 @@ export function useGridEngine<TData extends Record<string, unknown>>(
     [schema],
   )
 
-  // 内部状态 — 通过 engine.subscribe 同步
+  // 初始状态从 engine 读取（engine 初始 _status = loading）
   const [rows, setRows] = useState<TData[]>(() => engine.getRows())
-  const [status, setStatus] = useState<GridStatus>({ type: 'loading' })
+  const [status, setStatus] = useState<GridStatus>(engine.status)
 
+  // 订阅 engine 变更 + 触发首次加载
   useEffect(() => {
-    // 订阅数据变更
     const unsub = engine.subscribe((newRows) => {
       setRows(newRows)
+      setStatus(engine.status)
     })
 
-    // 执行数据获取
-    let cancelled = false
-
-    const load = async () => {
-      setStatus({ type: 'loading' })
-      try {
-        const data = await optionsRef.current.dataFetcher()
-        if (cancelled) return
-        // 注意：Engine 内部也有一份 rows，通过 subscribe 同步回来
-        // ponytail: 简单方案 — reload 时 engine 内部状态和 hook 状态通过 subscribe 对齐
-        // 更复杂的方案需要 engine 支持状态变更 callback
-        setStatus(
-          data.length === 0
-            ? { type: 'empty', message: '暂无数据' }
-            : { type: 'ready', rows: data as unknown[] },
-        )
-        setRows(data)
-      } catch (err) {
-        if (cancelled) return
-        setStatus({
-          type: 'error',
-          error: err instanceof Error ? err : new Error(String(err)),
-          retry: () => { load() },
-        })
-      }
-    }
-
-    load()
+    // 委派给 engine 自身的数据加载方法——engine 会管理 _status 并 notifyAll
+    engine.reload()
 
     return () => {
-      cancelled = true
       unsub()
     }
   }, [engine])
 
+  // reload 也委派给 engine
   const reload = async () => {
-    setStatus({ type: 'loading' })
-    try {
-      const data = await options.dataFetcher()
-      setStatus(
-        data.length === 0
-          ? { type: 'empty', message: '暂无数据' }
-          : { type: 'ready', rows: data as unknown[] },
-      )
-      setRows(data)
-    } catch (err) {
-      setStatus({
-        type: 'error',
-        error: err instanceof Error ? err : new Error(String(err)),
-        retry: () => { reload() },
-      })
-    }
+    await engine.reload()
+    setStatus(engine.status)
   }
 
   return { engine, rows, status, reload }

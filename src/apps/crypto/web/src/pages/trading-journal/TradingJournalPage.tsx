@@ -12,7 +12,7 @@ const TradingJournalPage = () => {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>交易日志</h1>
+        <h1>交易记录</h1>
         <p className="app-subtitle">交易统计看板 · 记录与复盘</p>
       </header>
 

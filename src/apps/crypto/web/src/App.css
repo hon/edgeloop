@@ -186,3 +186,41 @@
   font-size: 13px;
   color: var(--muted);
 }
+
+/* ── Grid Engine Table ── */
+.ge-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.ge-th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+.ge-th:last-child {
+  border-right: none;
+}
+
+.ge-td {
+  text-align: left;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-size: 13px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+.ge-td:last-child {
+  border-right: none;
+}
+
+.ge-body-row:last-child .ge-td {
+  border-bottom: none;
+}

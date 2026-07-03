@@ -44,7 +44,7 @@ git diff --stat main...HEAD 2>/dev/null || git diff --stat --cached
 - 如果本会话中 arch-guardian 已运行，提取其报告中的 **ERROR 项**作为审查的 Critical/Important 项
 - 如果尚未运行，不等待，直接进行独立检查（后续可手动补跑）
 
-### 3. 逐维度检查（7 个维度）
+### 3. 逐维度检查（7 个维度 + 1 个条件维度）
 
 详细逐项检查清单见 `references/review-checklist.md`。维度概览：
 
@@ -57,6 +57,10 @@ git diff --stat main...HEAD 2>/dev/null || git diff --stat --cached
 | 5 | 错误处理 | Important/Minor | 空 catch、错误吞没、Promise 未 catch、throw 非 Error |
 | 6 | 性能 | Important/Minor | 同步 I/O、RxJS 订阅泄露、循环内创建大对象 |
 | 7 | 代码风格 | Important/Minor | 魔法数字、命名规范、交易对/时间戳/K线周期格式 |
+| 8 | **设计合规**（UI 变更适用） | Important/Minor | 变更涉 UI 时，对照 DESIGN.md 检查色板变量、卡片阴影、间距网格、布局原则 |
+
+> **维度 8 仅当变更涉及 UI 文件时执行**（`src/**/web/**`、`src/shared/ui/**`、`.tsx`/`.css`/`.html`）。
+> 检查时加载 `taste-skill` 对照 `DESIGN.md` 逐条验证。检查清单见 `references/review-checklist.md#维度-8-设计合规ui-变更适用`。
 
 ### 4. 输出报告
 
@@ -91,6 +95,7 @@ git diff --stat main...HEAD 2>/dev/null || git diff --stat --cached
 - 错误处理：N 个问题
 - 性能：N 个问题
 - 风格：N 个问题
+- 设计合规（UI 变更）：N 个问题 / 不适用
 
 ### 聚合状态
 

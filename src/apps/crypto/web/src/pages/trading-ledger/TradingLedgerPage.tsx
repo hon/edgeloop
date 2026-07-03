@@ -84,16 +84,12 @@ const TradingLedgerPage = () => {
         </div>
 
         {/* TableView */}
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-          <TableView<TradeRecord>
-            rows={filteredRows}
-            columns={columns}
-            className="w-full"
-          />
-          {filteredRows.length === 0 && (
-            <div className="text-center py-10 text-sm text-[var(--muted)]">暂无数据</div>
-          )}
-        </div>
+        <TableView<TradeRecord>
+          rows={filteredRows}
+          columns={columns}
+          className="w-full"
+          wrapperClassName="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden"
+        />
 
         {/* 增加记录按钮 */}
         <button className="w-full py-3 rounded-lg border border-dashed border-[var(--brand)] bg-[var(--brand-soft)] text-sm font-medium text-[var(--brand)] cursor-pointer hover:bg-[oklch(0.55_0.20_280_/0.2)] transition-all">

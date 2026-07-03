@@ -1,6 +1,6 @@
-# 7 维代码审查检查清单
+# 7+1 维代码审查检查清单
 
-> 从 code-reviewer SKILL.md 提取。用法：对每个变更文件依次检查以下 7 个维度。
+> 从 code-reviewer SKILL.md 提取。用法：对每个变更文件依次检查以下 7+1 个维度（维度 8 仅 UI 变更适用）。
 
 ---
 
@@ -104,3 +104,18 @@
 | 交易对格式 | 硬编码字符串如 `"BTC/USD"` 应为 `"EXCHANGE:BTC/USD"` | Important |
 | 时间戳格式 | 使用 `Date.now() / 1000`（秒）而非 `Date.now()`（毫秒） | Important |
 | K 线周期格式 | 裸 `string` 而非 branded type `KlineInterval` | Minor |
+
+### 维度 8: 设计合规（UI 变更适用）
+
+> 仅当变更涉及 UI 文件时执行。检查时加载 `taste-skill` 并对照 `DESIGN.md` 逐条验证。
+
+| 检查项 | 如何判断 | 级别 |
+|--------|---------|------|
+| 色板使用 CSS 变量 | 搜索新增的色值（`#xxx`、`oklch(...)`、`rgb(...)`）是否对应 `--bg`/`--fg`/`--brand`/`--surface`/`--border` 等变量；硬编码 → 对照 DESIGN.md §2 是否新增了必要色值 | Important |
+| 卡片阴影 | `.rounded-lg` 或卡片容器 div 是否缺少 `shadow-[var(--shadow-card)]`；DESIGN.md §4 要求卡片有阴影 | Important |
+| 间距遵守 4px 网格 | `p-*`/`m-*`/`gap-*` 值均为 4 的倍数（Tailwind 中 `p-1`=4px, `p-2`=8px 等符合）；存在 `p-3`(12px) 是 4 的倍数 | Minor |
+| 留白优先于边框 | DESIGN.md §5：信息块间用间距分隔而非 `border`；新增 `border` 是否可以用 `gap` 替代 | Minor |
+| 品牌色仅用于交互元素 | `--brand` 是否用于 CTA、链接、焦点态；大面积品牌色背景 → 告警 | Minor |
+| 暗色模式兼容 | 新增颜色变量是否在 CSS 中同时定义了亮色/暗色值 | Minor |
+| 排版角色合规 | 新增文本元素的字号/字重/行高是否匹配 DESIGN.md §3 的角色定义（H1/H2/H3/正文/小字/数据/标签） | Minor |
+| 数据列等宽对齐 | 数值列是否缺少等宽字体 `font-mono` 或 `text-right` 对齐；DESIGN.md §7 要求数据用等宽字体对齐 | Minor |

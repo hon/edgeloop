@@ -54,11 +54,11 @@ const columns: ColumnSchema[] = [
   { id: 'tradeTime', title: '交易时间', type: 'trade-time', width: 140, sortable: true },
   { id: 'target',    title: '标的',    type: 'target-asset', width: 130, sortable: true },
   { id: 'side',      title: '方向',    type: 'direction', width: 80,  sortable: true },
-  { id: 'price',     title: '价格',    type: 'price',     width: 110, sortable: true, align: 'right' },
-  { id: 'qty',       title: '数量',    type: 'number',    width: 80,  sortable: true, align: 'right' },
-  { id: 'amount',    title: '成交额',  type: 'price',     width: 120, sortable: true, align: 'right' },
-  { id: 'fee',       title: '手续费',  type: 'price',     width: 110, sortable: true, align: 'right' },
-  { id: 'pnl',       title: '盈亏',    type: 'price',     width: 110, sortable: true, align: 'right' },
+  { id: 'price',     title: '价格',    type: 'price',     width: 110, sortable: true },
+  { id: 'qty',       title: '数量',    type: 'number',    width: 80,  sortable: true },
+  { id: 'amount',    title: '成交额',  type: 'price',     width: 120, sortable: true },
+  { id: 'fee',       title: '手续费',  type: 'price',     width: 110, sortable: true },
+  { id: 'pnl',       title: '盈亏',    type: 'price',     width: 110, sortable: true },
   { id: 'status',    title: '状态',    type: 'tag',       width: 90,  sortable: true },
 ]
 
@@ -143,16 +143,12 @@ const TradingHistoryPage = () => {
         </div>
 
         {/* 表格 */}
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-          <TableView<TradeRecord>
-            rows={pagedRows}
-            columns={columns}
-            className="w-full"
-          />
-          {filtered.length === 0 && (
-            <div className="text-center py-10 text-sm text-[var(--muted)]">无匹配记录</div>
-          )}
-        </div>
+        <TableView<TradeRecord>
+          rows={pagedRows}
+          columns={columns}
+          className="w-full"
+          wrapperClassName="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden"
+        />
 
         {/* 分页 */}
         <div className="flex items-center justify-between px-6 py-4 rounded-lg border border-[var(--border)] bg-[var(--surface)]">

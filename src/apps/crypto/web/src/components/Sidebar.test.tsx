@@ -39,15 +39,20 @@ describe('Sidebar', () => {
     expect(screen.getByText('历史')).toBeInTheDocument()
   })
 
-  it('子菜单项可点击展开/收起', async () => {
+  it('点击箭头展开/收起子菜单', async () => {
     renderSidebar('/')
     expect(screen.queryByText('新增')).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByText('交易记录'))
+    await userEvent.click(screen.getByText('▶'))
     expect(screen.getByText('新增')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByText('交易记录'))
+    await userEvent.click(screen.getByText('▶'))
     expect(screen.queryByText('新增')).not.toBeInTheDocument()
+  })
+
+  it('父菜单文本链接到交易记录页面', () => {
+    renderSidebar('/')
+    expect(screen.getByText('交易记录').closest('a')).toHaveAttribute('href', '/trading-journal')
   })
 
   it('子菜单项渲染为 <a> 链接', () => {

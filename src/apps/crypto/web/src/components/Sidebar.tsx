@@ -16,6 +16,7 @@ const navItems: NavItem[] = [
   { label: '扫描器', path: '/scanner' },
   {
     label: '交易记录',
+    path: '/trading-journal',
     children: [
       { label: '新增', path: '/trading-journal/ledger' },
       { label: '历史', path: '/trading-journal/list' },
@@ -61,15 +62,16 @@ const Sidebar = () => {
         {navItems.map(item => {
           if (item.children) {
             const open = expanded.has(item.label)
+            const parentActive = item.path ? isActive(item.path) : false
             const childActive = hasActiveChild(item.children)
+            const active = parentActive || childActive
             return (
               <li key={item.label}>
-                <div
-                  className={`sidebar-item sidebar-parent ${childActive ? 'active' : ''}`}
-                  onClick={() => toggleExpand(item.label)}
-                >
-                  <span>{item.label}</span>
-                  <span className={`sidebar-arrow ${open ? 'open' : ''}`}>▶</span>
+                <div className={`sidebar-item sidebar-parent ${active ? 'active' : ''}`}>
+                  <Link to={item.path!} style={{ textDecoration: 'none', color: 'inherit' }}>
+                    {item.label}
+                  </Link>
+                  <span className={`sidebar-arrow ${open ? 'open' : ''}`} onClick={() => toggleExpand(item.label)} style={{ cursor: 'pointer' }}>▶</span>
                 </div>
                 {open && (
                   <ul className="sidebar-sublist">

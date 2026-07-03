@@ -54,6 +54,8 @@ export interface TableViewProps<TData extends Record<string, unknown>> {
   onCellChange?: (rowIndex: number, columnId: string, value: unknown) => void
   /** 附加到 `<table>` 的 CSS 类名 */
   className?: string
+  /** 附加到外部容器 `<div>` 的 CSS 类名 */
+  wrapperClassName?: string
 }
 
 /**
@@ -93,6 +95,7 @@ export function TableView<TData extends Record<string, unknown>>({
   onRowClick,
   onCellChange,
   className = '',
+  wrapperClassName = '',
 }: TableViewProps<TData>): React.ReactElement {
   // ── 编辑状态 ──
 

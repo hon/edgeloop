@@ -1,4 +1,3 @@
-import React from 'react'
 import { useState, useMemo, useCallback } from 'react'
 import {
   TableView,
@@ -26,7 +25,7 @@ if (!isColumnTypeRegistered('trade-time')) {
       const [y, m, day] = d.split('-')
       return `${Number(y)}/${Number(m)}/${Number(day)}  ${t}`
     }) as CellRenderer,
-    editor: () => React.createElement('input', { type: 'text' }),
+    editor: () => <input type="text" />,
     formatter: ((value) => String(value ?? '')) as CellFormatter,
     sorter: textSorter,
   })
@@ -35,13 +34,15 @@ if (!isColumnTypeRegistered('trade-time')) {
 if (!isColumnTypeRegistered('target-asset')) {
   registerColumnType({
     type: 'target-asset',
-    renderer: ((_value, row) =>
-      React.createElement('div', { style: { lineHeight: '1.4' } },
-        React.createElement('div', null, row.name as string),
-        React.createElement('div', { style: { fontSize: '11px', color: 'var(--muted)', fontFamily: "'SF Mono','Fira Code',monospace" } }, row.symbol as string),
-      ),
-    ) as CellRenderer,
-    editor: () => React.createElement('input', { type: 'text' }),
+    renderer: ((_value, row) => (
+      <div style={{ lineHeight: '1.4' }}>
+        <div>{row.name as string}</div>
+        <div style={{ fontSize: 11, color: 'var(--muted)', fontFamily: "'SF Mono','Fira Code',monospace" }}>
+          {row.symbol as string}
+        </div>
+      </div>
+    )) as CellRenderer,
+    editor: () => <input type="text" />,
     formatter: ((value, row) => `${row.name} ${row.symbol}`) as CellFormatter,
     sorter: textSorter,
   })

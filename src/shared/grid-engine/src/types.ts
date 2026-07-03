@@ -91,6 +91,8 @@ export interface ColumnSchema {
   validators?: ValidatorConfig[]
   /** 列级格式化选项（覆盖类型的默认 Formatter 配置） */
   formatOptions?: Record<string, unknown>
+  /** 列说明文字 — 表头 hover 时显示工具提示 */
+  description?: string
 }
 
 // ═══════════════════════════════════════════════════════════════════

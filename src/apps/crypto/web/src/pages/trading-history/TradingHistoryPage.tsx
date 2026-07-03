@@ -1,9 +1,11 @@
 import { useState, useMemo, useCallback } from 'react'
 import {
   TableView,
+  useGridEngine,
   registerColumnType,
   isColumnTypeRegistered,
   type ColumnSchema,
+  type GridSchema,
   type CellRenderer,
   type CellFormatter,
   type CellSorter,
@@ -51,27 +53,50 @@ if (!isColumnTypeRegistered('target-asset')) {
 // ── 列定义 ──
 
 const columns: ColumnSchema[] = [
-  { id: 'tradeTime', title: '交易时间', type: 'trade-time', width: 140, sortable: true },
-  { id: 'target',    title: '标的',    type: 'target-asset', width: 130, sortable: true },
-  { id: 'side',      title: '方向',    type: 'direction', width: 80,  sortable: true },
-  { id: 'price',     title: '价格',    type: 'price',     width: 110, sortable: true },
-  { id: 'qty',       title: '数量',    type: 'number',    width: 80,  sortable: true },
-  { id: 'amount',    title: '成交额',  type: 'price',     width: 120, sortable: true },
-  { id: 'fee',       title: '手续费',  type: 'price',     width: 110, sortable: true },
-  { id: 'pnl',       title: '盈亏',    type: 'price',     width: 110, sortable: true },
-  { id: 'status',    title: '状态',    type: 'tag',       width: 90,  sortable: true },
+  { id: 'tradeTime', title: '交易时间', type: 'trade-time', width: 140, sortable: true,
+    description: '交易执行的日期和具体时间' },
+  { id: 'target',    title: '标的',    type: 'target-asset', width: 130, sortable: true,
+    description: '交易品种的股票名称和代码' },
+  { id: 'side',      title: '方向',    type: 'direction', width: 80,  sortable: true,
+    description: '买入或卖出' },
+  { id: 'price',     title: '价格',    type: 'price',     width: 110, sortable: true,
+    description: '成交价格（元）' },
+  { id: 'qty',       title: '数量',    type: 'number',    width: 80,  sortable: true,
+    description: '成交数量（股）' },
+  { id: 'amount',    title: '成交额',  type: 'price',     width: 120, sortable: true,
+    description: '成交总金额（元）' },
+  { id: 'fee',       title: '手续费',  type: 'price',     width: 110, sortable: true,
+    description: '交易产生的佣金和税费' },
+  { id: 'pnl',       title: '盈亏',    type: 'price',     width: 110, sortable: true,
+    description: '已实现盈亏，含手续费。正值盈利，负值亏损' },
+  { id: 'status',    title: '状态',    type: 'tag',       width: 90,  sortable: true,
+    description: 'open=持仓中 / closed=已平仓 / partial=部分平仓' },
 ]
+
+const schema: GridSchema<TradeRecord> = {
+  id: 'trading-history',
+  name: '历史交易记录',
+  columns,
+  views: [
+    { id: 'default', name: '默认', type: 'table' },
+  ],
+}
 
 const PAGE_SIZE = 10
 
 const TradingHistoryPage = () => {
+  // ── useGridEngine 完整通路 ──
+  const { engine, rows } = useGridEngine<TradeRecord>(schema, {
+    dataFetcher: () => Promise.resolve(mockTradeData),
+  })
+
   const [search, setSearch] = useState('')
   const [sideFilter, setSideFilter] = useState<'all' | TradeSide>('all')
   const [page, setPage] = useState(1)
 
-  // 过滤
+  // 页面级搜索/筛选（在 engine rows 之上叠加）
   const filtered = useMemo(() => {
-    let result = [...mockTradeData]
+    let result = rows
     if (search.trim()) {
       const q = search.trim().toLowerCase()
       result = result.filter(t => t.symbol.toLowerCase().includes(q) || t.name.includes(q))
@@ -80,7 +105,7 @@ const TradingHistoryPage = () => {
       result = result.filter(t => t.side === sideFilter)
     }
     return result
-  }, [search, sideFilter])
+  }, [rows, search, sideFilter])
 
   // 分页
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
@@ -146,6 +171,7 @@ const TradingHistoryPage = () => {
         <TableView<TradeRecord>
           rows={pagedRows}
           columns={columns}
+          engine={engine}
           className="w-full"
           wrapperClassName="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden"
         />

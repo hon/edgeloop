@@ -15,6 +15,7 @@ import {
   type Row,
   createColumnHelper,
 } from '@tanstack/react-table'
+import React from 'react'
 import { getColumnType } from '../registry/ColumnTypeRegistry'
 import type { ColumnSchema } from '../types'
 
@@ -36,7 +37,9 @@ function createColumnDef<TData extends Record<string, unknown>>(
   const accessor = (columnHelper as any).accessor as (key: string, defs: Record<string, unknown>) => ColumnDef<TData, unknown>
   return accessor(col.id, {
     id: col.id,
-    header: () => col.title,
+    header: () => col.description
+      ? React.createElement('span', { title: col.description }, col.title)
+      : col.title,
     cell: (info: { getValue: () => unknown; row: { original: Record<string, unknown> } }) => {
       const value = info.getValue()
       if (typeDef?.renderer) {

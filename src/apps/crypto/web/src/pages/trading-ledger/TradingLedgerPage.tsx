@@ -4,16 +4,26 @@ import { mockTradeData, filterByMonth } from '../../data/trades'
 import type { TradeRecord } from '../../data/types'
 
 const columns: ColumnSchema[] = [
-  { id: 'time',   title: '时间',   type: 'text',      width: 100, sortable: true },
-  { id: 'symbol', title: '品种',   type: 'symbol',    width: 130, sortable: true },
-  { id: 'name',   title: '名称',   type: 'text',      width: 100, sortable: true },
-  { id: 'side',   title: '方向',   type: 'direction', width: 80,  sortable: true },
-  { id: 'price',  title: '价格',   type: 'price',     width: 110, sortable: true, align: 'right' },
-  { id: 'qty',    title: '数量',   type: 'number',    width: 80,  sortable: true, align: 'right' },
-  { id: 'amount', title: '成交额', type: 'price',     width: 120, sortable: true, align: 'right' },
-  { id: 'fee',    title: '手续费', type: 'price',     width: 110, sortable: true, align: 'right' },
-  { id: 'pnl',    title: '盈亏',   type: 'price',     width: 110, sortable: true, align: 'right' },
-  { id: 'status', title: '状态',   type: 'tag',       width: 90,  sortable: true },
+  { id: 'time',   title: '时间',   type: 'text',      width: 100, sortable: true,
+    description: '交易执行时间' },
+  { id: 'symbol', title: '品种',   type: 'symbol',    width: 130, sortable: true,
+    description: '股票代码' },
+  { id: 'name',   title: '名称',   type: 'text',      width: 100, sortable: true,
+    description: '股票名称' },
+  { id: 'side',   title: '方向',   type: 'direction', width: 80,  sortable: true,
+    description: '买入或卖出' },
+  { id: 'price',  title: '价格',   type: 'price',     width: 110, sortable: true, align: 'right',
+    description: '成交价格（元）' },
+  { id: 'qty',    title: '数量',   type: 'number',    width: 80,  sortable: true, align: 'right',
+    description: '成交数量（股）' },
+  { id: 'amount', title: '成交额', type: 'price',     width: 120, sortable: true, align: 'right',
+    description: '成交总金额（元）' },
+  { id: 'fee',    title: '手续费', type: 'price',     width: 110, sortable: true, align: 'right',
+    description: '交易产生的佣金和税费' },
+  { id: 'pnl',    title: '盈亏',   type: 'price',     width: 110, sortable: true, align: 'right',
+    description: '已实现盈亏，含手续费。正值盈利，负值亏损' },
+  { id: 'status', title: '状态',   type: 'tag',       width: 90,  sortable: true,
+    description: 'open=持仓中 / closed=已平仓 / partial=部分平仓' },
 ]
 
 const now = new Date()

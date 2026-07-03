@@ -107,7 +107,7 @@ const TradingHistoryPage = () => {
 
       <main className="app-main">
         {/* 工具栏 */}
-        <div className="flex items-center justify-between p-4 rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+        <div className="flex items-center justify-between p-4 rounded-lg border border-[var(--border)] bg-[var(--surface-alt)] shadow-[var(--shadow-card)]">
           <div className="flex items-center gap-2">
             {/* 搜索框 */}
             <div className="flex items-center gap-2 px-3 py-1.5 rounded border border-[var(--border)] bg-[var(--bg)] focus-within:border-[var(--brand)] transition-all">
@@ -143,7 +143,7 @@ const TradingHistoryPage = () => {
         </div>
 
         {/* 表格 */}
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-alt)] overflow-hidden shadow-[var(--shadow-card)]">
           <TableView<TradeRecord>
             rows={pagedRows}
             columns={columns}
@@ -155,7 +155,7 @@ const TradingHistoryPage = () => {
         </div>
 
         {/* 分页 */}
-        <div className="flex items-center justify-between px-6 py-4 rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+        <div className="flex items-center justify-between px-6 py-4 rounded-lg border border-[var(--border)] bg-[var(--surface-alt)] shadow-[var(--shadow-card)]">
           <span className="text-xs text-[var(--muted)] font-['SF_Mono','Fira_Code',monospace]">
             显示 {(page - 1) * PAGE_SIZE + 1}-{Math.min(page * PAGE_SIZE, filtered.length)} / 共 {filtered.length} 笔交易
           </span>

@@ -56,3 +56,6 @@ export {
   TableCaption,
 } from './components/ui/table'
 export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants } from './components/ui/tabs'
+export { Popover, PopoverTrigger, PopoverContent, PopoverAnchor } from './components/ui/popover'
+export { Calendar } from './components/ui/calendar'
+export type { CalendarProps } from './components/ui/calendar'

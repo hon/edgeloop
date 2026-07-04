@@ -25,7 +25,13 @@ if (!isColumnTypeRegistered('trade-time')) {
       const t = row.time as string
       if (!d || !t) return ''
       const [y, m, day] = d.split('-')
-      return `${Number(y)}/${Number(m)}/${Number(day)}  ${t}`
+      const entry = `${Number(y)}/${Number(m)}/${Number(day)} ${t}`
+      const exitDate = row.exitDate as string | undefined
+      const exitTime = row.exitTime as string | undefined
+      if (!exitDate || !exitTime) return `${entry} ↔ —`
+      if (exitDate === d) return `${entry} ↔ ${exitTime}`
+      const [, em, ed] = exitDate.split('-')
+      return `${entry} ↔ ${Number(em)}/${Number(ed)} ${exitTime}`
     }) as CellRenderer,
     editor: () => <input type="text" />,
     formatter: ((value) => String(value ?? '')) as CellFormatter,
@@ -58,7 +64,7 @@ const columns: ColumnSchema[] = [
   { id: 'target',    title: '标的',    type: 'target-asset', width: 130, sortable: true,
     description: '交易品种的股票名称和代码' },
   { id: 'side',      title: '方向',    type: 'direction', width: 80,  sortable: true,
-    description: '买入或卖出' },
+    description: '做多或做空' },
   { id: 'price',     title: '价格',    type: 'price',     width: 110, sortable: true,
     description: '成交价格（元）' },
   { id: 'qty',       title: '数量',    type: 'number',    width: 80,  sortable: true,
@@ -151,7 +157,7 @@ const TradingHistoryPage = () => {
 
           {/* 方向筛选 */}
           <div className="flex gap-2">
-            {(['all', 'buy', 'sell'] as const).map(s => (
+            {(['all', 'long', 'short'] as const).map(s => (
               <button
                 key={s}
                 onClick={() => handleSideFilter(s)}
@@ -161,7 +167,7 @@ const TradingHistoryPage = () => {
                     : 'border-[var(--border)] bg-transparent text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--muted-foreground)]'
                 }`}
               >
-                {s === 'all' ? '全部' : s === 'buy' ? '买入' : '卖出'}
+                {s === 'all' ? '全部' : s === 'long' ? '做多' : '做空'}
               </button>
             ))}
           </div>

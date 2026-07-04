@@ -1,20 +1,24 @@
-/** 交易方向 */
-export type TradeSide = 'buy' | 'sell'
+/** 交易方向：long=做多，short=做空 */
+export type TradeSide = 'long' | 'short'
 
 /** 交易状态 */
 export type TradeStatus = 'open' | 'closed' | 'partial'
 
 /** 单笔交易记录 */
 export interface TradeRecord {
-  /** 交易时间（HH:mm:ss） */
+  /** 开仓时间（HH:mm:ss） */
   time: string
-  /** 交易日期（YYYY-MM-DD） */
+  /** 开仓日期（YYYY-MM-DD） */
   date: string
+  /** 平仓时间（可选，HH:mm:ss） */
+  exitTime?: string
+  /** 平仓日期（可选，YYYY-MM-DD） */
+  exitDate?: string
   /** 品种代码 */
   symbol: string
   /** 品种名称 */
   name: string
-  /** 方向 */
+  /** 方向：long=做多，short=做空 */
   side: TradeSide
   /** 成交价格 */
   price: number

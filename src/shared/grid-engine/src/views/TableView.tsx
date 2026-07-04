@@ -259,12 +259,20 @@ export function TableView<TData extends Record<string, unknown>>({
     columnResizeMode: 'onChange',
   })
 
+  // ── 状态渲染 ──
+
+  const status = resolveStatus(engine as GridEngine<Record<string, unknown>> | undefined, rows as unknown[])
+
   // ── 初始列宽：填满容器 ──
+  // 在数据加载完毕后（status=ready），测量容器宽度并等比例分配每列宽度。
+  // 用户手动拖拽后不覆盖，因为 sizingDone 标记仅第一次生效。
+  // ponytail: 无需额外的 resize observer，仅首次分发即可
 
   const wrapperRef = useRef<HTMLDivElement>(null)
   const sizingDone = useRef(false)
 
   useLayoutEffect(() => {
+    if (status.type !== 'ready' && status.type !== 'empty') return
     if (sizingDone.current || visibleColumns.length === 0) return
     const el = wrapperRef.current
     if (!el) return
@@ -285,11 +293,7 @@ export function TableView<TData extends Record<string, unknown>>({
     }
     table.setColumnSizing(sizing)
     sizingDone.current = true
-  }, [visibleColumns, table])
-
-  // ── 状态渲染 ──
-
-  const status = resolveStatus(engine as GridEngine<Record<string, unknown>> | undefined, rows as unknown[])
+  }, [status, visibleColumns, table])
 
   switch (status.type) {
     case 'loading':
@@ -310,14 +314,14 @@ export function TableView<TData extends Record<string, unknown>>({
       )
 
     case 'empty':
-      return <div className="ge-empty">{status.message ?? '暂无数据'}</div>
-
     case 'ready': {
       const isEditing = (rowIndex: number, colId: string): boolean =>
         editCell !== null && editCell.rowIndex === rowIndex && editCell.columnId === colId
 
       const isFocused = (rowIndex: number, colId: string): boolean =>
         focusedCell !== null && focusedCell.rowIndex === rowIndex && focusedCell.columnId === colId
+
+      const bodyRows = table.getRowModel().rows
 
       return (
         <div ref={wrapperRef} className="ge-wrapper">
@@ -361,64 +365,72 @@ export function TableView<TData extends Record<string, unknown>>({
             ))}
           </thead>
           <tbody>
-            {table.getRowModel().rows.map((row, rowIndex) => (
-              <tr
-                key={row.id}
-                className="ge-body-row"
-                aria-rowindex={rowIndex + 1}
-                onClick={() => onRowClick?.(row.original)}
-                style={{ cursor: onRowClick ? 'pointer' : undefined }}
-              >
-                {row.getVisibleCells().map((cell) => {
-                  const colId = cell.column.id
-                  const editing = isEditing(rowIndex, colId)
-                  const focused = isFocused(rowIndex, colId)
-                  const col = visibleColumns.find((c) => c.id === colId)
+            {bodyRows.length > 0 ? (
+              bodyRows.map((row, rowIndex) => (
+                <tr
+                  key={row.id}
+                  className="ge-body-row"
+                  aria-rowindex={rowIndex + 1}
+                  onClick={() => onRowClick?.(row.original)}
+                  style={{ cursor: onRowClick ? 'pointer' : undefined }}
+                >
+                  {row.getVisibleCells().map((cell) => {
+                    const colId = cell.column.id
+                    const editing = isEditing(rowIndex, colId)
+                    const focused = isFocused(rowIndex, colId)
+                    const col = visibleColumns.find((c) => c.id === colId)
 
-                  return (
-                    <td
-                      key={cell.id}
-                      className="ge-td"
-                      role="gridcell"
-                      aria-readonly={!col?.editable ? 'true' : undefined}
-                      aria-selected={editing || focused ? 'true' : undefined}
-                      onClick={() => handleCellClick(rowIndex, colId, col?.editable)}
-                      tabIndex={editing ? 0 : -1}
-                      style={{ position: 'relative' }}
-                    >
-                      {editing && col ? (
-                        <>
-                          <CellEditorScheduler
-                            column={col}
-                            value={rows[rowIndex]?.[colId]}
-                            row={(rows[rowIndex] ?? {}) as Record<string, unknown>}
-                            onChange={handleChange}
-                            onBlur={handleBlur}
-                            onCancel={handleCancel}
-                          />
-                          {validationError && (
-                            <span
-                              style={{
-                                color: 'red',
-                                fontSize: '0.75em',
-                                position: 'absolute',
-                                bottom: '-1.2em',
-                                left: 0,
-                                whiteSpace: 'nowrap',
-                              }}
-                            >
-                              {validationError}
-                            </span>
-                          )}
-                        </>
-                      ) : (
-                        flexRender(cell.column.columnDef.cell, cell.getContext())
-                      )}
-                    </td>
-                  )
-                })}
+                    return (
+                      <td
+                        key={cell.id}
+                        className="ge-td"
+                        role="gridcell"
+                        aria-readonly={!col?.editable ? 'true' : undefined}
+                        aria-selected={editing || focused ? 'true' : undefined}
+                        onClick={() => handleCellClick(rowIndex, colId, col?.editable)}
+                        tabIndex={editing ? 0 : -1}
+                        style={{ position: 'relative' }}
+                      >
+                        {editing && col ? (
+                          <>
+                            <CellEditorScheduler
+                              column={col}
+                              value={rows[rowIndex]?.[colId]}
+                              row={(rows[rowIndex] ?? {}) as Record<string, unknown>}
+                              onChange={handleChange}
+                              onBlur={handleBlur}
+                              onCancel={handleCancel}
+                            />
+                            {validationError && (
+                              <span
+                                style={{
+                                  color: 'red',
+                                  fontSize: '0.75em',
+                                  position: 'absolute',
+                                  bottom: '-1.2em',
+                                  left: 0,
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {validationError}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          flexRender(cell.column.columnDef.cell, cell.getContext())
+                        )}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td className="ge-empty-row" colSpan={visibleColumns.length}>
+                  {status.type === 'empty' ? (status.message ?? '暂无数据') : ''}
+                </td>
               </tr>
-            ))}
+            )}
           </tbody>
         </table>
         </div>

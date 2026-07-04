@@ -1,17 +1,85 @@
 import { useState, useMemo, useCallback } from 'react'
-import { TableView, type ColumnSchema } from '@hon/edgeloop/grid-engine'
+import {
+  TableView,
+  registerColumnType,
+  isColumnTypeRegistered,
+  type ColumnSchema,
+  type CellRenderer,
+  type CellFormatter,
+  type CellSorter,
+} from '@hon/edgeloop/grid-engine'
 import { mockTradeData, filterByMonth } from '../../data/trades'
 import type { TradeRecord } from '../../data/types'
+import { ToggleGroup, ToggleGroupItem } from '../../components/ui/toggle-group'
+
+const textSorter: CellSorter = (a, b) => String(a).localeCompare(String(b))
+
+if (!isColumnTypeRegistered('direction')) {
+  registerColumnType({
+    type: 'direction',
+    renderer: ((_value, row) => {
+      const v = row.side as string
+      return (
+        <span style={{
+          color: v === 'long' ? 'var(--brand)' : '#f59e0b',
+          fontWeight: 600,
+          fontSize: 13,
+        }}>
+          {v === 'long' ? '多' : '空'}
+        </span>
+      )
+    }) as CellRenderer,
+    editor: (({ value, onChange }) => (
+      <div style={{ padding: 4 }}>
+        <ToggleGroup type="single" value={String(value)} onValueChange={(v) => v && onChange(v)}>
+          <ToggleGroupItem value="long">多</ToggleGroupItem>
+          <ToggleGroupItem value="short">空</ToggleGroupItem>
+        </ToggleGroup>
+      </div>
+    )),
+    formatter: ((value) => value === 'long' ? '多' : '空') as CellFormatter,
+    sorter: textSorter,
+  })
+}
+
+if (!isColumnTypeRegistered('trade-time')) {
+  registerColumnType({
+    type: 'trade-time',
+    renderer: ((_value, row) => {
+      const d = row.date as string
+      const t = row.time as string
+      if (!d || !t) return ''
+      const [y, m, day] = d.split('-')
+      const entry = `${Number(y)}/${Number(m)}/${Number(day)} ${t}`
+      const exitDate = row.exitDate as string | undefined
+      const exitTime = row.exitTime as string | undefined
+      if (!exitDate || !exitTime) return `${entry} ↔ —`
+      if (exitDate === d) return `${entry} ↔ ${exitTime}`
+      const [, em, ed] = exitDate.split('-')
+      return `${entry} ↔ ${Number(em)}/${Number(ed)} ${exitTime}`
+    }) as CellRenderer,
+    editor: (({ value, onChange }) => (
+      <input
+        type="text"
+        value={String(value ?? '')}
+        onChange={(e) => onChange(e.target.value)}
+        style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 'inherit' }}
+      />
+    )),
+    formatter: ((value) => String(value ?? '')) as CellFormatter,
+    sorter: textSorter,
+  })
+}
 
 const columns: ColumnSchema[] = [
-  { id: 'time',   title: '时间',   type: 'text',      width: 100, sortable: true,
-    description: '交易执行时间' },
+  { id: 'time',   title: '时间',   type: 'trade-time', width: 180, sortable: true,
+    description: '开仓 ↔ 平仓时间范围' },
   { id: 'symbol', title: '品种',   type: 'symbol',    width: 130, sortable: true,
     description: '股票代码' },
   { id: 'name',   title: '名称',   type: 'text',      width: 100, sortable: true,
     description: '股票名称' },
   { id: 'side',   title: '方向',   type: 'direction', width: 80,  sortable: true,
-    description: '买入或卖出' },
+    description: '做多或做空' },
   { id: 'price',  title: '价格',   type: 'price',     width: 110, sortable: true, align: 'right',
     description: '成交价格（元）' },
   { id: 'qty',    title: '数量',   type: 'number',    width: 80,  sortable: true, align: 'right',

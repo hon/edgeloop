@@ -197,7 +197,7 @@
 .ge-table {
   border-collapse: collapse;
   table-layout: fixed;
-  width: 100%;
+  width: fit-content;
 }
 
 .ge-th {
@@ -230,4 +230,11 @@
 
 .ge-body-row:last-child .ge-td {
   border-bottom: none;
+}
+
+.ge-empty-row {
+  text-align: center;
+  padding: 16px;
+  color: var(--muted);
+  font-size: 0.85rem;
 }

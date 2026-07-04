@@ -451,3 +451,7 @@ export const ScanButton = ({ status }: Props) => {
 - 外部: [taste-skill](https://github.com/Leonxlnx/taste-skill) — Anti-slop 前端品味 skill
 
 > **注意**：本计划执行过程中，`architecture-overview.md` 的 §2.1 "各层职责"中 `shared/ui` 的描述可能需要同步更新——当前写道"禁止放入 app 专属样式"，应明确为"shared/ui 承载共享的设计系统令牌和通用组件，app 专属样式仍由各 app 管理"。
+
+### 10. 变更记录（2026-07-04）
+
+**taste-skill 内容合并入 DESIGN.md**：原 `.opencode/skills/taste-skill/SKILL.md` 的设计品味执行规则（间距系统、Z 轴分层、通用反模式、金融数据展示反模式、品牌色使用规则、引用优先级、设计参考查询）已全部合并至 `DESIGN.md`，形成单一设计约束源。taste-skill 文件及其目录已删除。所有外部引用更新为仅指向 `DESIGN.md`。

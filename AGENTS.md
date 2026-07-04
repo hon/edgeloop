@@ -31,6 +31,22 @@
 > **例外**：仅修改配置值（如 `.env`、`sync.config.json`）或文档的描述性调整不在此限。
 > 业务逻辑常量（如 `MAX_RETRIES = 10`）的修改仍属代码变更，需走完整流程。
 
+## UX/UI Skill 优先级
+
+项目有多个 UX/UI 相关 skill，**按以下顺序加载**，避免入口冲突：
+
+| 优先级 | 名称 | 何时使用 |
+|--------|------|----------|
+| **P0** | `DESIGN.md` | 任何 UI 工作前必读（项目设计系统 + 品味执行规则） |
+| **P1** | `frontend-design` | 需要设计方向、原则、流程时（前端设计入口） |
+| **P2** | `ui-ux-pro-max` | 需要行业设计参考、图表类型推荐、UX 最佳实践时（设计模式数据库，非替代 DESIGN.md） |
+| **P3** | `/frontend` 内置 perfection | 性能/Lighthouse/无障碍审计时 |
+| **P4** | `/frontend` 内置 ui-ux-db | 当 `ui-ux-pro-max` 查询无匹配时的回退 |
+
+> **不使用的 skill**：`design`、`design-system`、`brand`、`banner-design`、`slides` —— 这些是品牌营销相关能力（Logo/CIP/横幅/幻灯片），与 edgeloop 的前端 UI 开发无关。
+
+**前端技术栈**：React + shadcn/ui + Tailwind CSS + lucide-react。代码实现参考 `ui-styling` skill。
+
 ## 技术栈
 - 运行环境: Node.js
 - 包管理: pnpm (workspaces)

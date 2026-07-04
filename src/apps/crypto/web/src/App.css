@@ -223,6 +223,7 @@
   padding: 10px 12px;
   border-bottom: 1px solid var(--border);
   border-right: 1px solid var(--border);
+  overflow: hidden;
 }
 .ge-td:last-child {
   border-right: none;

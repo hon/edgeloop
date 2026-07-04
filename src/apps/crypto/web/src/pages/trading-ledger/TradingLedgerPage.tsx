@@ -170,7 +170,7 @@ const TradingLedgerPage = () => {
         />
 
         {/* 增加记录按钮 */}
-        <button className="w-full py-3 rounded-lg border border-dashed border-[var(--brand)] bg-[var(--brand-soft)] text-sm font-medium text-[var(--brand)] cursor-pointer hover:bg-[oklch(0.55_0.20_280_/0.2)] transition-all">
+        <button className="px-4 py-2 rounded-lg border border-[var(--brand)] bg-[var(--brand)] text-sm font-medium text-white cursor-pointer hover:opacity-90 transition-all">
           + 增加记录
         </button>
       </main>

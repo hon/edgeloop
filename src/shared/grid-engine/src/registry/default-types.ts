@@ -27,10 +27,12 @@ const textEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
   })
 
 /** 数字编辑器 — `<input type="number">` */
+const INPUT_CLS = 'h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50'
 const numberEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
   React.createElement('input', {
     type: 'number',
-    value: value ?? '',
+    className: INPUT_CLS,
+    defaultValue: value ?? '',
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(parseFloat(e.target.value as string)),
     onBlur,
     autoFocus,
@@ -41,7 +43,8 @@ const priceEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
   React.createElement('input', {
     type: 'number',
     step: '0.01',
-    value: value ?? '',
+    className: INPUT_CLS,
+    defaultValue: value ?? '',
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(parseFloat(e.target.value as string)),
     onBlur,
     autoFocus,

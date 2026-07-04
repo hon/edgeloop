@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react'
+import { CalendarIcon } from 'lucide-react'
 import {
   TableView,
   registerColumnType,
@@ -8,11 +9,118 @@ import {
   type CellFormatter,
   type CellSorter,
 } from '@hon/edgeloop/grid-engine'
+import { Popover, PopoverTrigger, PopoverContent, Calendar } from '@hon/edgeloop/shared-ui'
 import { mockTradeData, filterByMonth } from '../../data/trades'
 import type { TradeRecord } from '../../data/types'
 import { ToggleGroup, ToggleGroupItem } from '../../components/ui/toggle-group'
 
 const textSorter: CellSorter = (a, b) => String(a).localeCompare(String(b))
+
+if (!isColumnTypeRegistered('target-asset')) {
+  registerColumnType({
+    type: 'target-asset',
+    renderer: ((_value, row) => (
+      <div style={{ lineHeight: '1.4' }}>
+        <div>{row.name as string}</div>
+        <div style={{ fontSize: 11, color: 'var(--muted)', fontFamily: "'SF Mono','Fira Code',monospace" }}>
+          {row.symbol as string}
+        </div>
+      </div>
+    )) as CellRenderer,
+    editor: (({ value, onChange }) => (
+      <input
+        type="text"
+        defaultValue={String(value ?? '')}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"
+      />
+    )),
+    formatter: ((value, row) => `${row.name} ${row.symbol}`) as CellFormatter,
+    sorter: textSorter,
+  })
+}
+
+function TradeTimeEditor({
+  initEntryDate, initEntryTime, initExitDate, initExitTime, onChange,
+}: {
+  initEntryDate: string; initEntryTime: string
+  initExitDate?: string; initExitTime?: string
+  onChange: (v: unknown) => void
+}) {
+  const [ed, setEd] = useState(initEntryDate)
+  const [et, setEt] = useState(initEntryTime)
+  const [xd, setXd] = useState(initExitDate ?? '')
+  const [xt, setXt] = useState(initExitTime ?? '')
+
+  const commit = (updates: Record<string, string>) => {
+    const next = { date: ed, time: et, exitDate: xd, exitTime: xt, ...updates }
+    onChange(next)
+    if (updates.date !== undefined) setEd(updates.date)
+    if (updates.time !== undefined) setEt(updates.time)
+    if (updates.exitDate !== undefined) setXd(updates.exitDate)
+    if (updates.exitTime !== undefined) setXt(updates.exitTime)
+  }
+
+  const parseDate = (s: string) => s ? new Date(s + 'T00:00:00') : undefined
+  const fmtDate = (d: Date | undefined) => d
+    ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    : ''
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: 4 }}>
+      <div style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 13 }}>
+        <span style={{ color: 'var(--muted)', fontWeight: 500, width: 14 }}>开</span>
+        <Popover>
+          <PopoverTrigger asChild>
+            <button type="button"
+              className="flex items-center gap-1 h-7 px-2 rounded border border-[var(--border)] bg-transparent text-xs cursor-pointer hover:border-[var(--brand)] transition-colors min-w-[108px]"
+            >
+              <CalendarIcon size={13} />
+              {ed || '选择日期'}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={parseDate(ed)}
+              onSelect={(d) => commit({ date: fmtDate(d), time: et })}
+            />
+          </PopoverContent>
+        </Popover>
+        <input type="time" defaultValue={et.slice(0, 5)}
+          className="h-7 px-2 rounded border border-[var(--border)] bg-transparent text-xs outline-none focus:border-[var(--brand)] transition-colors"
+          style={{ width: 85, color: 'inherit' }}
+          onChange={(e) => commit({ date: ed, time: e.target.value + ':00' })}
+        />
+      </div>
+      <div style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 13 }}>
+        <span style={{ color: 'var(--muted)', fontWeight: 500, width: 14 }}>平</span>
+        <Popover>
+          <PopoverTrigger asChild>
+            <button type="button"
+              className="flex items-center gap-1 h-7 px-2 rounded border border-[var(--border)] bg-transparent text-xs cursor-pointer hover:border-[var(--brand)] transition-colors min-w-[108px]"
+            >
+              <CalendarIcon size={13} />
+              {xd || '选择日期'}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={parseDate(xd)}
+              onSelect={(d) => commit({ exitDate: fmtDate(d), exitTime: xt })}
+            />
+          </PopoverContent>
+        </Popover>
+        <input type="time" defaultValue={xt?.slice(0, 5)}
+          className="h-7 px-2 rounded border border-[var(--border)] bg-transparent text-xs outline-none focus:border-[var(--brand)] transition-colors"
+          style={{ width: 85, color: 'inherit' }}
+          onChange={(e) => commit({ exitDate: xd, exitTime: e.target.value + ':00' })}
+        />
+      </div>
+    </div>
+  )
+}
 
 if (!isColumnTypeRegistered('direction')) {
   registerColumnType({
@@ -31,7 +139,7 @@ if (!isColumnTypeRegistered('direction')) {
     }) as CellRenderer,
     editor: (({ value, onChange }) => (
       <div style={{ padding: 4 }}>
-        <ToggleGroup type="single" value={String(value)} onValueChange={(v) => v && onChange(v)}>
+        <ToggleGroup type="single" defaultValue={String(value ?? 'long')} onValueChange={(v) => v && onChange(v)}>
           <ToggleGroupItem value="long">多</ToggleGroupItem>
           <ToggleGroupItem value="short">空</ToggleGroupItem>
         </ToggleGroup>
@@ -49,48 +157,51 @@ if (!isColumnTypeRegistered('trade-time')) {
       const d = row.date as string
       const t = row.time as string
       if (!d || !t) return ''
-      const [y, m, day] = d.split('-')
-      const entry = `${Number(y)}/${Number(m)}/${Number(day)} ${t}`
-      const exitDate = row.exitDate as string | undefined
-      const exitTime = row.exitTime as string | undefined
-      if (!exitDate || !exitTime) return `${entry} ↔ —`
-      if (exitDate === d) return `${entry} ↔ ${exitTime}`
-      const [, em, ed] = exitDate.split('-')
-      return `${entry} ↔ ${Number(em)}/${Number(ed)} ${exitTime}`
+      const entry = `${d} ${t.slice(0, 5)}`
+      const xd = row.exitDate as string | undefined
+      const xt = row.exitTime as string | undefined
+      if (!xd || !xt) return entry
+      if (xd === d) return `${entry} ↔ ${xt.slice(0, 5)}`
+      return `${entry} ↔ ${xd} ${xt.slice(0, 5)}`
     }) as CellRenderer,
-    editor: (({ value, onChange }) => (
-      <input
-        type="text"
-        value={String(value ?? '')}
-        onChange={(e) => onChange(e.target.value)}
-        style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 'inherit' }}
-      />
-    )),
+    editor: (({ row, onChange }) => {
+      const initEntryDate = row.date as string
+      const initEntryTime = row.time as string
+      const initExitDate = row.exitDate as string | undefined
+      const initExitTime = row.exitTime as string | undefined
+      return (
+        <TradeTimeEditor
+          initEntryDate={initEntryDate}
+          initEntryTime={initEntryTime}
+          initExitDate={initExitDate}
+          initExitTime={initExitTime}
+          onChange={onChange}
+        />
+      )
+    }),
     formatter: ((value) => String(value ?? '')) as CellFormatter,
     sorter: textSorter,
   })
 }
 
 const columns: ColumnSchema[] = [
-  { id: 'time',   title: '时间',   type: 'trade-time', width: 180, sortable: true,
+  { id: 'time',   title: '时间',   type: 'trade-time', width: 240, sortable: true, editable: true,
     description: '开仓 ↔ 平仓时间范围' },
-  { id: 'symbol', title: '品种',   type: 'symbol',    width: 130, sortable: true,
-    description: '股票代码' },
-  { id: 'name',   title: '名称',   type: 'text',      width: 100, sortable: true,
-    description: '股票名称' },
-  { id: 'side',   title: '方向',   type: 'direction', width: 80,  sortable: true,
+  { id: 'target',  title: '标的',   type: 'target-asset', width: 150, sortable: true, editable: true,
+    description: '品种代码 · 名称' },
+  { id: 'side',   title: '方向',   type: 'direction', width: 80,  sortable: true, editable: true,
     description: '做多或做空' },
-  { id: 'price',  title: '价格',   type: 'price',     width: 110, sortable: true, align: 'right',
+  { id: 'price',  title: '价格',   type: 'price',     width: 110, sortable: true, align: 'right', editable: true,
     description: '成交价格（元）' },
-  { id: 'qty',    title: '数量',   type: 'number',    width: 80,  sortable: true, align: 'right',
+  { id: 'qty',    title: '数量',   type: 'number',    width: 80,  sortable: true, align: 'right', editable: true,
     description: '成交数量（股）' },
   { id: 'amount', title: '成交额', type: 'price',     width: 120, sortable: true, align: 'right',
     description: '成交总金额（元）' },
-  { id: 'fee',    title: '手续费', type: 'price',     width: 110, sortable: true, align: 'right',
+  { id: 'fee',    title: '手续费', type: 'price',     width: 110, sortable: true, align: 'right', editable: true,
     description: '交易产生的佣金和税费' },
-  { id: 'pnl',    title: '盈亏',   type: 'price',     width: 110, sortable: true, align: 'right',
+  { id: 'pnl',    title: '盈亏',   type: 'price',     width: 110, sortable: true, align: 'right', editable: true,
     description: '已实现盈亏，含手续费。正值盈利，负值亏损' },
-  { id: 'status', title: '状态',   type: 'tag',       width: 90,  sortable: true,
+  { id: 'status', title: '状态',   type: 'tag',       width: 90,  sortable: true, editable: true,
     description: 'open=持仓中 / closed=已平仓 / partial=部分平仓' },
 ]
 
@@ -105,12 +216,7 @@ function formatMonth(y: number, m: number): string {
 const TradingLedgerPage = () => {
   const [year, setYear] = useState(currentYear)
   const [month, setMonth] = useState(currentMonth)
-
-  // Filter data for the selected month
-  const filteredRows = useMemo(
-    () => filterByMonth(mockTradeData, year, month) as TradeRecord[],
-    [year, month],
-  )
+  const [rows, setRows] = useState(mockTradeData)
 
   const goPrev = useCallback(() => {
     if (month === 1) { setYear(y => y - 1); setMonth(12) }
@@ -121,6 +227,33 @@ const TradingLedgerPage = () => {
     if (month === 12) { setYear(y => y + 1); setMonth(1) }
     else setMonth(m => m + 1)
   }, [month])
+
+  const handleCellChange = useCallback((rowIndex: number, columnId: string, value: unknown) => {
+    setRows(prev => prev.map((r, i) => {
+      if (i !== rowIndex) return r
+      // 如果 value 是对象，展开到行中（用于多字段编辑器如 trade-time）
+      if (typeof value === 'object' && value !== null) return { ...r, ...value as Record<string, unknown> }
+      return { ...r, [columnId]: value }
+    }))
+  }, [])
+
+  const pad2 = (n: number) => String(n).padStart(2, '0')
+  const handleAddRecord = useCallback(() => {
+    const now = new Date()
+    setRows(prev => [...prev, {
+      time: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
+      date: `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`,
+      symbol: '', name: '',
+      side: 'long', price: 0, qty: 0, amount: 0, fee: 0, pnl: 0,
+      status: 'open' as const,
+    }])
+  }, [])
+
+  // Filter data for the selected month
+  const filteredRows = useMemo(
+    () => filterByMonth(rows, year, month) as TradeRecord[],
+    [rows, year, month],
+  )
 
   // For mock data, all is in 2026-06, so disable next beyond that
   const maxReached = year > 2026 || (year === 2026 && month >= 6)
@@ -165,12 +298,16 @@ const TradingLedgerPage = () => {
         <TableView<TradeRecord>
           rows={filteredRows}
           columns={columns}
+          onCellChange={handleCellChange}
           className="w-full"
           wrapperClassName="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden"
         />
 
         {/* 增加记录按钮 */}
-        <button className="px-4 py-2 rounded-lg border border-[var(--brand)] bg-[var(--brand)] text-sm font-medium text-white cursor-pointer hover:opacity-90 transition-all">
+        <button
+          onClick={handleAddRecord}
+          className="px-4 py-2 rounded-lg border border-[var(--brand)] bg-[var(--brand)] text-sm font-medium text-white cursor-pointer hover:opacity-90 transition-all"
+        >
           + 增加记录
         </button>
       </main>

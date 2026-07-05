@@ -4,7 +4,7 @@
 >
 > 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
 >
-> 最后更新: 2026-06-27（add-market-structure-v2：新增 CHoCH 锚定的市场结构 V2 规则）
+> 最后更新: 2026-07-05（add-strategy-management：新增策略 CRUD 后端服务 + 策略管理前端 UI）
 
 ---
 
@@ -75,6 +75,7 @@
 
 - `strategy-signal--strategy-runner/spec.md` — Strategy Runner 运行时框架（Continuous/One-shot 双模式、Indicator/Rule 分层）
 - `services--scanner/spec.md` — Scanner 共享服务层（HTTP API 服务，详见 `services--scanner/spec.md`）
+- `services--strategies--crud.md` — 策略 CRUD 后端服务（`openspec/changes/add-strategy-management/specs/`，Fastify + PG 增删改查）
 - `strategy-signal--strategy-runner--*` — 内置扫描规则实现（RSI、MACD、布林带、市场结构等，详见 `strategy-signal--strategy-runner--{name}/spec.md`）
 - `strategy-signal--strategy-runner--market-structure-v2` — CHoCH 锚定的市场结构 V2 检测规则（`openspec/changes/add-market-structure-v2/specs/`）
 - `strategy-signal--rules--*` — 内置扫描规则（已统一归入 strategy-runner）
@@ -109,6 +110,7 @@ Scanner 获取标的列表：
 |------|------|---------|
 | `src/strategy-signal/strategy-runner/` | 策略运行时框架 | `RunnerService`（Continuous 编排）、`runOneShot()`（一次性扫描）、`Strategy`/`Indicator`/`Rule` 接口 |
 | `src/services/scanner/server/` | Scanner 后端服务 | 扫描请求处理，通过 `runOneShot()` 消费 Runner 能力 |
+| `src/services/strategies/server/` | 策略 CRUD 后端服务 | GET/POST/PUT `/api/strategies`，PG `strategies` 表增删改查 |
 | `src/strategy-signal/rules/` | 7 条内置扫描规则 | 已统一归入 `strategy-runner/src/rules/builtin/` |
 
 ### 相关领域

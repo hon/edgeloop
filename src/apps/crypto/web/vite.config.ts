@@ -18,6 +18,10 @@ export default defineConfig({
     port: 5174,
     strictPort: true,
     proxy: {
+      '/api/strategies': {
+        target: 'http://localhost:3003',
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://localhost:3000',
         changeOrigin: true,

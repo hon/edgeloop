@@ -47,7 +47,39 @@ export const A_STOCK_COLUMNS = [
   'fetched_at',
 ]
 
-/** 建表 SQL（四张表） */
+/** exchanges 表全部字段名（snake_case，与建表 SQL 一致） */
+export const EXCHANGES_COLUMNS = [
+  'exchange_id',
+  'name',
+  'market_type',
+  'status',
+  'timezone',
+  'maker_fee',
+  'taker_fee',
+  'metadata',
+  'created_at',
+]
+
+/** market_sessions 表全部字段名（snake_case，与建表 SQL 一致） */
+export const MARKET_SESSIONS_COLUMNS = [
+  'session_id',
+  'exchange_id',
+  'session_type',
+  'open_time',
+  'close_time',
+  'days_mask',
+]
+
+/** market_calendar 表全部字段名（snake_case，与建表 SQL 一致） */
+export const MARKET_CALENDAR_COLUMNS = [
+  'id',
+  'market_type',
+  'date',
+  'is_open',
+  'note',
+]
+
+/** 建表 SQL（十张表） */
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS kline_crypto (
     exchange         VARCHAR NOT NULL,
@@ -136,6 +168,38 @@ CREATE TABLE IF NOT EXISTS pytdx_category (
     category_name   VARCHAR         NOT NULL,
     category_type   VARCHAR         NOT NULL DEFAULT 'industry',
     UNIQUE (instrument_id, category_name, category_type)
+);
+
+CREATE TABLE IF NOT EXISTS exchanges (
+    exchange_id  VARCHAR(32)   NOT NULL PRIMARY KEY,
+    name         VARCHAR(128)  NOT NULL,
+    market_type  VARCHAR(16)   NOT NULL CHECK (market_type IN ('crypto', 'stock', 'forex', 'futures')),
+    status       VARCHAR(16)   NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive', 'maintenance')),
+    timezone     VARCHAR(64)   NOT NULL DEFAULT 'UTC',
+    maker_fee    DECIMAL(6,4)  NOT NULL DEFAULT 0,
+    taker_fee    DECIMAL(6,4)  NOT NULL DEFAULT 0,
+    metadata     JSONB         NOT NULL DEFAULT '{}',
+    created_at   TIMESTAMPTZ   NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS market_sessions (
+    session_id    SERIAL       NOT NULL PRIMARY KEY,
+    exchange_id   VARCHAR(32)  NOT NULL REFERENCES exchanges(exchange_id),
+    session_type  VARCHAR(32)  NOT NULL
+        CHECK (session_type IN ('main', 'pre', 'after', 'night')),
+    open_time     TIME         NOT NULL,
+    close_time    TIME         NOT NULL,
+    days_mask     VARCHAR(32)  NOT NULL DEFAULT 'MON-SUN',
+    UNIQUE (exchange_id, session_type)
+);
+
+CREATE TABLE IF NOT EXISTS market_calendar (
+    id           SERIAL      NOT NULL PRIMARY KEY,
+    market_type  VARCHAR(16) NOT NULL,
+    date         DATE        NOT NULL,
+    is_open      BOOLEAN     NOT NULL,
+    note         TEXT,
+    UNIQUE (market_type, date)
 );
 `
 

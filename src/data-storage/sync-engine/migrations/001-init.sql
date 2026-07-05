@@ -134,3 +134,44 @@ CREATE TABLE IF NOT EXISTS pytdx_category (
     category_type   VARCHAR         NOT NULL DEFAULT 'industry',
     UNIQUE (instrument_id, category_name, category_type)
 );
+
+-- ============================================================
+-- 8. exchanges (普通表 — 交易所/交易商元信息)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS exchanges (
+    exchange_id  VARCHAR(32)   NOT NULL PRIMARY KEY,
+    name         VARCHAR(128)  NOT NULL,
+    market_type  VARCHAR(16)   NOT NULL CHECK (market_type IN ('crypto', 'stock', 'forex', 'futures')),
+    status       VARCHAR(16)   NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive', 'maintenance')),
+    timezone     VARCHAR(64)   NOT NULL DEFAULT 'UTC',
+    maker_fee    DECIMAL(6,4)  NOT NULL DEFAULT 0,
+    taker_fee    DECIMAL(6,4)  NOT NULL DEFAULT 0,
+    metadata     JSONB         NOT NULL DEFAULT '{}',
+    created_at   TIMESTAMPTZ   NOT NULL DEFAULT now()
+);
+
+-- ============================================================
+-- 9. market_sessions (普通表 — 交易时段)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS market_sessions (
+    session_id    SERIAL       NOT NULL PRIMARY KEY,
+    exchange_id   VARCHAR(32)  NOT NULL REFERENCES exchanges(exchange_id),
+    session_type  VARCHAR(32)  NOT NULL
+        CHECK (session_type IN ('main', 'pre', 'after', 'night')),
+    open_time     TIME         NOT NULL,
+    close_time    TIME         NOT NULL,
+    days_mask     VARCHAR(32)  NOT NULL DEFAULT 'MON-SUN',
+    UNIQUE (exchange_id, session_type)
+);
+
+-- ============================================================
+-- 10. market_calendar (普通表 — 交易日历)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS market_calendar (
+    id           SERIAL      NOT NULL PRIMARY KEY,
+    market_type  VARCHAR(16) NOT NULL,
+    date         DATE        NOT NULL,
+    is_open      BOOLEAN     NOT NULL,
+    note         TEXT,
+    UNIQUE (market_type, date)
+);

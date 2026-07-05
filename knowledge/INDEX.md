@@ -159,6 +159,7 @@ Scanner 获取标的列表：
 
 - `data-storage--sync-engine--*` — 同步引擎设计
 - `data-storage--sync-engine--db-driven-sync` — DB 驱动的同步状态（增量进度真相源从 `sync.state.json` 迁移到 PG，2026-06-23 归档）
+- `data-storage--market-exchange` — 交易所/交易时段/交易日历元信息表结构
 - `global/sync-engine-resilience.md` — 同步引擎容错设计
 - `global/data-pipeline-restructure.md` — 数据管道重构
 - `global/postgresql-timescaledb-migration.md` — PostgreSQL + TimescaleDB 迁移设计（✅ 全部完成）

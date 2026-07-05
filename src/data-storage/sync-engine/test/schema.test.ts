@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SCHEMA_SQL, CRYPTO_COLUMNS, A_STOCK_COLUMNS, parseExpectedSchema, type ExpectedTableDef, type CryptoKlineRow, type AKlineRow } from '../src/sink/schema'
+import { SCHEMA_SQL, CRYPTO_COLUMNS, A_STOCK_COLUMNS, EXCHANGES_COLUMNS, MARKET_SESSIONS_COLUMNS, MARKET_CALENDAR_COLUMNS, parseExpectedSchema, type ExpectedTableDef, type CryptoKlineRow, type AKlineRow } from '../src/sink/schema'
 
 describe('Schema 集中管理', () => {
   describe('SCHEMA_SQL', () => {
@@ -29,6 +29,18 @@ describe('Schema 集中管理', () => {
 
     it('包含 Layer 2 pytdx_category 建表语句', () => {
       expect(SCHEMA_SQL).toContain('CREATE TABLE IF NOT EXISTS pytdx_category')
+    })
+
+    it('包含 exchanges 建表语句', () => {
+      expect(SCHEMA_SQL).toContain('CREATE TABLE IF NOT EXISTS exchanges')
+    })
+
+    it('包含 market_sessions 建表语句', () => {
+      expect(SCHEMA_SQL).toContain('CREATE TABLE IF NOT EXISTS market_sessions')
+    })
+
+    it('包含 market_calendar 建表语句', () => {
+      expect(SCHEMA_SQL).toContain('CREATE TABLE IF NOT EXISTS market_calendar')
     })
 
     it('kline_a UNIQUE 约束包含 data_source', () => {
@@ -89,9 +101,9 @@ describe('Schema 集中管理', () => {
   })
 
   describe('parseExpectedSchema', () => {
-    it('解析 SCHEMA_SQL 返回 7 张表', () => {
+    it('解析 SCHEMA_SQL 返回 10 张表', () => {
       const tables = parseExpectedSchema(SCHEMA_SQL)
-      expect(tables.size).toBe(7)
+      expect(tables.size).toBe(10)
     })
 
     it('kline_a 列集合包含 data_source', () => {
@@ -134,6 +146,88 @@ describe('Schema 集中管理', () => {
       const tables = parseExpectedSchema(SCHEMA_SQL)
       const cols = tables.get('stock_info')?.columns
       expect(cols?.has('data_source')).toBe(true)
+    })
+
+    it('解析 exchanges 列集合', () => {
+      const tables = parseExpectedSchema(SCHEMA_SQL)
+      const cols = tables.get('exchanges')?.columns
+      expect(cols?.has('exchange_id')).toBe(true)
+      expect(cols?.has('market_type')).toBe(true)
+      expect(cols?.has('name')).toBe(true)
+      expect(cols?.has('timezone')).toBe(true)
+      expect(cols?.size).toBe(9)
+    })
+
+    it('解析 market_sessions 列集合和 UNIQUE 约束', () => {
+      const tables = parseExpectedSchema(SCHEMA_SQL)
+      const cols = tables.get('market_sessions')?.columns
+      expect(cols?.has('exchange_id')).toBe(true)
+      expect(cols?.has('session_type')).toBe(true)
+      const constraints = tables.get('market_sessions')?.uniqueConstraints ?? []
+      expect(constraints.length).toBeGreaterThan(0)
+      expect(constraints.some(c => c.sql.includes('exchange_id, session_type'))).toBe(true)
+    })
+
+    it('解析 market_calendar 列集合和 UNIQUE 约束', () => {
+      const tables = parseExpectedSchema(SCHEMA_SQL)
+      const cols = tables.get('market_calendar')?.columns
+      expect(cols?.has('market_type')).toBe(true)
+      expect(cols?.has('date')).toBe(true)
+      const constraints = tables.get('market_calendar')?.uniqueConstraints ?? []
+      expect(constraints.some(c => c.sql.includes('market_type, date'))).toBe(true)
+    })
+  })
+
+  describe('EXCHANGES_COLUMNS', () => {
+    it('包含 exchanges 全部字段名', () => {
+      expect(EXCHANGES_COLUMNS).toContain('exchange_id')
+      expect(EXCHANGES_COLUMNS).toContain('name')
+      expect(EXCHANGES_COLUMNS).toContain('market_type')
+      expect(EXCHANGES_COLUMNS).toContain('status')
+      expect(EXCHANGES_COLUMNS).toContain('timezone')
+      expect(EXCHANGES_COLUMNS).toContain('maker_fee')
+      expect(EXCHANGES_COLUMNS).toContain('taker_fee')
+      expect(EXCHANGES_COLUMNS).toContain('metadata')
+      expect(EXCHANGES_COLUMNS).toContain('created_at')
+    })
+
+    it('字段名与建表语句列名一致', () => {
+      for (const col of EXCHANGES_COLUMNS) {
+        expect(SCHEMA_SQL).toContain(col)
+      }
+    })
+  })
+
+  describe('MARKET_SESSIONS_COLUMNS', () => {
+    it('包含 market_sessions 全部字段名', () => {
+      expect(MARKET_SESSIONS_COLUMNS).toContain('session_id')
+      expect(MARKET_SESSIONS_COLUMNS).toContain('exchange_id')
+      expect(MARKET_SESSIONS_COLUMNS).toContain('session_type')
+      expect(MARKET_SESSIONS_COLUMNS).toContain('open_time')
+      expect(MARKET_SESSIONS_COLUMNS).toContain('close_time')
+      expect(MARKET_SESSIONS_COLUMNS).toContain('days_mask')
+    })
+
+    it('字段名与建表语句列名一致', () => {
+      for (const col of MARKET_SESSIONS_COLUMNS) {
+        expect(SCHEMA_SQL).toContain(col)
+      }
+    })
+  })
+
+  describe('MARKET_CALENDAR_COLUMNS', () => {
+    it('包含 market_calendar 全部字段名', () => {
+      expect(MARKET_CALENDAR_COLUMNS).toContain('id')
+      expect(MARKET_CALENDAR_COLUMNS).toContain('market_type')
+      expect(MARKET_CALENDAR_COLUMNS).toContain('date')
+      expect(MARKET_CALENDAR_COLUMNS).toContain('is_open')
+      expect(MARKET_CALENDAR_COLUMNS).toContain('note')
+    })
+
+    it('字段名与建表语句列名一致', () => {
+      for (const col of MARKET_CALENDAR_COLUMNS) {
+        expect(SCHEMA_SQL).toContain(col)
+      }
     })
   })
 

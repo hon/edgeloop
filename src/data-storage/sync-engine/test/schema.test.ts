@@ -185,6 +185,7 @@ describe('Schema 集中管理', () => {
       const tables = parseExpectedSchema(SCHEMA_SQL)
       const cols = tables.get('strategies')?.columns
       expect(cols?.has('strategy_id')).toBe(true)
+      expect(cols?.has('user_id')).toBe(true)
       expect(cols?.has('name')).toBe(true)
       expect(cols?.has('market_type')).toBe(true)
       expect(cols?.has('symbols')).toBe(true)
@@ -193,7 +194,7 @@ describe('Schema 集中管理', () => {
       expect(cols?.has('status')).toBe(true)
       expect(cols?.has('created_at')).toBe(true)
       expect(cols?.has('updated_at')).toBe(true)
-      expect(cols?.size).toBe(10)
+      expect(cols?.size).toBe(11)
     })
   })
 
@@ -253,6 +254,7 @@ describe('Schema 集中管理', () => {
   describe('STRATEGIES_COLUMNS', () => {
     it('包含 strategies 全部字段名', () => {
       expect(STRATEGIES_COLUMNS).toContain('strategy_id')
+      expect(STRATEGIES_COLUMNS).toContain('user_id')
       expect(STRATEGIES_COLUMNS).toContain('name')
       expect(STRATEGIES_COLUMNS).toContain('description')
       expect(STRATEGIES_COLUMNS).toContain('market_type')

@@ -181,6 +181,7 @@ CREATE TABLE IF NOT EXISTS market_calendar (
 -- ============================================================
 CREATE TABLE IF NOT EXISTS strategies (
     strategy_id      VARCHAR(128) NOT NULL PRIMARY KEY,
+    user_id          UUID         NOT NULL REFERENCES users(id),
     name             VARCHAR(256) NOT NULL,
     description      TEXT,
     market_type      VARCHAR(16)  NOT NULL CHECK (market_type IN ('crypto', 'stock', 'forex', 'futures')),

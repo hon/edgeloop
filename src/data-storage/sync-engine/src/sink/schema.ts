@@ -82,6 +82,7 @@ export const MARKET_CALENDAR_COLUMNS = [
 /** strategies 表全部字段名（snake_case，与建表 SQL 一致） */
 export const STRATEGIES_COLUMNS = [
   'strategy_id',
+  'user_id',
   'name',
   'description',
   'market_type',
@@ -218,6 +219,7 @@ CREATE TABLE IF NOT EXISTS market_calendar (
 
 CREATE TABLE IF NOT EXISTS strategies (
     strategy_id      VARCHAR(128) NOT NULL PRIMARY KEY,
+    user_id          UUID NOT NULL REFERENCES users(id),
     name             VARCHAR(256) NOT NULL,
     description      TEXT,
     market_type      VARCHAR(16) NOT NULL CHECK (market_type IN ('crypto', 'stock', 'forex', 'futures')),
@@ -368,6 +370,8 @@ export interface AKlineRow {
 export interface StrategyRow {
   /** 策略业务标识，对应 Strategy.id */
   strategyId: string
+  /** 所属用户 ID */
+  userId: string
   /** 策略名称 */
   name: string
   /** 策略描述 */

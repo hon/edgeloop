@@ -79,7 +79,21 @@ export const MARKET_CALENDAR_COLUMNS = [
   'note',
 ]
 
-/** 建表 SQL（十张表） */
+/** strategies 表全部字段名（snake_case，与建表 SQL 一致） */
+export const STRATEGIES_COLUMNS = [
+  'strategy_id',
+  'name',
+  'description',
+  'market_type',
+  'symbols',
+  'required_symbols',
+  'config',
+  'status',
+  'created_at',
+  'updated_at',
+]
+
+/** 建表 SQL（十一张表） */
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS kline_crypto (
     exchange         VARCHAR NOT NULL,
@@ -200,6 +214,19 @@ CREATE TABLE IF NOT EXISTS market_calendar (
     is_open      BOOLEAN     NOT NULL,
     note         TEXT,
     UNIQUE (market_type, date)
+);
+
+CREATE TABLE IF NOT EXISTS strategies (
+    strategy_id      VARCHAR(128) NOT NULL PRIMARY KEY,
+    name             VARCHAR(256) NOT NULL,
+    description      TEXT,
+    market_type      VARCHAR(16) NOT NULL CHECK (market_type IN ('crypto', 'stock', 'forex', 'futures')),
+    symbols          JSONB NOT NULL DEFAULT '[]',
+    required_symbols VARCHAR(8) NOT NULL DEFAULT 'single' CHECK (required_symbols IN ('single', 'multi')),
+    config           JSONB NOT NULL DEFAULT '{}',
+    status           VARCHAR(16) NOT NULL DEFAULT 'inactive' CHECK (status IN ('active', 'inactive', 'draft')),
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 `
 
@@ -331,4 +358,32 @@ export interface AKlineRow {
   turnoverRate: number | null
   /** 交易天数 */
   tradeDays: number | null
+}
+
+/**
+ * 策略元数据行结构。
+ *
+ * 对应 `strategies` 表的一行，包含策略标识、名称、描述、市场类型、标的、配置等字段。
+ */
+export interface StrategyRow {
+  /** 策略业务标识，对应 Strategy.id */
+  strategyId: string
+  /** 策略名称 */
+  name: string
+  /** 策略描述 */
+  description: string | null
+  /** 市场类型 */
+  marketType: string
+  /** 关联标的数组 */
+  symbols: string[]
+  /** 必要标的数量约束（single / multi） */
+  requiredSymbols: string
+  /** 策略配置参数 */
+  config: Record<string, unknown>
+  /** 策略状态 */
+  status: string
+  /** 创建时间 */
+  createdAt: string
+  /** 更新时间 */
+  updatedAt: string
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SCHEMA_SQL, CRYPTO_COLUMNS, A_STOCK_COLUMNS, EXCHANGES_COLUMNS, MARKET_SESSIONS_COLUMNS, MARKET_CALENDAR_COLUMNS, parseExpectedSchema, type ExpectedTableDef, type CryptoKlineRow, type AKlineRow } from '../src/sink/schema'
+import { SCHEMA_SQL, CRYPTO_COLUMNS, A_STOCK_COLUMNS, EXCHANGES_COLUMNS, MARKET_SESSIONS_COLUMNS, MARKET_CALENDAR_COLUMNS, STRATEGIES_COLUMNS, parseExpectedSchema, type ExpectedTableDef, type CryptoKlineRow, type AKlineRow, type StrategyRow } from '../src/sink/schema'
 
 describe('Schema 集中管理', () => {
   describe('SCHEMA_SQL', () => {
@@ -41,6 +41,10 @@ describe('Schema 集中管理', () => {
 
     it('包含 market_calendar 建表语句', () => {
       expect(SCHEMA_SQL).toContain('CREATE TABLE IF NOT EXISTS market_calendar')
+    })
+
+    it('包含 strategies 建表语句', () => {
+      expect(SCHEMA_SQL).toContain('CREATE TABLE IF NOT EXISTS strategies')
     })
 
     it('kline_a UNIQUE 约束包含 data_source', () => {
@@ -101,9 +105,9 @@ describe('Schema 集中管理', () => {
   })
 
   describe('parseExpectedSchema', () => {
-    it('解析 SCHEMA_SQL 返回 10 张表', () => {
+    it('解析 SCHEMA_SQL 返回 11 张表', () => {
       const tables = parseExpectedSchema(SCHEMA_SQL)
-      expect(tables.size).toBe(10)
+      expect(tables.size).toBe(11)
     })
 
     it('kline_a 列集合包含 data_source', () => {
@@ -176,6 +180,21 @@ describe('Schema 集中管理', () => {
       const constraints = tables.get('market_calendar')?.uniqueConstraints ?? []
       expect(constraints.some(c => c.sql.includes('market_type, date'))).toBe(true)
     })
+
+    it('解析 strategies 列集合和 PRIMARY KEY', () => {
+      const tables = parseExpectedSchema(SCHEMA_SQL)
+      const cols = tables.get('strategies')?.columns
+      expect(cols?.has('strategy_id')).toBe(true)
+      expect(cols?.has('name')).toBe(true)
+      expect(cols?.has('market_type')).toBe(true)
+      expect(cols?.has('symbols')).toBe(true)
+      expect(cols?.has('required_symbols')).toBe(true)
+      expect(cols?.has('config')).toBe(true)
+      expect(cols?.has('status')).toBe(true)
+      expect(cols?.has('created_at')).toBe(true)
+      expect(cols?.has('updated_at')).toBe(true)
+      expect(cols?.size).toBe(10)
+    })
   })
 
   describe('EXCHANGES_COLUMNS', () => {
@@ -231,6 +250,27 @@ describe('Schema 集中管理', () => {
     })
   })
 
+  describe('STRATEGIES_COLUMNS', () => {
+    it('包含 strategies 全部字段名', () => {
+      expect(STRATEGIES_COLUMNS).toContain('strategy_id')
+      expect(STRATEGIES_COLUMNS).toContain('name')
+      expect(STRATEGIES_COLUMNS).toContain('description')
+      expect(STRATEGIES_COLUMNS).toContain('market_type')
+      expect(STRATEGIES_COLUMNS).toContain('symbols')
+      expect(STRATEGIES_COLUMNS).toContain('required_symbols')
+      expect(STRATEGIES_COLUMNS).toContain('config')
+      expect(STRATEGIES_COLUMNS).toContain('status')
+      expect(STRATEGIES_COLUMNS).toContain('created_at')
+      expect(STRATEGIES_COLUMNS).toContain('updated_at')
+    })
+
+    it('字段名与建表语句列名一致', () => {
+      for (const col of STRATEGIES_COLUMNS) {
+        expect(SCHEMA_SQL).toContain(col)
+      }
+    })
+  })
+
   describe('CryptoKlineRow 与 AKlineRow 类型', () => {
     it('CryptoKlineRow 类型可被引用', () => {
       // 类型检查 — 编译时验证
@@ -273,6 +313,24 @@ describe('Schema 集中管理', () => {
       }
       expect(row.instrumentId).toBe('600519')
       expect(row.dataSource).toBe('TICKFLOW')
+    })
+
+    it('StrategyRow 类型可被引用', () => {
+      const row: StrategyRow = {
+        strategyId: 'bollinger-reversal',
+        name: '布林带反转策略',
+        description: '基于布林带上下轨的超卖超买反转策略',
+        marketType: 'crypto',
+        symbols: ['BTC-USDT', 'ETH-USDT'],
+        requiredSymbols: 'multi',
+        config: { period: 20, stdDev: 2 },
+        status: 'active',
+        createdAt: '2026-07-05T00:00:00Z',
+        updatedAt: '2026-07-05T00:00:00Z',
+      }
+      expect(row.strategyId).toBe('bollinger-reversal')
+      expect(row.name).toBe('布林带反转策略')
+      expect(row.requiredSymbols).toBe('multi')
     })
   })
 })

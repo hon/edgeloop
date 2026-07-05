@@ -175,3 +175,19 @@ CREATE TABLE IF NOT EXISTS market_calendar (
     note         TEXT,
     UNIQUE (market_type, date)
 );
+
+-- ============================================================
+-- 11. strategies (普通表 — 策略元信息)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS strategies (
+    strategy_id      VARCHAR(128) NOT NULL PRIMARY KEY,
+    name             VARCHAR(256) NOT NULL,
+    description      TEXT,
+    market_type      VARCHAR(16)  NOT NULL CHECK (market_type IN ('crypto', 'stock', 'forex', 'futures')),
+    symbols          JSONB        NOT NULL DEFAULT '[]',
+    required_symbols VARCHAR(8)   NOT NULL DEFAULT 'single' CHECK (required_symbols IN ('single', 'multi')),
+    config           JSONB        NOT NULL DEFAULT '{}',
+    status           VARCHAR(16)  NOT NULL DEFAULT 'inactive' CHECK (status IN ('active', 'inactive', 'draft')),
+    created_at       TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_at       TIMESTAMPTZ  NOT NULL DEFAULT now()
+);

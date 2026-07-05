@@ -152,6 +152,7 @@ edgeloop/
 │   │
 │   ├── services/                         # 共享后端服务（市场无关，被所有市场共用）
 │   │   ├── scanner/               ✅ 多市场扫描后端服务（从 apps/scanner 迁入，代码不变）
+│   │   ├── strategies/            ✅ 策略 CRUD 后端服务（GET/POST/PUT /api/strategies）
 │   │   ├── premarket-scoring/     📋 盘前综合评分（规划）
 │   │   ├── trade-journal/         📋 交易记录复盘（规划）
 │   │   └── live-trading/          📋 实盘交易执行（规划）

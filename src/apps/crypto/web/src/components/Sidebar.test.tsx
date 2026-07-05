@@ -21,6 +21,7 @@ describe('Sidebar', () => {
     expect(linkByName('首页')).toBeInTheDocument()
     expect(linkByName('扫描器')).toBeInTheDocument()
     expect(screen.getByText('交易记录')).toBeInTheDocument()
+    expect(screen.getByText('策略管理')).toBeInTheDocument()
   })
 
   it('首页路径高亮首页', () => {
@@ -43,11 +44,23 @@ describe('Sidebar', () => {
     renderSidebar('/')
     expect(screen.queryByText('新增')).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByText('▶'))
+    // 点击"交易记录"的箭头（第二个 ▶）
+    const arrows = screen.getAllByText('▶')
+    await userEvent.click(arrows[1])
     expect(screen.getByText('新增')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByText('▶'))
+    await userEvent.click(arrows[1])
     expect(screen.queryByText('新增')).not.toBeInTheDocument()
+  })
+
+  it('策略管理路径高亮父菜单', () => {
+    renderSidebar('/strategies')
+    expect(screen.getByText('策略管理')).toBeInTheDocument()
+  })
+
+  it('创建策略子路径默认展开策略管理', () => {
+    renderSidebar('/strategies/create')
+    expect(screen.getByText('添加策略')).toBeInTheDocument()
   })
 
   it('父菜单文本链接到交易记录页面', () => {

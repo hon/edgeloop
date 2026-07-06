@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { createStrategy } from './strategies-api'
+import RichEditor from '../../components/RichEditor'
 
 const statusOptions = [
   { value: 'draft', label: '草稿' },
@@ -11,7 +12,7 @@ const statusOptions = [
 const StrategyCreatePage = () => {
   const navigate = useNavigate()
   const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
+  const [detailDescription, setDetailDescription] = useState('')
   const [status, setStatus] = useState('draft')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -25,7 +26,7 @@ const StrategyCreatePage = () => {
     setError(null)
     setSubmitting(true)
     try {
-      await createStrategy({ name: name.trim(), description: description.trim() || undefined, status })
+      await createStrategy({ name: name.trim(), detail_description: detailDescription.trim() || undefined, status })
       navigate('/strategies')
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : '创建失败')
@@ -40,7 +41,7 @@ const StrategyCreatePage = () => {
         <h1>添加策略</h1>
       </header>
       <main className="app-main">
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 max-w-[640px]">
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 w-full">
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-[var(--foreground)]">
@@ -56,14 +57,8 @@ const StrategyCreatePage = () => {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-[var(--foreground)]">描述</label>
-              <textarea
-                value={description}
-                onChange={e => setDescription(e.target.value)}
-                placeholder="策略描述（可选）"
-                rows={3}
-                className="px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none resize-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all"
-              />
+              <label className="text-sm font-medium text-[var(--foreground)]">详细说明</label>
+              <RichEditor value={detailDescription} onChange={setDetailDescription} />
             </div>
 
             <div className="flex flex-col gap-1.5">

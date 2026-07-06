@@ -63,19 +63,19 @@ const StrategyListPage = () => {
       </header>
       <main className="app-main">
         {strategies.length === 0 ? (
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+          <div className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
             <p className="text-[var(--muted)] mb-4">暂无策略</p>
             <Link to="/strategies/create" className="px-4 py-2 rounded bg-[oklch(0.55_0.25_280)] text-white text-sm no-underline">
               添加第一个策略
             </Link>
           </div>
         ) : (
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+          <div className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--border)] text-left">
                   <th className="px-4 py-3 font-semibold text-[var(--muted)] text-[11px] uppercase tracking-[0.05em]">名称</th>
-                  <th className="px-4 py-3 font-semibold text-[var(--muted)] text-[11px] uppercase tracking-[0.05em]">描述</th>
+                  <th className="px-4 py-3 font-semibold text-[var(--muted)] text-[11px] uppercase tracking-[0.05em]">详细说明</th>
                   <th className="px-4 py-3 font-semibold text-[var(--muted)] text-[11px] uppercase tracking-[0.05em]">状态</th>
                   <th className="px-4 py-3 font-semibold text-[var(--muted)] text-[11px] uppercase tracking-[0.05em]">操作</th>
                 </tr>
@@ -84,7 +84,7 @@ const StrategyListPage = () => {
                 {strategies.map(s => (
                   <tr key={s.strategy_id} className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--bg)] transition-colors">
                     <td className="px-4 py-3 font-medium">{s.name}</td>
-                    <td className="px-4 py-3 text-[var(--muted)]">{s.description || '—'}</td>
+                    <td className="px-4 py-3 text-[var(--muted)]">{s.detail_description ? s.detail_description.slice(0, 60) : '—'}</td>
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center gap-1.5 text-xs">
                         <span className={`w-1.5 h-1.5 rounded-full ${statusColors[s.status] || statusColors.draft}`} />

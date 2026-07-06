@@ -13,14 +13,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { label: '首页', path: '/' },
-  {
-    label: '策略管理',
-    path: '/strategies',
-    children: [
-      { label: '添加策略', path: '/strategies/create' },
-      { label: '编辑策略', path: '/strategies' },
-    ],
-  },
+    { label: '策略管理', path: '/strategies' },
   { label: '扫描器', path: '/scanner' },
   {
     label: '交易记录',

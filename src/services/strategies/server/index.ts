@@ -33,7 +33,7 @@ const sql = postgres(DATABASE_URL)
 interface Strategy {
   strategy_id: string
   name: string
-  description: string | null
+  detail_description: string | null
   market_type: string
   status: string
   created_at: number
@@ -57,7 +57,7 @@ async function main() {
   // ── 策略列表 ──
   app.get('/api/strategies', async () => {
     const rows = await sql<Strategy[]>`
-      SELECT strategy_id, name, description, market_type, status,
+      SELECT strategy_id, name, detail_description, market_type, status,
              extract(epoch from created_at)::bigint * 1000 as created_at,
              extract(epoch from updated_at)::bigint * 1000 as updated_at
       FROM strategies
@@ -67,8 +67,8 @@ async function main() {
   })
 
   // ── 创建策略 ──
-  app.post<{ Body: { name: string; description?: string; status?: string } }>('/api/strategies', async (request, reply) => {
-    const { name, description, status } = request.body
+  app.post<{ Body: { name: string; detail_description?: string; status?: string } }>('/api/strategies', async (request, reply) => {
+    const { name, detail_description, status } = request.body
     if (!name || typeof name !== 'string' || !name.trim()) {
       return reply.status(400).send({ error: 'name 为必填字段' })
     }
@@ -77,9 +77,9 @@ async function main() {
 
     const strategyId = `strat_${crypto.randomUUID()}`
     const rows = await sql<Strategy[]>`
-      INSERT INTO strategies (strategy_id, user_id, name, description, market_type, status)
-      VALUES (${strategyId}, ${DEFAULT_USER_ID}, ${name.trim()}, ${description?.trim() ?? null}, 'crypto', ${finalStatus})
-      RETURNING strategy_id, name, description, market_type, status,
+      INSERT INTO strategies (strategy_id, user_id, name, detail_description, market_type, status)
+      VALUES (${strategyId}, ${DEFAULT_USER_ID}, ${name.trim()}, ${detail_description?.trim() ?? null}, 'crypto', ${finalStatus})
+      RETURNING strategy_id, name, detail_description, market_type, status,
                 extract(epoch from created_at)::bigint * 1000 as created_at,
                 extract(epoch from updated_at)::bigint * 1000 as updated_at
     `
@@ -89,7 +89,7 @@ async function main() {
   // ── 策略详情 ──
   app.get<{ Params: { id: string } }>('/api/strategies/:id', async (request, reply) => {
     const rows = await sql<Strategy[]>`
-      SELECT strategy_id, name, description, market_type, status,
+      SELECT strategy_id, name, detail_description, market_type, status,
              extract(epoch from created_at)::bigint * 1000 as created_at,
              extract(epoch from updated_at)::bigint * 1000 as updated_at
       FROM strategies
@@ -100,23 +100,23 @@ async function main() {
   })
 
   // ── 更新策略 ──
-  app.put<{ Params: { id: string }; Body: { name?: string; description?: string; status?: string } }>(
+  app.put<{ Params: { id: string }; Body: { name?: string; detail_description?: string; status?: string } }>(
     '/api/strategies/:id', async (request, reply) => {
       const existing = await sql`SELECT strategy_id FROM strategies WHERE strategy_id = ${request.params.id}`
       if (existing.length === 0) return reply.status(404).send({ error: '策略不存在' })
 
-      const { name, description, status } = request.body
+      const { name, detail_description, status } = request.body
       const validStatus = ['active', 'inactive', 'draft']
 
       const rows = await sql<Strategy[]>`
         UPDATE strategies SET
-          name        = COALESCE(${name?.trim() ?? null}, name),
-          description = COALESCE(${description?.trim() ?? null}, description),
-          status      = CASE WHEN ${status != null} AND ${status} IN (${validStatus[0]}, ${validStatus[1]}, ${validStatus[2]})
-                          THEN ${status} ELSE status END,
-          updated_at  = now()
+          name               = COALESCE(${name?.trim() ?? null}, name),
+          detail_description = COALESCE(${detail_description?.trim() ?? null}, detail_description),
+          status             = CASE WHEN ${status != null} AND ${status} IN (${validStatus[0]}, ${validStatus[1]}, ${validStatus[2]})
+                                THEN ${status} ELSE status END,
+          updated_at         = now()
         WHERE strategy_id = ${request.params.id}
-        RETURNING strategy_id, name, description, market_type, status,
+        RETURNING strategy_id, name, detail_description, market_type, status,
                   extract(epoch from created_at)::bigint * 1000 as created_at,
                   extract(epoch from updated_at)::bigint * 1000 as updated_at
       `

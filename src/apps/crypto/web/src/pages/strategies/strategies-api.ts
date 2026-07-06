@@ -2,7 +2,7 @@
 export interface Strategy {
   strategy_id: string
   name: string
-  description: string | null
+  detail_description: string | null
   market_type: string
   status: 'active' | 'inactive' | 'draft'
   created_at: number
@@ -19,7 +19,7 @@ export async function fetchStrategies(): Promise<Strategy[]> {
 }
 
 /** 创建策略 */
-export async function createStrategy(data: { name: string; description?: string; status?: string }): Promise<Strategy> {
+export async function createStrategy(data: { name: string; detail_description?: string; status?: string }): Promise<Strategy> {
   const res = await fetch(BASE, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -43,7 +43,7 @@ export async function fetchStrategy(id: string): Promise<Strategy> {
 }
 
 /** 更新策略 */
-export async function updateStrategy(id: string, data: { name?: string; description?: string; status?: string }): Promise<Strategy> {
+export async function updateStrategy(id: string, data: { name?: string; detail_description?: string; status?: string }): Promise<Strategy> {
   const res = await fetch(`${BASE}/${encodeURIComponent(id)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },

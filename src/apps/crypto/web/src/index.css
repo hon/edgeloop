@@ -48,6 +48,11 @@
 .gap-x-4 { column-gap: calc(var(--spacing) * 4); }
 .gap-y-1\.5 { row-gap: calc(var(--spacing) * 1.5); }
 .mb-2 { margin-bottom: calc(var(--spacing) * 2); }
+.pl-5 { padding-left: calc(var(--spacing) * 5); }
+.list-disc { list-style-type: disc; }
+.list-decimal { list-style-type: decimal; }
+/* 隐藏仅包含子列表的空 <li> 的标记（Tab 缩进后会有此结构） */
+li:has(> ul:only-child, > ol:only-child) { list-style: none; }
 .mt-3 { margin-top: calc(var(--spacing) * 3); }
 .mt-4 { margin-top: calc(var(--spacing) * 4); }
 .pt-2 { padding-top: calc(var(--spacing) * 2); }

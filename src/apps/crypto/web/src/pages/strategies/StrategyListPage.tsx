@@ -1,5 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  TableView,
+  registerColumnType,
+  isColumnTypeRegistered,
+  type ColumnSchema,
+  type CellRenderer,
+  type CellFormatter,
+} from '@hon/edgeloop/grid-engine'
 import { fetchStrategies, type Strategy } from './strategies-api'
 
 /** 状态标签配色 */
@@ -26,6 +34,52 @@ const StrategyListPage = () => {
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false))
   }, [])
+
+  if (!isColumnTypeRegistered('strategy-status')) {
+    registerColumnType({
+      type: 'strategy-status',
+      renderer: ((_value, row) => {
+        const status = row.status as string
+        return (
+          <span className="inline-flex items-center gap-1.5 text-xs">
+            <span className={`w-1.5 h-1.5 rounded-full ${statusColors[status] || statusColors.draft}`} />
+            {statusLabels[status] || status}
+          </span>
+        )
+      }) as CellRenderer,
+      editor: () => null,
+      formatter: ((value) => statusLabels[value as string] || String(value)) as CellFormatter,
+    })
+  }
+
+  if (!isColumnTypeRegistered('strategy-actions')) {
+    registerColumnType({
+      type: 'strategy-actions',
+      renderer: ((_value, row) => {
+        const id = row.strategy_id as string
+        return (
+          <Link to={`/strategies/${id}/edit`} className="text-[oklch(0.55_0.25_280)] hover:underline text-xs">编辑</Link>
+        )
+      }) as CellRenderer,
+      editor: () => null,
+      formatter: (() => '') as CellFormatter,
+    })
+  }
+
+  const enrichedStrategies = useMemo(() =>
+    strategies.map(s => ({
+      ...s,
+      _displayDescription: s.detail_description ? s.detail_description.slice(0, 60) : '—',
+    })),
+    [strategies],
+  )
+
+  const columns: ColumnSchema[] = [
+    { id: 'name', title: '名称', type: 'text', width: 180, sortable: true },
+    { id: '_displayDescription', title: '详细说明', type: 'text', width: 300 },
+    { id: 'status', title: '状态', type: 'strategy-status', width: 120, sortable: true },
+    { id: 'actions', title: '操作', type: 'strategy-actions', width: 80, sortable: false, filterable: false },
+  ]
 
   if (loading) {
     return (
@@ -62,7 +116,7 @@ const StrategyListPage = () => {
         </div>
       </header>
       <main className="app-main">
-        {strategies.length === 0 ? (
+        {enrichedStrategies.length === 0 ? (
           <div className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
             <p className="text-[var(--muted)] mb-4">暂无策略</p>
             <Link to="/strategies/create" className="px-4 py-2 rounded bg-[oklch(0.55_0.25_280)] text-white text-sm no-underline">
@@ -70,37 +124,11 @@ const StrategyListPage = () => {
             </Link>
           </div>
         ) : (
-          <div className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-[var(--border)] text-left">
-                  <th className="px-4 py-3 font-semibold text-[var(--muted)] text-[11px] uppercase tracking-[0.05em]">名称</th>
-                  <th className="px-4 py-3 font-semibold text-[var(--muted)] text-[11px] uppercase tracking-[0.05em]">详细说明</th>
-                  <th className="px-4 py-3 font-semibold text-[var(--muted)] text-[11px] uppercase tracking-[0.05em]">状态</th>
-                  <th className="px-4 py-3 font-semibold text-[var(--muted)] text-[11px] uppercase tracking-[0.05em]">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {strategies.map(s => (
-                  <tr key={s.strategy_id} className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--bg)] transition-colors">
-                    <td className="px-4 py-3 font-medium">{s.name}</td>
-                    <td className="px-4 py-3 text-[var(--muted)]">{s.detail_description ? s.detail_description.slice(0, 60) : '—'}</td>
-                    <td className="px-4 py-3">
-                      <span className="inline-flex items-center gap-1.5 text-xs">
-                        <span className={`w-1.5 h-1.5 rounded-full ${statusColors[s.status] || statusColors.draft}`} />
-                        {statusLabels[s.status] || s.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link to={`/strategies/${s.strategy_id}/edit`} className="text-[oklch(0.55_0.25_280)] hover:underline text-xs">
-                        编辑
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <TableView<Strategy>
+            rows={enrichedStrategies}
+            columns={columns}
+            className="w-full"
+          />
         )}
       </main>
     </div>

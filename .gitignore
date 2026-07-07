@@ -16,9 +16,8 @@ coverage/
 build/
 .next/
 
-# bug 截图
-screenshots/
-screenshot/
+# 临时文件
+_temp/
 
 # 本地市场数据 — DuckDB 数据库和同步状态
 

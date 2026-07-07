@@ -7,6 +7,8 @@ export interface Strategy {
   status: 'active' | 'inactive' | 'draft'
   created_at: number
   updated_at: number
+  /** 允许索引访问（grid-engine TableView 需要 Record<string, unknown>） */
+  [key: string]: unknown
 }
 
 const BASE = '/api/strategies'

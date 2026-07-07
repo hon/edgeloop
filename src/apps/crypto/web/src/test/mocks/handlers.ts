@@ -44,6 +44,71 @@ export const handlers = [
       headers: { 'Content-Type': 'text/event-stream' },
     })
   }),
+
+  http.get('/api/pretrade/templates', () => HttpResponse.json(pretradeTemplates)),
+  http.get('/api/pretrade/templates/:id', ({ params }) => {
+    const t = pretradeTemplates.find(t => t.id === params.id)
+    return t ? HttpResponse.json(t) : new HttpResponse(null, { status: 404 })
+  }),
+  http.post('/api/pretrade/templates', async ({ request }) => {
+    const body = await request.json()
+    return HttpResponse.json({ id: 'tmpl-new', ...body as object, created_at: Date.now(), updated_at: Date.now() }, { status: 201 })
+  }),
+  http.put('/api/pretrade/templates/:id', async ({ request }) => {
+    const body = await request.json()
+    return HttpResponse.json({ ...body as object, updated_at: Date.now() })
+  }),
+  http.delete('/api/pretrade/templates/:id', () => new HttpResponse(null, { status: 204 })),
+  http.get('/api/pretrade/checks', () => HttpResponse.json(pretradeChecks)),
+  http.get('/api/pretrade/checks/:id', ({ params }) => {
+    const c = pretradeChecks.find(c => c.id === params.id)
+    return c ? HttpResponse.json(c) : new HttpResponse(null, { status: 404 })
+  }),
+]
+
+const pretradeTemplates = [
+  {
+    id: 'tmpl-1',
+    name: 'BTC 永续开仓检查',
+    description: 'BTC 永续合约开仓前的标准检查模版',
+    items: [
+      { id: 'c1', type: 'check', label: '账户余额充足', description: '账户 USDT 余额是否足够开仓' },
+      { id: 's1', type: 'score', label: '趋势强度评分', weight: 40, max_score: 100 },
+    ],
+    created_at: 1710000000000,
+    updated_at: 1710086400000,
+  },
+]
+
+const pretradeChecks = [
+  {
+    id: 'chk-1',
+    template_id: 'tmpl-1',
+    template_name: 'BTC 永续开仓检查',
+    strategy_name: 'BTC 趋势跟踪',
+    status: 'passed' as const,
+    items: [
+      { item_id: 'c1', type: 'check' as const, label: '账户余额充足', checked: true },
+      { item_id: 's1', type: 'score' as const, label: '趋势强度评分', checked: true, score_value: 82 },
+    ],
+    score: 82,
+    checked_at: 1710086400000,
+    created_at: 1710086400000,
+  },
+  {
+    id: 'chk-2',
+    template_id: 'tmpl-1',
+    template_name: 'BTC 永续开仓检查',
+    strategy_name: 'BTC 均值回归',
+    status: 'failed' as const,
+    items: [
+      { item_id: 'c1', type: 'check' as const, label: '账户余额充足', checked: false },
+      { item_id: 's1', type: 'score' as const, label: '趋势强度评分', checked: true, score_value: 30 },
+    ],
+    score: 30,
+    checked_at: 1710000000000,
+    created_at: 1710000000000,
+  },
 ]
 
 export const errorHandlers = {
@@ -73,5 +138,11 @@ export const errorHandlers = {
       ].join('\n')
       return new HttpResponse(body, { headers: { 'Content-Type': 'text/event-stream' } })
     }),
+  ],
+  pretradeTemplates500: [http.get('/api/pretrade/templates', () => new HttpResponse(null, { status: 500 }))],
+  pretradeChecks500: [http.get('/api/pretrade/checks', () => new HttpResponse(null, { status: 500 }))],
+  pretradeNotFound: [
+    http.get('/api/pretrade/templates/notfound', () => new HttpResponse(null, { status: 404 })),
+    http.get('/api/pretrade/checks/notfound', () => new HttpResponse(null, { status: 404 })),
   ],
 }

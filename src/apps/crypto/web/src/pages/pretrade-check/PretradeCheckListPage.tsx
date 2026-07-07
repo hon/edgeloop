@@ -1,0 +1,140 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  TableView,
+  registerColumnType,
+  isColumnTypeRegistered,
+  type ColumnSchema,
+  type CellRenderer,
+  type CellFormatter,
+} from '@hon/edgeloop/grid-engine'
+import { fetchChecks, type PretradeCheck } from './pretrade-api'
+
+const statusLabel: Record<string, string> = { passed: '通过', failed: '未通过', pending: '待检查' }
+const statusColor: Record<string, string> = {
+  passed: 'text-[oklch(0.50_0.20_150)] bg-[oklch(0.50_0.20_150/0.1)]',
+  failed: 'text-[oklch(0.55_0.23_25)] bg-[oklch(0.55_0.23_25/0.1)]',
+  pending: 'text-[var(--muted)] bg-[var(--surface-alt)]',
+}
+
+const PretradeCheckListPage = () => {
+  const [checks, setChecks] = useState<PretradeCheck[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchChecks()
+      .then(setChecks)
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (!isColumnTypeRegistered('check-status')) {
+    registerColumnType({
+      type: 'check-status',
+      renderer: ((_value, row) => {
+        const status = row.status as string
+        const colorClass = statusColor[status] || statusColor.pending
+        const label = statusLabel[status] || status
+        return (
+          <span className={`inline-block text-xs px-2 py-0.5 rounded-full ${colorClass}`}>
+            {label}
+          </span>
+        )
+      }) as CellRenderer,
+      editor: () => null,
+      formatter: ((value) => statusLabel[value as string] || String(value)) as CellFormatter,
+    })
+  }
+
+  if (!isColumnTypeRegistered('check-score')) {
+    registerColumnType({
+      type: 'check-score',
+      renderer: ((value) => {
+        const score = value as number | undefined
+        if (score === undefined) return <span className="text-[var(--muted)]">—</span>
+        const color = score >= 60 ? 'text-[oklch(0.50_0.20_150)]' : 'text-[oklch(0.55_0.23_25)]'
+        return <span className={`text-sm font-medium ${color}`}>{score}/100</span>
+      }) as CellRenderer,
+      editor: () => null,
+      formatter: ((value) => value != null ? `${value}/100` : '—') as CellFormatter,
+    })
+  }
+
+  if (!isColumnTypeRegistered('check-date')) {
+    registerColumnType({
+      type: 'check-date',
+      renderer: ((value) => {
+        const ts = value as number
+        return <span className="text-[var(--muted)] text-xs">{new Date(ts).toLocaleString('zh-CN')}</span>
+      }) as CellRenderer,
+      editor: () => null,
+      formatter: ((value) => value ? new Date(value as number).toLocaleString('zh-CN') : '') as CellFormatter,
+    })
+  }
+
+  if (!isColumnTypeRegistered('check-actions')) {
+    registerColumnType({
+      type: 'check-actions',
+      renderer: ((_value, row) => {
+        const id = row.id as string
+        return (
+          <div className="flex gap-3">
+            <Link to={`/pretrade-check/checks/${id}/edit`} className="text-[oklch(0.55_0.25_280)] hover:underline text-xs">编辑</Link>
+            <Link to={`/pretrade-check/checks/${id}`} className="text-[var(--muted)] hover:underline text-xs">详情</Link>
+          </div>
+        )
+      }) as CellRenderer,
+      editor: () => null,
+      formatter: (() => '') as CellFormatter,
+    })
+  }
+
+  const columns: ColumnSchema[] = [
+    { id: 'template_name', title: '模版', type: 'text', width: 180, sortable: true },
+    { id: 'strategy_name', title: '策略', type: 'text', width: 140, sortable: true },
+    { id: 'status', title: '状态', type: 'check-status', width: 100, sortable: true },
+    { id: 'score', title: '综合评分', type: 'check-score', width: 100, sortable: true },
+    { id: 'checked_at', title: '检查时间', type: 'check-date', width: 180, sortable: true },
+    { id: 'actions', title: '操作', type: 'check-actions', width: 120, sortable: false, filterable: false },
+  ]
+
+  if (loading) {
+    return (
+      <div className="app">
+        <header className="app-header"><h1>检查列表</h1></header>
+        <main className="app-main"><p className="text-[var(--muted)]">加载中...</p></main>
+      </div>
+    )
+  }
+
+  return (
+    <div className="app">
+      <header className="app-header">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1>检查列表</h1>
+            <p className="app-subtitle">盘前检查历史记录，每次交易前的检查结果存档</p>
+          </div>
+          <Link to="/pretrade-check/checks/create" className="px-4 py-2 rounded bg-[oklch(0.55_0.25_280)] text-white text-sm no-underline hover:bg-[oklch(0.40_0.20_280)] transition-colors">
+            + 新建检查表
+          </Link>
+        </div>
+      </header>
+      <main className="app-main">
+        {checks.length === 0 ? (
+          <div className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+            <p className="text-[var(--muted)]">暂无检查记录</p>
+          </div>
+        ) : (
+          <TableView<PretradeCheck>
+            rows={checks}
+            columns={columns}
+            className="w-full"
+          />
+        )}
+      </main>
+    </div>
+  )
+}
+
+export default PretradeCheckListPage

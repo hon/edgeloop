@@ -19,9 +19,10 @@ describe('Sidebar', () => {
   it('渲染所有导航项', () => {
     renderSidebar()
     expect(linkByName('首页')).toBeInTheDocument()
+    expect(linkByName('策略管理')).toBeInTheDocument()
+    expect(screen.getByText('盘前检查')).toBeInTheDocument()
     expect(linkByName('扫描器')).toBeInTheDocument()
     expect(screen.getByText('交易记录')).toBeInTheDocument()
-    expect(screen.getByText('策略管理')).toBeInTheDocument()
   })
 
   it('首页路径高亮首页', () => {
@@ -58,9 +59,15 @@ describe('Sidebar', () => {
     expect(screen.getByText('策略管理')).toBeInTheDocument()
   })
 
-  it('创建策略子路径默认展开策略管理', () => {
-    renderSidebar('/strategies/create')
-    expect(screen.getByText('添加策略')).toBeInTheDocument()
+  it('盘前检查子路径默认展开子菜单', () => {
+    renderSidebar('/pretrade-check/templates')
+    expect(screen.getByText('模版列表')).toBeInTheDocument()
+    expect(screen.getByText('检查列表')).toBeInTheDocument()
+  })
+
+  it('盘前检查模版路径高亮父菜单', () => {
+    renderSidebar('/pretrade-check/templates')
+    expect(screen.getByText('盘前检查')).toBeInTheDocument()
   })
 
   it('父菜单文本链接到交易记录页面', () => {

@@ -12,6 +12,7 @@
 import Fastify from 'fastify'
 import postgres from 'postgres'
 import strategiesRoutes from './strategies'
+import pretradeRoutes from './pretrade'
 
 const PORT = Number(process.env.TRADING_PORT) || 3003
 const HOST = process.env.HOST || '0.0.0.0'
@@ -51,7 +52,14 @@ async function main() {
     defaultUserId: DEFAULT_USER_ID as string,
   })
 
-  // ponytail: 后续交易日志、盘前评分等路由模块在此注册
+  // 注册盘前检查 CRUD 路由
+  await app.register(pretradeRoutes, {
+    prefix: '/api',
+    sql,
+    defaultUserId: DEFAULT_USER_ID as string,
+  })
+
+  // ponytail: 后续交易日志等路由模块在此注册
 
   try {
     await app.listen({ port: PORT, host: HOST })

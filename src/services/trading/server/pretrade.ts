@@ -1,0 +1,309 @@
+/**
+ * 盘前检查路由模块 — trading 聚合服务的子路由。
+ *
+ * 提供 RESTful API 对 PG `pretrade_templates` 和 `pretrade_checks` 表进行增删改查。
+ * 作为 Fastify plugin 注册，外层 entry 通过 `app.register(routes, { prefix: '/api', sql })` 挂载。
+ *
+ * 注册时自动建表（CREATE TABLE IF NOT EXISTS），幂等可重复执行。
+ *
+ * @example
+ * ```ts
+ * import pretradeRoutes from './pretrade'
+ * await app.register(pretradeRoutes, {
+ *   prefix: '/api',
+ *   sql: postgres(DATABASE_URL),
+ * })
+ * ```
+ */
+import type { FastifyInstance } from 'fastify'
+
+/**
+ * SqlClient — postgres.js 模板字面量 SQL 客户端。
+ * 与 strategies.ts 保持一致的 any 抽象，避免泛型兼容问题。
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type SqlClient = any
+
+/** 盘前检查路由插件的注入选项 */
+interface PretradeRoutesOpts {
+  sql: SqlClient
+  defaultUserId: string
+}
+
+/** 模版行类型 */
+interface TemplateRow {
+  id: string
+  name: string
+  description: string | null
+  strategy_id: string | null
+  strategy_name: string | null
+  items: unknown
+  suggestions: unknown
+  created_at: number
+  updated_at: number
+}
+
+/** 检查记录行类型 */
+interface CheckRow {
+  id: string
+  template_id: string
+  template_name: string
+  strategy_name: string
+  status: string
+  items: unknown
+  score: number | null
+  note: string | null
+  checked_at: number
+  created_at: number
+}
+
+const VALID_STATUS = ['passed', 'failed', 'pending'] as const
+
+/**
+ * 注册盘前检查 CRUD 路由。
+ * 注册时自动创建表结构（幂等），无需手动执行迁移。
+ */
+export default async function pretradeRoutes(
+  app: FastifyInstance,
+  opts: PretradeRoutesOpts,
+): Promise<void> {
+  const { sql, defaultUserId } = opts
+
+  // ── 自动建表 + 加列（幂等） ──
+  await sql`
+    CREATE TABLE IF NOT EXISTS pretrade_templates (
+      id              VARCHAR(128) NOT NULL PRIMARY KEY,
+      name            VARCHAR(256) NOT NULL,
+      description     TEXT,
+      strategy_id     VARCHAR(128),
+      items           JSONB NOT NULL DEFAULT '[]',
+      user_id         VARCHAR(128) NOT NULL DEFAULT '',
+      created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `
+  await sql`
+    ALTER TABLE pretrade_templates
+      ADD COLUMN IF NOT EXISTS user_id VARCHAR(128) NOT NULL DEFAULT ''
+  `
+  await sql`
+    ALTER TABLE pretrade_templates
+      ADD COLUMN IF NOT EXISTS suggestions JSONB NOT NULL DEFAULT '[]'
+  `
+  await sql`
+    CREATE TABLE IF NOT EXISTS pretrade_checks (
+      id              VARCHAR(128) NOT NULL PRIMARY KEY,
+      template_id     VARCHAR(128) NOT NULL REFERENCES pretrade_templates(id),
+      template_name   VARCHAR(256) NOT NULL,
+      strategy_name   VARCHAR(256) NOT NULL DEFAULT '',
+      status          VARCHAR(16)  NOT NULL DEFAULT 'pending'
+                      CHECK (status IN ('passed', 'failed', 'pending')),
+      items           JSONB NOT NULL DEFAULT '[]',
+      score           INTEGER,
+      note            TEXT,
+      user_id         VARCHAR(128) NOT NULL DEFAULT '',
+      checked_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+      created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `
+  await sql`
+    ALTER TABLE pretrade_checks
+      ADD COLUMN IF NOT EXISTS user_id VARCHAR(128) NOT NULL DEFAULT ''
+  `
+
+  // ══════════════════════════════════════════
+  //  模版 CRUD
+  // ══════════════════════════════════════════
+
+  // ── 模版列表 ──
+  app.get('/pretrade/templates', async () => {
+    const rows = await sql<TemplateRow[]>`
+      SELECT pt.id, pt.name, pt.description, pt.strategy_id,
+             COALESCE(s.name, '') as strategy_name, pt.items, pt.suggestions,
+             extract(epoch from pt.created_at)::bigint * 1000 as created_at,
+             extract(epoch from pt.updated_at)::bigint * 1000 as updated_at
+      FROM pretrade_templates pt
+      LEFT JOIN strategies s ON pt.strategy_id = s.strategy_id
+      WHERE pt.user_id = ${defaultUserId}
+      ORDER BY pt.updated_at DESC
+    `
+    return rows
+  })
+
+  // ── 创建模版 ──
+  app.post<{
+    Body: { name: string; description?: string; strategy_id?: string; items?: unknown[]; suggestions?: unknown[] }
+  }>('/pretrade/templates', async (request, reply) => {
+    const { name, description, strategy_id, items, suggestions } = request.body
+    if (!name || typeof name !== 'string' || !name.trim()) {
+      return reply.status(400).send({ error: 'name 为必填字段' })
+    }
+
+    const id = `ptmpl_${crypto.randomUUID()}`
+    const rows = await sql<TemplateRow[]>`
+      INSERT INTO pretrade_templates (id, name, description, strategy_id, items, suggestions, user_id)
+      VALUES (${id}, ${name.trim()}, ${description?.trim() ?? null},
+              ${strategy_id ?? null}, ${sql.json(items ?? [])}, ${sql.json(suggestions ?? [])}, ${defaultUserId})
+      RETURNING id, name, description, strategy_id,
+        (SELECT COALESCE(s.name, '') FROM strategies s WHERE s.strategy_id = pretrade_templates.strategy_id) as strategy_name,
+        items, suggestions,
+        extract(epoch from created_at)::bigint * 1000 as created_at,
+        extract(epoch from updated_at)::bigint * 1000 as updated_at
+    `
+    return reply.status(201).send(rows[0])
+  })
+
+  // ── 模版详情 ──
+  app.get<{ Params: { id: string } }>('/pretrade/templates/:id', async (request, reply) => {
+    const rows = await sql<TemplateRow[]>`
+      SELECT pt.id, pt.name, pt.description, pt.strategy_id,
+             COALESCE(s.name, '') as strategy_name, pt.items, pt.suggestions,
+             extract(epoch from pt.created_at)::bigint * 1000 as created_at,
+             extract(epoch from pt.updated_at)::bigint * 1000 as updated_at
+      FROM pretrade_templates pt
+      LEFT JOIN strategies s ON pt.strategy_id = s.strategy_id
+      WHERE pt.id = ${request.params.id} AND pt.user_id = ${defaultUserId}
+    `
+    if (rows.length === 0) return reply.status(404).send({ error: '模版不存在' })
+    return rows[0]
+  })
+
+  // ── 更新模版 ──
+  app.put<{
+    Params: { id: string }
+    Body: { name?: string; description?: string; strategy_id?: string | null; items?: unknown[]; suggestions?: unknown[] }
+  }>('/pretrade/templates/:id', async (request, reply) => {
+    const existing = await sql`SELECT id FROM pretrade_templates WHERE id = ${request.params.id} AND user_id = ${defaultUserId}`
+    if (existing.length === 0) return reply.status(404).send({ error: '模版不存在' })
+
+    const { name, description, strategy_id, items, suggestions } = request.body
+
+    const rows = await sql<TemplateRow[]>`
+      UPDATE pretrade_templates SET
+        name        = COALESCE(${name?.trim() ?? null}, name),
+        description = COALESCE(${description?.trim() ?? null}, description),
+        strategy_id = CASE WHEN ${strategy_id !== undefined} THEN ${strategy_id ?? null} ELSE strategy_id END,
+        items       = CASE WHEN ${items !== undefined} THEN ${sql.json(items ?? [])} ELSE items END,
+        suggestions = CASE WHEN ${suggestions !== undefined} THEN ${sql.json(suggestions ?? [])} ELSE suggestions END,
+        updated_at  = now()
+      WHERE id = ${request.params.id}
+      RETURNING id, name, description, strategy_id,
+        (SELECT COALESCE(s.name, '') FROM strategies s WHERE s.strategy_id = pretrade_templates.strategy_id) as strategy_name,
+        items, suggestions,
+        extract(epoch from created_at)::bigint * 1000 as created_at,
+        extract(epoch from updated_at)::bigint * 1000 as updated_at
+    `
+    return rows[0]
+  })
+
+  // ── 删除模版（同时删除关联的检查记录） ──
+  app.delete<{ Params: { id: string } }>('/pretrade/templates/:id', async (request, reply) => {
+    const existing = await sql`SELECT id FROM pretrade_templates WHERE id = ${request.params.id} AND user_id = ${defaultUserId}`
+    if (existing.length === 0) return reply.status(404).send({ error: '模版不存在' })
+
+    await sql`DELETE FROM pretrade_checks WHERE template_id = ${request.params.id}`
+    await sql`DELETE FROM pretrade_templates WHERE id = ${request.params.id}`
+    return reply.status(204).send()
+  })
+
+  // ══════════════════════════════════════════
+  //  检查记录 CRUD
+  // ══════════════════════════════════════════
+
+  // ── 检查记录列表 ──
+  app.get('/pretrade/checks', async () => {
+    const rows = await sql<CheckRow[]>`
+      SELECT id, template_id, template_name, strategy_name, status, items, score, note,
+             extract(epoch from checked_at)::bigint * 1000 as checked_at,
+             extract(epoch from created_at)::bigint * 1000 as created_at
+      FROM pretrade_checks
+      WHERE user_id = ${defaultUserId}
+      ORDER BY created_at DESC
+    `
+    return rows
+  })
+
+  // ── 创建检查记录 ──
+  app.post<{
+    Body: {
+      template_id: string
+      template_name: string
+      strategy_name?: string
+      status?: string
+      items?: unknown[]
+      score?: number
+      note?: string
+      checked_at?: number
+    }
+  }>('/pretrade/checks', async (request, reply) => {
+    const { template_id, template_name, strategy_name, status, items, score, note, checked_at } = request.body
+
+    if (!template_id || !template_name) {
+      return reply.status(400).send({ error: 'template_id 和 template_name 为必填字段' })
+    }
+
+    const finalStatus = status && VALID_STATUS.includes(status as typeof VALID_STATUS[number])
+      ? status : 'pending'
+
+    const id = `pchk_${crypto.randomUUID()}`
+    const checkedAt = checked_at != null
+      ? new Date(checked_at).toISOString()
+      : new Date().toISOString()
+
+    const rows = await sql<CheckRow[]>`
+      INSERT INTO pretrade_checks (id, template_id, template_name, strategy_name, status, items, score, note, checked_at, user_id)
+      VALUES (${id}, ${template_id}, ${template_name}, ${strategy_name ?? ''},
+              ${finalStatus}, ${sql.json(items ?? [])}, ${score ?? null},
+              ${note?.trim() ?? null}, ${checkedAt}::timestamptz, ${defaultUserId})
+      RETURNING id, template_id, template_name, strategy_name, status, items, score, note,
+                extract(epoch from checked_at)::bigint * 1000 as checked_at,
+                extract(epoch from created_at)::bigint * 1000 as created_at
+    `
+    return reply.status(201).send(rows[0])
+  })
+
+  // ── 检查记录详情 ──
+  app.get<{ Params: { id: string } }>('/pretrade/checks/:id', async (request, reply) => {
+    const rows = await sql<CheckRow[]>`
+      SELECT id, template_id, template_name, strategy_name, status, items, score, note,
+             extract(epoch from checked_at)::bigint * 1000 as checked_at,
+             extract(epoch from created_at)::bigint * 1000 as created_at
+      FROM pretrade_checks
+      WHERE id = ${request.params.id} AND user_id = ${defaultUserId}
+    `
+    if (rows.length === 0) return reply.status(404).send({ error: '检查记录不存在' })
+    return rows[0]
+  })
+
+  // ── 更新检查记录 ──
+  app.put<{
+    Params: { id: string }
+    Body: {
+      status?: string
+      items?: unknown[]
+      score?: number | null
+      note?: string
+      checked_at?: number
+    }
+  }>('/pretrade/checks/:id', async (request, reply) => {
+    const existing = await sql`SELECT id FROM pretrade_checks WHERE id = ${request.params.id} AND user_id = ${defaultUserId}`
+    if (existing.length === 0) return reply.status(404).send({ error: '检查记录不存在' })
+
+    const { status, items, score, note, checked_at } = request.body
+
+    const rows = await sql<CheckRow[]>`
+      UPDATE pretrade_checks SET
+        status     = CASE WHEN ${status != null} AND ${status} IN (${VALID_STATUS[0]}, ${VALID_STATUS[1]}, ${VALID_STATUS[2]})
+                      THEN ${status} ELSE status END,
+        items      = CASE WHEN ${items !== undefined} THEN ${sql.json(items ?? [])} ELSE items END,
+        score      = CASE WHEN ${score !== undefined} THEN ${score} ELSE score END,
+        note       = COALESCE(${note?.trim() ?? null}, note),
+        checked_at = CASE WHEN ${checked_at != null} THEN ${new Date(checked_at as number).toISOString()}::timestamptz ELSE checked_at END
+      WHERE id = ${request.params.id} AND user_id = ${defaultUserId}
+      RETURNING id, template_id, template_name, strategy_name, status, items, score, note,
+                extract(epoch from checked_at)::bigint * 1000 as checked_at,
+                extract(epoch from created_at)::bigint * 1000 as created_at
+    `
+    return rows[0]
+  })
+}

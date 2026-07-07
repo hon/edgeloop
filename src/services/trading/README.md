@@ -34,17 +34,27 @@ curl -X POST http://localhost:3003/api/strategies \
 | `POST` | `/api/strategies` | 创建策略 |
 | `GET` | `/api/strategies/:id` | 获取单个策略详情 |
 | `PUT` | `/api/strategies/:id` | 更新策略 |
+| `GET` | `/api/pretrade/templates` | 获取盘前检查模版列表 |
+| `POST` | `/api/pretrade/templates` | 创建盘前检查模版 |
+| `GET` | `/api/pretrade/templates/:id` | 获取单个模版详情 |
+| `PUT` | `/api/pretrade/templates/:id` | 更新模版 |
+| `DELETE` | `/api/pretrade/templates/:id` | 删除模版（级联删除关联检查记录） |
+| `GET` | `/api/pretrade/checks` | 获取盘前检查记录列表 |
+| `POST` | `/api/pretrade/checks` | 创建检查记录 |
+| `GET` | `/api/pretrade/checks/:id` | 获取单个检查记录详情 |
+| `PUT` | `/api/pretrade/checks/:id` | 更新检查记录 |
 
 ### 路由模块架构
 
 ```
 server/index.ts          ← Fastify 入口，注册所有子路由
 server/strategies.ts     ← 策略 CRUD 路由模块
-server/                  ← 后续扩展：trade-journal.ts, premarket-scoring.ts
+server/pretrade.ts       ← 盘前检查 CRUD 路由模块
+server/                  ← 后续扩展：trade-journal.ts
 ```
 
 ## 关联文档
 
-- [trading 聚合服务规范](../../../openspec/changes/consolidate-strategies-into-trading-service/specs/services--trading--aggregate/spec.md)
+- [trading 聚合服务规范](../../../openspec/specs/services--trading/spec.md)
 - [服务粒度判定规则](../../../openspec/specs/global/architecture-overview.md#22-服务粒度判定)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

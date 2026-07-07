@@ -1,8 +1,8 @@
 {
   "schema": "1.0",
-  "lastUpdated": "2026-06-25T10:00:00.000Z",
+  "lastUpdated": "2026-07-07T14:00:00.000Z",
   "summary": {
-    "implemented": 12,
+    "implemented": 16,
     "partial": 3,
     "planned": 8,
     "testFiles": 46,
@@ -247,6 +247,60 @@
       "description": "Trading Engine 和 Scanner 的 protobuf 服务接口定义 (engine.proto, scan.proto)",
       "testFiles": 0,
       "testCases": 0
+    },
+    {
+      "id": "trading-service",
+      "name": "Trading 聚合服务",
+      "status": "implemented",
+      "category": "backend",
+      "spec": "openspec/specs/services--trading/spec.md",
+      "location": "src/services/trading/",
+      "dependencies": [],
+      "description": "Fastify 聚合服务 (端口 3003): 策略 CRUD、盘前检查模板/记录 CRUD、健康检查",
+      "testFiles": 0,
+      "testCases": 0,
+      "archLayer": "services/trading"
+    },
+    {
+      "id": "shared-errors",
+      "name": "统一错误码体系",
+      "status": "implemented",
+      "category": "infrastructure",
+      "spec": "openspec/specs/shared--errors/spec.md",
+      "location": "src/shared/errors/",
+      "dependencies": [
+        "core-types"
+      ],
+      "description": "ErrorCodes 分层编码常量集合, AppError 可携带业务错误码的异常类",
+      "testFiles": 2,
+      "testCases": 9,
+      "archLayer": "shared/errors"
+    },
+    {
+      "id": "shared-ui",
+      "name": "共享 UI 组件库",
+      "status": "implemented",
+      "category": "frontend",
+      "spec": "openspec/specs/shared--ui-kit/spec.md",
+      "location": "src/shared/ui/",
+      "dependencies": [],
+      "description": "shadcn/ui 组件库封装, MarketSelector 等共享 UI 组件",
+      "testFiles": 6,
+      "testCases": 44,
+      "archLayer": "shared/ui"
+    },
+    {
+      "id": "shared-grid-engine",
+      "name": "Grid Engine 网格引擎",
+      "status": "implemented",
+      "category": "frontend",
+      "spec": "openspec/specs/shared--grid-engine--table-view/spec.md",
+      "location": "src/shared/grid-engine/",
+      "dependencies": [],
+      "description": "高性能 React 网格引擎: TanStack React Table 适配器、列类型注册表、排序/过滤/编辑视图",
+      "testFiles": 6,
+      "testCases": 30,
+      "archLayer": "shared/grid-engine"
     }
   ],
   "categories": [

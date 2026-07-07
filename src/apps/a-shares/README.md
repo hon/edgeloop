@@ -12,6 +12,13 @@ pnpm --filter @hon/edgeloop/a-shares-server start
 pnpm --filter @hon/edgeloop/a-shares-ui dev
 ```
 
+## API 概览
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| `GET` | `/health` | 健康检查 |
+| `GET` | `/api/rules` | 获取可用扫描规则列表 |
+
 ## 目录结构
 
 | 路径 | 用途 |

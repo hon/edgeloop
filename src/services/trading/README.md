@@ -1,0 +1,50 @@
+# @hon/edgeloop/service-trading
+
+交易域聚合后端服务（`services/` 共享服务层）。基于 Fastify，单进程承载策略 CRUD、交易日志、盘前评分等轻量路由模块。禁止 nanoservice 反模式——轻量功能不独立部署。
+
+## 快速开始
+
+```bash
+# 开发模式
+pnpm --filter @hon/edgeloop/service-trading dev
+
+# 列出所有策略
+curl http://localhost:3003/api/strategies
+
+# 创建策略
+curl -X POST http://localhost:3003/api/strategies \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "我的策略", "detail_description": "策略说明", "status": "draft"}'
+```
+
+### 环境变量
+
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `TRADING_PORT` | `3003` | 服务端口 |
+| `DATABASE_URL` | — | PostgreSQL 连接串（必填） |
+| `DEFAULT_USER_ID` | — | 无 auth 阶段的默认用户 ID（必填） |
+
+## API 概览
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| `GET` | `/health` | 健康检查 |
+| `GET` | `/api/strategies` | 获取全部策略列表 |
+| `POST` | `/api/strategies` | 创建策略 |
+| `GET` | `/api/strategies/:id` | 获取单个策略详情 |
+| `PUT` | `/api/strategies/:id` | 更新策略 |
+
+### 路由模块架构
+
+```
+server/index.ts          ← Fastify 入口，注册所有子路由
+server/strategies.ts     ← 策略 CRUD 路由模块
+server/                  ← 后续扩展：trade-journal.ts, premarket-scoring.ts
+```
+
+## 关联文档
+
+- [trading 聚合服务规范](../../../openspec/changes/consolidate-strategies-into-trading-service/specs/services--trading--aggregate/spec.md)
+- [服务粒度判定规则](../../../openspec/specs/global/architecture-overview.md#22-服务粒度判定)
+- [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

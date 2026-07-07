@@ -64,6 +64,22 @@
 - `src/data-storage/` — 数据存储层 (sync-engine, local-db)
 - `src/shared/` — 跨层共享 (core-types, telemetry, proto)
 
+### 服务粒度规则
+
+> **每个 = 节点 ≠ 每个功能 = 独立进程。禁止 nanoservice 反模式。**
+
+`src/services/` 下的每个目录 = 一个**独立 Fastify 进程**（独立端口、独立部署、独立生命周期）。新建服务目录前，用以下三问判定：
+
+| 判定条件 | 是 → | 否 → |
+|---------|------|------|
+| 该功能是否需要**独立扩缩容**？（如 scanner 可能比 journal 高 10 倍 QPS） | 独立服务 | 继续判定 |
+| 该功能是否有**独立部署节奏**？（如 premarket 开盘前集中发布、journal 随版本发布） | 独立服务 | 继续判定 |
+| 该功能是否需要**进程级故障隔离**？（挂掉不应影响其他服务） | 独立服务 | **归入已有聚合服务，作为路由模块** |
+
+**实操**：扫描（重型，独立服务）→ `services/scanner/`。策略 CRUD、交易日志、盘前评分等轻量功能 → 合并到 `services/trading/` 作为 `/api/strategies`、`/api/journal` 等路由模块。
+
+> 详细判定标准和反例见 `openspec/specs/global/architecture-overview.md` §2.2。
+
 ## 约定规范
 
 ### 数据格式规范

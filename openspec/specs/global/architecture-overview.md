@@ -1,6 +1,6 @@
 # 系统架构总览
 
-> 最后更新: 2026-06-27 | 版本: v10（新增 §2.1 分层职责口诀；§4.1 补全 config/markets.json 字段；目录树新增 shared/ui/；修正 §4 子章节编号）
+> 最后更新: 2026-07-07 | 版本: v12（§4 目录树标记 strategies 已归入 trading；知识层同步）
 
 ---
 
@@ -75,6 +75,35 @@
 | `shared/ui/` | **管 UI 复用** — 跨 app 共享的前端组件、hooks、工具函数 | 业务组件、app 专属样式 |
 
 > **新增市场 = 在 `apps/{market}/web/` 建 UI + 在 `config/markets.json` 加配置。后端逻辑放 `services/` 复用，不重复实现。**
+
+### 2.2 服务粒度判定
+
+> **每个功能 ≠ 独立进程。禁止 nanoservice 反模式——把每个业务功能都拆成一个独立 Fastify 进程。**
+
+`src/services/` 下的每个目录 = 一个独立 Fastify 进程（独立端口、独立部署、独立生命周期）。**在 `services/` 下新建目录前，必须通过以下三问判定：**
+
+| 判定条件 | 是 → 独立服务 | 否 → 继续判定 |
+|---------|:--|:--|
+| 该功能是否需要**独立扩缩容**策略？（QPS 数量级差异，如 scanner 比 journal 高 10 倍） | 独立服务 | → |
+| 该功能是否有**独立部署节奏**？（如 premarket-scoring 开盘前集中发版，trade-journal 随版本发版） | 独立服务 | → |
+| 该功能是否需要**进程级故障隔离**？（挂掉不应影响其他服务） | 独立服务 | **归入已有聚合服务，作为路由模块** |
+
+**反例（违反此规则）：**
+
+| ❌ 反模式 | 问题 | 应改为 |
+|----------|------|--------|
+| `services/strategies/` — 139 行 CRUD wrapper 独立进程 | 代码量 < 基础设施量，运维税过高 | 归入 `services/trading/` → `GET/POST /api/strategies` |
+| `services/trade-journal/` — 几条日志查询路由独立进程 | 和 strategies 一样轻薄 | 归入 `services/trading/` → `GET /api/journal` |
+| `services/premarket-scoring/` — 盘前评分计算独立进程 | 不和 scanner 一样重型 | 归入 `services/trading/` → `GET /api/premarket` |
+
+**正例：**
+
+| ✅ 合理独立服务 | 理由 |
+|---------------|------|
+| `services/scanner/` | 重型计算（规则引擎、SSE 流、11+ 源文件），QPS 可能远超其他服务，需要独立扩缩容 |
+| `services/trading/`（聚合） | 多条轻量路由模块聚合在一个进程内，共用端口、部署、生命周期 |
+
+**演进策略**：先在聚合服务中作为路由模块开发。当某个路由模块确实出现独立扩缩容/部署/隔离需求时，再拆分为独立服务。**拆比合容易得多**——聚合优先，拆分按需。
 
 ---
 
@@ -151,11 +180,10 @@ edgeloop/
 │   │   └── alerting/              🔲 告警系统 (占位)
 │   │
 │   ├── services/                         # 共享后端服务（市场无关，被所有市场共用）
-│   │   ├── scanner/               ✅ 多市场扫描后端服务（从 apps/scanner 迁入，代码不变）
-│   │   ├── strategies/            ✅ 策略 CRUD 后端服务（GET/POST/PUT /api/strategies）
-│   │   ├── premarket-scoring/     📋 盘前综合评分（规划）
-│   │   ├── trade-journal/         📋 交易记录复盘（规划）
-│   │   └── live-trading/          📋 实盘交易执行（规划）
+│   │   ├── scanner/               ✅ 多市场扫描后端服务（重型，独立进程保留）
+│   │   ├── strategies/            ⛔ 策略 CRUD 路由（已归入 trading/ 聚合服务，目录已删除）
+│   │   ├── trading/               ✅ 聚合服务（已收纳 strategies，未来扩展 trade-journal、premarket-scoring 等轻量路由）
+│   │   └── live-trading/          📋 实盘交易执行（规划，独立进程候选）
 │   │
 │   ├── ai-orchestrator/
 │   │   ├── server/                 📋 Phase 2.2 建设 (Fastify + 硬编码路由)

@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-07-06（新增 lesson-032：Lexical 编辑器插件扩展模式）
+> 最后更新: 2026-07-07（新增 lesson-033：服务粒度判定——聚合优先，拆分按需）
 
 ## 经验索引
 
@@ -40,6 +40,7 @@
 | 030 | [新增数据源需跨 6 文件注册 + NULL 字节防御](./lesson-030-data-source-registration-checklist.md) | data-source-integration-checklist | 写 adapter+fetcher 只是第一步，还必须 barrel export / orchestrator 注册 / .env 开关 / tsup 复制 / 配置块 / Python NULL 字节清理，缺一不可 | data-pipeline |
 | 031 | [闭包引用共享导致跨测试数据污染 + useEffect 内联函数引用截断异步流程](./lesson-031-test-isolation-closure-mutation.md) | test-isolation | 引擎闭包 rows = data 引用共享导致跨测试 splice 污染；useEffect 依赖内联函数引用触发 cleanup 截断异步 load() | shared-infra |
 | 032 | [Lexical 编辑器功能扩展应使用插件组件模式](./lesson-032-lexical-plugin-extension-pattern.md) | lexical-plugin-pattern | 独立插件组件 + useLexicalComposerContext + React Context，Props 下传是反模式 | architecture |
+| 033 | [服务粒度判定：聚合优先，拆分按需](./lesson-033-service-granularity-judgment.md) | service-granularity | 三问皆否时归入聚合服务，禁止 nanoservice 反模式 | architecture |
 
 
 ## 添加规则

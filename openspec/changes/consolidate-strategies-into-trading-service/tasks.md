@@ -129,7 +129,7 @@ cat src/services/trading/README.md
 
 ## 自检清单
 
-- [ ] `pnpm --filter @hon/edgeloop/service-trading build` 编译通过
+- [x] `pnpm --filter @hon/edgeloop/service-trading build` 编译通过
 - [ ] 策略 API 既存行为验证：GET `/api/strategies` 返回原数据
 - [ ] `src/services/strategies/` 目录已删除
 - [ ] `pnpm install` 无错误

@@ -12,7 +12,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { DbWriter } from './types'
-import type { CryptoKlineRow, AKlineRow } from './schema'
+import type { CryptoKlineRow, AKlineRow, InstrumentsRow } from './schema'
 import type {
   AdjustFactorRow,
   StockInfoRow,
@@ -89,6 +89,12 @@ const PYTDX_XDXR_COLUMNS = [
 /** pytdx_category 插入列名 */
 const PYTDX_CATEGORY_COLUMNS = [
   'instrument_id', 'data_source', 'category_name', 'category_type',
+] as const
+
+/** instruments 插入列名 */
+const INSTRUMENTS_COLUMNS = [
+  'id', 'exchange', 'symbol', 'market_type', 'instrument_type',
+  'name', 'status', 'metadata', 'created_at',
 ] as const
 
 /**
@@ -354,6 +360,33 @@ export class PgWriter implements DbWriter {
       await this.sql`
         INSERT INTO pytdx_category ${this.sql(values, ...PYTDX_CATEGORY_COLUMNS)}
         ON CONFLICT (instrument_id, category_name, category_type) DO NOTHING
+      `
+    }
+  }
+
+  /**
+   * 批量插入标的元数据。
+   *
+   * @param rows - 标的元数据行数组（camelCase 属性）
+   */
+  async insertInstruments(rows: InstrumentsRow[]): Promise<void> {
+    if (rows.length === 0) return
+    const batches = chunkRows(rows, INSTRUMENTS_COLUMNS.length)
+    for (const batch of batches) {
+      const values = batch.map(r => ({
+        id: r.id ?? undefined,
+        exchange: r.exchange,
+        symbol: r.symbol,
+        market_type: r.marketType,
+        instrument_type: r.instrumentType,
+        name: r.name,
+        status: r.status,
+        metadata: r.metadata ? this.sql.json(r.metadata) : undefined,
+        created_at: r.createdAt,
+      }))
+      await this.sql`
+        INSERT INTO instruments ${this.sql(values, ...INSTRUMENTS_COLUMNS)}
+        ON CONFLICT (exchange, symbol) DO NOTHING
       `
     }
   }

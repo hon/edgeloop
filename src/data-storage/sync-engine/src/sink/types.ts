@@ -8,7 +8,7 @@
  * @see {@link ./db-writer.ts | DuckDBWriter} DuckDB 实现
  * @see {@link ../../../../openspec/specs/global/postgresql-timescaledb-migration.md | 迁移设计}
  */
-import type { CryptoKlineRow, AKlineRow } from './schema'
+import type { CryptoKlineRow, AKlineRow, InstrumentsRow } from './schema'
 
 /** A 股复权因子行 */
 export interface AdjustFactorRow {
@@ -93,7 +93,7 @@ export interface PytdxCategoryRow {
 /**
  * 数据库写入器接口。
  *
- * 定义 7 张表的写入方法、初始化方法和关闭方法。
+ * 定义 8 张表的写入方法、初始化方法和关闭方法。
  * 所有方法均为异步，调用者无需关心底层是 DuckDB 还是 PostgreSQL。
  */
 export interface DbWriter {
@@ -125,6 +125,9 @@ export interface DbWriter {
 
   /** 批量插入行业分类数据 */
   insertPytdxCategory(rows: PytdxCategoryRow[]): Promise<void>
+
+  /** 批量插入标的元数据 */
+  insertInstruments(rows: InstrumentsRow[]): Promise<void>
 
   /**
    * 查询指定标的指定周期在 DB 中的最大时间戳。

@@ -94,7 +94,20 @@ export const STRATEGIES_COLUMNS = [
   'updated_at',
 ]
 
-/** 建表 SQL（十一张表） */
+/** instruments 表全部字段名（snake_case，与建表 SQL 一致） */
+export const INSTRUMENTS_COLUMNS = [
+  'id',
+  'exchange',
+  'symbol',
+  'market_type',
+  'instrument_type',
+  'name',
+  'status',
+  'metadata',
+  'created_at',
+]
+
+/** 建表 SQL（十二张表） */
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS kline_crypto (
     exchange         VARCHAR NOT NULL,
@@ -229,6 +242,19 @@ CREATE TABLE IF NOT EXISTS strategies (
     status           VARCHAR(16) NOT NULL DEFAULT 'inactive' CHECK (status IN ('active', 'inactive', 'draft')),
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS instruments (
+    id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    exchange          VARCHAR(64)  NOT NULL,
+    symbol            VARCHAR(64)  NOT NULL,
+    market_type       VARCHAR(16)  NOT NULL CHECK (market_type IN ('crypto', 'a-stock')),
+    instrument_type   VARCHAR(16)  NOT NULL CHECK (instrument_type IN ('spot', 'perpetual', 'future', 'option')),
+    name              VARCHAR(256),
+    status            VARCHAR(16)  NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive', 'delisted')),
+    metadata          JSONB        NOT NULL DEFAULT '{}',
+    created_at        TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    UNIQUE (exchange, symbol)
 );
 `
 
@@ -390,4 +416,30 @@ export interface StrategyRow {
   createdAt: string
   /** 更新时间 */
   updatedAt: string
+}
+
+/**
+ * 标的元数据行结构。
+ *
+ * 对应 `instruments` 表的一行，作为所有交易标的的统一元数据真相源。
+ */
+export interface InstrumentsRow {
+  /** UUID（可选，写入时由数据库自动生成） */
+  id?: string
+  /** 交易所标识 */
+  exchange: string
+  /** 标的代码/交易对 */
+  symbol: string
+  /** 市场类型（crypto / a-stock） */
+  marketType: string
+  /** 合约类型（spot / perpetual / future / option） */
+  instrumentType: string
+  /** 可读名称（如"贵州茅台"），可选 */
+  name: string | null
+  /** 状态（active / inactive / delisted） */
+  status: string
+  /** 扩展元数据 */
+  metadata: Record<string, unknown>
+  /** 创建时间 */
+  createdAt: string
 }

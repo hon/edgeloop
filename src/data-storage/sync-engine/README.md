@@ -83,6 +83,7 @@ const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
 | `insertPytdxFinancial(rows)` | 批量插入通达信财务数据（`pytdx_financial`） |
 | `insertPytdxXdxr(rows)` | 批量插入除权除息数据（`pytdx_xdxr`） |
 | `insertPytdxCategory(rows)` | 批量插入通达信分类数据（`pytdx_category`） |
+| `insertInstruments(rows)` | 批量插入标的元数据（`instruments`） |
 | `getMaxTimestamp(exchange, symbol, interval)` | 查询指定标的指定周期在 DB 中的最大 `timestamp_start`（Unix ms），无数据返回 `null`。**增量同步的进度真相源**——`SyncManager.syncSymbol` 改用此方法替代 `state.getLastTimestamp`，避免 state 文件与 PG 漂移（详见 [BUG-006](../../knowledge/bugs/pattern-index.md#bug-006状态真相源与持久化层分离导致漂移)） |
 | `close()` | 释放数据库连接 |
 

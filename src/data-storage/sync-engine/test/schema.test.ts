@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SCHEMA_SQL, CRYPTO_COLUMNS, A_STOCK_COLUMNS, EXCHANGES_COLUMNS, MARKET_SESSIONS_COLUMNS, MARKET_CALENDAR_COLUMNS, STRATEGIES_COLUMNS, parseExpectedSchema, type ExpectedTableDef, type CryptoKlineRow, type AKlineRow, type StrategyRow } from '../src/sink/schema'
+import { SCHEMA_SQL, CRYPTO_COLUMNS, A_STOCK_COLUMNS, EXCHANGES_COLUMNS, MARKET_SESSIONS_COLUMNS, MARKET_CALENDAR_COLUMNS, STRATEGIES_COLUMNS, INSTRUMENTS_COLUMNS, parseExpectedSchema, type ExpectedTableDef, type CryptoKlineRow, type AKlineRow, type StrategyRow, type InstrumentsRow } from '../src/sink/schema'
 
 describe('Schema 集中管理', () => {
   describe('SCHEMA_SQL', () => {
@@ -45,6 +45,10 @@ describe('Schema 集中管理', () => {
 
     it('包含 strategies 建表语句', () => {
       expect(SCHEMA_SQL).toContain('CREATE TABLE IF NOT EXISTS strategies')
+    })
+
+    it('包含 instruments 建表语句', () => {
+      expect(SCHEMA_SQL).toContain('CREATE TABLE IF NOT EXISTS instruments')
     })
 
     it('kline_a UNIQUE 约束包含 data_source', () => {
@@ -105,9 +109,9 @@ describe('Schema 集中管理', () => {
   })
 
   describe('parseExpectedSchema', () => {
-    it('解析 SCHEMA_SQL 返回 11 张表', () => {
+    it('解析 SCHEMA_SQL 返回 12 张表', () => {
       const tables = parseExpectedSchema(SCHEMA_SQL)
-      expect(tables.size).toBe(11)
+      expect(tables.size).toBe(12)
     })
 
     it('kline_a 列集合包含 data_source', () => {
@@ -270,6 +274,43 @@ describe('Schema 集中管理', () => {
       for (const col of STRATEGIES_COLUMNS) {
         expect(SCHEMA_SQL).toContain(col)
       }
+    })
+  })
+
+  describe('INSTRUMENTS_COLUMNS', () => {
+    it('包含 instruments 全部字段名', () => {
+      expect(INSTRUMENTS_COLUMNS).toContain('id')
+      expect(INSTRUMENTS_COLUMNS).toContain('exchange')
+      expect(INSTRUMENTS_COLUMNS).toContain('symbol')
+      expect(INSTRUMENTS_COLUMNS).toContain('market_type')
+      expect(INSTRUMENTS_COLUMNS).toContain('instrument_type')
+      expect(INSTRUMENTS_COLUMNS).toContain('name')
+      expect(INSTRUMENTS_COLUMNS).toContain('status')
+      expect(INSTRUMENTS_COLUMNS).toContain('metadata')
+      expect(INSTRUMENTS_COLUMNS).toContain('created_at')
+    })
+
+    it('字段名与建表语句列名一致', () => {
+      for (const col of INSTRUMENTS_COLUMNS) {
+        expect(SCHEMA_SQL).toContain(col)
+      }
+    })
+  })
+
+  describe('InstrumentsRow 类型', () => {
+    it('类型可被引用', () => {
+      const row: InstrumentsRow = {
+        exchange: 'OKX',
+        symbol: 'BTC/USDT',
+        marketType: 'crypto',
+        instrumentType: 'spot',
+        name: null,
+        status: 'active',
+        metadata: {},
+        createdAt: '2026-07-07T00:00:00Z',
+      }
+      expect(row.exchange).toBe('OKX')
+      expect(row.instrumentType).toBe('spot')
     })
   })
 

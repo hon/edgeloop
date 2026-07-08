@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { fetchCheck, type PretradeCheck } from './pretrade-api'
+import { fetchCheck, type PretradeCheck, type CheckResultItem } from './pretrade-api'
 
 const statusLabel: Record<string, string> = { passed: '通过', failed: '未通过', pending: '待检查' }
 const statusColor: Record<string, string> = {
@@ -44,8 +44,10 @@ const PretradeCheckDetailPage = () => {
     )
   }
 
-  const passedCount = check.items.filter(i => i.type === 'check' && i.checked).length
-  const totalChecks = check.items.filter(i => i.type === 'check').length
+  const answers = (Array.isArray(check.answers) ? check.answers : []) as CheckResultItem[]
+  const passedCount = answers.filter(i => i.type === 'check' && i.checked).length
+  const totalChecks = answers.filter(i => i.type === 'check').length
+  const tplName = (check.template as { name?: string })?.name || '—'
 
   return (
     <div className="app">
@@ -53,7 +55,7 @@ const PretradeCheckDetailPage = () => {
         <div className="flex items-center justify-between">
           <div>
             <h1>检查详情</h1>
-            <p className="app-subtitle">{check.template_name} · {check.strategy_name}</p>
+            <p className="app-subtitle">{tplName}</p>
           </div>
           <Link to="/pretrade-check/checks" className="px-3 py-2 rounded border border-[var(--border)] text-sm no-underline text-[var(--foreground)] hover:bg-[var(--bg)] transition-colors">← 返回</Link>
         </div>
@@ -96,7 +98,7 @@ const PretradeCheckDetailPage = () => {
               </tr>
             </thead>
             <tbody>
-              {check.items.map((item, idx) => (
+              {answers.map((item, idx) => (
                 <tr key={idx} className="border-b border-[var(--border)] last:border-0">
                   <td className="px-4 py-2.5">
                     <span className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${item.type === 'check' ? 'text-[oklch(0.50_0.20_200)] bg-[oklch(0.50_0.20_200/0.1)]' : 'text-[oklch(0.50_0.20_40)] bg-[oklch(0.50_0.20_40/0.1)]'}`}>

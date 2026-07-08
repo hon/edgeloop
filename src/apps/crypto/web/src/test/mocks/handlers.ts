@@ -84,13 +84,12 @@ const pretradeChecks = [
   {
     id: 'chk-1',
     template_id: 'tmpl-1',
-    template_name: 'BTC 永续开仓检查',
-    strategy_name: 'BTC 趋势跟踪',
-    status: 'passed' as const,
-    items: [
+    template: { name: 'BTC 永续开仓检查' },
+    answers: [
       { item_id: 'c1', type: 'check' as const, label: '账户余额充足', checked: true },
       { item_id: 's1', type: 'score' as const, label: '趋势强度评分', checked: true, score_value: 82 },
     ],
+    status: 'passed' as const,
     score: 82,
     checked_at: 1710086400000,
     created_at: 1710086400000,
@@ -98,13 +97,12 @@ const pretradeChecks = [
   {
     id: 'chk-2',
     template_id: 'tmpl-1',
-    template_name: 'BTC 永续开仓检查',
-    strategy_name: 'BTC 均值回归',
-    status: 'failed' as const,
-    items: [
+    template: { name: 'BTC 永续开仓检查' },
+    answers: [
       { item_id: 'c1', type: 'check' as const, label: '账户余额充足', checked: false },
       { item_id: 's1', type: 'score' as const, label: '趋势强度评分', checked: true, score_value: 30 },
     ],
+    status: 'failed' as const,
     score: 30,
     checked_at: 1710000000000,
     created_at: 1710000000000,

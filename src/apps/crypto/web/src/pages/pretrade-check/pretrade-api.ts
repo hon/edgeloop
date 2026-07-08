@@ -52,10 +52,12 @@ export interface CheckResultItem {
 export interface PretradeCheck {
   id: string
   template_id: string
-  template_name: string
-  strategy_name: string
+  instrument_id?: string | null
+  /** 模板快照（template.items, template.suggestions 等） */
+  template: { items?: CheckItem[]; suggestions?: SuggestionItem[]; name?: string; [key: string]: unknown }
+  /** 用户作答 */
+  answers: CheckResultItem[] | Record<string, unknown>
   status: 'passed' | 'failed' | 'pending'
-  items: CheckResultItem[]
   score?: number
   note?: string
   checked_at: number
@@ -182,16 +184,15 @@ export const MOCK_CHECKS: PretradeCheck[] = [
   {
     id: 'chk-1',
     template_id: 'tmpl-1',
-    template_name: 'BTC 永续开仓检查',
-    strategy_name: 'BTC 趋势跟踪',
-    status: 'passed',
-    items: [
+    template: { name: 'BTC 永续开仓检查' },
+    answers: [
       { item_id: 'c1', type: 'check', label: '账户余额充足', checked: true },
       { item_id: 'c2', type: 'check', label: '市场深度正常', checked: true },
       { item_id: 'c3', type: 'check', label: '当前无持仓', checked: true },
       { item_id: 's1', type: 'score', label: '趋势强度评分', checked: true, score_value: 82 },
       { item_id: 's2', type: 'score', label: '波动率风险评分', checked: true, score_value: 65 },
     ],
+    status: 'passed',
     score: 73,
     checked_at: Date.now() - 3600000,
     created_at: Date.now() - 3600000,
@@ -199,16 +200,15 @@ export const MOCK_CHECKS: PretradeCheck[] = [
   {
     id: 'chk-2',
     template_id: 'tmpl-1',
-    template_name: 'BTC 永续开仓检查',
-    strategy_name: 'BTC 均值回归',
-    status: 'failed',
-    items: [
+    template: { name: 'BTC 永续开仓检查' },
+    answers: [
       { item_id: 'c1', type: 'check', label: '账户余额充足', checked: true },
       { item_id: 'c2', type: 'check', label: '市场深度正常', checked: false },
       { item_id: 'c3', type: 'check', label: '当前无持仓', checked: true },
       { item_id: 's1', type: 'score', label: '趋势强度评分', checked: true, score_value: 45 },
       { item_id: 's2', type: 'score', label: '波动率风险评分', checked: true, score_value: 30 },
     ],
+    status: 'failed',
     score: 37,
     checked_at: Date.now() - 7200000,
     created_at: Date.now() - 7200000,
@@ -216,14 +216,13 @@ export const MOCK_CHECKS: PretradeCheck[] = [
   {
     id: 'chk-3',
     template_id: 'tmpl-2',
-    template_name: 'ETH 网格交易检查',
-    strategy_name: 'ETH 网格策略',
-    status: 'passed',
-    items: [
+    template: { name: 'ETH 网格交易检查' },
+    answers: [
       { item_id: 'c1', type: 'check', label: 'API 连接正常', checked: true },
       { item_id: 'c2', type: 'check', label: '网格参数有效', checked: true },
       { item_id: 's1', type: 'score', label: '市场情绪评分', checked: true, score_value: 78 },
     ],
+    status: 'passed',
     score: 78,
     checked_at: Date.now() - 86400000,
     created_at: Date.now() - 86400000,
@@ -231,30 +230,28 @@ export const MOCK_CHECKS: PretradeCheck[] = [
   {
     id: 'chk-4',
     template_id: 'tmpl-1',
-    template_name: 'BTC 永续开仓检查',
-    strategy_name: 'BTC 突破策略',
-    status: 'pending',
-    items: [
+    template: { name: 'BTC 永续开仓检查' },
+    answers: [
       { item_id: 'c1', type: 'check', label: '账户余额充足', checked: false },
       { item_id: 'c2', type: 'check', label: '市场深度正常', checked: false },
       { item_id: 'c3', type: 'check', label: '当前无持仓', checked: false },
       { item_id: 's1', type: 'score', label: '趋势强度评分', checked: false },
       { item_id: 's2', type: 'score', label: '波动率风险评分', checked: false },
     ],
+    status: 'pending',
     checked_at: Date.now() - 86400000 * 2,
     created_at: Date.now() - 86400000 * 2,
   },
   {
     id: 'chk-5',
     template_id: 'tmpl-2',
-    template_name: 'ETH 网格交易检查',
-    strategy_name: 'ETH 震荡策略',
-    status: 'failed',
-    items: [
+    template: { name: 'ETH 网格交易检查' },
+    answers: [
       { item_id: 'c1', type: 'check', label: 'API 连接正常', checked: true },
       { item_id: 'c2', type: 'check', label: '网格参数有效', checked: true },
       { item_id: 's1', type: 'score', label: '市场情绪评分', checked: true, score_value: 32 },
     ],
+    status: 'failed',
     score: 32,
     checked_at: Date.now() - 86400000 * 5,
     created_at: Date.now() - 86400000 * 5,

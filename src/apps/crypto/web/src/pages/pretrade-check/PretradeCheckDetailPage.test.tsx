@@ -1,8 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import { server } from '../../test/mocks/server'
-import { errorHandlers } from '../../test/mocks/handlers'
 import PretradeCheckDetailPage from './PretradeCheckDetailPage'
 
 afterEach(() => cleanup())

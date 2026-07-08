@@ -89,9 +89,24 @@ const PretradeCheckListPage = () => {
     })
   }
 
+  // ponytail: template_name 从 template JSONB 中提取，列表列直接用自定义渲染
+  if (!isColumnTypeRegistered('check-template')) {
+    registerColumnType({
+      type: 'check-template',
+      renderer: ((_value, row) => {
+        const tpl = (row.template as { name?: string }) ?? {}
+        return <span className="text-sm">{tpl.name || '—'}</span>
+      }) as CellRenderer,
+      editor: () => null,
+      formatter: ((_value, row) => {
+        const tpl = (row as Record<string, unknown>).template as { name?: string } | undefined
+        return tpl?.name || ''
+      }) as CellFormatter,
+    })
+  }
+
   const columns: ColumnSchema[] = [
-    { id: 'template_name', title: '模版', type: 'text', width: 180, sortable: true },
-    { id: 'strategy_name', title: '策略', type: 'text', width: 140, sortable: true },
+    { id: 'template_name', title: '模版', type: 'check-template', width: 180, sortable: true },
     { id: 'status', title: '状态', type: 'check-status', width: 100, sortable: true },
     { id: 'score', title: '综合评分', type: 'check-score', width: 100, sortable: true },
     { id: 'checked_at', title: '检查时间', type: 'check-date', width: 180, sortable: true },

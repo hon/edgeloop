@@ -66,7 +66,7 @@ describe('fetchChecks', () => {
   it('成功时返回检查记录列表', async () => {
     const checks = await fetchChecks()
     expect(checks).toHaveLength(2)
-    expect(checks[0]).toHaveProperty('template_name')
+    expect(checks[0]).toHaveProperty('template')
     expect(checks[0]).toHaveProperty('status')
   })
 
@@ -82,7 +82,7 @@ describe('fetchCheck', () => {
   it('成功时返回检查记录详情', async () => {
     const chk = await fetchCheck('chk-1')
     expect(chk.status).toBe('passed')
-    expect(chk.items).toHaveLength(2)
+    expect(Array.isArray(chk.answers)).toBe(true)
   })
 
   it('记录不存在时抛出异常', async () => {
@@ -106,10 +106,9 @@ describe('MOCK_CHECKS', () => {
   it('有正确的结构', () => {
     expect(MOCK_CHECKS.length).toBeGreaterThan(0)
     const c = MOCK_CHECKS[0]
-    expect(c).toHaveProperty('template_name')
+    expect(c).toHaveProperty('template')
     expect(c).toHaveProperty('status')
-    expect(c).toHaveProperty('items')
-    expect(c.items[0]).toHaveProperty('item_id')
-    expect(c.items[0]).toHaveProperty('checked')
+    expect(Array.isArray(c.answers)).toBe(true)
+    expect((c.answers as Array<{item_id: string}>)[0]).toHaveProperty('item_id')
   })
 })

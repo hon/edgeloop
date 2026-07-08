@@ -140,6 +140,40 @@ export async function fetchCheck(id: string): Promise<PretradeCheck> {
   return res.json()
 }
 
+/** 创建检查记录 */
+export async function createCheck(data: {
+  template_id: string
+  instrument_id?: string | null
+  answers: CheckResultItem[]
+  score?: number
+  status: 'passed' | 'failed' | 'pending'
+  note?: string
+}): Promise<PretradeCheck> {
+  const res = await fetch(`${BASE}/checks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) throw new Error(`创建失败: ${res.status}`)
+  return res.json()
+}
+
+/** 更新检查记录 */
+export async function updateCheck(id: string, data: {
+  answers: CheckResultItem[]
+  score?: number
+  status: 'passed' | 'failed' | 'pending'
+  note?: string
+}): Promise<PretradeCheck> {
+  const res = await fetch(`${BASE}/checks/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) throw new Error(`更新失败: ${res.status}`)
+  return res.json()
+}
+
 // ─── Mock 数据（开发阶段使用） ───
 
 export const MOCK_TEMPLATES: PretradeTemplate[] = [

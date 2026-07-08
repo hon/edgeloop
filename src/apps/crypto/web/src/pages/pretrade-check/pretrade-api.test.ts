@@ -9,6 +9,8 @@ import {
   deleteTemplate,
   fetchChecks,
   fetchCheck,
+  createCheck,
+  updateCheck,
   MOCK_TEMPLATES,
   MOCK_CHECKS,
 } from './pretrade-api'
@@ -87,6 +89,22 @@ describe('fetchCheck', () => {
 
   it('记录不存在时抛出异常', async () => {
     await expect(fetchCheck('notfound')).rejects.toThrow('请求失败: 404')
+  })
+})
+
+describe('createCheck', () => {
+  it('发送 POST 请求并返回新记录', async () => {
+    const data = { template_id: 'tmpl-1', answers: [], status: 'pending' as const }
+    const result = await createCheck(data)
+    expect(result.id).toBeTruthy()
+    expect(result.template_id).toBe('tmpl-1')
+  })
+})
+
+describe('updateCheck', () => {
+  it('发送 PUT 请求并更新记录', async () => {
+    const result = await updateCheck('chk-1', { answers: [], status: 'passed', score: 90 })
+    expect(result.score).toBe(90)
   })
 })
 

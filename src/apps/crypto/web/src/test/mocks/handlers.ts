@@ -64,6 +64,33 @@ export const handlers = [
     const c = pretradeChecks.find(c => c.id === params.id)
     return c ? HttpResponse.json(c) : new HttpResponse(null, { status: 404 })
   }),
+  http.post('/api/pretrade/checks', async ({ request }) => {
+    const body = await request.json() as Record<string, unknown>
+    const now = Date.now()
+    return HttpResponse.json({
+      id: `chk-${now}`,
+      template_id: body.template_id,
+      instrument_id: body.instrument_id || null,
+      template: {},
+      answers: body.answers || [],
+      status: body.status || 'pending',
+      score: body.score,
+      note: body.note || '',
+      checked_at: now,
+      created_at: now,
+    } as Record<string, unknown>, { status: 201 })
+  }),
+  http.put('/api/pretrade/checks/:id', async ({ request, params }) => {
+    const body = await request.json() as Record<string, unknown>
+    const existing = pretradeChecks.find(c => c.id === params.id)
+    if (!existing) return new HttpResponse(null, { status: 404 })
+    return HttpResponse.json({
+      ...existing,
+      ...(body as object),
+      checked_at: Date.now(),
+      updated_at: Date.now(),
+    } as Record<string, unknown>)
+  }),
 ]
 
 const pretradeTemplates = [

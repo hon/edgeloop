@@ -11,6 +11,7 @@ import PretradeTemplateListPage from './pages/pretrade-check/PretradeTemplateLis
 import PretradeTemplateCreatePage from './pages/pretrade-check/PretradeTemplateCreatePage'
 import PretradeCheckListPage from './pages/pretrade-check/PretradeCheckListPage'
 import PretradeCheckDetailPage from './pages/pretrade-check/PretradeCheckDetailPage'
+import PretradeCheckFormPage from './pages/pretrade-check/PretradeCheckFormPage'
 
 const RoutesConfig = () => (
   <Routes>
@@ -25,6 +26,8 @@ const RoutesConfig = () => (
     <Route path="/pretrade-check/templates" element={<PretradeTemplateListPage />} />
     <Route path="/pretrade-check/templates/create" element={<PretradeTemplateCreatePage />} />
     <Route path="/pretrade-check/templates/:id/edit" element={<PretradeTemplateCreatePage />} />
+    <Route path="/pretrade-check/checks/create" element={<PretradeCheckFormPage />} />
+    <Route path="/pretrade-check/checks/:id/edit" element={<PretradeCheckFormPage />} />
     <Route path="/pretrade-check/checks" element={<PretradeCheckListPage />} />
     <Route path="/pretrade-check/checks/:id" element={<PretradeCheckDetailPage />} />
     <Route path="*" element={<Navigate to="/scanner" replace />} />

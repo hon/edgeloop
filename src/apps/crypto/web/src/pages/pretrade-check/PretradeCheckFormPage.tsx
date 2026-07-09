@@ -80,21 +80,7 @@ function calcScore(
   catDefs: CategoryDef[],
   statusDefs: SuggestionItem[],
 ): { total: number; statusMeta: StatusMeta; perCategory: Map<string, { earned: number; max: number }> } {
-  // 检查否决权（veto）：遍历带 veto 的项，若分值触发则直接返回 error
-  for (const item of items) {
-    if (!item.veto?.trigger_values?.length) continue
-    const a = answers.get(item.id)
-    if (a && item.veto.trigger_values.includes(a.score_value ?? 0)) {
-      const perCategory = new Map<string, { earned: number; max: number }>()
-      return {
-        total: 0,
-        statusMeta: { type: 'error', rank: 'C', text: `${item.title || item.label}未通过` },
-        perCategory,
-      }
-    }
-  }
-
-  // 按 categoryId 分组，计算每类实得分和最大可能分
+  // 先算分：veto 仅影响 status，不影响分值
   const perCategory = new Map<string, { earned: number; max: number }>()
   const catItemMap = new Map<string, CheckItem[]>()
   for (const item of items) {
@@ -129,7 +115,20 @@ function calcScore(
   }
   const clamped = Math.max(0, Math.min(100, total))
 
-  // 阈值匹配：从 statusDefs 中按 threshold 降序匹配
+  // 检查否决权（veto）：遍历带 veto 的项，若分值触发则覆盖 statusMeta
+  for (const item of items) {
+    if (!item.veto?.trigger_values?.length) continue
+    const a = answers.get(item.id)
+    if (a && item.veto.trigger_values.includes(a.score_value ?? 0)) {
+      return {
+        total: clamped,
+        statusMeta: { type: 'error', rank: 'C', text: `${item.title || item.label}未通过` },
+        perCategory,
+      }
+    }
+  }
+
+  // 无 veto → 阈值匹配
   let statusMeta: StatusMeta = { type: 'failed', rank: 'C', text: '' }
   if (statusDefs.length) {
     const sorted = [...statusDefs].sort((a, b) => b.threshold - a.threshold)

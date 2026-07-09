@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { createTemplate, updateTemplate, fetchTemplate, fetchStrategies, type CheckItem, type CategoryDef, type StatusItem, type StrategyOption } from './pretrade-api'
-import { Plus, Trash2, X } from 'lucide-react'
+import { Plus, Trash2, X, ChevronRight } from 'lucide-react'
 
 let itemIdCounter = 100
 let catIdCounter = 300
@@ -71,6 +71,7 @@ const PretradeTemplateCreatePage = () => {
   ])
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [expandedCats, setExpandedCats] = useState<Set<string>>(new Set(DEFAULT_CATEGORIES.map(c => c.id)))
 
   useEffect(() => {
     fetchStrategies().then(setStrategies).catch(() => {})
@@ -81,6 +82,9 @@ const PretradeTemplateCreatePage = () => {
         setDescription(t.description)
         setStrategyId(t.strategy_id || '')
         setCategories(t.categories?.length > 0 ? t.categories : DEFAULT_CATEGORIES)
+        const loadedCats = t.categories?.length > 0 ? t.categories : DEFAULT_CATEGORIES
+        setCategories(loadedCats)
+        setExpandedCats(new Set(loadedCats.map(c => c.id)))
         setItems(t.items?.length > 0 ? t.items : [])
         setStatus(t.status?.length > 0 ? t.status : [
           { type: 'error', threshold: 0, text: '综合条件不足，坚决不做任何交易决策。', rank: 'C' },
@@ -117,10 +121,21 @@ const PretradeTemplateCreatePage = () => {
   }
 
   // ── 分类管理 ──
+  const toggleCategory = (id: string) => {
+    setExpandedCats(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id); else next.add(id)
+      return next
+    })
+  }
   const updateCategory = (idx: number, key: keyof CategoryDef, value: string | number) => {
     setCategories(prev => prev.map((c, i) => i === idx ? { ...c, [key]: value } : c))
   }
-  const addCategory = () => setCategories(prev => [...prev, emptyCategory()])
+  const addCategory = () => {
+    const newCat = emptyCategory()
+    setCategories(prev => [...prev, newCat])
+    setExpandedCats(prev => new Set(prev).add(newCat.id))
+  }
   const removeCategory = (idx: number) => {
     if (categories.length <= 1) return
     const cat = categories[idx]
@@ -246,31 +261,33 @@ const PretradeTemplateCreatePage = () => {
                   const catItems = getItemsByCategory(cat.id)
                   return (
                     <div key={cat.id} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-                      {/* 分类头：名称 + 权重滑块 + 删除 */}
-                      <div className="flex items-center gap-3 p-[10px] mb-[10px] border-b border-[var(--border)]">
-                        <input type="text" value={cat.label} onChange={e => updateCategory(ci, 'label', e.target.value)}
+                      {/* 分类头：展开/收起 + 名称 + 权重 + 删除 */}
+                      <div className="flex items-center gap-3 p-3 border-b border-[var(--border)] cursor-pointer select-none" onClick={() => toggleCategory(cat.id)}>
+                        <ChevronRight className={`w-3.5 h-3.5 text-[var(--muted)] ${expandedCats.has(cat.id) ? 'rotate-90' : ''}`} />
+                        <input type="text" value={cat.label} onChange={e => { e.stopPropagation(); updateCategory(ci, 'label', e.target.value) }}
                           placeholder="分类名称"
                           className="flex-1 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] transition-all" />
                         <div className="flex items-center gap-2 shrink-0">
                           <span className="text-xs text-[var(--muted)]">权重</span>
                           <input type="number" min={0} max={100} value={cat.weight}
-                            onChange={e => updateCategory(ci, 'weight', Number(e.target.value))}
+                            onChange={e => { e.stopPropagation(); updateCategory(ci, 'weight', Number(e.target.value)) }}
                             className="w-16 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] transition-all" />
                           <span className="text-xs text-[var(--muted)]">%</span>
                         </div>
-                        <button type="button" onClick={() => removeCategory(ci)}
+                        <button type="button" onClick={e => { e.stopPropagation(); removeCategory(ci) }}
                           className="text-[oklch(0.55_0.23_25)] bg-transparent border-0 cursor-pointer p-1 shrink-0"
                           disabled={categories.length <= 1}><Trash2 className="w-3.5 h-3.5" /></button>
                       </div>
 
                       {/* 分类下的检查项 */}
-                      <div className="flex flex-col gap-2 p-[10px]">
+                      {expandedCats.has(cat.id) && (
+                      <div className="flex flex-col">
                         {catItems.map((item, itemIdx) => {
                           const globalIdx = items.findIndex(i => i.id === item.id)
                           return (
-                            <div key={item.id} className="flex flex-col gap-1.5 p-[10px] rounded border border-[var(--border)] bg-[var(--bg)]">
+                            <div key={item.id} className="flex flex-col gap-1.5 p-3 border-b border-dashed border-[var(--border)]">
                               {/* 第 1 行：名称 + 必填 + 删除 */}
-                              <div className="flex items-start gap-2">
+                              <div className="flex items-center gap-2">
                                 <input type="text" value={item.label} onChange={e => updateItem(globalIdx, 'label', e.target.value)}
                                   placeholder="检查项名称"
                                   className="flex-1 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] transition-all" />
@@ -319,10 +336,11 @@ const PretradeTemplateCreatePage = () => {
                           )
                         })}
                         <button type="button" onClick={() => addItemToCategory(cat.id)}
-                          className="self-center px-3 py-1 rounded border border-dashed border-[var(--border)] text-xs text-[var(--muted)] bg-transparent hover:bg-[var(--bg)] hover:text-[var(--foreground)] transition-all cursor-pointer">
+                          className="self-center px-5 py-2.5 my-3 rounded border border-dashed border-[var(--border)] text-xs text-[var(--muted)] bg-transparent hover:bg-[var(--bg)] hover:text-[var(--foreground)] transition-all cursor-pointer">
                           <Plus className="inline-block w-3 h-3 mr-1 align-middle" />添加检查项
                         </button>
                       </div>
+                      )}
                     </div>
                   )
                 })}

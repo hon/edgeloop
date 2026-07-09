@@ -7,7 +7,7 @@ import type { RuleMeta, MatchedSymbol } from '../types'
 const PAGE_SIZE = 10
 
 const ScannerPage = () => {
-  const source = 'pytdx'
+  const source = 'mootdx'
   const [interval, setInterval] = useState('1D')
   const [rules, setRules] = useState<RuleMeta[]>([])
   const [selectedRules, setSelectedRules] = useState<string[]>([])

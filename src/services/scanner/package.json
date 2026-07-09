@@ -25,6 +25,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fastify/http-proxy": "^11.5.0",
     "@fastify/static": "^9.1.3",
     "@hon/edgeloop-types": "workspace:*",
     "@hon/edgeloop/telemetry": "workspace:*",

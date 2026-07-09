@@ -64,6 +64,10 @@ li:has(> ul:only-child, > ol:only-child) { list-style: none; }
 .rotate-90 { rotate: 90deg; }
 .select-none { user-select: none; }
 .duration-150 { transition-duration: 150ms; }
+.mb-0 { margin-bottom: 0px; }
+.border-x { border-inline-style: var(--tw-border-style); border-inline-width: 1px; }
+.border-t { border-top-style: var(--tw-border-style); border-top-width: 1px; }
+.border-b-0 { border-bottom-style: var(--tw-border-style); border-bottom-width: 0px; }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 

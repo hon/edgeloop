@@ -260,7 +260,7 @@ const PretradeTemplateCreatePage = () => {
                 {categories.map((cat, ci) => {
                   const catItems = getItemsByCategory(cat.id)
                   return (
-                    <div key={cat.id} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+                    <div key={cat.id} className="rounded-lg border-t border-x border-[var(--border)] bg-[var(--surface)] overflow-hidden">
                       {/* 分类头：展开/收起 + 名称 + 权重 + 删除 */}
                       <div className="flex items-center gap-3 p-3 border-b border-[var(--border)] cursor-pointer select-none" onClick={() => toggleCategory(cat.id)}>
                         <ChevronRight className={`w-3.5 h-3.5 text-[var(--muted)] ${expandedCats.has(cat.id) ? 'rotate-90' : ''}`} />
@@ -336,7 +336,7 @@ const PretradeTemplateCreatePage = () => {
                           )
                         })}
                         <button type="button" onClick={() => addItemToCategory(cat.id)}
-                          className="self-center px-5 py-2.5 my-3 rounded border border-dashed border-[var(--border)] text-xs text-[var(--muted)] bg-transparent hover:bg-[var(--bg)] hover:text-[var(--foreground)] transition-all cursor-pointer">
+                          className="self-center px-5 py-2.5 mt-3 mb-0 rounded border border-dashed border-[var(--border)] text-xs text-[var(--muted)] bg-transparent hover:bg-[var(--bg)] hover:text-[var(--foreground)] transition-all cursor-pointer">
                           <Plus className="inline-block w-3 h-3 mr-1 align-middle" />添加检查项
                         </button>
                       </div>
@@ -358,7 +358,7 @@ const PretradeTemplateCreatePage = () => {
               </div>
               <div className="flex flex-col gap-2">
                 {status.map((s, idx) => (
-                  <div key={idx} className="flex items-start gap-2 p-3 rounded bg-[var(--bg)]">
+                  <div key={idx} className="flex items-start gap-2 rounded bg-[var(--bg)]">
                     {/* 等级标识 */}
                     <input type="text" value={s.rank} onChange={e => updateStatusItem(idx, 'rank', e.target.value)}
                       placeholder="A+"

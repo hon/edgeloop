@@ -481,9 +481,12 @@ const PretradeCheckFormPage = () => {
                   <button
                     key={item.symbol}
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       setSearchQuery(item.name)
-                      setSelectedInstrument({ id: '', exchange: '', symbol: item.symbol, name: item.name, market_type: '', instrument_type: '' })
+                      // 从搜索获取完整的 instrument 数据（含 UUID），确保保存时 instrument_id 有效
+                      const results = await fetchInstruments(item.symbol || item.name).catch(() => [])
+                      const match = results.find(r => r.symbol === item.symbol || r.name === item.name)
+                      setSelectedInstrument(match ?? { id: '', exchange: '', symbol: item.symbol, name: item.name, market_type: '', instrument_type: '' })
                       saveRecentSymbol({ symbol: item.symbol, name: item.name })
                       setRecentSymbols(getRecentSymbols())
                     }}

@@ -8,7 +8,7 @@ import {
   type CellRenderer,
   type CellFormatter,
 } from '@hon/edgeloop/grid-engine'
-import { fetchChecks, type PretradeCheck } from './pretrade-api'
+import { fetchChecks, deleteCheck, type PretradeCheck } from './pretrade-api'
 
 const statusColor: Record<string, string> = {
   passed: 'text-[oklch(0.50_0.20_150)] bg-[oklch(0.50_0.20_150/0.1)]',
@@ -32,16 +32,22 @@ const PretradeCheckListPage = () => {
     registerColumnType({
       type: 'check-status',
       renderer: ((_value, row) => {
-        const status = (row.status_meta as { type?: string })?.type || (row.status as string)
-        const colorClass = statusColor[status] || statusColor.pending
+        const meta = row.status_meta as { type?: string; rank?: string; text?: string } | undefined
+        const type = meta?.type || (row.status as string)
+        const colorClass = statusColor[type] || statusColor.pending
+        const rank = meta?.rank || ''
+        const text = meta?.text || type
         return (
-          <span className={`inline-block text-xs px-2 py-0.5 rounded-full ${colorClass}`}>
-            {status}
+          <span className={`inline-block text-xs px-2 py-0.5 rounded-full ${colorClass}`} title={text}>
+            {rank ? `${rank} ${text}` : text}
           </span>
         )
       }) as CellRenderer,
       editor: () => null,
-      formatter: ((value) => String(value)) as CellFormatter,
+      formatter: ((_value, row) => {
+        const meta = (row as Record<string, unknown>).status_meta as { rank?: string; text?: string } | undefined
+        return meta ? `${meta.rank || ''} ${meta.text || ''}`.trim() : String((row as Record<string, unknown>).status)
+      }) as CellFormatter,
     })
   }
 
@@ -71,6 +77,16 @@ const PretradeCheckListPage = () => {
     })
   }
 
+  const handleDelete = async (id: string) => {
+    if (!confirm('确定删除此检查记录？')) return
+    try {
+      await deleteCheck(id)
+      fetchChecks().then(setChecks).catch(() => {})
+    } catch {
+      alert('删除失败')
+    }
+  }
+
   if (!isColumnTypeRegistered('check-actions')) {
     registerColumnType({
       type: 'check-actions',
@@ -79,7 +95,7 @@ const PretradeCheckListPage = () => {
         return (
           <div className="flex gap-3">
             <Link to={`/pretrade-check/checks/${id}/edit`} className="text-[oklch(0.55_0.25_280)] hover:underline text-xs">编辑</Link>
-            <Link to={`/pretrade-check/checks/${id}`} className="text-[var(--muted)] hover:underline text-xs">详情</Link>
+            <button type="button" onClick={() => handleDelete(id)} className="text-[oklch(0.55_0.23_25)] hover:underline text-xs cursor-pointer">删除</button>
           </div>
         )
       }) as CellRenderer,

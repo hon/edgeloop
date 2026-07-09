@@ -209,6 +209,12 @@ export async function createCheck(data: {
   return normalizeTimestamps(await res.json())
 }
 
+/** 删除检查记录 */
+export async function deleteCheck(id: string): Promise<void> {
+  const res = await fetch(`${BASE}/checks/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  if (!res.ok) throw new Error(`删除失败: ${res.status}`)
+}
+
 /** 更新检查记录 */
 export async function updateCheck(id: string, data: {
   answers: CheckResultItem[]

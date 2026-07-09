@@ -410,6 +410,15 @@ export default async function pretradeRoutes(
     return rows[0]
   })
 
+  // ── 删除检查记录 ──
+  app.delete<{ Params: { id: string } }>('/pretrade/checks/:id', async (request, reply) => {
+    const existing = await sql`SELECT id FROM pretrade_checks WHERE id = ${request.params.id} AND user_id = ${defaultUserId}`
+    if (existing.length === 0) return reply.status(404).send({ error: '检查记录不存在' })
+
+    await sql`DELETE FROM pretrade_checks WHERE id = ${request.params.id}`
+    return reply.status(204).send()
+  })
+
   // ── 标的搜索 ──
   app.get<{ Querystring: { q?: string } }>('/instruments/search', async (request, reply) => {
     const q = (request.query.q || '').trim()

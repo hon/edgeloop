@@ -61,6 +61,13 @@ export interface CheckResultItem {
   remark?: string
 }
 
+/** 完整 status 信息（含 rank/text 等展示数据） */
+export interface StatusMeta {
+  type: string
+  rank: string
+  text: string
+}
+
 /** 检查记录 */
 export interface PretradeCheck {
   id: string
@@ -72,7 +79,9 @@ export interface PretradeCheck {
   template: { items?: CheckItem[]; status?: SuggestionItem[]; name?: string; [key: string]: unknown }
   /** 用户作答 */
   answers: CheckResultItem[] | Record<string, unknown>
-  status: 'passed' | 'failed' | 'pending'
+  status: string
+  /** 完整 status 对象 { type, rank, text } */
+  status_meta?: StatusMeta
   score?: number
   note?: string
   checked_at: number
@@ -187,7 +196,8 @@ export async function createCheck(data: {
   instrument_id?: string | null
   answers: CheckResultItem[]
   score?: number
-  status: 'passed' | 'failed' | 'pending'
+  status: string
+  status_meta?: StatusMeta
   note?: string
 }): Promise<PretradeCheck> {
   const res = await fetch(`${BASE}/checks`, {
@@ -203,7 +213,8 @@ export async function createCheck(data: {
 export async function updateCheck(id: string, data: {
   answers: CheckResultItem[]
   score?: number
-  status: 'passed' | 'failed' | 'pending'
+  status: string
+  status_meta?: StatusMeta
   note?: string
 }): Promise<PretradeCheck> {
   const res = await fetch(`${BASE}/checks/${encodeURIComponent(id)}`, {

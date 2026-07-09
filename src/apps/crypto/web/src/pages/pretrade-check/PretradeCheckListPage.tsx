@@ -13,6 +13,7 @@ import { fetchChecks, type PretradeCheck } from './pretrade-api'
 const statusColor: Record<string, string> = {
   passed: 'text-[oklch(0.50_0.20_150)] bg-[oklch(0.50_0.20_150/0.1)]',
   failed: 'text-[oklch(0.55_0.23_25)] bg-[oklch(0.55_0.23_25/0.1)]',
+  error: 'text-[oklch(0.55_0.23_25)] bg-[oklch(0.55_0.23_25/0.15)]',
   pending: 'text-[var(--muted)] bg-[var(--surface-alt)]',
 }
 
@@ -31,7 +32,7 @@ const PretradeCheckListPage = () => {
     registerColumnType({
       type: 'check-status',
       renderer: ((_value, row) => {
-        const status = row.status as string
+        const status = (row.status_meta as { type?: string })?.type || (row.status as string)
         const colorClass = statusColor[status] || statusColor.pending
         return (
           <span className={`inline-block text-xs px-2 py-0.5 rounded-full ${colorClass}`}>

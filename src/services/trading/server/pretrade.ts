@@ -54,13 +54,14 @@ interface CheckRow {
   template: unknown
   answers: unknown
   status: string
+  status_meta: unknown
   score: number | null
   note: string | null
   checked_at: number
   created_at: number
 }
 
-const VALID_STATUS = ['passed', 'failed', 'pending'] as const
+const VALID_STATUS = ['passed', 'failed', 'error'] as const
 
 /**
  * 注册盘前检查 CRUD 路由。
@@ -166,6 +167,16 @@ export default async function pretradeRoutes(
   await sql`
     ALTER TABLE pretrade_checks
       ADD COLUMN IF NOT EXISTS answers JSONB NOT NULL DEFAULT '{}'
+  `
+  // 移除 status CHECK constraint（支持 'error' 等新状态值）
+  await sql`
+    ALTER TABLE pretrade_checks
+      DROP CONSTRAINT IF EXISTS pretrade_checks_status_check
+  `
+  // status_meta 列：存储完整 status 对象 { type, rank, text }
+  await sql`
+    ALTER TABLE pretrade_checks
+      ADD COLUMN IF NOT EXISTS status_meta JSONB
   `
 
   // ══════════════════════════════════════════
@@ -275,7 +286,7 @@ export default async function pretradeRoutes(
              COALESCE(pt.name, '') as template_name,
              pc.instrument_id,
              COALESCE(i.name, '') as instrument_name,
-             pc.template, pc.answers, pc.status, pc.score, pc.note,
+             pc.template, pc.answers, pc.status, pc.status_meta, pc.score, pc.note,
              extract(epoch from pc.checked_at)::bigint * 1000 as checked_at,
              extract(epoch from pc.created_at)::bigint * 1000 as created_at
       FROM pretrade_checks pc
@@ -295,19 +306,20 @@ export default async function pretradeRoutes(
       template?: unknown
       answers?: unknown
       status?: string
+      status_meta?: Record<string, unknown>
       score?: number
       note?: string
       checked_at?: number
     }
   }>('/pretrade/checks', async (request, reply) => {
-    const { template_id, instrument_id, template, answers, status, score, note, checked_at } = request.body
+    const { template_id, instrument_id, template, answers, status, status_meta, score, note, checked_at } = request.body
 
     if (!template_id) {
       return reply.status(400).send({ error: 'template_id 为必填字段' })
     }
 
     const finalStatus = status && VALID_STATUS.includes(status as typeof VALID_STATUS[number])
-      ? status : 'pending'
+      ? status : 'failed'
 
     const id = `pchk_${crypto.randomUUID()}`
     const checkedAt = checked_at != null
@@ -325,16 +337,16 @@ export default async function pretradeRoutes(
     // ponytail: 仅自动填充 items/status，完整快照由上层传入
 
     const rows = await sql<CheckRow[]>`
-      INSERT INTO pretrade_checks (id, template_id, instrument_id, template, answers, status, score, note, checked_at, user_id)
+      INSERT INTO pretrade_checks (id, template_id, instrument_id, template, answers, status, status_meta, score, note, checked_at, user_id)
       VALUES (${id}, ${template_id}, ${instrument_id ?? null},
               ${sql.json(finalTemplate)}, ${sql.json(answers ?? {})},
-              ${finalStatus}, ${score ?? null},
+              ${finalStatus}, ${status_meta != null ? sql.json(status_meta) : sql`NULL`}, ${score ?? null},
               ${note?.trim() ?? null}, ${checkedAt}::timestamptz, ${defaultUserId})
       RETURNING id, template_id,
                 COALESCE((SELECT name FROM pretrade_templates WHERE id = pretrade_checks.template_id), '') as template_name,
                 instrument_id,
                 COALESCE((SELECT name FROM instruments WHERE id = pretrade_checks.instrument_id), '') as instrument_name,
-                template, answers, status, score, note,
+                template, answers, status, status_meta, score, note,
                 extract(epoch from checked_at)::bigint * 1000 as checked_at,
                 extract(epoch from created_at)::bigint * 1000 as created_at
     `
@@ -348,7 +360,7 @@ export default async function pretradeRoutes(
              COALESCE(pt.name, '') as template_name,
              pc.instrument_id,
              COALESCE(i.name, '') as instrument_name,
-             pc.template, pc.answers, pc.status, pc.score, pc.note,
+             pc.template, pc.answers, pc.status, pc.status_meta, pc.score, pc.note,
              extract(epoch from pc.checked_at)::bigint * 1000 as checked_at,
              extract(epoch from pc.created_at)::bigint * 1000 as created_at
       FROM pretrade_checks pc
@@ -365,6 +377,7 @@ export default async function pretradeRoutes(
     Params: { id: string }
     Body: {
       status?: string
+      status_meta?: Record<string, unknown> | null
       answers?: unknown
       score?: number | null
       note?: string
@@ -374,12 +387,13 @@ export default async function pretradeRoutes(
     const existing = await sql`SELECT id FROM pretrade_checks WHERE id = ${request.params.id} AND user_id = ${defaultUserId}`
     if (existing.length === 0) return reply.status(404).send({ error: '检查记录不存在' })
 
-    const { status, answers, score, note, checked_at } = request.body
+    const { status, status_meta, answers, score, note, checked_at } = request.body
 
     const rows = await sql<CheckRow[]>`
       UPDATE pretrade_checks SET
         status     = CASE WHEN ${status != null} AND ${status} IN (${VALID_STATUS[0]}, ${VALID_STATUS[1]}, ${VALID_STATUS[2]})
                       THEN ${status} ELSE status END,
+        status_meta = CASE WHEN ${status_meta !== undefined} THEN ${status_meta != null ? sql.json(status_meta) : sql`NULL`} ELSE status_meta END,
         answers    = CASE WHEN ${answers !== undefined} THEN ${sql.json(answers ?? {})} ELSE answers END,
         score      = CASE WHEN ${score !== undefined} THEN ${score} ELSE score END,
         note       = COALESCE(${note?.trim() ?? null}, note),
@@ -389,7 +403,7 @@ export default async function pretradeRoutes(
                 COALESCE((SELECT name FROM pretrade_templates WHERE id = pretrade_checks.template_id), '') as template_name,
                 instrument_id,
                 COALESCE((SELECT name FROM instruments WHERE id = pretrade_checks.instrument_id), '') as instrument_name,
-                template, answers, status, score, note,
+                template, answers, status, status_meta, score, note,
                 extract(epoch from checked_at)::bigint * 1000 as checked_at,
                 extract(epoch from created_at)::bigint * 1000 as created_at
     `

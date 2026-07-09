@@ -14,6 +14,7 @@ import {
   type CategoryDef,
   type InstrumentItem,
   type SuggestionItem,
+  type StatusMeta,
 } from './pretrade-api'
 
 const RECENT_SYMBOLS_KEY = 'pretrade-recent-symbols'
@@ -77,7 +78,22 @@ function calcScore(
   items: CheckItem[],
   answers: Map<string, CheckResultItem>,
   catDefs: CategoryDef[],
-): { total: number; status: 'passed' | 'failed'; perCategory: Map<string, { earned: number; max: number }> } {
+  statusDefs: SuggestionItem[],
+): { total: number; statusMeta: StatusMeta; perCategory: Map<string, { earned: number; max: number }> } {
+  // 检查否决权（veto）：遍历带 veto 的项，若分值触发则直接返回 error
+  for (const item of items) {
+    if (!item.veto?.trigger_values?.length) continue
+    const a = answers.get(item.id)
+    if (a && item.veto.trigger_values.includes(a.score_value ?? 0)) {
+      const perCategory = new Map<string, { earned: number; max: number }>()
+      return {
+        total: 0,
+        statusMeta: { type: 'error', rank: 'C', text: `${item.title || item.label}未通过` },
+        perCategory,
+      }
+    }
+  }
+
   // 按 categoryId 分组，计算每类实得分和最大可能分
   const perCategory = new Map<string, { earned: number; max: number }>()
   const catItemMap = new Map<string, CheckItem[]>()
@@ -112,7 +128,15 @@ function calcScore(
     }
   }
   const clamped = Math.max(0, Math.min(100, total))
-  return { total: clamped, status: clamped >= 60 ? 'passed' : 'failed', perCategory }
+
+  // 阈值匹配：从 statusDefs 中按 threshold 降序匹配
+  let statusMeta: StatusMeta = { type: 'failed', rank: 'C', text: '' }
+  if (statusDefs.length) {
+    const sorted = [...statusDefs].sort((a, b) => b.threshold - a.threshold)
+    const matched = sorted.find(s => clamped >= s.threshold) || sorted[sorted.length - 1]
+    statusMeta = { type: matched.type, rank: matched.rank, text: matched.text }
+  }
+  return { total: clamped, statusMeta, perCategory }
 }
 
 const PretradeCheckFormPage = () => {
@@ -269,21 +293,11 @@ const PretradeCheckFormPage = () => {
 
   const categories = useMemo(() => groupByCategory(currentItems, templateDetail?.categories || []), [currentItems, templateDetail?.categories])
 
-  // ── 评分计算 ──
-  const { total: totalScore, status: computedStatus, perCategory } = useMemo(
-    () => calcScore(currentItems, answers, templateDetail?.categories || []),
-    [currentItems, answers, templateDetail?.categories],
+  // ── 评分计算（含 veto 检查） ──
+  const { total: totalScore, statusMeta, perCategory } = useMemo(
+    () => calcScore(currentItems, answers, templateDetail?.categories || [], templateDetail?.status || []),
+    [currentItems, answers, templateDetail?.categories, templateDetail?.status],
   )
-
-  // ── 建议匹配 ──
-  const suggestion = useMemo(() => {
-    if (!templateDetail?.status?.length) return null
-    const sorted = [...templateDetail.status].sort((a, b) => b.threshold - a.threshold)
-    for (const s of sorted) {
-      if (totalScore >= s.threshold) return s
-    }
-    return sorted[sorted.length - 1] || null
-  }, [templateDetail, totalScore])
 
   // ── 必填项检查 ──
   const incompleteRequired = useMemo(() => {
@@ -336,7 +350,8 @@ const PretradeCheckFormPage = () => {
       const payload = {
         answers: Array.from(answers.values()),
         score: totalScore,
-        status: computedStatus,
+        status: statusMeta.type === 'error' ? 'error' : (statusMeta.type === 'success' || statusMeta.type === 'info' ? 'passed' : 'failed'),
+        status_meta: statusMeta,
       }
 
       if (isEdit && id) {
@@ -490,35 +505,35 @@ const PretradeCheckFormPage = () => {
         {templateDetail && currentItems.length > 0 && (
           <>
             {/* 建议卡片 */}
-            {suggestion && (
+            {statusMeta && (
               <div className={`rounded-lg border p-4 w-full ${
-                suggestion.type === 'success'
+                statusMeta.type === 'success'
                   ? 'border-[oklch(0.50_0.20_150/0.3)] bg-[oklch(0.50_0.20_150/0.05)]'
-                  : suggestion.type === 'info'
+                  : statusMeta.type === 'info'
                   ? 'border-[oklch(0.55_0.25_280/0.3)] bg-[oklch(0.55_0.25_280/0.05)]'
-                  : suggestion.type === 'warning'
+                  : statusMeta.type === 'warning'
                   ? 'border-[oklch(0.70_0.20_80/0.3)] bg-[oklch(0.70_0.20_80/0.05)]'
                   : 'border-[oklch(0.55_0.23_25/0.3)] bg-[oklch(0.55_0.23_25/0.05)]'
               }`}>
                 <div className="flex items-center justify-between mb-1">
                   <span className={`text-xs font-semibold px-2 py-0.5 rounded ${
-                    suggestion.type === 'success'
+                    statusMeta.type === 'success'
                       ? 'bg-[oklch(0.50_0.20_150/0.15)] text-[oklch(0.50_0.20_150)]'
-                      : suggestion.type === 'info'
+                      : statusMeta.type === 'info'
                       ? 'bg-[oklch(0.55_0.25_280/0.15)] text-[oklch(0.55_0.25_280)]'
-                      : suggestion.type === 'warning'
+                      : statusMeta.type === 'warning'
                       ? 'bg-[oklch(0.70_0.20_80/0.15)] text-[oklch(0.70_0.20_80)]'
                       : 'bg-[oklch(0.55_0.23_25/0.15)] text-[oklch(0.55_0.23_25)]'
                   }`}>
-                    {suggestion.rank}
+                    {statusMeta.rank}
                   </span>
                   <span className={`text-sm font-mono tabular-nums font-semibold leading-none ${
-                    suggestion.type === 'success' ? 'text-[oklch(0.50_0.20_150)]' : 'text-[oklch(0.55_0.23_25)]'
+                    statusMeta.type === 'success' ? 'text-[oklch(0.50_0.20_150)]' : 'text-[oklch(0.55_0.23_25)]'
                   }`}>
                     {totalScore}/100
                   </span>
                 </div>
-                <p className="text-sm text-[var(--foreground)] leading-relaxed">{suggestion.text}</p>
+                <p className="text-sm text-[var(--foreground)] leading-relaxed">{statusMeta.text}</p>
               </div>
             )}
 

@@ -98,10 +98,17 @@ const pretradeTemplates = [
     id: 'tmpl-1',
     name: 'BTC 永续开仓检查',
     description: 'BTC 永续合约开仓前的标准检查模版',
-    items: [
-      { id: 'c1', type: 'check', label: '账户余额充足', description: '账户 USDT 余额是否足够开仓' },
-      { id: 's1', type: 'score', label: '趋势强度评分', weight: 40, max_score: 100 },
+    categories: [
+      { id: 'funds', label: '资金安全', weight: 30 },
+      { id: 'market', label: '市场条件', weight: 25 },
+      { id: 'position', label: '持仓检查', weight: 25 },
+      { id: 'tech', label: '技术分析', weight: 20 },
     ],
+    items: [
+      { id: 'c1', type: 'check', title: '资金检查', label: '账户余额充足', weight: 30, description: '账户 USDT 余额是否足够开仓', categoryId: 'funds', required: true },
+      { id: 's1', type: 'score', title: '趋势分析', label: '趋势强度评分', weight: 15, description: '多周期趋势一致性评估', categoryId: 'tech', options: [{ label: '强', value: 100 }, { label: '中', value: 60 }, { label: '弱', value: 20 }] },
+    ],
+    status: [],
     created_at: 1710000000000,
     updated_at: 1710086400000,
   },

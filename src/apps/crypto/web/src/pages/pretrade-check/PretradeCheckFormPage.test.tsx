@@ -13,7 +13,7 @@ vi.mock('./pretrade-api', () => ({
       id: 'tmpl-1',
       name: 'BTC 永续开仓检查',
       description: 'BTC 永续合约开仓前的标准检查模版',
-      suggestions: [
+      status: [
         { label: '强烈建议开仓', score: 80, description: '所有条件均达标，趋势强劲' },
         { label: '谨慎开仓', score: 60, description: '多数条件满足，注意风险' },
       ],
@@ -31,7 +31,7 @@ vi.mock('./pretrade-api', () => ({
       id: 'tmpl-2',
       name: 'ETH 网格交易检查',
       description: 'ETH 网格交易启动前的检查模版',
-      suggestions: [],
+      status: [],
       items: [],
       created_at: Date.now() - 86400000 * 3,
       updated_at: Date.now() - 86400000,
@@ -43,7 +43,7 @@ vi.mock('./pretrade-api', () => ({
         id: 'tmpl-1',
         name: 'BTC 永续开仓检查',
         description: 'BTC 永续合约开仓前的标准检查模版',
-        suggestions: [
+        status: [
           { label: '强烈建议开仓', score: 80, description: '所有条件均达标，趋势强劲' },
           { label: '谨慎开仓', score: 60, description: '多数条件满足，注意风险' },
         ],

@@ -34,7 +34,7 @@ const PretradeTemplateCreatePage = () => {
   const [strategyId, setStrategyId] = useState('')
   const [strategies, setStrategies] = useState<StrategyOption[]>([])
   const [items, setItems] = useState<CheckItem[]>([emptyItem()])
-  const [suggestions, setSuggestions] = useState<SuggestionItem[]>([emptySuggestion()])
+  const [status, setStatus] = useState<SuggestionItem[]>([emptySuggestion()])
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -47,7 +47,7 @@ const PretradeTemplateCreatePage = () => {
         setDescription(t.description)
         setStrategyId(t.strategy_id || '')
         setItems(t.items.length > 0 ? t.items : [emptyItem()])
-        setSuggestions(t.suggestions?.length > 0 ? t.suggestions : [emptySuggestion()])
+        setStatus(t.status?.length > 0 ? t.status : [emptySuggestion()])
       })
       .catch(() => setError('加载失败'))
   }, [id])
@@ -80,17 +80,17 @@ const PretradeTemplateCreatePage = () => {
     setItems(prev => prev.map((item, i) => i === itemIdx ? { ...item, options: item.options?.filter((_, j) => j !== optIdx) } : item))
   }
 
-  // ── suggestions 管理 ──
-  const updateSuggestion = (idx: number, key: keyof SuggestionItem, value: string | number) => {
-    setSuggestions(prev => prev.map((s, i) => i === idx ? { ...s, [key]: value } : s))
+  // ── status 管理 ──
+  const updateStatusItem = (idx: number, key: keyof SuggestionItem, value: string | number) => {
+    setStatus(prev => prev.map((s, i) => i === idx ? { ...s, [key]: value } : s))
   }
-  const addSuggestion = () => setSuggestions(prev => [...prev, emptySuggestion()])
-  const removeSuggestion = (idx: number) => {
-    if (suggestions.length <= 1) return
-    setSuggestions(prev => prev.filter((_, i) => i !== idx))
+  const addStatusItem = () => setStatus(prev => [...prev, emptySuggestion()])
+  const removeStatusItem = (idx: number) => {
+    if (status.length <= 1) return
+    setStatus(prev => prev.filter((_, i) => i !== idx))
   }
 
-  const cleanSuggestions = (ss: SuggestionItem[]) =>
+  const cleanStatusItems = (ss: SuggestionItem[]) =>
     ss.filter(s => s.label.trim()).map(s => ({ ...s, label: s.label.trim(), description: s.description.trim() }))
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -109,7 +109,7 @@ const PretradeTemplateCreatePage = () => {
     setError(null)
     setSubmitting(true)
     try {
-      const payload = { name: name.trim(), description: description.trim(), strategy_id: strategyId || undefined, items: cleaned, suggestions: cleanSuggestions(suggestions) }
+      const payload = { name: name.trim(), description: description.trim(), strategy_id: strategyId || undefined, items: cleaned, status: cleanStatusItems(status) }
       if (isEdit) {
         await updateTemplate(id!, payload)
       } else {
@@ -242,28 +242,28 @@ const PretradeTemplateCreatePage = () => {
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-[var(--foreground)]">评分建议文案</span>
-                <button type="button" onClick={addSuggestion}
+                <button type="button" onClick={addStatusItem}
                   className="px-3 py-1.5 rounded border border-[var(--border)] text-xs bg-transparent hover:bg-[var(--bg)] transition-colors cursor-pointer">
                   <Plus className="inline-block w-3.5 h-3.5 mr-1 align-middle" />添加建议
                 </button>
               </div>
               <div className="flex flex-col gap-2">
-                {suggestions.map((s, idx) => (
+                {status.map((s, idx) => (
                   <div key={idx} className="flex items-start gap-2 p-3 rounded border border-[var(--border)] bg-[var(--bg)]">
-                    <input type="text" value={s.label} onChange={e => updateSuggestion(idx, 'label', e.target.value)}
+                    <input type="text" value={s.label} onChange={e => updateStatusItem(idx, 'label', e.target.value)}
                       placeholder="建议标题（如：强烈建议开仓）"
                       className="flex-1 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] transition-all" />
                     <div className="flex items-center gap-1 text-xs text-[var(--muted)] shrink-0">
                       <span>≥</span>
-                      <input type="number" value={s.score} onChange={e => updateSuggestion(idx, 'score', Number(e.target.value))}
+                      <input type="number" value={s.score} onChange={e => updateStatusItem(idx, 'score', Number(e.target.value))}
                         className="w-14 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm outline-none" min={0} max={100} />
                     </div>
-                    <input type="text" value={s.description} onChange={e => updateSuggestion(idx, 'description', e.target.value)}
+                    <input type="text" value={s.description} onChange={e => updateStatusItem(idx, 'description', e.target.value)}
                       placeholder="描述"
                       className="w-48 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] transition-all" />
-                    <button type="button" onClick={() => removeSuggestion(idx)}
+                    <button type="button" onClick={() => removeStatusItem(idx)}
                       className="text-[oklch(0.55_0.23_25)] bg-transparent border-0 cursor-pointer p-1 shrink-0"
-                      disabled={suggestions.length <= 1}><Trash2 className="w-3.5 h-3.5" /></button>
+                      disabled={status.length <= 1}><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>
                 ))}
               </div>

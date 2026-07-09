@@ -1,36 +1,44 @@
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
+import { Command, CommandInput, CommandList, CommandItem } from '../../components/ui/command'
 import {
   fetchTemplates,
   fetchTemplate,
   fetchCheck,
   createCheck,
   updateCheck,
+  fetchInstruments,
   type PretradeTemplate,
-  type PretradeCheck,
   type CheckItem,
   type CheckResultItem,
+  type CategoryDef,
+  type InstrumentItem,
+  type SuggestionItem,
 } from './pretrade-api'
 
 const RECENT_SYMBOLS_KEY = 'pretrade-recent-symbols'
 const MAX_RECENT = 8
 
-function getRecentSymbols(): string[] {
+interface RecentItem { symbol: string; name: string }
+
+function getRecentSymbols(): RecentItem[] {
   try {
     const raw = localStorage.getItem(RECENT_SYMBOLS_KEY)
-    return raw ? JSON.parse(raw) : []
+    if (!raw) return []
+    const data = JSON.parse(raw)
+    // 兼容老格式：纯 symbol 字符串数组 → 迁移为 {symbol, name}
+    if (Array.isArray(data) && data.length > 0 && typeof data[0] === 'string') return data.map(s => ({ symbol: s, name: s }))
+    return data as RecentItem[]
   } catch {
     return []
   }
 }
 
-function saveRecentSymbol(symbol: string) {
-  const existing = getRecentSymbols().filter(s => s !== symbol)
-  const updated = [symbol, ...existing].slice(0, MAX_RECENT)
+function saveRecentSymbol(item: { symbol: string; name: string }) {
+  const existing = getRecentSymbols().filter(s => s.symbol !== item.symbol)
+  const updated = [item, ...existing].slice(0, MAX_RECENT)
   localStorage.setItem(RECENT_SYMBOLS_KEY, JSON.stringify(updated))
 }
-
-const statusLabel: Record<string, string> = { passed: '通过', failed: '未通过', pending: '待检查' }
 
 interface CategoryGroup {
   id: string
@@ -38,32 +46,73 @@ interface CategoryGroup {
   items: CheckItem[]
 }
 
-function groupByCategory(items: CheckItem[]): CategoryGroup[] {
+function groupByCategory(items: CheckItem[], categories: CategoryDef[]): CategoryGroup[] {
+  // 从 CategoryDef 构建 id→label 查找表
+  const catMap = new Map(categories.map(c => [c.id, c]))
+  // 按 categoryId 分组
   const map = new Map<string, CheckItem[]>()
   for (const item of items) {
-    const cat = item.category || '未分类'
-    const group = map.get(cat)
-    if (group) { group.push(item) } else { map.set(cat, [item]) }
+    const catId = item.categoryId || ''
+    const group = map.get(catId)
+    if (group) { group.push(item) } else { map.set(catId, [item]) }
   }
-  return Array.from(map.entries()).map(([label, items]) => ({ id: label, label, items }))
+  // 按分类 weight 降序排列，分类内按 weight 降序
+  const entries = Array.from(map.entries())
+  entries.sort((a, b) => {
+    const wA = catMap.get(a[0])?.weight ?? 0
+    const wB = catMap.get(b[0])?.weight ?? 0
+    return wB - wA
+  })
+  return entries.map(([catId, items]) => {
+    const def = catMap.get(catId)
+    return {
+      id: catId || '未分类',
+      label: def?.label || catId || '未分类',
+      items: items.sort((x, y) => (y.weight ?? 0) - (x.weight ?? 0)),
+    }
+  })
 }
 
-function calcScore(items: CheckItem[], answers: Map<string, CheckResultItem>): { total: number; status: 'passed' | 'failed' } {
-  let sum = 0
-  let count = 0
+function calcScore(
+  items: CheckItem[],
+  answers: Map<string, CheckResultItem>,
+  catDefs: CategoryDef[],
+): { total: number; status: 'passed' | 'failed'; perCategory: Map<string, { earned: number; max: number }> } {
+  // 按 categoryId 分组，计算每类实得分和最大可能分
+  const perCategory = new Map<string, { earned: number; max: number }>()
+  const catItemMap = new Map<string, CheckItem[]>()
   for (const item of items) {
-    const a = answers.get(item.id)
-    if (!a) continue
-    if (item.type === 'check') {
-      sum += a.checked ? 100 : 0
-      count++
-    } else if (item.type === 'score' && a.score_value !== undefined) {
-      sum += a.score_value
-      count++
+    const catId = item.categoryId || ''
+    const group = catItemMap.get(catId)
+    if (group) group.push(item)
+    else catItemMap.set(catId, [item])
+  }
+  for (const [catId, catItems] of catItemMap) {
+    let earned = 0
+    let maxVal = 0
+    for (const item of catItems) {
+      const a = answers.get(item.id)
+      if (item.type === 'check') {
+        maxVal += 1
+        earned += a?.checked ? 1 : 0
+      } else if (item.options?.length) {
+        const itemMax = Math.max(...item.options.map(o => o.value))
+        maxVal += itemMax
+        earned += a?.score_value ?? 0
+      }
+    }
+    perCategory.set(catId, { earned, max: maxVal })
+  }
+  // 加权总分 = Σ(earned/max × weight)
+  let total = 0
+  for (const cat of catDefs) {
+    const cs = perCategory.get(cat.id)
+    if (cs && cs.max > 0) {
+      total += Math.round((cs.earned / cs.max) * cat.weight)
     }
   }
-  const avg = count > 0 ? Math.round(sum / count) : 0
-  return { total: avg, status: avg >= 60 ? 'passed' : 'failed' }
+  const clamped = Math.max(0, Math.min(100, total))
+  return { total: clamped, status: clamped >= 60 ? 'passed' : 'failed', perCategory }
 }
 
 const PretradeCheckFormPage = () => {
@@ -76,20 +125,21 @@ const PretradeCheckFormPage = () => {
   const [selectedTemplateId, setSelectedTemplateId] = useState('')
   const [templateDetail, setTemplateDetail] = useState<PretradeTemplate | null>(null)
 
-  // 编辑模式：已有检查记录
-  const [existingCheck, setExistingCheck] = useState<PretradeCheck | null>(null)
-
   // 标的 && 作答
-  const [instrumentId, setInstrumentId] = useState('')
-  const [recentSymbols, setRecentSymbols] = useState<string[]>([])
+  const [recentSymbols, setRecentSymbols] = useState<RecentItem[]>([])
   const [answers, setAnswers] = useState<Map<string, CheckResultItem>>(new Map())
-  const [note, setNote] = useState('')
 
   // UI 状态
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [mounted, setMounted] = useState(false)
+
+  // Combobox 状态
+  const [searchResults, setSearchResults] = useState<InstrumentItem[]>([])
+  const [selectedInstrument, setSelectedInstrument] = useState<InstrumentItem | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   useEffect(() => {
     setMounted(true)
@@ -109,10 +159,19 @@ const PretradeCheckFormPage = () => {
           setLoading(false)
           return
         }
-        setExistingCheck(check)
         setTemplates(tpls)
-        setInstrumentId(check.instrument_id || '')
-        setNote(check.note || '')
+        // 预填标的（ponytail: instrument_id 可能是 UUID 或 symbol，仅作显示用，后续可通过 fetchInstrumentById 精确填充）
+        if (check.instrument_id) {
+          setSearchQuery(check.instrument_id)
+          setSelectedInstrument({
+            id: check.instrument_id,
+            exchange: '',
+            symbol: check.instrument_id,
+            name: check.instrument_id,
+            market_type: '',
+            instrument_type: '',
+          })
+        }
         // 将 answers 填入 Map
         const answersArr = Array.isArray(check.answers) ? check.answers as CheckResultItem[] : []
         setAnswers(new Map(answersArr.map(a => [a.item_id, a])))
@@ -123,14 +182,16 @@ const PretradeCheckFormPage = () => {
           setTemplateDetail(tpl)
         } else {
           // 模版可能已删除，用 check 中的 template 快照
-          const snapshot = check.template as { items?: CheckItem[]; suggestions?: unknown[]; name?: string }
+          const snapshot = check.template as { items?: CheckItem[]; status?: SuggestionItem[]; name?: string }
           if (snapshot.items) {
+            const catDefs = check.template as { categories?: CategoryDef[] }
             setTemplateDetail({
               id: check.template_id,
               name: snapshot.name || '未知模版',
               description: '',
               items: snapshot.items,
-              suggestions: snapshot.suggestions || [],
+              status: snapshot.status || [],
+              categories: catDefs.categories || [],
               created_at: check.created_at,
               updated_at: check.checked_at,
             })
@@ -139,9 +200,12 @@ const PretradeCheckFormPage = () => {
         setLoading(false)
       })
     } else {
-      // 创建模式：加载模版列表
+      // 创建模式：加载模版列表，默认选中第一个
       fetchTemplates()
-        .then(setTemplates)
+        .then(tpls => {
+          setTemplates(tpls)
+          if (tpls.length > 0) setSelectedTemplateId(tpls[0].id)
+        })
         .catch(() => setError('加载模版失败'))
         .finally(() => setLoading(false))
     }
@@ -203,20 +267,20 @@ const PretradeCheckFormPage = () => {
     return []
   }, [templateDetail])
 
-  const categories = useMemo(() => groupByCategory(currentItems), [currentItems])
+  const categories = useMemo(() => groupByCategory(currentItems, templateDetail?.categories || []), [currentItems, templateDetail?.categories])
 
   // ── 评分计算 ──
-  const { total: totalScore, status: computedStatus } = useMemo(
-    () => calcScore(currentItems, answers),
-    [currentItems, answers],
+  const { total: totalScore, status: computedStatus, perCategory } = useMemo(
+    () => calcScore(currentItems, answers, templateDetail?.categories || []),
+    [currentItems, answers, templateDetail?.categories],
   )
 
   // ── 建议匹配 ──
   const suggestion = useMemo(() => {
-    if (!templateDetail?.suggestions?.length) return null
-    const sorted = [...templateDetail.suggestions].sort((a, b) => b.score - a.score)
+    if (!templateDetail?.status?.length) return null
+    const sorted = [...templateDetail.status].sort((a, b) => b.threshold - a.threshold)
     for (const s of sorted) {
-      if (totalScore >= s.score) return s
+      if (totalScore >= s.threshold) return s
     }
     return sorted[sorted.length - 1] || null
   }, [templateDetail, totalScore])
@@ -231,13 +295,26 @@ const PretradeCheckFormPage = () => {
     })
   }, [currentItems, answers])
 
-  const handleSymbolConfirm = (value: string) => {
-    const trimmed = value.trim().toUpperCase()
-    if (!trimmed) return
-    setInstrumentId(trimmed)
-    saveRecentSymbol(trimmed)
+  const handleSymbolSelect = useCallback((item: InstrumentItem) => {
+    setSelectedInstrument(item)
+    setSearchQuery(item.name)
+    setSearchResults([])
+    saveRecentSymbol({ symbol: item.symbol, name: item.name })
     setRecentSymbols(getRecentSymbols())
-  }
+  }, [])
+
+  const handleSearch = useCallback((q: string) => {
+    setSearchQuery(q)
+    setSelectedInstrument(null)
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
+    if (!q.trim()) { setSearchResults([]); return }
+    searchTimerRef.current = setTimeout(async () => {
+      try {
+        const res = await fetchInstruments(q.trim())
+        setSearchResults(res)
+      } catch { setSearchResults([]) }
+    }, 200)
+  }, [])
 
   const handleSave = async () => {
     if (incompleteRequired.length > 0) {
@@ -248,6 +325,10 @@ const PretradeCheckFormPage = () => {
       setError('请先选择模版')
       return
     }
+    if (!selectedInstrument) {
+      setError('请先选择标的名称')
+      return
+    }
 
     setError(null)
     setSubmitting(true)
@@ -256,7 +337,6 @@ const PretradeCheckFormPage = () => {
         answers: Array.from(answers.values()),
         score: totalScore,
         status: computedStatus,
-        note: note.trim(),
       }
 
       if (isEdit && id) {
@@ -264,7 +344,7 @@ const PretradeCheckFormPage = () => {
       } else {
         await createCheck({
           template_id: selectedTemplateId,
-          instrument_id: instrumentId || null,
+          instrument_id: selectedInstrument?.id || null,
           ...payload,
         })
       }
@@ -304,28 +384,11 @@ const PretradeCheckFormPage = () => {
       <header className="app-header">
         <div className="flex items-center justify-between">
           <div>
-            <h1>{isEdit ? '编辑检查表' : '新建检查表'}</h1>
+            <h1>盘前打分</h1>
             <p className="app-subtitle">
               {templateDetail ? templateDetail.name : '选择模版开始检查'}
-              {instrumentId && <span className="font-mono ml-2 text-[var(--brand)]">{instrumentId}</span>}
+              {selectedInstrument?.symbol && <span className="font-mono ml-2 text-[var(--brand)]">{selectedInstrument.symbol}</span>}
             </p>
-          </div>
-          <div className="flex items-center gap-3">
-            {/* 综合评分 badge */}
-            {templateDetail && (
-              <span className={`font-mono text-sm tabular-nums px-3 py-1 rounded-full border ${
-                computedStatus === 'passed'
-                  ? 'text-[oklch(0.50_0.20_150)] border-[oklch(0.50_0.20_150/0.3)] bg-[oklch(0.50_0.20_150/0.08)]'
-                  : computedStatus === 'failed'
-                  ? 'text-[oklch(0.55_0.23_25)] border-[oklch(0.55_0.23_25/0.3)] bg-[oklch(0.55_0.23_25/0.08)]'
-                  : 'text-[var(--muted)] border-[var(--border)]'
-              }`}>
-                {totalScore}/100
-              </span>
-            )}
-            <Link to="/pretrade-check/checks" className="px-3 py-2 rounded border border-[var(--border)] text-sm no-underline text-[var(--foreground)] hover:bg-[var(--bg)] transition-colors">
-              取消
-            </Link>
           </div>
         </div>
       </header>
@@ -333,20 +396,31 @@ const PretradeCheckFormPage = () => {
       <main className="app-main">
         {/* 创建模式：模版选择 */}
         {!isEdit && (
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 w-full">
-            <label className="text-sm font-medium text-[var(--foreground)] block mb-2">
-              选择检查模版 <span className="text-[oklch(0.55_0.23_25)]">*</span>
-            </label>
-            <select
-              value={selectedTemplateId}
-              onChange={e => { setError(null); setSelectedTemplateId(e.target.value) }}
-              className="w-full px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all"
-            >
-              <option value="">-- 请选择模版 --</option>
-              {templates.map(t => (
-                <option key={t.id} value={t.id}>{t.name}</option>
-              ))}
-            </select>
+          <div className="rounded-lg bg-[var(--surface)] p-5 w-full">
+            {templates.length > 0 ? (<>
+              <label className="text-sm font-medium text-[var(--foreground)] block mb-2">
+                选择检查模版 <span className="text-[oklch(0.55_0.23_25)]">*</span>
+              </label>
+              <select
+                value={selectedTemplateId}
+                onChange={e => { setError(null); setSelectedTemplateId(e.target.value) }}
+                className="w-full px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all"
+              >
+                {templates.map(t => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </select>
+            </>) : (
+              <div className="text-center py-4">
+                <p className="text-sm text-[var(--muted)] mb-3">暂无可用模版，请先创建模版</p>
+                <Link
+                  to="/pretrade-check/templates/create"
+                  className="inline-block px-4 py-2 rounded bg-[oklch(0.55_0.25_280)] text-white text-sm font-medium no-underline hover:bg-[oklch(0.40_0.20_280)] transition-colors"
+                >
+                  创建模版
+                </Link>
+              </div>
+            )}
           </div>
         )}
 
@@ -358,34 +432,53 @@ const PretradeCheckFormPage = () => {
           </div>
         )}
 
-        {/* 标的符号输入 */}
+        {/* 标的名称选择 */}
         {templateDetail && (
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 w-full">
-            <label className="text-sm font-medium text-[var(--foreground)] block mb-2">标的符号</label>
-            <input
-              type="text"
-              value={instrumentId}
-              onChange={e => setInstrumentId(e.target.value)}
-              onBlur={e => handleSymbolConfirm(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') handleSymbolConfirm((e.target as HTMLInputElement).value) }}
-              placeholder="输入标的，如 BTCUSDT、ETHUSDT ..."
-              className="w-full px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm font-mono outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all"
-            />
-            {mounted && recentSymbols.length > 0 && (
-              <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
+          <div className="rounded-lg bg-[var(--surface)] p-5 w-full">
+            <label className="text-sm font-medium text-[var(--foreground)] block mb-2">标的名称 <span className="text-[oklch(0.55_0.23_25)]">*</span></label>
+            <Command shouldFilter={false} className="overflow-visible rounded-lg border border-[var(--border)] bg-[var(--bg)] transition-all focus-within:border-[oklch(0.55_0.25_280)] focus-within:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)]">
+              <CommandInput
+                placeholder="搜索标的名称..."
+                value={searchQuery}
+                onValueChange={handleSearch}
+              />
+              {searchResults.length > 0 && (
+                <CommandList>
+                  {searchResults.map(item => (
+                    <CommandItem
+                      key={item.id}
+                      value={item.name}
+                      onSelect={() => handleSymbolSelect(item)}
+                    >
+                      <div className="flex items-center justify-between w-full">
+                        <span>{item.name}</span>
+                        <span className="text-xs text-[var(--muted)] font-mono ml-2">{item.symbol}</span>
+                      </div>
+                    </CommandItem>
+                  ))}
+                </CommandList>
+              )}
+            </Command>
+            {mounted && recentSymbols.length > 0 && !searchQuery && (
+              <div className="flex items-center gap-1.5 flex-wrap" style={{ marginTop: '10px' }}>
                 <span className="text-[10px] text-[var(--muted)] shrink-0">最近：</span>
-                {recentSymbols.map(s => (
+                {recentSymbols.map(item => (
                   <button
-                    key={s}
+                    key={item.symbol}
                     type="button"
-                    onClick={() => { setInstrumentId(s); saveRecentSymbol(s); setRecentSymbols(getRecentSymbols()) }}
+                    onClick={() => {
+                      setSearchQuery(item.name)
+                      setSelectedInstrument({ id: '', exchange: '', symbol: item.symbol, name: item.name, market_type: '', instrument_type: '' })
+                      saveRecentSymbol({ symbol: item.symbol, name: item.name })
+                      setRecentSymbols(getRecentSymbols())
+                    }}
                     className={`px-2 py-0.5 rounded text-xs font-mono transition-colors bg-transparent cursor-pointer ${
-                      s === instrumentId
+                      item.symbol === selectedInstrument?.symbol
                         ? 'text-[oklch(0.55_0.25_280)] border border-[oklch(0.55_0.25_280/0.3)]'
                         : 'text-[var(--muted)] border border-transparent hover:border-[var(--border)] hover:text-[var(--foreground)]'
                     }`}
                   >
-                    {s}
+                    {item.name}
                   </button>
                 ))}
               </div>
@@ -396,52 +489,36 @@ const PretradeCheckFormPage = () => {
         {/* 评分与建议区域 */}
         {templateDetail && currentItems.length > 0 && (
           <>
-            {/* 综合评分进度条 */}
-            <div className="w-full">
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-semibold text-[var(--muted)] uppercase tracking-[0.05em]">综合评分</span>
-                <span className={`text-sm font-mono tabular-nums ${
-                  computedStatus === 'passed' ? 'text-[oklch(0.50_0.20_150)]' : 'text-[oklch(0.55_0.23_25)]'
-                }`}>
-                  {totalScore}/100
-                </span>
-              </div>
-              <div className="h-2 rounded-full bg-[var(--surface-alt)] overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    computedStatus === 'passed' ? 'bg-[oklch(0.50_0.20_150)]' : 'bg-[oklch(0.55_0.23_25)]'
-                  }`}
-                  style={{ width: `${totalScore}%` }}
-                />
-              </div>
-            </div>
-
             {/* 建议卡片 */}
             {suggestion && (
               <div className={`rounded-lg border p-4 w-full ${
-                totalScore >= 80
-                  ? 'border-[oklch(0.50_0.20_150/0.2)] bg-[oklch(0.50_0.20_150/0.05)]'
-                  : totalScore >= 60
-                  ? 'border-[oklch(0.70_0.20_80/0.2)] bg-[oklch(0.70_0.20_80/0.05)]'
-                  : totalScore >= 40
-                  ? 'border-[oklch(0.55_0.23_25/0.2)] bg-[oklch(0.55_0.23_25/0.05)]'
-                  : 'border-[var(--border)] bg-[var(--surface)]'
+                suggestion.type === 'success'
+                  ? 'border-[oklch(0.50_0.20_150/0.3)] bg-[oklch(0.50_0.20_150/0.05)]'
+                  : suggestion.type === 'info'
+                  ? 'border-[oklch(0.55_0.25_280/0.3)] bg-[oklch(0.55_0.25_280/0.05)]'
+                  : suggestion.type === 'warning'
+                  ? 'border-[oklch(0.70_0.20_80/0.3)] bg-[oklch(0.70_0.20_80/0.05)]'
+                  : 'border-[oklch(0.55_0.23_25/0.3)] bg-[oklch(0.55_0.23_25/0.05)]'
               }`}>
-                <div className="flex items-center gap-2 mb-1">
+                <div className="flex items-center justify-between mb-1">
                   <span className={`text-xs font-semibold px-2 py-0.5 rounded ${
-                    totalScore >= 80
+                    suggestion.type === 'success'
                       ? 'bg-[oklch(0.50_0.20_150/0.15)] text-[oklch(0.50_0.20_150)]'
-                      : totalScore >= 60
+                      : suggestion.type === 'info'
+                      ? 'bg-[oklch(0.55_0.25_280/0.15)] text-[oklch(0.55_0.25_280)]'
+                      : suggestion.type === 'warning'
                       ? 'bg-[oklch(0.70_0.20_80/0.15)] text-[oklch(0.70_0.20_80)]'
-                      : totalScore >= 40
-                      ? 'bg-[oklch(0.55_0.23_25/0.15)] text-[oklch(0.55_0.23_25)]'
-                      : 'bg-[var(--surface-alt)] text-[var(--muted)]'
+                      : 'bg-[oklch(0.55_0.23_25/0.15)] text-[oklch(0.55_0.23_25)]'
                   }`}>
-                    {suggestion.label}
+                    {suggestion.rank}
                   </span>
-                  <span className="text-[10px] text-[var(--muted)]">≥ {suggestion.score} 分</span>
+                  <span className={`text-sm font-mono tabular-nums font-semibold leading-none ${
+                    suggestion.type === 'success' ? 'text-[oklch(0.50_0.20_150)]' : 'text-[oklch(0.55_0.23_25)]'
+                  }`}>
+                    {totalScore}/100
+                  </span>
                 </div>
-                <p className="text-sm text-[var(--foreground)] leading-relaxed">{suggestion.description}</p>
+                <p className="text-sm text-[var(--foreground)] leading-relaxed">{suggestion.text}</p>
               </div>
             )}
 
@@ -451,11 +528,10 @@ const PretradeCheckFormPage = () => {
                 <div className="px-5 py-3 border-b border-[var(--border)] bg-[var(--bg)] flex items-center justify-between">
                   <span className="text-sm font-semibold text-[var(--foreground)]">{cat.label}</span>
                   <span className="text-xs text-[var(--muted)] font-mono tabular-nums">
-                    {cat.items.filter(i => {
-                      const a = answers.get(i.id)
-                      if (i.type === 'check') return a?.checked
-                      return a?.checked
-                    }).length}/{cat.items.length}
+                    {(() => {
+                      const cs = perCategory.get(cat.id)
+                      return cs ? `${cs.earned}/${cs.max}` : '0/0'
+                    })()}
                   </span>
                 </div>
                 <div className="divide-y divide-[var(--border)]">
@@ -467,21 +543,12 @@ const PretradeCheckFormPage = () => {
                         <div className="flex items-start justify-between gap-3 mb-2">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded shrink-0 ${
-                                item.type === 'check'
-                                  ? 'text-[oklch(0.50_0.20_200)] bg-[oklch(0.50_0.20_200/0.1)]'
-                                  : 'text-[oklch(0.50_0.20_40)] bg-[oklch(0.50_0.20_40/0.1)]'
-                              }`}>
-                                {item.type === 'check' ? '勾选' : '打分'}
-                              </span>
-                              <span className="text-sm font-medium text-[var(--foreground)]">{item.label}</span>
+                              <span className="text-sm font-medium text-[var(--foreground)]">{item.title || item.label}</span>
                               {item.required && (
                                 <span className="text-[10px] text-[oklch(0.55_0.23_25)] font-medium">必填</span>
                               )}
                             </div>
-                            {item.description && (
-                              <p className="text-xs text-[var(--muted)] mt-0.5">{item.description}</p>
-                            )}
+                            <p className="text-xs text-[var(--muted)] mt-0.5">{item.description}</p>
                           </div>
                         </div>
 
@@ -514,14 +581,21 @@ const PretradeCheckFormPage = () => {
                                   key={opt.value}
                                   type="button"
                                   onClick={() => setScoreValue(item.id, opt.value)}
-                                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer select-none ${
+                                  className={`inline-flex items-center gap-[5px] px-3 py-1.5 rounded-md text-xs transition-all cursor-pointer select-none ${
                                     isSelected
                                       ? 'bg-[oklch(0.55_0.25_280/0.1)] text-[oklch(0.55_0.25_280)] border border-[oklch(0.55_0.25_280/0.3)]'
                                       : 'bg-[var(--surface-alt)] text-[var(--muted)] border border-transparent hover:border-[var(--border)] hover:text-[var(--foreground)]'
                                   }`}
                                 >
-                                  {opt.label}
-                                  <span className="ml-1.5 opacity-60">({opt.value})</span>
+                                  <span className={`inline-flex items-center justify-center w-[12px] h-[12px] rounded-full border-2 shrink-0 transition-colors ${
+                                    isSelected
+                                      ? 'border-[oklch(0.55_0.25_280)]'
+                                      : 'border-[var(--border)]'
+                                  }`}>
+                                    {isSelected && <span className="w-[5px] h-[5px] rounded-full bg-[oklch(0.55_0.25_280)]" />}
+                                  </span>
+                                  <span>{opt.label}</span>
+                                  <span className="opacity-60">({opt.value})</span>
                                 </button>
                               )
                             })}
@@ -534,18 +608,6 @@ const PretradeCheckFormPage = () => {
               </div>
             ))}
 
-            {/* 备注 */}
-            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 w-full">
-              <label className="text-sm font-medium text-[var(--foreground)] block mb-2">备注</label>
-              <textarea
-                value={note}
-                onChange={e => setNote(e.target.value)}
-                placeholder="其他需要记录的信息（可选）"
-                rows={3}
-                className="w-full px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all resize-none"
-              />
-            </div>
-
             {/* 提交按钮 */}
             {error && <p className="text-sm text-[oklch(0.55_0.23_25)]">{error}</p>}
             <div className="flex items-center gap-3 pb-6">
@@ -557,9 +619,6 @@ const PretradeCheckFormPage = () => {
               >
                 {submitting ? '保存中...' : isEdit ? '保存修改' : '创建检查表'}
               </button>
-              <Link to="/pretrade-check/checks" className="px-4 py-2 rounded border border-[var(--border)] text-sm no-underline text-[var(--foreground)] hover:bg-[var(--bg)] transition-colors">
-                取消
-              </Link>
             </div>
           </>
         )}

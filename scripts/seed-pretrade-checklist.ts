@@ -17,11 +17,11 @@ const sql = postgres(DATABASE_URL)
 
 async function main() {
   const raw = JSON.parse(readFileSync('_temp/crypto-checklist.json', 'utf-8'))
-  const { suggestions, items } = raw
+  const { status, items } = raw
 
   const result = await sql`
     UPDATE pretrade_templates SET
-      suggestions = ${sql.json(suggestions)},
+      status = ${sql.json(status)},
       items = ${sql.json(items)}
     WHERE id = 'ptmpl_3b308383-6703-4a94-af2d-1fac40b64b22'
     RETURNING id, name
@@ -33,7 +33,7 @@ async function main() {
   }
 
   console.log(`✅ 已更新模版: ${result[0].name} (${result[0].id})`)
-  console.log(`   suggestions: ${suggestions.length} 条`)
+  console.log(`   status: ${status.length} 条`)
   console.log(`   items: ${items.length} 个`)
 
   await sql.end()

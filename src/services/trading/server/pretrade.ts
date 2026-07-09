@@ -38,7 +38,8 @@ interface TemplateRow {
   strategy_id: string | null
   strategy_name: string | null
   items: unknown
-  suggestions: unknown
+  status: unknown
+  categories: unknown
   created_at: number
   updated_at: number
 }
@@ -47,7 +48,9 @@ interface TemplateRow {
 interface CheckRow {
   id: string
   template_id: string
+  template_name: string
   instrument_id: string | null
+  instrument_name: string | null
   template: unknown
   answers: unknown
   status: string
@@ -86,9 +89,21 @@ export default async function pretradeRoutes(
     ALTER TABLE pretrade_templates
       ADD COLUMN IF NOT EXISTS user_id VARCHAR(128) NOT NULL DEFAULT ''
   `
+  // 字段改名 suggestions → status
+  await sql`
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='pretrade_templates' AND column_name='suggestions') THEN
+        ALTER TABLE pretrade_templates RENAME COLUMN suggestions TO status;
+      END IF;
+    END $$
+  `
   await sql`
     ALTER TABLE pretrade_templates
-      ADD COLUMN IF NOT EXISTS suggestions JSONB NOT NULL DEFAULT '[]'
+      ADD COLUMN IF NOT EXISTS status JSONB NOT NULL DEFAULT '[]'
+  `
+  await sql`
+    ALTER TABLE pretrade_templates
+      ADD COLUMN IF NOT EXISTS categories JSONB NOT NULL DEFAULT '[]'
   `
 
   // ── instruments 表（标的元数据） ──
@@ -105,6 +120,18 @@ export default async function pretradeRoutes(
       created_at        TIMESTAMPTZ  NOT NULL DEFAULT now(),
       UNIQUE (exchange, symbol)
     )
+  `
+
+  // 从 kline_crypto 同步已存在的标的到 instruments 表（幂等）
+  await sql`
+    INSERT INTO instruments (exchange, symbol, name, market_type, instrument_type)
+    SELECT DISTINCT exchange, symbol,
+      -- 从 symbol 提取基础币种作为 name（如 'BTC-USDT' → 'BTC'）
+      split_part(symbol, '-', 1),
+      'crypto',
+      'perpetual'
+    FROM kline_crypto
+    ON CONFLICT (exchange, symbol) DO NOTHING
   `
 
   // ── pretrade_checks 表（新结构：template 快照 + answers 作答 + instrument_id） ──
@@ -149,7 +176,7 @@ export default async function pretradeRoutes(
   app.get('/pretrade/templates', async () => {
     const rows = await sql<TemplateRow[]>`
       SELECT pt.id, pt.name, pt.description, pt.strategy_id,
-             COALESCE(s.name, '') as strategy_name, pt.items, pt.suggestions,
+             COALESCE(s.name, '') as strategy_name, pt.items, pt.status, pt.categories,
              extract(epoch from pt.created_at)::bigint * 1000 as created_at,
              extract(epoch from pt.updated_at)::bigint * 1000 as updated_at
       FROM pretrade_templates pt
@@ -162,21 +189,21 @@ export default async function pretradeRoutes(
 
   // ── 创建模版 ──
   app.post<{
-    Body: { name: string; description?: string; strategy_id?: string; items?: unknown[]; suggestions?: unknown[] }
+    Body: { name: string; description?: string; strategy_id?: string; items?: unknown[]; status?: unknown[]; categories?: unknown[] }
   }>('/pretrade/templates', async (request, reply) => {
-    const { name, description, strategy_id, items, suggestions } = request.body
+    const { name, description, strategy_id, items, status, categories } = request.body
     if (!name || typeof name !== 'string' || !name.trim()) {
       return reply.status(400).send({ error: 'name 为必填字段' })
     }
 
     const id = `ptmpl_${crypto.randomUUID()}`
     const rows = await sql<TemplateRow[]>`
-      INSERT INTO pretrade_templates (id, name, description, strategy_id, items, suggestions, user_id)
+      INSERT INTO pretrade_templates (id, name, description, strategy_id, items, status, categories, user_id)
       VALUES (${id}, ${name.trim()}, ${description?.trim() ?? null},
-              ${strategy_id ?? null}, ${sql.json(items ?? [])}, ${sql.json(suggestions ?? [])}, ${defaultUserId})
+              ${strategy_id ?? null}, ${sql.json(items ?? [])}, ${sql.json(status ?? [])}, ${sql.json(categories ?? [])}, ${defaultUserId})
       RETURNING id, name, description, strategy_id,
         (SELECT COALESCE(s.name, '') FROM strategies s WHERE s.strategy_id = pretrade_templates.strategy_id) as strategy_name,
-        items, suggestions,
+        items, status, categories,
         extract(epoch from created_at)::bigint * 1000 as created_at,
         extract(epoch from updated_at)::bigint * 1000 as updated_at
     `
@@ -187,7 +214,7 @@ export default async function pretradeRoutes(
   app.get<{ Params: { id: string } }>('/pretrade/templates/:id', async (request, reply) => {
     const rows = await sql<TemplateRow[]>`
       SELECT pt.id, pt.name, pt.description, pt.strategy_id,
-             COALESCE(s.name, '') as strategy_name, pt.items, pt.suggestions,
+             COALESCE(s.name, '') as strategy_name, pt.items, pt.status, pt.categories,
              extract(epoch from pt.created_at)::bigint * 1000 as created_at,
              extract(epoch from pt.updated_at)::bigint * 1000 as updated_at
       FROM pretrade_templates pt
@@ -201,12 +228,12 @@ export default async function pretradeRoutes(
   // ── 更新模版 ──
   app.put<{
     Params: { id: string }
-    Body: { name?: string; description?: string; strategy_id?: string | null; items?: unknown[]; suggestions?: unknown[] }
+    Body: { name?: string; description?: string; strategy_id?: string | null; items?: unknown[]; status?: unknown[]; categories?: unknown[] }
   }>('/pretrade/templates/:id', async (request, reply) => {
     const existing = await sql`SELECT id FROM pretrade_templates WHERE id = ${request.params.id} AND user_id = ${defaultUserId}`
     if (existing.length === 0) return reply.status(404).send({ error: '模版不存在' })
 
-    const { name, description, strategy_id, items, suggestions } = request.body
+    const { name, description, strategy_id, items, status, categories } = request.body
 
     const rows = await sql<TemplateRow[]>`
       UPDATE pretrade_templates SET
@@ -214,12 +241,13 @@ export default async function pretradeRoutes(
         description = COALESCE(${description?.trim() ?? null}, description),
         strategy_id = CASE WHEN ${strategy_id !== undefined} THEN ${strategy_id ?? null} ELSE strategy_id END,
         items       = CASE WHEN ${items !== undefined} THEN ${sql.json(items ?? [])} ELSE items END,
-        suggestions = CASE WHEN ${suggestions !== undefined} THEN ${sql.json(suggestions ?? [])} ELSE suggestions END,
+        status = CASE WHEN ${status !== undefined} THEN ${sql.json(status ?? [])} ELSE status END,
+        categories  = CASE WHEN ${categories !== undefined} THEN ${sql.json(categories ?? [])} ELSE categories END,
         updated_at  = now()
       WHERE id = ${request.params.id}
       RETURNING id, name, description, strategy_id,
         (SELECT COALESCE(s.name, '') FROM strategies s WHERE s.strategy_id = pretrade_templates.strategy_id) as strategy_name,
-        items, suggestions,
+        items, status, categories,
         extract(epoch from created_at)::bigint * 1000 as created_at,
         extract(epoch from updated_at)::bigint * 1000 as updated_at
     `
@@ -243,12 +271,18 @@ export default async function pretradeRoutes(
   // ── 检查记录列表 ──
   app.get('/pretrade/checks', async () => {
     const rows = await sql<CheckRow[]>`
-      SELECT id, template_id, instrument_id, template, answers, status, score, note,
-             extract(epoch from checked_at)::bigint * 1000 as checked_at,
-             extract(epoch from created_at)::bigint * 1000 as created_at
-      FROM pretrade_checks
-      WHERE user_id = ${defaultUserId}
-      ORDER BY created_at DESC
+      SELECT pc.id, pc.template_id,
+             COALESCE(pt.name, '') as template_name,
+             pc.instrument_id,
+             COALESCE(i.name, '') as instrument_name,
+             pc.template, pc.answers, pc.status, pc.score, pc.note,
+             extract(epoch from pc.checked_at)::bigint * 1000 as checked_at,
+             extract(epoch from pc.created_at)::bigint * 1000 as created_at
+      FROM pretrade_checks pc
+      LEFT JOIN instruments i ON pc.instrument_id = i.id
+      LEFT JOIN pretrade_templates pt ON pc.template_id = pt.id
+      WHERE pc.user_id = ${defaultUserId}
+      ORDER BY pc.created_at DESC
     `
     return rows
   })
@@ -283,12 +317,12 @@ export default async function pretradeRoutes(
     // 如果未传入 template 快照，自动从 pretrade_templates 填充
     let finalTemplate = template
     if (!finalTemplate) {
-      const tplRows = await sql<{ items: unknown; suggestions: unknown }[]>`
-        SELECT items, suggestions FROM pretrade_templates WHERE id = ${template_id}
+      const tplRows = await sql<{ items: unknown; status: unknown; name: string }[]>`
+        SELECT items, status, name FROM pretrade_templates WHERE id = ${template_id}
       `
       finalTemplate = tplRows.length > 0 ? tplRows[0] : {}
     }
-    // ponytail: 仅自动填充 items/suggestions，完整快照由上层传入
+    // ponytail: 仅自动填充 items/status，完整快照由上层传入
 
     const rows = await sql<CheckRow[]>`
       INSERT INTO pretrade_checks (id, template_id, instrument_id, template, answers, status, score, note, checked_at, user_id)
@@ -296,7 +330,11 @@ export default async function pretradeRoutes(
               ${sql.json(finalTemplate)}, ${sql.json(answers ?? {})},
               ${finalStatus}, ${score ?? null},
               ${note?.trim() ?? null}, ${checkedAt}::timestamptz, ${defaultUserId})
-      RETURNING id, template_id, instrument_id, template, answers, status, score, note,
+      RETURNING id, template_id,
+                COALESCE((SELECT name FROM pretrade_templates WHERE id = pretrade_checks.template_id), '') as template_name,
+                instrument_id,
+                COALESCE((SELECT name FROM instruments WHERE id = pretrade_checks.instrument_id), '') as instrument_name,
+                template, answers, status, score, note,
                 extract(epoch from checked_at)::bigint * 1000 as checked_at,
                 extract(epoch from created_at)::bigint * 1000 as created_at
     `
@@ -306,11 +344,17 @@ export default async function pretradeRoutes(
   // ── 检查记录详情 ──
   app.get<{ Params: { id: string } }>('/pretrade/checks/:id', async (request, reply) => {
     const rows = await sql<CheckRow[]>`
-      SELECT id, template_id, instrument_id, template, answers, status, score, note,
-             extract(epoch from checked_at)::bigint * 1000 as checked_at,
-             extract(epoch from created_at)::bigint * 1000 as created_at
-      FROM pretrade_checks
-      WHERE id = ${request.params.id} AND user_id = ${defaultUserId}
+      SELECT pc.id, pc.template_id,
+             COALESCE(pt.name, '') as template_name,
+             pc.instrument_id,
+             COALESCE(i.name, '') as instrument_name,
+             pc.template, pc.answers, pc.status, pc.score, pc.note,
+             extract(epoch from pc.checked_at)::bigint * 1000 as checked_at,
+             extract(epoch from pc.created_at)::bigint * 1000 as created_at
+      FROM pretrade_checks pc
+      LEFT JOIN instruments i ON pc.instrument_id = i.id
+      LEFT JOIN pretrade_templates pt ON pc.template_id = pt.id
+      WHERE pc.id = ${request.params.id} AND pc.user_id = ${defaultUserId}
     `
     if (rows.length === 0) return reply.status(404).send({ error: '检查记录不存在' })
     return rows[0]
@@ -341,10 +385,28 @@ export default async function pretradeRoutes(
         note       = COALESCE(${note?.trim() ?? null}, note),
         checked_at = CASE WHEN ${checked_at != null} THEN ${new Date(checked_at as number).toISOString()}::timestamptz ELSE checked_at END
       WHERE id = ${request.params.id} AND user_id = ${defaultUserId}
-      RETURNING id, template_id, instrument_id, template, answers, status, score, note,
+      RETURNING id, template_id,
+                COALESCE((SELECT name FROM pretrade_templates WHERE id = pretrade_checks.template_id), '') as template_name,
+                instrument_id,
+                COALESCE((SELECT name FROM instruments WHERE id = pretrade_checks.instrument_id), '') as instrument_name,
+                template, answers, status, score, note,
                 extract(epoch from checked_at)::bigint * 1000 as checked_at,
                 extract(epoch from created_at)::bigint * 1000 as created_at
     `
     return rows[0]
+  })
+
+  // ── 标的搜索 ──
+  app.get<{ Querystring: { q?: string } }>('/instruments/search', async (request, reply) => {
+    const q = (request.query.q || '').trim()
+    if (!q) return reply.status(400).send({ error: '搜索关键词不能为空' })
+    const rows = await sql`
+      SELECT id, exchange, symbol, name, market_type, instrument_type
+      FROM instruments
+      WHERE name ILIKE ${'%' + q + '%'} OR symbol ILIKE ${'%' + q + '%'}
+      ORDER BY name ASC NULLS LAST, symbol ASC
+      LIMIT 20
+    `
+    return rows
   })
 }

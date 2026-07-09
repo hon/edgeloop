@@ -10,7 +10,6 @@ import {
 } from '@hon/edgeloop/grid-engine'
 import { fetchChecks, type PretradeCheck } from './pretrade-api'
 
-const statusLabel: Record<string, string> = { passed: '通过', failed: '未通过', pending: '待检查' }
 const statusColor: Record<string, string> = {
   passed: 'text-[oklch(0.50_0.20_150)] bg-[oklch(0.50_0.20_150/0.1)]',
   failed: 'text-[oklch(0.55_0.23_25)] bg-[oklch(0.55_0.23_25/0.1)]',
@@ -34,15 +33,14 @@ const PretradeCheckListPage = () => {
       renderer: ((_value, row) => {
         const status = row.status as string
         const colorClass = statusColor[status] || statusColor.pending
-        const label = statusLabel[status] || status
         return (
           <span className={`inline-block text-xs px-2 py-0.5 rounded-full ${colorClass}`}>
-            {label}
+            {status}
           </span>
         )
       }) as CellRenderer,
       editor: () => null,
-      formatter: ((value) => statusLabel[value as string] || String(value)) as CellFormatter,
+      formatter: ((value) => String(value)) as CellFormatter,
     })
   }
 
@@ -106,7 +104,8 @@ const PretradeCheckListPage = () => {
   }
 
   const columns: ColumnSchema[] = [
-    { id: 'template_name', title: '模版', type: 'check-template', width: 180, sortable: true },
+    { id: 'instrument_name', title: '标的', type: 'string', width: 140, sortable: true },
+    { id: 'template_name', title: '模版', type: 'string', width: 180, sortable: true },
     { id: 'status', title: '状态', type: 'check-status', width: 100, sortable: true },
     { id: 'score', title: '综合评分', type: 'check-score', width: 100, sortable: true },
     { id: 'checked_at', title: '检查时间', type: 'check-date', width: 180, sortable: true },

@@ -220,7 +220,7 @@ const PretradeTemplateCreatePage = () => {
               <input
                 type="text" value={name} onChange={e => setName(e.target.value)}
                 placeholder="输入模版名称"
-                className="px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all"
+                className="px-2.5 py-2.5 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all"
               />
             </div>
 
@@ -230,21 +230,21 @@ const PretradeTemplateCreatePage = () => {
               <input
                 type="text" value={description} onChange={e => setDescription(e.target.value)}
                 placeholder="模版用途说明"
-                className="px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all"
-              />
-            </div>
+                className="px-2.5 py-2.5 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all"
+                />
+              </div>
 
-            {/* 关联策略 */}
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-[var(--foreground)]">策略</label>
-              <select value={strategyId} onChange={e => setStrategyId(e.target.value)}
-                className="px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] transition-all">
-                <option value="">不关联策略</option>
-                {strategies.map(s => (
-                  <option key={s.strategy_id} value={s.strategy_id}>{s.name}</option>
-                ))}
-              </select>
-            </div>
+              {/* 关联策略 */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-[var(--foreground)]">策略</label>
+                <select value={strategyId} onChange={e => setStrategyId(e.target.value)}
+                  className="px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] transition-all">
+                  <option value="">不关联策略</option>
+                  {strategies.map(s => (
+                    <option key={s.strategy_id} value={s.strategy_id}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
 
             {/* 检查分类 */}
             <div className="flex flex-col gap-3">
@@ -260,18 +260,18 @@ const PretradeTemplateCreatePage = () => {
                 {categories.map((cat, ci) => {
                   const catItems = getItemsByCategory(cat.id)
                   return (
-                    <div key={cat.id} className="rounded-lg border-t border-x border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+                    <div key={cat.id} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
                       {/* 分类头：展开/收起 + 名称 + 权重 + 删除 */}
                       <div className="flex items-center gap-3 p-3 border-b border-[var(--border)] cursor-pointer select-none" onClick={() => toggleCategory(cat.id)}>
                         <ChevronRight className={`w-3.5 h-3.5 text-[var(--muted)] ${expandedCats.has(cat.id) ? 'rotate-90' : ''}`} />
                         <input type="text" value={cat.label} onChange={e => { e.stopPropagation(); updateCategory(ci, 'label', e.target.value) }}
                           placeholder="分类名称"
-                          className="flex-1 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] transition-all" />
+                          className="flex-1 px-2.5 py-2.5 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all" />
                         <div className="flex items-center gap-2 shrink-0">
                           <span className="text-xs text-[var(--muted)]">权重</span>
                           <input type="number" min={0} max={100} value={cat.weight}
                             onChange={e => { e.stopPropagation(); updateCategory(ci, 'weight', Number(e.target.value)) }}
-                            className="w-16 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] transition-all" />
+                            className="w-16 px-2.5 py-2.5 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all" />
                           <span className="text-xs text-[var(--muted)]">%</span>
                         </div>
                         <button type="button" onClick={e => { e.stopPropagation(); removeCategory(ci) }}
@@ -290,7 +290,7 @@ const PretradeTemplateCreatePage = () => {
                               <div className="flex items-center gap-2">
                                 <input type="text" value={item.label} onChange={e => updateItem(globalIdx, 'label', e.target.value)}
                                   placeholder="检查项名称"
-                                  className="flex-1 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] transition-all" />
+                                  className="flex-1 px-2.5 py-2.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all" />
                                 <label className="flex items-center gap-1 text-xs text-[var(--muted)] cursor-pointer whitespace-nowrap shrink-0">
                                   <input type="checkbox" checked={item.required ?? false} onChange={e => updateItem(globalIdx, 'required', e.target.checked)}
                                     className="accent-[oklch(0.55_0.25_280)]" />
@@ -302,8 +302,7 @@ const PretradeTemplateCreatePage = () => {
                               {/* 第 2 行：说明 */}
                               <input type="text" value={item.description || ''} onChange={e => updateItem(globalIdx, 'description', e.target.value)}
                                 placeholder="描述说明"
-                                className="px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] transition-all" />
-                              {/* 评分选项 */}
+                                 className="px-2.5 py-2.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all" />
                               <div className="flex flex-col gap-1.5">
                                 <div className="flex items-center justify-between">
                                   <span className="text-xs text-[var(--muted)]">评分选项</span>
@@ -323,9 +322,9 @@ const PretradeTemplateCreatePage = () => {
                                     </button>
                                     <input type="text" value={opt.label} onChange={e => updateOption(globalIdx, oi, 'label', e.target.value)}
                                       placeholder="选项名称"
-                                      className="flex-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--surface)] text-xs outline-none focus:border-[oklch(0.55_0.25_280)] transition-all" />
+                                      className="flex-1 px-2.5 py-2.5 rounded border border-[var(--border)] bg-[var(--surface)] text-xs outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all" />
                                     <input type="number" value={opt.value} onChange={e => updateOption(globalIdx, oi, 'value', Number(e.target.value))}
-                                      className="w-16 px-2 py-1 rounded border border-[var(--border)] bg-[var(--surface)] text-xs outline-none" min={0} max={100} />
+                                      className="w-16 px-2.5 py-2.5 rounded border border-[var(--border)] bg-[var(--surface)] text-xs outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all" min={0} max={100} />
                                     <button type="button" onClick={() => removeOption(globalIdx, oi)}
                                       className="text-xs text-[oklch(0.55_0.23_25)] bg-transparent border-0 cursor-pointer hover:underline"
                                       disabled={(item.options?.length ?? 0) <= 1}><X className="inline-block w-3 h-3 align-middle" /></button>
@@ -362,12 +361,12 @@ const PretradeTemplateCreatePage = () => {
                     {/* 等级标识 */}
                     <input type="text" value={s.rank} onChange={e => updateStatusItem(idx, 'rank', e.target.value)}
                       placeholder="A+"
-                      className="w-10 px-1 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm font-bold text-center outline-none focus:border-[oklch(0.55_0.25_280)] transition-all" />
+                      className="w-10 px-2.5 py-2.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm font-bold text-center outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all" />
                     {/* 阈值 */}
                     <div className="flex items-center gap-1 text-xs text-[var(--muted)] shrink-0">
                       <span>≥</span>
                       <input type="number" value={s.threshold} onChange={e => updateStatusItem(idx, 'threshold', Number(e.target.value))}
-                        className="w-14 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm outline-none" min={0} max={100} />
+                        className="w-14 px-2.5 py-2.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all" min={0} max={100} />
                     </div>
                     {/* 类型色标 */}
                     <select value={s.type} onChange={e => updateStatusItem(idx, 'type', e.target.value)}
@@ -379,7 +378,7 @@ const PretradeTemplateCreatePage = () => {
                     {/* 建议文案 */}
                     <input type="text" value={s.text} onChange={e => updateStatusItem(idx, 'text', e.target.value)}
                       placeholder="建议文案"
-                      className="flex-1 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] transition-all" />
+                      className="flex-1 px-2.5 py-2.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all" />
                     <button type="button" onClick={() => removeStatusItem(idx)}
                       className="text-[oklch(0.55_0.23_25)] bg-transparent border-0 cursor-pointer p-1 shrink-0"
                       disabled={status.length <= 1}><Trash2 className="w-3.5 h-3.5" /></button>

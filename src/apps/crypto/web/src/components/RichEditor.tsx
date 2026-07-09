@@ -170,7 +170,7 @@ function EditorShell({ placeholder }: { placeholder: string }) {
     >
       <Toolbar />
       <div
-        className={`px-3 py-2 text-sm ${isFullscreen ? 'flex-1 min-h-0' : ''}`}
+        className={`relative px-3 py-2 text-sm ${isFullscreen ? 'flex-1 min-h-0' : ''}`}
         style={isFullscreen ? {} : { height: 500 }}
       >
         <RichTextPlugin

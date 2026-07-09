@@ -61,11 +61,13 @@ li:has(> ul:only-child, > ol:only-child) { list-style: none; }
 .p-\[10px\] { padding: 10px; }
 .p-3 { padding: 12px; }
 .mb-\[10px\] { margin-bottom: 10px; }
+.my-2\.5 { margin-block: calc(var(--spacing) * 2.5); }
 .my-3 { margin-block: calc(var(--spacing) * 3); }
 .rotate-90 { rotate: 90deg; }
 .select-none { user-select: none; }
 .duration-150 { transition-duration: 150ms; }
 .mb-0 { margin-bottom: 0px; }
+.relative { position: relative; }
 .border-x { border-inline-style: var(--tw-border-style); border-inline-width: 1px; }
 .border-t { border-top-style: var(--tw-border-style); border-top-width: 1px; }
 .border-b-0 { border-bottom-style: var(--tw-border-style); border-bottom-width: 0px; }

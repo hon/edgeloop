@@ -13,7 +13,7 @@ import {
   type CheckResultItem,
   type CategoryDef,
   type InstrumentItem,
-  type SuggestionItem,
+  type StatusItem,
   type StatusMeta,
 } from './pretrade-api'
 
@@ -78,7 +78,7 @@ function calcScore(
   items: CheckItem[],
   answers: Map<string, CheckResultItem>,
   catDefs: CategoryDef[],
-  statusDefs: SuggestionItem[],
+  statusDefs: StatusItem[],
 ): { total: number; statusMeta: StatusMeta; perCategory: Map<string, { earned: number; max: number }> } {
   // 先算分：veto 仅影响 status，不影响分值
   const perCategory = new Map<string, { earned: number; max: number }>()
@@ -205,7 +205,7 @@ const PretradeCheckFormPage = () => {
           setTemplateDetail(tpl)
         } else {
           // 模版可能已删除，用 check 中的 template 快照
-          const snapshot = check.template as { items?: CheckItem[]; status?: SuggestionItem[]; name?: string }
+          const snapshot = check.template as { items?: CheckItem[]; status?: StatusItem[]; name?: string }
           if (snapshot.items) {
             const catDefs = check.template as { categories?: CategoryDef[] }
             setTemplateDetail({

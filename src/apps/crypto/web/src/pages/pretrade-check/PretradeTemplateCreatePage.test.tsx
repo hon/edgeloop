@@ -32,48 +32,35 @@ describe('PretradeTemplateCreatePage', () => {
     expect(screen.getByPlaceholderText('模版用途说明')).toBeInTheDocument()
   })
 
-  it('默认有一个空检查项', () => {
+  it('默认显示 3 个分类（标的条件、身心条件、外部条件）', () => {
     renderCreate()
+    expect(screen.getByDisplayValue('标的条件')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('身心条件')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('外部条件')).toBeInTheDocument()
+  })
+
+  it('每个分类都有添加检查项按钮', () => {
+    renderCreate()
+    const addBtns = screen.getAllByText('添加检查项')
+    expect(addBtns).toHaveLength(3)
+  })
+
+  it('点击添加检查项后出现检查项输入框和评分选项', async () => {
+    renderCreate()
+    const addBtns = screen.getAllByText('添加检查项')
+    await userEvent.click(addBtns[0])
     expect(screen.getByPlaceholderText('检查项名称')).toBeInTheDocument()
-  })
-
-  it('添加检查项按钮可用', async () => {
-    renderCreate()
-    const btn = screen.getByText('添加检查项')
-    expect(btn).toBeInTheDocument()
-    await userEvent.click(btn)
-    const inputs = screen.getAllByPlaceholderText('检查项名称')
-    expect(inputs).toHaveLength(2)
-  })
-
-  it('打分类有评分选项编辑器', async () => {
-    renderCreate()
-    const addBtn = screen.getByText('添加检查项')
-    await userEvent.click(addBtn)
-    const typeSelects = screen.getAllByRole('combobox')
-    await userEvent.selectOptions(typeSelects[1], 'score')
     expect(screen.getByText('评分选项')).toBeInTheDocument()
-    expect(screen.getByText('+ 添加打分项')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('不合格')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('合格')).toBeInTheDocument()
   })
 
-  it('删除按钮删除检查项', async () => {
+  it('建议等级默认显示 4 个等级（A+, A, B, C）', () => {
     renderCreate()
-    // 先加一个再删
-    const addBtn = screen.getByText('添加检查项')
-    await userEvent.click(addBtn)
-    expect(screen.getAllByPlaceholderText('检查项名称')).toHaveLength(2)
-
-    const deleteBtns = screen.getAllByRole('button', { name: '' }).filter(b => b.innerHTML.includes('Trash2') || b.querySelector('svg'))
-    // fallback: just click the last "删除" text if exists
-    if (deleteBtns.length === 0) {
-      // Try looking for delete buttons differently - the Trash2 icon button
-      const allButtons = screen.getAllByRole('button')
-      // The delete button is typically the last button in each item row
-      await userEvent.click(allButtons[allButtons.length - 3]) // submit, cancel, and the delete buttons
-    } else {
-      await userEvent.click(deleteBtns[0])
-    }
-    expect(screen.getAllByPlaceholderText('检查项名称')).toHaveLength(1)
+    expect(screen.getByDisplayValue('A+')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('A')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('B')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('C')).toBeInTheDocument()
   })
 
   it('空名称提交时显示错误', async () => {

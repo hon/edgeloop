@@ -28,7 +28,7 @@ export interface CategoryDef {
 }
 
 /** 建议文案（与 _temp/crypto-checklist.jsonc 对齐） */
-export interface SuggestionItem {
+export interface StatusItem {
   type: string       // 'error' | 'warning' | 'info' | 'success'
   threshold: number  // 触发分值阈值
   text: string       // 建议描述
@@ -43,7 +43,7 @@ export interface PretradeTemplate {
   strategy_name?: string
   description: string
   items: CheckItem[]
-  status: SuggestionItem[]
+  status: StatusItem[]
   categories: CategoryDef[]
   created_at: number
   updated_at: number
@@ -76,7 +76,7 @@ export interface PretradeCheck {
   instrument_id?: string | null
   instrument_name: string
   /** 模板快照（template.items, template.status 等） */
-  template: { items?: CheckItem[]; status?: SuggestionItem[]; name?: string; [key: string]: unknown }
+  template: { items?: CheckItem[]; status?: StatusItem[]; name?: string; [key: string]: unknown }
   /** 用户作答 */
   answers: CheckResultItem[] | Record<string, unknown>
   status: string

@@ -34,13 +34,21 @@ const PretradeCheckListPage = () => {
       renderer: ((_value, row) => {
         const meta = row.status_meta as { type?: string; rank?: string; text?: string } | undefined
         const type = meta?.type || (row.status as string)
-        const colorClass = statusColor[type] || statusColor.pending
-        const rank = meta?.rank || ''
-        const text = meta?.text || type
+        const rank = meta?.rank
+        const text = meta?.text
+        if (!meta) {
+          const colorClass = statusColor[type] || statusColor.pending
+          return <span className={`inline-block text-xs px-2 py-0.5 rounded-full ${colorClass}`}>{type}</span>
+        }
+        const rankColor = type === 'success' ? 'text-[oklch(0.50_0.20_150)] bg-[oklch(0.50_0.20_150/0.15)]'
+          : type === 'info' ? 'text-[oklch(0.55_0.25_280)] bg-[oklch(0.55_0.25_280/0.15)]'
+          : type === 'warning' ? 'text-[oklch(0.70_0.20_80)] bg-[oklch(0.70_0.20_80/0.15)]'
+          : 'text-[oklch(0.55_0.23_25)] bg-[oklch(0.55_0.23_25/0.15)]'
         return (
-          <span className={`inline-block text-xs px-2 py-0.5 rounded-full ${colorClass}`} title={text}>
-            {rank ? `${rank} ${text}` : text}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className={`inline-block text-xs font-semibold px-1.5 py-0.5 rounded ${rankColor}`}>{rank}</span>
+            <span className="text-xs text-[var(--foreground)] truncate max-w-[200px]" title={text}>{text}</span>
+          </div>
         )
       }) as CellRenderer,
       editor: () => null,
@@ -95,6 +103,7 @@ const PretradeCheckListPage = () => {
         return (
           <div className="flex gap-3">
             <Link to={`/pretrade-check/checks/${id}/edit`} className="text-[oklch(0.55_0.25_280)] hover:underline text-xs">编辑</Link>
+            <Link to={`/pretrade-check/checks/${id}`} className="text-[var(--muted)] hover:underline text-xs">详情</Link>
             <button type="button" onClick={() => handleDelete(id)} className="text-[oklch(0.55_0.23_25)] hover:underline text-xs cursor-pointer">删除</button>
           </div>
         )

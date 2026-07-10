@@ -1,3 +1,4 @@
+pub mod okx;
 pub mod paper;
 pub mod registry;
 

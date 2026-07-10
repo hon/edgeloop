@@ -57,6 +57,7 @@ impl OrderManager {
     /// 若配置了 `risk_chain`，在创建状态机后执行风控预检。
     /// 若配置了 `pg`，在暂存前持久化到 PostgreSQL 并注册幂等键。
     /// 风控拒绝时状态机处于 Pending（可保留用于审计日志）。
+    #[tracing::instrument(skip(self, params), fields(symbol = %params.symbol, side = ?params.side, order_type = ?params.order_type))]
     pub async fn execute_order(&mut self, params: &CreateOrderParams) -> Result<OrderStatus, crate::Error> {
         let client_order_id = if params.client_order_id.is_empty() {
             Uuid::new_v4().to_string()

@@ -72,6 +72,12 @@ assert_eq!(market.to_string(), "Crypto");
 | `MinTradeQty` | `struct` | 最小交易数量规则 |
 | `TradingHours` | `struct` | 交易时段规则 |
 
+### gRPC Server (`server`)
+
+| 导出 | 类型 | 说明 |
+|------|------|------|
+| `TradingEngineService` | `struct` | gRPC server 实现，分发 5 个 RPC 到 OrderManager / BrokerRegistry |
+
 ### PostgreSQL 持久化 (`pg`)
 
 | 导出 | 类型 | 说明 |
@@ -116,4 +122,5 @@ assert_eq!(market.to_string(), "Crypto");
 | `engine.OrderManager` | ✅ 已实现 |
 | `engine.risk` | ✅ 已实现（RiskChain + 6 条内置规则） |
 | `pg` | ✅ 已实现（PgOrderStore + IdempotencyStore + sqlx 迁移） |
-| `telemetry` | 📋 Phase 2.3f |
+| `server` | ✅ 已实现（TradingEngineService + 5 RPC 分发） |
+| `telemetry` | 📋 待实现 |

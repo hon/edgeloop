@@ -11,9 +11,10 @@
 //! | `state` | 订单、持仓、账户等核心类型 | ✅ 已实现 |
 //! | `market_type` | 市场类型枚举 | ✅ 已实现 |
 //! | `broker` | BrokerGateway trait、注册表 | ✅ 骨架 |
-//! | `engine` | OrderManager、风控链 | 📋 Phase 2.3b-f |
-//! | `pg` | PostgreSQL 持久化 | 📋 Phase 2.3e |
-//! | `telemetry` | 追踪与可观测性 | 📋 Phase 2.3f |
+//! | `engine` | OrderManager、风控链 | ✅ 已实现 |
+//! | `pg` | PostgreSQL 持久化 | ✅ 已实现 |
+//! | `server` | gRPC server | ✅ 已实现 |
+//! | `telemetry` | 追踪与可观测性 | 📋 待实现 |
 //! | `pb` | protobuf 生成代码 | 🔄 build.rs 生成 |
 //!
 //! ## 架构文档

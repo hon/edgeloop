@@ -57,6 +57,7 @@
 | [`trading-engine-rust-infra`](../../openspec/changes/trading-engine-rust-infra/) | 07-10 | 项目**首次引入 Rust**，确立 `trading-engine/core` Rust crate 结构 + Cargo workspace；建立 **TS ↔ Rust gRPC 跨语言通信契约**（`trading-engine.proto`）；定义标准化订单/持仓/账户类型体系 |
 | [`trading-engine-p2-3b-order-state-machine`](../../openspec/changes/trading-engine-p2-3b-order-state-machine/) | 07-10 | 确立**订单状态机模式**：枚举 match 驱动、8 条合法转换 + 非法拒绝、`OrderManager` 编排骨架（`submit_order`/`get_order`/`active_orders`/6 个状态更新方法） |
 | [`trading-engine-p2-3c-paper-broker`](../../openspec/changes/trading-engine-p2-3c-paper-broker/) | 07-10 | **首个 BrokerGateway 实现**：内存撮合 PaperBroker，验证 trait 抽象正确性；支持 Crypto（即时成交）/ A-Stock（T+1 限制）/ Forex 三种市场结算规则 |
+| [`trading-engine-p2-3d-risk-chain`](../../openspec/changes/trading-engine-p2-3d-risk-chain/) | 07-10 | 确立**风控规则插件模式**：`RiskRule` trait + `RiskChain` 注册器 + 6 条内置规则（MaxOrderAmount/MaxSlippage/RateLimit/MaxPosition/MinTradeQty/TradingHours），与 strategy-runner 规则插件模式对等；`OrderManager` 集成 execute_order 风控预检 |
 
 ## 前端基础设施
 

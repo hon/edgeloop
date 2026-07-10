@@ -133,7 +133,7 @@ Scanner 获取标的列表：
 - `trading-engine--engine--order-state-machine` — 订单状态机（8 条合法转换 + 非法拒绝 + is_terminal）
 - `trading-engine--engine--order-manager` — OrderManager 编排（submit_order/get_order/active_orders/状态更新）
 - `trading-engine--broker--paper-broker` — PaperBroker 模拟交易所实现（Crypto/A-Stock/Forex 三种市场结算）
-- `trading-engine--*` — 核心交易引擎（Phase 2.3d-f 建设中）
+- `trading-engine--engine--risk-chain` — 风控检查链（RiskChain + 6 条内置规则，Phase 2.3d）
 
 ### 数据流（设计）
 

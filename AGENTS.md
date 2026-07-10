@@ -113,6 +113,15 @@
   - 关联文档链接（对应的 `openspec/specs/` 设计规范）
   - README 不重复 spec 中的设计决策和接口契约，只聚焦"怎么用"
 
+### 版本号规范
+- **SemVer 策略**：`MAJOR.MINOR.PATCH`，正式发布前 MAJOR=0
+- **唯一真相源**：根 `package.json` 的 `version` 字段。子 workspace 包均为 `private: true`，不独立维护版本
+- **升级规则**：
+  - 完成一个 Phase（新功能/架构级变更）→ `MINOR++`，如 `v0.3.0 → v0.4.0`
+  - Bug 修复/小优化 → `PATCH++`，如 `v0.3.0 → v0.3.1`
+  - 首次实盘稳定版 → `v1.0.0`
+- **执行**：`edit package.json version → git commit -m "chore: bump vX.Y.Z → vA.B.C" → git tag -a vA.B.C -m "<变更描述>" → git push --tags`
+
 ### 测试规范
 - 测试框架: Vitest
 - 测试文件命名: `*.test.ts` / `*.test.tsx`（不使用 `.spec.ts`）

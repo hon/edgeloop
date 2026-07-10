@@ -26,6 +26,11 @@ pub struct TradingEngineService {
 }
 
 impl TradingEngineService {
+    /// 创建 TradingEngineService 实例。
+    ///
+    /// * `order_manager` — 订单状态机管理器（通过 Mutex 支持并发访问）
+    /// * `broker_registry` — Broker 注册表（通过 Mutex 支持并发访问）
+    /// * `pg_pool` — 可选的 PostgreSQL 连接池
     pub fn new(
         order_manager: OrderManager,
         broker_registry: BrokerRegistry,
@@ -38,7 +43,7 @@ impl TradingEngineService {
         }
     }
 
-    /// 返回 PgPool 引用（如有）。
+    /// 返回 PgPool 引用（如未配置则返回 None）。
     pub fn pool(&self) -> Option<&sqlx::PgPool> {
         self.pg_pool.as_ref()
     }
@@ -218,7 +223,8 @@ impl TradingEngine for TradingEngineService {
         info!(exchange = %req.exchange, "get_positions");
 
         let broker = {
-            let reg = self.broker_registry.lock().unwrap();
+            let reg = self.broker_registry.lock()
+                .map_err(|e| tonic::Status::internal(format!("broker registry lock: {e}")))?;
             reg.get(&req.exchange)
                 .map_err(|e| tonic::Status::not_found(e.to_string()))?
         };
@@ -244,7 +250,8 @@ impl TradingEngine for TradingEngineService {
         info!(exchange = %req.exchange, "get_account");
 
         let broker = {
-            let reg = self.broker_registry.lock().unwrap();
+            let reg = self.broker_registry.lock()
+                .map_err(|e| tonic::Status::internal(format!("broker registry lock: {e}")))?;
             reg.get(&req.exchange)
                 .map_err(|e| tonic::Status::not_found(e.to_string()))?
         };

@@ -6,7 +6,7 @@ const RUNNER_URL = process.env.RUNNER_URL || 'http://localhost:3001'
 /**
  * 执行扫描——委托给 Strategy Runner 的 one-shot API。
  *
- * @param _store - 保留参数兼容性，不再使用（Runner 自行查询 PgDataStore）
+ * @param _store - 保留参数兼容性，不再使用（Runner 自行查询 DataStore）
  * @param request - 扫描请求
  * @returns 扫描结果
  */

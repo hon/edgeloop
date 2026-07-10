@@ -89,7 +89,7 @@ registerASharesRules()  // A 股域自定义规则
 registerRule({ id: 'my-rule', name: '...', description: '...', evaluate(candles, params, ctx) { ... } })
 ```
 
-Library 入口仅导出类型和注册函数，不含服务端启动逻辑（`main()`、`RunnerService`、`PgDataStore` 等），导入无副作用。
+Library 入口仅导出类型和注册函数，不含服务端启动逻辑（`main()`、`RunnerService`、`DataStore` 等），导入无副作用。
 
 ## 关联文档
 

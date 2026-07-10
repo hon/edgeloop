@@ -1,5 +1,5 @@
 /**
- * PgWriter 集成测试
+ * Writer 集成测试
  *
  * 使用独立测试数据库 + 真实 PostgreSQL。
  * 验证批量写入 + ON CONFLICT DO NOTHING 幂等性。
@@ -8,14 +8,14 @@
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import postgres from 'postgres'
-import { PgWriter } from '../src/sink/pg-writer'
+import { Writer } from '../src/sink/writer'
 import type { CryptoKlineRow, AKlineRow } from '../src/sink/schema'
 
 const ADMIN_URL = 'postgres://ta:ta_dev@localhost:5433/edgeloop'
 const TEST_DB = `edgeloop_test_writer_${Date.now()}_${process.pid}`
 const TEST_DB_URL = `postgres://ta:ta_dev@localhost:5433/${TEST_DB}`
 
-let writer: PgWriter
+let writer: Writer
 let sql: postgres.Sql
 
 beforeAll(async () => {
@@ -23,7 +23,7 @@ beforeAll(async () => {
   await adminSql.unsafe(`CREATE DATABASE ${TEST_DB}`)
   await adminSql.end()
 
-  writer = new PgWriter(TEST_DB_URL)
+  writer = new Writer(TEST_DB_URL)
   await writer.initialize()
   sql = postgres(TEST_DB_URL)
 }, 30000)
@@ -41,7 +41,7 @@ beforeEach(async () => {
   await sql.unsafe('DELETE FROM kline_a')
 }, 5000)
 
-describe('PgWriter', () => {
+describe('Writer', () => {
   const makeCryptoRow = (overrides: Partial<CryptoKlineRow> = {}): CryptoKlineRow => ({
     exchange: 'OKX',
     symbol: 'BTC/USDT',
@@ -121,7 +121,7 @@ describe('PgWriter', () => {
 
   describe('close', () => {
     it('关闭后释放连接', async () => {
-      const w = new PgWriter(TEST_DB_URL)
+      const w = new Writer(TEST_DB_URL)
       await w.close()
       // close 后不可再操作（postgres.js 内部会处理）
     })

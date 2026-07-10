@@ -1,5 +1,5 @@
 /**
- * PgDataStore 集成测试
+ * DataStore 集成测试
  *
  * 使用独立测试数据库策略：
  * - beforeAll: 创建独立测试数据库 + 执行迁移
@@ -12,13 +12,13 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import postgres from 'postgres'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { PgDataStore } from '../src/pg-store'
+import { DataStore } from '../src/data-store'
 
 const ADMIN_URL = 'postgres://ta:ta_dev@localhost:5433/edgeloop'
 const TEST_DB = `edgeloop_test_${Date.now()}_${process.pid}`
 const TEST_DB_URL = `postgres://ta:ta_dev@localhost:5433/${TEST_DB}`
 
-let store: PgDataStore
+let store: DataStore
 let adminSql: postgres.Sql
 
 beforeAll(async () => {
@@ -34,7 +34,7 @@ beforeAll(async () => {
   await testSql.unsafe(migrationSQL)
   await testSql.end()
 
-  store = new PgDataStore(TEST_DB_URL)
+  store = new DataStore(TEST_DB_URL)
 }, 30000)
 
 afterAll(async () => {
@@ -57,7 +57,7 @@ beforeEach(async () => {
   await sql.end()
 }, 10000)
 
-describe('PgDataStore', () => {
+describe('DataStore', () => {
   describe('query', () => {
     it('空结果返回空数组', async () => {
       const events = await store.query({
@@ -122,10 +122,10 @@ describe('PgDataStore', () => {
 
   describe('close', () => {
     it('关闭后 query 抛出错误', async () => {
-      const s = new PgDataStore(TEST_DB_URL)
+      const s = new DataStore(TEST_DB_URL)
       await s.close()
       await expect(s.query({ symbol: 'OKX:BTC/USDT', interval: '1h', from: 0, to: Date.now() }))
-        .rejects.toThrow('PgDataStore 已关闭')
+        .rejects.toThrow('DataStore 已关闭')
     })
   })
 })

@@ -6,7 +6,7 @@ const scriptDir = typeof __dirname !== 'undefined'
   : path.dirname(fileURLToPath(import.meta.url))
 config({ path: path.resolve(scriptDir, '../../../../../.env') })
 import Fastify from 'fastify'
-import { PgDataStore } from '@hon/edgeloop/market-data'
+import { DataStore } from '@hon/edgeloop/market-data'
 import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
 import { registerBuiltinIndicators } from '../indicators'
 import { registerBuiltinRules } from '../rules'
@@ -43,12 +43,12 @@ export async function main() {
   app.get('/health', async () => ({ status: 'ok', timestamp: Date.now() }))
 
   const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
-  let store: PgDataStore | undefined
+  let store: DataStore | undefined
   try {
-    store = new PgDataStore(pgUrl)
-    app.log.info(`PgDataStore 已连接 (${pgUrl.replace(/\/\/.*@/, '//***@')})`)
+    store = new DataStore(pgUrl)
+    app.log.info(`DataStore 已连接 (${pgUrl.replace(/\/\/.*@/, '//***@')})`)
   } catch (e) {
-    app.log.warn({ err: (e as Error).message }, 'PgDataStore 连接失败，/api/one-shot 将不可用')
+    app.log.warn({ err: (e as Error).message }, 'DataStore 连接失败，/api/one-shot 将不可用')
   }
 
   await registerRunnerRoutes(app, runner, store)

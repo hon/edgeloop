@@ -5,8 +5,8 @@ import { registerMarketRoutes } from './market'
 // Mock db module
 const mockSql = vi.fn()
 vi.mock('../db', () => ({
-  isPgWriter: vi.fn(() => true),
-  getPgSql: vi.fn(() => mockSql),
+  isDbWriter: vi.fn(() => true),
+  getDbSql: vi.fn(() => mockSql),
 }))
 
 describe('GET /api/v1/market/symbols', () => {
@@ -34,7 +34,7 @@ describe('GET /api/v1/market/symbols', () => {
   })
 
   it('数据库未初始化时返回 503', async () => {
-    const { isPgWriter: checkPg } = await import('../db')
+    const { isDbWriter: checkPg } = await import('../db')
     vi.mocked(checkPg).mockReturnValueOnce(false)
 
     const app = await buildApp()

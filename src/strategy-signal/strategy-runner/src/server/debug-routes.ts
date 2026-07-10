@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import type { PgDataStore } from '@hon/edgeloop/market-data'
+import type { DataStore } from '@hon/edgeloop/market-data'
 import type { Interval, Candle } from '@hon/edgeloop-types'
 import {
   computeZigzagAtr, zigzag, buildStructure, detectState,
@@ -19,7 +19,7 @@ function emaCalc(candles: Candle[], p: number): number|null {
   for (let i=p;i<candles.length;i++) e=candles[i].close*k+e*(1-k); return +e.toFixed(2)
 }
 
-export async function registerDebugRoutes(app: FastifyInstance, store: PgDataStore) {
+export async function registerDebugRoutes(app: FastifyInstance, store: DataStore) {
   app.post('/api/debug/market-structure', async (req) => {
     ensureInit()
     const { symbol, interval, from, to, params } = req.body as any

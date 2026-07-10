@@ -7,7 +7,7 @@ use tracing::{info, warn};
 
 use trading_engine_core::broker::registry::BrokerRegistry;
 use trading_engine_core::engine::OrderManager;
-use trading_engine_core::pg::run_migrations;
+use trading_engine_core::store::run_migrations;
 use trading_engine_core::server::TradingEngineService;
 use trading_engine_core::pb::trading_engine_server::TradingEngineServer;
 use trading_engine_core::telemetry;

@@ -1,9 +1,9 @@
 import type { FastifyInstance } from 'fastify'
 import type { RunnerService } from './runner-service'
-import type { PgDataStore } from '@hon/edgeloop/market-data'
+import type { DataStore } from '@hon/edgeloop/market-data'
 import { ruleRegistry } from '../rules/registry'
 
-export async function registerRunnerRoutes(app: FastifyInstance, runner: RunnerService, _store?: PgDataStore) {
+export async function registerRunnerRoutes(app: FastifyInstance, runner: RunnerService, _store?: DataStore) {
   // 规则元数据
   app.get('/api/rules', async () => {
     return [...ruleRegistry.entries()].map(([id, r]) => ({

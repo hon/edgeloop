@@ -6,7 +6,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 use order_state_machine::{OrderEvent, OrderStateMachine};
 use risk::RiskChain;
-use crate::pg::{IdempotencyStore, PgOrderStore};
+use crate::store::{IdempotencyStore, OrderStore};
 use crate::state::{OrderStatus, CreateOrderParams};
 
 /// 订单管理器。
@@ -72,7 +72,7 @@ impl OrderManager {
             let idem = IdempotencyStore::new(pool.clone());
             if idem.check(cid).await? {
                 // 幂等键已存在 → 返回已有订单状态
-                let store = PgOrderStore::new(pool.clone());
+                let store = OrderStore::new(pool.clone());
                 if let Some(status) = store.load_order(cid).await? {
                     return Ok(status);
                 }
@@ -142,7 +142,7 @@ impl OrderManager {
             };
             let cid = uuid::Uuid::parse_str(client_order_id)
                 .map_err(|e| crate::Error::Persistence(format!("invalid client_order_id: {e}")))?;
-            let store = PgOrderStore::new(pool.clone());
+            let store = OrderStore::new(pool.clone());
             let status = sm.current();
             store.update_status(cid, status, None, None, None, None).await?;
         }
@@ -159,7 +159,7 @@ impl OrderManager {
     ) -> Result<(), crate::Error> {
         let cid = uuid::Uuid::parse_str(client_order_id)
             .map_err(|e| crate::Error::Persistence(format!("invalid client_order_id: {e}")))?;
-        let store = PgOrderStore::new(pool.clone());
+        let store = OrderStore::new(pool.clone());
         store.save_order(
             cid,
             &params.symbol,
@@ -179,7 +179,7 @@ impl OrderManager {
         let Some(ref pool) = self.pg else {
             return Ok(0);
         };
-        let store = PgOrderStore::new(pool.clone());
+        let store = OrderStore::new(pool.clone());
         let orders = store.load_non_terminal_orders().await?;
         let count = orders.len();
         for (client_order_id, _symbol, status) in orders {

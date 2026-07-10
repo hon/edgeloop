@@ -1,13 +1,13 @@
 # @hon/edgeloop/market-data
 
-市场数据核心包。提供 `PgDataStore`（PostgreSQL+TimescaleDB）数据查询，是消费者的统一数据入口。
+市场数据核心包。提供 `DataStore`（PostgreSQL+TimescaleDB）数据查询，是消费者的统一数据入口。
 
 ## 快速开始
 
 ```ts
-import { PgDataStore } from '@hon/edgeloop/market-data'
+import { DataStore } from '@hon/edgeloop/market-data'
 
-const store = new PgDataStore('postgres://ta:ta_dev@localhost:5432/edgeloop')
+const store = new DataStore('postgres://ta:ta_dev@localhost:5432/edgeloop')
 
 // 查询历史 K 线
 const candles = await store.query({
@@ -26,7 +26,7 @@ const [btc, eth] = await store.batch([
 
 ## API 概览
 
-### `PgDataStore`
+### `DataStore`
 
 PostgreSQL + TimescaleDB 数据查询层。基于 `postgres.js`，连接池（max: 10）支持并发查询。
 
@@ -43,7 +43,7 @@ PostgreSQL + TimescaleDB 数据查询层。基于 `postgres.js`，连接池（ma
 
 | 导出 | 类型 | 说明 |
 |------|------|------|
-| `PgDataStore` | `class` | PostgreSQL+TimescaleDB 数据查询实现 |
+| `DataStore` | `class` | PostgreSQL+TimescaleDB 数据查询实现 |
 | `QueryOptions` | `interface` | 查询参数（`symbol`, `interval`, `from`, `to`） |
 | `SyncStatus` | `interface` | 同步状态信息 |
 

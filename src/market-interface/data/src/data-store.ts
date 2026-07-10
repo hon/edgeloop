@@ -1,5 +1,5 @@
 /**
- * PgDataStore — PostgreSQL + TimescaleDB 数据查询层
+ * DataStore — PostgreSQL + TimescaleDB 数据查询层
  *
  * 替代 LocalDataStore 的 PG 端实现，接口与 LocalDataStore 对齐。
  * Scanner、Orchestrator 等消费者通过 DB_KIND 切换使用。
@@ -53,11 +53,11 @@ interface PGCandleRow {
  *
  * @example
  * ```ts
- * const store = new PgDataStore('postgres://ta:ta_dev@localhost:5432/edgeloop')
+ * const store = new DataStore('postgres://ta:ta_dev@localhost:5432/edgeloop')
  * const events = await store.query({ symbol: 'OKX:BTC/USDT', interval: '1h', from: 0, to: Date.now() })
  * ```
  */
-export class PgDataStore {
+export class DataStore {
   private sql: postgres.Sql
   private closed = false
 
@@ -72,7 +72,7 @@ export class PgDataStore {
   /** 检查连接状态 */
   private ensureOpen(): void {
     if (this.closed) {
-      throw new Error('PgDataStore 已关闭')
+      throw new Error('DataStore 已关闭')
     }
   }
 

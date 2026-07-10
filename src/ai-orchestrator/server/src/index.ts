@@ -12,7 +12,7 @@ import { registerAuthRoutes } from './routes/auth'
 import { registerMarketRoutes } from './routes/market'
 import {
   SyncManager,
-  PgWriter,
+  Writer,
   OkxAdapter,
   TickFlowAdapter,
   PytdxAdapter,
@@ -20,7 +20,7 @@ import {
 } from '@hon/edgeloop/market-data-sync'
 import type { SyncSource } from '@hon/edgeloop/market-data-sync'
 import type { DbWriter } from '@hon/edgeloop/market-data-sync'
-import { setDb, isPgWriter, getPgSql } from './db'
+import { setDb, isDbWriter, getDbSql } from './db'
 
 // 兼容 CJS/ESM 双模式：CJS 用 __dirname，ESM 用 import.meta.url
 const currentDir = typeof __dirname !== 'undefined'
@@ -96,7 +96,7 @@ function registerDataSources(): void {
  */
 function createDbWriter(): DbWriter {
   const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
-  return new PgWriter(pgUrl)
+  return new Writer(pgUrl)
 }
 
 /**
@@ -108,8 +108,8 @@ async function initDB(): Promise<void> {
   await instance.initialize()
 
   // 执行用户管理迁移（002-users.sql）
-  if (isPgWriter()) {
-    const sql = getPgSql()
+  if (isDbWriter()) {
+    const sql = getDbSql()
     if (sql) {
       const migrationsDir = resolve(currentDir, '..', 'migrations')
       const usersMigration = join(migrationsDir, '002-users.sql')
@@ -178,17 +178,17 @@ async function main(): Promise<void> {
   await registerMarketRoutes(app)
   app.log.info('市场数据路由已注册')
 
-  // 注册认证路由（需要 PgWriter 的 sql 连接）
-  if (isPgWriter()) {
-    const sql = getPgSql()
+  // 注册认证路由（需要 Writer 的 sql 连接）
+  if (isDbWriter()) {
+    const sql = getDbSql()
     if (sql) {
       await registerAuthRoutes(app, () => sql)
       app.log.info('认证路由已注册')
     } else {
-      app.log.warn('getPgSql() 返回空，认证路由未注册')
+      app.log.warn('getDbSql() 返回空，认证路由未注册')
     }
   } else {
-    app.log.warn('数据库不是 PgWriter 实例，认证路由未注册')
+    app.log.warn('数据库不是 Writer 实例，认证路由未注册')
   }
 
   try {

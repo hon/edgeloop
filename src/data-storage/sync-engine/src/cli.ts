@@ -8,7 +8,7 @@ import { createWriteStream } from 'node:fs'
 import type { Writable } from 'node:stream'
 import { SyncManager } from './sync-manager'
 import { SyncStateManager } from './sync-state'
-import { PgWriter } from './sink/pg-writer'
+import { Writer } from './sink/writer'
 import type { DbWriter } from './sink/types'
 import { loadConfig } from './config'
 import type { SymbolFilter } from './config'
@@ -159,12 +159,12 @@ function parseArgs(): CliArgs {
 /**
  * 创建数据库写入器（PostgreSQL + TimescaleDB）。
  *
- * @returns PgWriter 实例
+ * @returns Writer 实例
  */
 function createWriter(): DbWriter {
   const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
   console.log(`[CLI] PostgreSQL 写入端: ${pgUrl.replace(/\/\/.*@/, '//***@')}`)
-  return new PgWriter(pgUrl)
+  return new Writer(pgUrl)
 }
 
 async function main(): Promise<void> {

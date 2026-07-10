@@ -83,7 +83,7 @@ const StrategyEditPage = () => {
         <h1>编辑策略</h1>
       </header>
       <main className="app-main">
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 w-full">
+        <div className="rounded-lg bg-[var(--surface)] p-6 w-full">
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-[var(--foreground)]">

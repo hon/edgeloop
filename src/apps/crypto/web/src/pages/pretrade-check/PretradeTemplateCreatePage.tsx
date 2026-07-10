@@ -332,7 +332,7 @@ const PretradeTemplateCreatePage = () => {
                           )
                         })}
                         <button type="button" onClick={() => addItemToCategory(cat.id)}
-                          className="self-center px-5 py-2.5 mt-3 mb-0 rounded border border-dashed border-[var(--border)] text-xs text-[var(--muted)] bg-transparent hover:bg-[var(--bg)] hover:text-[var(--foreground)] transition-all cursor-pointer">
+                          className="self-center px-5 py-2.5 my-2.5 rounded border border-dashed border-[var(--border)] text-xs text-[var(--muted)] bg-transparent hover:bg-[var(--bg)] hover:text-[var(--foreground)] transition-all cursor-pointer">
                           <Plus className="inline-block w-3 h-3 mr-1 align-middle" />添加检查项
                         </button>
                       </div>

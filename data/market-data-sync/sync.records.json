@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-06-28T06:43:01.882Z",
+  "lastUpdated": "2026-07-09T08:59:05.093Z",
   "records": [
     {
       "id": "session_1782287327019_007oue",
@@ -60,7 +60,7 @@
       }
     },
     {
-      "id": "session_1782543970848_h0g0t2",
+      "id": "session_1782818204328_x37y6a",
       "userId": null,
       "params": {
         "exchange": "OKX",
@@ -71,11 +71,11 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1782543970848,
-      "updatedAt": 1782544459382,
+      "startedAt": 1782818204328,
+      "updatedAt": 1782818742946,
       "progress": {
-        "totalRows": 12420,
-        "durationMs": 488379
+        "totalRows": 29687,
+        "durationMs": 538476
       }
     },
     {
@@ -98,7 +98,7 @@
       }
     },
     {
-      "id": "session_1782398474495_r4s7ad",
+      "id": "session_1782779194830_htp7oz",
       "userId": null,
       "params": {
         "exchange": "OKX",
@@ -109,11 +109,11 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1782398474495,
-      "updatedAt": 1782398959534,
+      "startedAt": 1782779194830,
+      "updatedAt": 1782779670102,
       "progress": {
-        "totalRows": 825,
-        "durationMs": 484959
+        "totalRows": 1205,
+        "durationMs": 475129
       }
     },
     {
@@ -189,7 +189,7 @@
       }
     },
     {
-      "id": "session_1782547799491_dvdxcp",
+      "id": "session_1782817615042_mw2wzp",
       "userId": null,
       "params": {
         "exchange": "OKX",
@@ -200,11 +200,11 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1782547799491,
-      "updatedAt": 1782548318745,
+      "startedAt": 1782817615042,
+      "updatedAt": 1782818017600,
       "progress": {
-        "totalRows": 4216,
-        "durationMs": 519142
+        "totalRows": 7225,
+        "durationMs": 402435
       }
     },
     {
@@ -242,7 +242,7 @@
       "updatedAt": 1782291528239
     },
     {
-      "id": "session_1782548490302_wmk40f",
+      "id": "session_1782828493364_bay1aw",
       "userId": null,
       "params": {
         "exchange": "OKX",
@@ -253,11 +253,11 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1782548490302,
-      "updatedAt": 1782549321421,
+      "startedAt": 1782828493364,
+      "updatedAt": 1782830613354,
       "progress": {
-        "totalRows": 47552,
-        "durationMs": 831012
+        "totalRows": 123552,
+        "durationMs": 2119700
       }
     },
     {
@@ -317,7 +317,7 @@
       }
     },
     {
-      "id": "session_1782612707927_ezx1pt",
+      "id": "session_1782735429094_8gajeg",
       "userId": null,
       "params": {
         "exchange": "MOOTDX",
@@ -328,15 +328,15 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1782612707927,
-      "updatedAt": 1782614882028,
+      "startedAt": 1782735429094,
+      "updatedAt": 1782737831340,
       "progress": {
-        "totalRows": 263759,
-        "durationMs": 2173976
+        "totalRows": 263905,
+        "durationMs": 2402060
       }
     },
     {
-      "id": "session_1782614916603_2hswrv",
+      "id": "session_1783584775705_kftl4x",
       "userId": null,
       "params": {
         "exchange": "MOOTDX",
@@ -347,15 +347,15 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1782614916603,
-      "updatedAt": 1782617049023,
+      "startedAt": 1783584775705,
+      "updatedAt": 1783587545093,
       "progress": {
-        "totalRows": 3874153,
-        "durationMs": 2132238
+        "totalRows": 3862304,
+        "durationMs": 2768965
       }
     },
     {
-      "id": "session_1782626807747_0o9swo",
+      "id": "session_1782991824727_kgn56w",
       "userId": null,
       "params": {
         "exchange": "MOOTDX",
@@ -366,11 +366,11 @@
         "dataType": "kline"
       },
       "state": "completed",
-      "startedAt": 1782626807747,
-      "updatedAt": 1782628981882,
+      "startedAt": 1782991824727,
+      "updatedAt": 1782994902321,
       "progress": {
-        "totalRows": 3963484,
-        "durationMs": 2173955
+        "totalRows": 3968608,
+        "durationMs": 3077306
       }
     }
   ]

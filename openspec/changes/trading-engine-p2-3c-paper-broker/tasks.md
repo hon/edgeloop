@@ -477,9 +477,9 @@ cargo test
 
 ## 自检清单
 
-- [ ] spec 覆盖率：trading-engine--broker--paper-broker — 10 个 BrokerGateway trait 方法全部实现
-- [ ] spec 覆盖率：三种市场类型（Crypto/AStock/Forex）覆盖
-- [ ] spec 覆盖率：所有测试场景有对应测试用例
-- [ ] placeholder scan：无 `// TODO`、`// FIXME`、`unimplemented!()` 残留
-- [ ] type consistency：`Decimal` 使用与 P2.3a/P2.3b 一致
-- [ ] visibility：所有公开方法有 `pub` 标注
+- [x] spec 覆盖率：trading-engine--broker--paper-broker — 10 个 BrokerGateway trait 方法全部实现
+- [x] spec 覆盖率：三种市场类型（Crypto/AStock/Forex）覆盖
+- [x] spec 覆盖率：所有测试场景有对应测试用例
+- [x] placeholder scan：无 `// TODO`、`// FIXME`、`unimplemented!()` 残留
+- [x] type consistency：`Decimal` 使用与 P2.3a/P2.3b 一致
+- [x] visibility：所有公开方法有 `pub` 标注

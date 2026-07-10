@@ -13,9 +13,10 @@
 
 ```
 2.1 (Agent Engine) → 2.2 (编排层) → 2.3 (trading-engine) → 2.4 (端到端集成)
+> **实际执行**：Agent Engine 未作为独立模块建设，其规划能力（Continuous/One-shot 双模式、Indicator/Rule 分层）已在 `strategy-signal/strategy-runner` 中实现。后续讨论中 "Agent Engine" 的实际功能指向 `strategy-runner`。
 ```
 
-这个顺序隐含的假设是：**编排层依赖下游工具全部就绪才能建设**，而 Agent Engine 是最先就绪的下游工具。
+这个顺序隐含的假设是：**编排层依赖下游工具全部就绪才能建设**，而 Strategy Runner（原计划名为 Agent Engine）是最先就绪的下游工具。
 
 ### 0.2 重新审视依赖关系
 
@@ -24,7 +25,7 @@
 | 维度 | 架构文档所述前置条件 | 实际依赖 | 是否阻塞 2.2 |
 |------|---------------------|----------|-------------|
 | strategy-signal 工具 | 下游工具接口定义完成 | `scan_market` 已由 Scanner 实现 ✅ | **不阻塞** |
-| | | `get_signals`、`analyze_pattern` 需 Agent Engine | 非扫描路由所需 |
+| | | `get_signals`、`analyze_pattern` 需 Strategy Runner | 非扫描路由所需 |
 | trading-engine 工具 | 下游工具接口定义完成 | `execute_order`、`get_position` 需 2.3 | 可用 **interface + stub** 先行 |
 | gRPC 基础设施 | 隐含依赖 | proto 定义 + buf 配置 | **新增工作**，无论顺序都需完成 |
 
@@ -37,7 +38,7 @@
 
 基于以上分析，我们决定**将 Phase 2.2 提前到 Phase 2.1 之前实施**。理由：
 
-1. **编排层是集成骨架** — 它定义了跨层调用的接口契约（ToolDefinition、gRPC proto、统一错误码），这些契约越早定下来，Agent Engine 和 trading-engine 的实现就越有明确的实现目标
+1. **编排层是集成骨架** — 它定义了跨层调用的接口契约（ToolDefinition、gRPC proto、统一错误码），这些契约越早定下来，Strategy Runner 和 trading-engine 的实现就越有明确的实现目标
 2. **避免循环等待** — 按照原始顺序，2.1 做完了没有编排层仍无法集成测试；2.2 做完了等 2.1 和 2.3 填实现即可
 3. **基础设施复用** — gRPC/ToolDefinition/错误码是所有下游层共享的，先搭好可以减少后续开发的重复工作
 4. **不影响端到端集成（2.4）** — 交换 1 和 2 后，2.4 的前置条件（2.1+2.2+2.3）的顺序从 `1→2→3` 变为 `2→1→3`，但最终 2.4 启动时三者均已完成，端到端集成测试不受影响
@@ -65,7 +66,7 @@
 
 ## 1. 目标
 
-在**不依赖 Agent Engine (Phase 2.1) 和 trading-engine 全功能 (Phase 2.3)** 的前提下，先搭建编排层骨架和共享基础设施：
+在**不依赖 Strategy Runner 集成 (Phase 2.1→3) 和 trading-engine 全功能 (Phase 2.3)** 的前提下，先搭建编排层骨架和共享基础设施：
 
 1. 建立 gRPC 接口契约（protobuf 定义）——作为跨层调用的接口标准，Phase 2 用 in-process 实现，Phase 3 上真 gRPC
 2. 落地 `ToolDefinition` 接口——架构文档 §6.3 设计的核心抽象代码化

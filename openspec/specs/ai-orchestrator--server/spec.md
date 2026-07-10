@@ -4,7 +4,7 @@
 
 编排层是 monorepo 的统一入口网关，对外暴露 HTTP API，对内协调 Scanner（策略扫描）和 Trading Engine（交易执行）的下游调用。
 
-当前 Phase 2 实现为普通 Fastify 服务 + 硬编码路由。Phase 3 升级为 Agent Engine + gRPC 传输层。
+当前 Phase 2 实现为普通 Fastify 服务 + 硬编码路由。Phase 3 升级为 Strategy Runner 集成 + gRPC 传输层。
 
 ## 设计决策
 
@@ -131,7 +131,7 @@
 
 ## 不做的范围
 
-- 不实现 Agent Engine（Phase 2.1）
+- 不实现 Strategy Runner 集成（Phase 3）
 - 不实现 gRPC 传输层（Phase 3）
 - 不改造 Dashboard（Phase 2.4）
 

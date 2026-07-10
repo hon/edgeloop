@@ -512,7 +512,7 @@ Tonic `TradingEngine` trait 在 `server/mod.rs` 中实现，通过 `TradingEngin
 
 `services/live-trading/` 是 TypeScript Fastify 服务，职责为：
 
-1. **接收策略信号** — 从 `ai-orchestrator` 或 `strategy-signal/agent-engine` 接收 `TradingSignal`
+1. **接收策略信号** — 从 `ai-orchestrator` 或 `strategy-signal/strategy-runner` 接收 `TradingSignal`
 2. **市场特定业务规则** — 处理不同市场的差异化逻辑（A股交易时段、外汇隔夜利息、加密货币杠杆策略）
 3. **人机环确认** — 大额交易或风控敏感操作推送确认请求
 4. **仓位管理** — 跟踪整合后的仓位视图（跨交易所、跨策略聚合）

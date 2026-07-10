@@ -50,6 +50,12 @@
 | [`fix-scanner-boundary-violation`](../../openspec/changes/archive/2026-06-22-fix-scanner-boundary-violation/) | 06-22 | 修复 Scanner 对 market-interface 的直接依赖边界违规，确立 **apps → orchestrator HTTP API** 作为 apps 层访问数据层的唯一入口模式 |
 | [`shared-ui-package`](../../openspec/changes/archive/2026-06-28-shared-ui-package/) | 06-24 | 确立**前端共享 UI 组件模式**：`src/shared/ui/` 统一管理跨应用的 hooks 和扫描器业务组件，消除了 3 个 app 之间的代码重复 |
 
+## 交易执行域
+
+| 变更 | 日期 | 为什么重要 |
+|------|------|-----------|
+| [`trading-engine-rust-infra`](../../openspec/changes/trading-engine-rust-infra/) | 07-10 | 项目**首次引入 Rust**，确立 `trading-engine/core` Rust crate 结构 + Cargo workspace；建立 **TS ↔ Rust gRPC 跨语言通信契约**（`trading-engine.proto`）；定义标准化订单/持仓/账户类型体系 |
+
 ## 前端基础设施
 
 | 变更 | 日期 | 为什么重要 |

@@ -4,7 +4,7 @@
 >
 > 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
 >
-> 最后更新: 2026-07-05（add-strategy-management：新增策略 CRUD 后端服务 + 策略管理前端 UI）
+> 最后更新: 2026-07-10（trading-engine-rust-infra：项目首次引入 Rust，完成订单执行域基础设施）
 
 ---
 
@@ -123,24 +123,37 @@ Scanner 获取标的列表：
 
 ## 领域：订单执行 (Order Execution)
 
-> 订单管理、风控检查、执行路由。当前为占位阶段。
+> 订单管理、风控检查、执行路由。Phase 2.3a（Rust 基础设施）已完成。
 
 ### 核心 Specs
 
-- `trading-engine--*` — 核心交易引擎（待建设）
+- `global/broker-gateway-architecture.md` — Broker Gateway 三层架构设计（Rust 核心 + TS 编排层）
+- `trading-engine--core-types` — 核心交易类型定义（订单状态、持仓、账户、市场类型）
+- `trading-engine--proto` — TradingEngine gRPC 服务定义（5 个 RPC 方法）
+- `trading-engine--*` — 核心交易引擎（Phase 2.3b-f 建设中）
 
-### 数据流（设计预期）
+### 数据流（设计）
 
 ```
-编排层 ──(gRPC)──→ 风控检查链 ──→ 订单状态机 ──→ Broker Gateway ──→ 交易所
+编排层 ──(gRPC)──→ 风控检查链 ──→ 订单状态机 ──→ Broker Adapter ──→ 交易所
+   (TS)              │              (Rust)          (Rust 内嵌)
+                     └── 幂等保护 + 崩溃恢复 + PostgreSQL 持久化
 ```
+
+三层架构：
+1. **第三层** `services/live-trading/` — TypeScript 编排（信号→下单决策、仓位管理、人机环）
+2. **第二层** `trading-engine/core/` — Rust gRPC 引擎（订单状态机、幂等、风控、恢复）
+3. **第一层** `trading-engine/core/src/broker/` — Rust Adapter（交易所 API 协议翻译）
 
 ### 关键设计决策
 
-- 订单状态机：PENDING → SUBMITTED → FILLED/REJECTED/CANCELLED
+- 订单状态机：PENDING → SUBMITTED → FILLED/REJECTED/CANCELLED（落地 Rust 类型系统）
 - 风控三级：预交易检查（阻塞式）、盘中监控（异步）、事后审计（分析）
+- Adapter 模式：`BrokerGateway` trait + 工厂注册 + 配置驱动，复用 `SyncSource` 已验证模式
+- 跨语言：TS ↔ Rust 通过 gRPC，protobuf 契约
+- 测试要求：状态机 100% 覆盖 + PaperBroker 多市场集成测试 + gRPC 契约测试
 
-详见 [architecture-overview.md](../openspec/specs/global/architecture-overview.md) §4
+详见 [broker-gateway-architecture.md](../openspec/specs/global/broker-gateway-architecture.md)
 
 ### 已知陷阱
 
@@ -150,7 +163,10 @@ Scanner 获取标的列表：
 
 | 路径 | 职责 | 关键入口 |
 |------|------|---------|
-| `src/trading-engine/` | 核心交易引擎 | Phase 2.2 建设，当前仅 README 占位 |
+| `src/trading-engine/core/` | Rust 核心交易引擎（gRPC 独立进程） | `OrderManager`、`OrderStateMachine`、`RiskChain` |
+| `src/services/live-trading/` | TS 交易编排服务（Fastify 独立进程） | `LiveTradingService`（接收策略信号，调用 gRPC） |
+
+> 当前 `trading-engine/core/` 已完成 Phase 2.3a（Rust 基础设施 + 核心类型 + proto）。后续 Phase 2.3b-f 逐步实现完整逻辑。`live-trading/` 待 Phase 2.4 建设。 |
 
 ---
 

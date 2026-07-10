@@ -50,3 +50,7 @@ binaries/data/*.db
 
 # Playwright MCP — 调试产生的控制台日志和快照
 .playwright-mcp/
+
+# Rust 构建产物
+target/
+

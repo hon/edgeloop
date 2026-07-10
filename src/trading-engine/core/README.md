@@ -123,4 +123,4 @@ assert_eq!(market.to_string(), "Crypto");
 | `engine.risk` | ✅ 已实现（RiskChain + 6 条内置规则） |
 | `pg` | ✅ 已实现（PgOrderStore + IdempotencyStore + sqlx 迁移） |
 | `server` | ✅ 已实现（TradingEngineService + 5 RPC 分发） |
-| `telemetry` | 📋 待实现 |
+| `telemetry` | ✅ 已实现（Prometheus metrics + gRPC interceptor + tracing span） |

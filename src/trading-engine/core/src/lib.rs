@@ -14,7 +14,7 @@
 //! | `engine` | OrderManager、风控链 | ✅ 已实现 |
 //! | `pg` | PostgreSQL 持久化 | ✅ 已实现 |
 //! | `server` | gRPC server | ✅ 已实现 |
-//! | `telemetry` | 追踪与可观测性 | 📋 待实现 |
+//! | `telemetry` | 追踪与可观测性 | ✅ 已实现 |
 //! | `pb` | protobuf 生成代码 | 🔄 build.rs 生成 |
 //!
 //! ## 架构文档

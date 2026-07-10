@@ -1,6 +1,6 @@
 {
-  "pid": 23352,
-  "version": "0.9.9",
-  "socketPath": "/Users/hon/dad/work/ai-coding/trading-agents/.codegraph/daemon.sock",
-  "startedAt": 1781507454063
+  "pid": 42308,
+  "version": "1.1.6",
+  "socketPath": "/Users/hon/dad/work/ai-coding/edgeloop/.codegraph/daemon.sock",
+  "startedAt": 1783667242433
 }

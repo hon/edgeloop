@@ -59,6 +59,7 @@
 | [`trading-engine-p2-3c-paper-broker`](../../openspec/changes/trading-engine-p2-3c-paper-broker/) | 07-10 | **首个 BrokerGateway 实现**：内存撮合 PaperBroker，验证 trait 抽象正确性；支持 Crypto（即时成交）/ A-Stock（T+1 限制）/ Forex 三种市场结算规则 |
 | [`trading-engine-p2-3d-risk-chain`](../../openspec/changes/trading-engine-p2-3d-risk-chain/) | 07-10 | 确立**风控规则插件模式**：`RiskRule` trait + `RiskChain` 注册器 + 6 条内置规则（MaxOrderAmount/MaxSlippage/RateLimit/MaxPosition/MinTradeQty/TradingHours），与 strategy-runner 规则插件模式对等；`OrderManager` 集成 execute_order 风控预检 |
 | [`2026-07-10-trading-engine-p2-3e-pg-persistence`](../../openspec/changes/archive/2026-07-10-trading-engine-p2-3e-pg-persistence/) | 07-10 | 确立**Rust + sqlx 编译期 SQL 持久化模式**：PgOrderStore（订单 CRUD）+ IdempotencyStore（幂等保护）+ sqlx 迁移（`001_create_orders`/`002_create_idempotency_keys`）；OrderManager 可选 PG 集成（`with_pg()`/`recover()`/状态变更同步） |
+| [`2026-07-10-trading-engine-p2-3f-grpc-server`](../../openspec/changes/archive/2026-07-10-trading-engine-p2-3f-grpc-server/) | 07-10 | 确立**Rust gRPC 网络服务模式**：`TradingEngineService` tonic Trait 实现（5 RPC 分发到 OrderManager/BrokerRegistry）；`trading-engine-server` 二进制入口（clap CLI + 可选的 PG 持久化 + graceful shutdown）；PM2 进程管理；使 TS 编排层可通过 gRPC 调用 Rust 交易引擎能力 |
 
 ## 前端基础设施
 

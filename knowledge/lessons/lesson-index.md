@@ -41,6 +41,7 @@
 | 031 | [闭包引用共享导致跨测试数据污染 + useEffect 内联函数引用截断异步流程](./lesson-031-test-isolation-closure-mutation.md) | test-isolation | 引擎闭包 rows = data 引用共享导致跨测试 splice 污染；useEffect 依赖内联函数引用触发 cleanup 截断异步 load() | shared-infra |
 | 032 | [Lexical 编辑器功能扩展应使用插件组件模式](./lesson-032-lexical-plugin-extension-pattern.md) | lexical-plugin-pattern | 独立插件组件 + useLexicalComposerContext + React Context，Props 下传是反模式 | architecture |
 | 033 | [服务粒度判定：聚合优先，拆分按需](./lesson-033-service-granularity-judgment.md) | service-granularity | 三问皆否时归入聚合服务，禁止 nanoservice 反模式 | architecture |
+| 034 | [追溯代码审查的价值：已合并代码中的 Mutex 污染风险](./lesson-034-retro-review-catches-mutex-panic.md) | review-chain-value | 合并后补跑审查仍发现 `Mutex::lock().unwrap()` panic 风险，验证审查链不可跳过 | trading-engine |
 
 
 ## 添加规则

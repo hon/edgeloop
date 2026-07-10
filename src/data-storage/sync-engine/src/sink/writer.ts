@@ -1,5 +1,5 @@
 /**
- * PgWriter — PostgreSQL + TimescaleDB 批量写入器
+ * Writer — PostgreSQL + TimescaleDB 批量写入器
  *
  * 使用 postgres.js 驱动，通过 INSERT ... ON CONFLICT DO NOTHING
  * 实现批量幂等写入，替换 DuckDB 的逐行 try-catch 模式。
@@ -105,13 +105,13 @@ const INSTRUMENTS_COLUMNS = [
  *
  * @example
  * ```ts
- * const writer = new PgWriter('postgres://ta:ta_dev@localhost:5432/edgeloop')
+ * const writer = new Writer('postgres://ta:ta_dev@localhost:5432/edgeloop')
  * await writer.initialize()
  * await writer.insertCrypto([{ exchange: 'OKX', symbol: 'BTC/USDT', ... }])
  * await writer.close()
  * ```
  */
-export class PgWriter implements DbWriter {
+export class Writer implements DbWriter {
   private sql: postgres.Sql
 
   /**
@@ -147,7 +147,7 @@ export class PgWriter implements DbWriter {
         const sql = fs.readFileSync(altPath, 'utf-8')
         await this.sql.unsafe(sql)
       } else {
-        console.warn('[PgWriter] 找不到 001-init.sql，跳过自动迁移')
+        console.warn('[Writer] 找不到 001-init.sql，跳过自动迁移')
       }
     }
 
@@ -171,7 +171,7 @@ export class PgWriter implements DbWriter {
         if (i === retries - 1) {
           throw new Error(`PG 连接失败（已重试 ${retries} 次）: ${String(err)}`)
         }
-        console.warn(`[PgWriter] 连接重试 ${i + 1}/${retries}...`)
+        console.warn(`[Writer] 连接重试 ${i + 1}/${retries}...`)
         await new Promise(resolve => setTimeout(resolve, delayMs))
       }
     }

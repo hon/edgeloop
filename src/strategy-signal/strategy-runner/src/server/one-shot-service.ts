@@ -1,4 +1,4 @@
-import type { PgDataStore } from '@hon/edgeloop/market-data'
+import type { DataStore } from '@hon/edgeloop/market-data'
 import type { Interval, Candle } from '@hon/edgeloop-types'
 import type { OneShotRequest, OneShotResult, OneShotMatchedSymbol, SignalAssessment } from '../core/types'
 import { toSignal } from '../core/types'
@@ -42,12 +42,12 @@ function ensureInitialized(): void {
 /**
  * 一次性扫描实现。
  *
- * 从 PgDataStore 拉取指定时间范围的 K 线，逐标的执行规则，
+ * 从 DataStore 拉取指定时间范围的 K 线，逐标的执行规则，
  * 返回全部规则通过的标的列表（AND 逻辑）。
  *
  * @throws RangeError 当 (to - from) 超过 7 天窗口
  */
-export async function runOneShot(store: PgDataStore, request: OneShotRequest): Promise<OneShotResult> {
+export async function runOneShot(store: DataStore, request: OneShotRequest): Promise<OneShotResult> {
   ensureInitialized()
 
   // 窗口由调用端控制，不再设置上限；过大窗口仅影响查询耗时，不会导致数据错误

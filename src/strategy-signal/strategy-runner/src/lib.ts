@@ -4,7 +4,7 @@
  * 供应用层通过 `@hon/edgeloop/strategy-runner/lib` 导入纯类型和注册函数，
  * 在应用层实现自定义规则（Rule）和策略（Strategy）。
  *
- * 不含服务端启动逻辑（`main()`、`RunnerService`、`runOneShot()`、`PgDataStore` 等），
+ * 不含服务端启动逻辑（`main()`、`RunnerService`、`runOneShot()`、`DataStore` 等），
  * 导入无副作用——不会启动 HTTP 服务器或连接数据库。
  *
  * @example

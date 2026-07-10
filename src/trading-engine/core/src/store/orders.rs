@@ -3,11 +3,11 @@ use sqlx::PgPool;
 use crate::state::OrderStatus;
 
 /// 订单持久化存储。
-pub struct PgOrderStore {
+pub struct OrderStore {
     pool: PgPool,
 }
 
-impl PgOrderStore {
+impl OrderStore {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }

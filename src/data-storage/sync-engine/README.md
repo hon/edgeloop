@@ -1,6 +1,6 @@
 # @hon/edgeloop/market-data-sync
 
-历史数据同步引擎。通过 `OkxAdapter` / `TickFlowAdapter` / `PytdxAdapter` / `MootdxAdapter` 从各平台 API 拉取 K 线数据，通过 `PgWriter`（实现 `DbWriter` 接口）写入 PostgreSQL + TimescaleDB，供消费者（Scanner 等）通过 `PgDataStore` 读取。
+历史数据同步引擎。通过 `OkxAdapter` / `TickFlowAdapter` / `PytdxAdapter` / `MootdxAdapter` 从各平台 API 拉取 K 线数据，通过 `Writer`（实现 `DbWriter` 接口）写入 PostgreSQL + TimescaleDB，供消费者（Scanner 等）通过 `PgDataStore` 读取。
 
 ## 快速开始
 
@@ -28,7 +28,7 @@ npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --status
 ### 程序化使用
 
 ```ts
-import { SyncManager, SyncStateManager, PgWriter, loadConfig, OkxAdapter } from '@hon/edgeloop/market-data-sync'
+import { SyncManager, SyncStateManager, Writer, loadConfig, OkxAdapter } from '@hon/edgeloop/market-data-sync'
 
 SyncManager.registerSource('OKX', () => new OkxAdapter({
   apiKey: process.env.OKX_API_KEY,
@@ -38,7 +38,7 @@ SyncManager.registerSource('OKX', () => new OkxAdapter({
 
 const config = loadConfig('data/market-data-sync/sync.config.json')
 const state = new SyncStateManager('data/market-data-sync/sync.state.json')
-const pg = new PgWriter(process.env.DATABASE_URL!)
+const pg = new Writer(process.env.DATABASE_URL!)
 await pg.initialize() // 自动建表 + 连接重试
 
 const manager = new SyncManager(config, state, pg)
@@ -87,9 +87,9 @@ const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
 | `getMaxTimestamp(exchange, symbol, interval)` | 查询指定标的指定周期在 DB 中的最大 `timestamp_start`（Unix ms），无数据返回 `null`。**增量同步的进度真相源**——`SyncManager.syncSymbol` 改用此方法替代 `state.getLastTimestamp`，避免 state 文件与 PG 漂移（详见 [BUG-006](../../knowledge/bugs/pattern-index.md#bug-006状态真相源与持久化层分离导致漂移)） |
 | `close()` | 释放数据库连接 |
 
-`SyncManager` 通过 `DbWriter` 接口注入，当前唯实现为 `PgWriter`。
+`SyncManager` 通过 `DbWriter` 接口注入，当前唯实现为 `Writer`。
 
-### `PgWriter` ← 实现 `DbWriter`
+### `Writer` ← 实现 `DbWriter`
 
 > PostgreSQL + TimescaleDB 写入器，基于 `postgres.js`。支持批量写入（`postgres.js` 多行 VALUES）、`ON CONFLICT DO NOTHING` 幂等、camelCase→snake_case 字段名映射、连接重试（5 次）。
 
@@ -153,7 +153,7 @@ const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
 
 ## PostgreSQL + TimescaleDB
 
-> **迁移已全部完成**（2026-06-19）：Phase 0（Schema 预验证）→ Phase 1（PgWriter 写入端）→ Phase 2（PgDataStore 读取端）→ Phase 3（移除 DuckDB）。PG 是唯一存储后端。
+> **迁移已全部完成**（2026-06-19）：Phase 0（Schema 预验证）→ Phase 1（Writer 写入端）→ Phase 2（PgDataStore 读取端）→ Phase 3（移除 DuckDB）。PG 是唯一存储后端。
 
 ```bash
 # 启动 PG 环境

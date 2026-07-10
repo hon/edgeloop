@@ -1,7 +1,7 @@
 export { SyncManager } from './sync-manager'
 export { SyncStateManager } from './sync-state'
 export { type SyncConfig, type ExchangeConfig, type AutoSyncConfig, loadConfig, loadConfigFromString } from './config'
-export { PgWriter } from './sink/pg-writer'
+export { Writer } from './sink/writer'
 export { type DbWriter } from './sink/types'
 export type {
   AdjustFactorRow,

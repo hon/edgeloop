@@ -4,7 +4,7 @@
  * 统一 DuckDB 和 PostgreSQL 的写入接口，使 SyncManager
  * 无需感知底层数据库实现差异。
  *
- * @see {@link ../pg-writer.ts | PgWriter} PostgreSQL 实现
+ * @see {@link ../pg-writer.ts ,| Writer} PostgreSQL 实现
  * @see {@link ./db-writer.ts | DuckDBWriter} DuckDB 实现
  * @see {@link ../../../../openspec/specs/global/postgresql-timescaledb-migration.md | 迁移设计}
  */
@@ -101,7 +101,7 @@ export interface DbWriter {
    * 初始化表结构。
    *
    * 首次调用时创建所有表和索引（幂等）。
-   * PgWriter 同时执行连接就绪检查。
+   * Writer 同时执行连接就绪检查。
    */
   initialize(): Promise<void>
 

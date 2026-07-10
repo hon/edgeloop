@@ -113,7 +113,7 @@
 
 | 层级 | 专业名称 | 核心产出 | 数据依赖 | 代码映射 | 状态 |
 |------|---------|---------|---------|---------|------|
-| **L1** | 原始行情 (Raw Data) | `Candle`, Tick, 订单簿 | 交易所 / 行情源 | `src/market-interface/data/`（PgDataStore）<br>`src/data-storage/sync-engine/`（同步引擎） | ✅ |
+| **L1** | 原始行情 (Raw Data) | `Candle`, Tick, 订单簿 | 交易所 / 行情源 | `src/market-interface/data/`（DataStore）<br>`src/data-storage/sync-engine/`（同步引擎） | ✅ |
 | **L2** | 基础因子 (Raw Factor) | `IndicatorResult { values, latest }` | 依赖 L1 | `Indicator` 接口 (`src/strategy-signal/strategy-runner/src/indicators/`)<br>`ctx.compute()` 调用 | ✅ |
 | **L3** | 合成因子 (Synthetic Factor) | `RuleJudgement { verdict, confidence }` | 依赖 L2（可组合 L3） | `Rule` 接口 (`src/strategy-signal/strategy-runner/src/rules/`)<br>`ctx.evaluateRule()` 调用链 | ✅ |
 | **L4** | 交易信号 (Trading Signal) | `+1` / `-1` / `0` | 依赖 L3（阈值判断） | 混在 `RuleJudgement.verdict` 中（L3/L4 耦合，待分离） | ⚠️ |
@@ -199,7 +199,7 @@ edgeloop/
 │   │   └── README.md              ← 当前仅占位
 │   │
 │   ├── market-interface/
-│   │   ├── data/                  ✅ 市场数据抽象层（PgDataStore, PG+TimescaleDB）
+│   │   ├── data/                  ✅ 市场数据抽象层（DataStore, PG+TimescaleDB）
 │   │   ├── ws-subscription/       📋 实时行情订阅 (Rust 独立进程)
 │   │   └── simulator/             🔲 仿真撮合 (占位)
 │   │
@@ -298,19 +298,19 @@ edgeloop/
 ### 4.2 数据同步与消费流程
 
 ```
-各平台 API ──→ sync-engine ──→ PgWriter ──→ PostgreSQL + TimescaleDB ──→ PgDataStore ──→ 消费者 (Scanner / Orchestrator / 未来回测等)
+各平台 API ──→ sync-engine ──→ Writer ──→ PostgreSQL + TimescaleDB ──→ DataStore ──→ 消费者 (Scanner / Orchestrator / 未来回测等)
 ```
 
 迁移详情见 [`postgresql-timescaledb-migration.md`](./postgresql-timescaledb-migration.md)。迁移已全部完成（Phase 0-3 ✅）。
 
-`sync-engine`（位于 `src/data-storage/sync-engine/`）是数据入口的唯一权威。它通过实现 `SyncSource` 接口的适配器直连各平台 API 拉取 K 线数据，经统一映射后通过 `PgWriter` 写入 PostgreSQL + TimescaleDB：
+`sync-engine`（位于 `src/data-storage/sync-engine/`）是数据入口的唯一权威。它通过实现 `SyncSource` 接口的适配器直连各平台 API 拉取 K 线数据，经统一映射后通过 `Writer` 写入 PostgreSQL + TimescaleDB：
 
 - **OkxAdapter** — 直连 OKX HTTP API，获取加密货币永续合约数据
 - **TickFlowAdapter** — 直连 TickFlow HTTP API，获取 A 股 K 线数据，支持批量查询
 - **PytdxAdapter** — 通过 Python 子进程（`execa`）调用 pytdx 库，直连通达信行情服务器获取 A 股数据，支持 TickFlow 不覆盖的 1h 周期
 - **MootdxAdapter** — 通过 Python 子进程调用 mootdx（pytdx 的现代化继任者），内置多服务器自动发现和处理编码；数据写入 `kline_a` 表（`dataSource='MOOTDX'`）
 
-消费者（如 Scanner）通过 Strategy Runner 的 one-shot API（内部使用 `PgDataStore`）读取 PG 中的历史 K 线数据执行扫描。标的列表则通过 orchestrator HTTP API（`GET /api/v1/market/symbols`）获取，避免 apps 层直接依赖 `market-interface`。
+消费者（如 Scanner）通过 Strategy Runner 的 one-shot API（内部使用 `DataStore`）读取 PG 中的历史 K 线数据执行扫描。标的列表则通过 orchestrator HTTP API（`GET /api/v1/market/symbols`）获取，避免 apps 层直接依赖 `market-interface`。
 
 多源数据架构采用两层设计：Canonical 层（`kline_a` 等表统一 Schema + `data_source` 列区分来源）供核心消费者使用，Provider-Native 层（`pytdx_financial` 等源专属表）保留各源独特数据。详见 [`data-storage--sync-engine--pytdx-source`](../data-storage--sync-engine--pytdx-source/spec.md)。
 
@@ -850,7 +850,7 @@ LLM 理解意图 → 规划工具调用 →
 | strategy-signal | Scanner + 7 条规则 | ✅ 已实现 → 迁移至 services/scanner |
 | trading-engine/core | Rust 核心引擎（类型系统 + gRPC 协议 + Broker 框架 + OkxBroker） | ✅ 已实现 |
 | trading-engine | 订单管理 + PaperBroker + OkxBroker + 风控 + PG + gRPC + Telemetry | ✅ P2.3b-f + P3 OkxBroker 全部完成 |
-| market-interface | 数据抽象 + PgDataStore | ✅ 已实现 |
+| market-interface | 数据抽象 + DataStore | ✅ 已实现 |
 | market-interface | ws-subscription (实时行情) | 🟡 接口预留 |
 | data-storage | sync-engine + PG+TimescaleDB | ✅ 已实现 |
 | shared | core-types + telemetry + errors + grid-engine | ✅ 已实现 |
@@ -878,8 +878,8 @@ LLM 理解意图 → 规划工具调用 →
 | 阶段 | 内容 | 状态 |
 |------|------|------|
 | Phase 0 | Schema 兼容性预验证（Docker Compose、DDL、Hypertable、验证脚本） | ✅ 已完成 |
-| Phase 1 | PgWriter + DbWriter 接口 + DuckDBWriter 适配 + DB_KIND 路由 | ✅ 已完成 |
-| Phase 2 | PgDataStore + Scanner 切换 | ✅ 已完成 |
+| Phase 1 | Writer + DbWriter 接口 + DuckDBWriter 适配 + DB_KIND 路由 | ✅ 已完成 |
+| Phase 2 | DataStore + Scanner 切换 | ✅ 已完成 |
 | Phase 3 | DuckDB 数据迁移 + 旧代码清理 | ✅ 已完成 |
 
 ### Phase 2 — 核心交易链路（已完成 Rust 先行方案）
@@ -894,7 +894,7 @@ LLM 理解意图 → 规划工具调用 →
 | **P2.3b** | 订单状态机（OrderStateMachine + OrderEvent + 42 转换全覆盖） | ✅ |
 | **P2.3c** | PaperBroker（内存撮合 + Crypto/A-Stock/Forex） + BrokerGateway + Registry | ✅ |
 | **P2.3d** | 风控检查链（RiskChain + 6 条内置规则：MaxOrderAmount/MaxSlippage/RateLimit/MaxPosition/MinTradeQty/TradingHours） | ✅ |
-| **P2.3e** | PG 持久化（PgOrderStore + IdempotencyStore + sqlx 迁移 + OrderManager recover） | ✅ |
+| **P2.3e** | PG 持久化（OrderStore + IdempotencyStore + sqlx 迁移 + OrderManager recover） | ✅ |
 | **P2.3f** | gRPC Server（TradingEngineService + 5 RPC + 二进制入口 + PM2 配置） | ✅ |
 | **P2.3f-tel** | Telemetry（Prometheus 指标 + gRPC 拦截器 + tracing span 埋点） | ✅ |
 

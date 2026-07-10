@@ -279,7 +279,7 @@ src/trading-engine/core/
 │   │   └── mod.rs                    # TradingEngineService（5 个 RPC handler）✅ P2.3f
 │   ├── pg/
 │   │   ├── mod.rs                    # sqlx migrate!() 集成
-│   │   ├── orders.rs                 # PgOrderStore（save/load/update/load_non_terminal）
+│   │   ├── orders.rs                 # OrderStore（save/load/update/load_non_terminal）
 │   │   └── idempotency.rs           # IdempotencyStore（check/register）
 │   └── telemetry/
 │       ├── mod.rs                    # init_tracing() + create_metrics()
@@ -822,7 +822,7 @@ pub enum MarketType {
 | **P2.3b** | 订单状态机（OrderStateMachine + OrderEvent + 42 种转换矩阵全覆盖） | ✅ 已归档 |
 | **P2.3c** | PaperBroker（内存撮合，三种市场结算规则）+ BrokerRegistry | ✅ 已归档 |
 | **P2.3d** | 风控检查链（RiskChain + 6 条内置规则） | ✅ 已归档 |
-| **P2.3e** | PG 持久化（PgOrderStore + IdempotencyStore + sqlx 迁移） | ✅ 已归档 |
+| **P2.3e** | PG 持久化（OrderStore + IdempotencyStore + sqlx 迁移） | ✅ 已归档 |
 | **P2.3f** | gRPC Server（TradingEngineService + 5 RPC + PM2 配置） | ✅ 已归档 |
 | **P2.3f-tel** | Telemetry（Prometheus 指标 + gRPC 拦截器 + tracing span 埋点） | ✅ 已归档 |
 

@@ -29,7 +29,7 @@ pub mod broker;
 // ponytail: telemetry 模块当前为骨架占位，
 // 后续 Phase 2.3f（第二阶段）逐步实现完整逻辑。
 pub mod engine;
-pub mod pg;
+pub mod store;
 pub mod server;
 pub mod telemetry;
 

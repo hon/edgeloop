@@ -82,11 +82,11 @@ assert_eq!(market.to_string(), "Crypto");
 |------|------|------|
 | `TradingEngineService` | `struct` | gRPC server 实现，分发 5 个 RPC 到 OrderManager / BrokerRegistry |
 
-### PostgreSQL 持久化 (`pg`)
+### PostgreSQL 持久化 (`store`)
 
 | 导出 | 类型 | 说明 |
 |------|------|------|
-| `PgOrderStore` | `struct` | 订单 CRUD（save / load / update / load_non_terminal_orders） |
+| `OrderStore` | `struct` | 订单 CRUD（save / load / update / load_non_terminal_orders） |
 | `IdempotencyStore` | `struct` | 幂等键检查与注册（check / register） |
 | `run_migrations()` | `fn` | 运行 sqlx 迁移（创建 orders / idempotency_keys 表） |
 
@@ -126,6 +126,6 @@ assert_eq!(market.to_string(), "Crypto");
 | `engine.order_state_machine` | ✅ 已实现 |
 | `engine.OrderManager` | ✅ 已实现 |
 | `engine.risk` | ✅ 已实现（RiskChain + 6 条内置规则） |
-| `pg` | ✅ 已实现（PgOrderStore + IdempotencyStore + sqlx 迁移） |
+| `store` | ✅ 已实现（OrderStore + IdempotencyStore + sqlx 迁移） |
 | `server` | ✅ 已实现（TradingEngineService + 5 RPC 分发） |
 | `telemetry` | ✅ 已实现（Prometheus metrics + gRPC interceptor + tracing span） |

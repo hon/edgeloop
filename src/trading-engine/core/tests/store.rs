@@ -1,6 +1,6 @@
 use rust_decimal::Decimal;
 use sqlx::PgPool;
-use trading_engine_core::pg::{IdempotencyStore, PgOrderStore, run_migrations};
+use trading_engine_core::store::{IdempotencyStore, OrderStore, run_migrations};
 use trading_engine_core::state::OrderStatus;
 
 /// 从 DATABASE_URL 环境变量创建连接池，未设置时跳过测试。
@@ -26,7 +26,7 @@ async fn test_pg_order_store_save_and_load() {
     let pool = pool.unwrap();
     init_db(&pool).await;
 
-    let store = PgOrderStore::new(pool.clone());
+    let store = OrderStore::new(pool.clone());
     let cid = uuid::Uuid::new_v4();
     let status = OrderStatus::Pending;
 
@@ -52,7 +52,7 @@ async fn test_pg_order_store_update_status() {
     let pool = pool.unwrap();
     init_db(&pool).await;
 
-    let store = PgOrderStore::new(pool.clone());
+    let store = OrderStore::new(pool.clone());
     let cid = uuid::Uuid::new_v4();
 
     store
@@ -81,7 +81,7 @@ async fn test_pg_order_store_load_non_terminal() {
     let pool = pool.unwrap();
     init_db(&pool).await;
 
-    let store = PgOrderStore::new(pool.clone());
+    let store = OrderStore::new(pool.clone());
     let cid1 = uuid::Uuid::new_v4();
     let cid2 = uuid::Uuid::new_v4();
 
@@ -130,8 +130,8 @@ async fn test_idempotency_store_detect_duplicate() {
     let pool = pool.unwrap();
     init_db(&pool).await;
 
-    // 用 PgOrderStore.save_order 注册幂等键（内部包含了 idempotency 注册）
-    let order_store = PgOrderStore::new(pool.clone());
+    // 用 OrderStore.save_order 注册幂等键（内部包含了 idempotency 注册）
+    let order_store = OrderStore::new(pool.clone());
     let idem_store = IdempotencyStore::new(pool.clone());
     let cid = uuid::Uuid::new_v4();
 

@@ -1,7 +1,7 @@
 /**
  * 市场数据层的共享类型定义。
  *
- * QueryOptions 和 SyncStatus 被 LocalDataStore（已废弃）和 PgDataStore 共用。
+ * QueryOptions 和 SyncStatus 被 LocalDataStore（已废弃）和 DataStore 共用。
  */
 import type { Interval } from '@hon/edgeloop-types'
 

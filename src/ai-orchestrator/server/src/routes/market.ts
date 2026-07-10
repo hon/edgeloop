@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { isPgWriter, getPgSql } from '../db'
+import { isDbWriter, getDbSql } from '../db'
 
 /**
  * 将数据库查询错误格式化为用户可见的错误信息。
@@ -39,11 +39,11 @@ export async function registerMarketRoutes(app: FastifyInstance): Promise<void> 
       return reply.status(400).send({ error: '缺少必填参数: source' })
     }
 
-    if (!isPgWriter()) {
+    if (!isDbWriter()) {
       return reply.status(503).send({ error: '数据库未初始化或类型不匹配' })
     }
 
-    const sql = getPgSql()
+    const sql = getDbSql()
     if (!sql) {
       return reply.status(503).send({ error: '数据库连接不可用' })
     }

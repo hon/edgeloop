@@ -5,7 +5,7 @@
  * 避免 index.ts 与 routes/ 之间的循环依赖。
  */
 import type { DbWriter } from '@hon/edgeloop/market-data-sync'
-import { PgWriter } from '@hon/edgeloop/market-data-sync'
+import { Writer } from '@hon/edgeloop/market-data-sync'
 
 /**
  * 模块级数据库实例，在 initDB() 中初始化后设置。
@@ -29,19 +29,19 @@ export function setDb(instance: DbWriter): void {
 }
 
 /**
- * 检查当前数据库实例是否为 PgWriter。
- * @returns true 如果当前实例是 PgWriter
+ * 检查当前数据库实例是否为 Writer。
+ * @returns true 如果当前实例是 Writer
  */
-export function isPgWriter(): boolean {
-  return db instanceof PgWriter
+export function isDbWriter(): boolean {
+  return db instanceof Writer
 }
 
 /**
- * 获取 PgWriter 的 sql 连接（仅在实例为 PgWriter 时可用）。
+ * 获取 Writer 的 sql 连接（仅在实例为 Writer 时可用）。
  * @returns postgres.js sql 模板标签函数，或 undefined
  */
-export function getPgSql(): ReturnType<PgWriter['getSql']> | undefined {
-  if (db instanceof PgWriter) {
+export function getDbSql(): ReturnType<Writer['getSql']> | undefined {
+  if (db instanceof Writer) {
     return db.getSql()
   }
   return undefined

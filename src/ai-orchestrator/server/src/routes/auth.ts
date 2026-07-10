@@ -72,7 +72,7 @@ interface UpdateUserBody {
  * 注册认证与用户管理路由。
  *
  * @param app - Fastify 实例
- * @param getSql - 返回 postgres.js Sql 实例的函数（从 PgWriter 注入）
+ * @param getSql - 返回 postgres.js Sql 实例的函数（从 Writer 注入） 注入）
  */
 export async function registerAuthRoutes(
   app: FastifyInstance,

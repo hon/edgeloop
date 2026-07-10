@@ -23,7 +23,7 @@ import { requireAuth } from '../middleware/auth'
 import {
   SyncManager,
   SyncStateManager,
-  PgWriter,
+  Writer,
   loadConfig,
   loadConfigFromString,
 } from '@hon/edgeloop/market-data-sync'
@@ -655,11 +655,11 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
     }
 
     const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
-    let db: PgWriter | undefined
+    let db: Writer | undefined
     try {
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
-      db = new PgWriter(pgUrl)
+      db = new Writer(pgUrl)
       await db.initialize()
 
       currentSession!.stateManager = state
@@ -806,14 +806,14 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
     })
 
     const pgUrl2 = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
-    let db: PgWriter | undefined
+    let db: Writer | undefined
     try {
       const full = syncMode === 'full'
       const interval = intervals?.[0] // 当前只支持单选周期
 
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
-      db = new PgWriter(pgUrl2)
+      db = new Writer(pgUrl2)
       await db.initialize()
 
       // 保存 stateManager 引用供 linger 超时使用
@@ -908,11 +908,11 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
     }
 
     const pgUrl3 = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
-    let db: PgWriter | undefined
+    let db: Writer | undefined
     try {
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
-      db = new PgWriter(pgUrl3)
+      db = new Writer(pgUrl3)
       await db.initialize()
 
       currentSession!.stateManager = state
@@ -1331,7 +1331,7 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       const dbWriter = getDb()
       if (dbWriter) {
         // DbWriter 接口不包含 query()，使用 close/initialize 间接验证
-        // PgDataStore 可通过 queryRaw 检查
+        // DataStore 可通过 queryRaw 检查
         result.database = 'connected'
         result.backend = 'postgresql'
       } else {

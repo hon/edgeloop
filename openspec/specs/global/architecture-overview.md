@@ -850,7 +850,8 @@ LLM 理解意图 → 规划工具调用 →
 | strategy-signal | Strategy Runner（Continuous/One-shot、Indicator/Rule） | ✅ 已实现 |
 | strategy-signal | Scanner + 7 条规则 | ✅ 已实现 → 迁移至 services/scanner |
 | strategy-signal | Agent Engine (决策引擎) | 📋 Phase 2.1 |
-| trading-engine | 订单管理 + Paper Broker + 风控 | 📋 Phase 2.2 |
+| trading-engine/core | Rust 核心引擎（类型系统 + gRPC 协议 + Broker 框架） | ✅ Phase 2.3a 完成 |
+| trading-engine | 订单管理 + Paper Broker + 风控 | 📋 Phase 2.3b-f |
 | market-interface | 数据抽象 + PgDataStore | ✅ 已实现 |
 | market-interface | ws-subscription (实时行情) | 🟡 接口预留 |
 | data-storage | sync-engine + PG+TimescaleDB | ✅ 已实现 |

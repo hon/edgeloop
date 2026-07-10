@@ -32,6 +32,10 @@ import type {
   PositionsReply,
   GetAccountParams,
   AccountReply,
+  GetFillsParams,
+  FillsReply,
+  GetOrdersHistoryParams,
+  OrdersHistoryReply,
 } from './types'
 
 /** 兼容 CJS/ESM 的 __dirname */
@@ -154,7 +158,7 @@ export class TradingEngineClient {
     this.client.close()
   }
 
-  // ── 5 个 RPC 方法 ──
+  // ── 7 个 RPC 方法 ──
 
   private get clientAny(): any {
     return this.client
@@ -203,6 +207,24 @@ export class TradingEngineClient {
       QUERY_TIMEOUT,
     )
     return fromSnake<AccountReply>(raw)
+  }
+
+  async getFills(params: GetFillsParams): Promise<FillsReply> {
+    const meta = this.buildMetadata()
+    const raw = await withTimeout<any>(
+      (cb) => this.clientAny.getFills(this.toRequest(params as unknown as Record<string, unknown>), meta, cb),
+      QUERY_TIMEOUT,
+    )
+    return fromSnake<FillsReply>(raw)
+  }
+
+  async getOrdersHistory(params: GetOrdersHistoryParams): Promise<OrdersHistoryReply> {
+    const meta = this.buildMetadata()
+    const raw = await withTimeout<any>(
+      (cb) => this.clientAny.getOrdersHistory(this.toRequest(params as unknown as Record<string, unknown>), meta, cb),
+      QUERY_TIMEOUT,
+    )
+    return fromSnake<OrdersHistoryReply>(raw)
   }
 
   // ── 辅助方法 ──

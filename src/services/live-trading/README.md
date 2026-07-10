@@ -33,6 +33,8 @@ curl -X POST http://localhost:3010/api/trade/execute \
 | `GET` | `/api/trade/order?orderId=` | 查询订单状态 |
 | `POST` | `/api/trade/positions` | 查询持仓 |
 | `POST` | `/api/trade/account` | 查询账户信息 |
+| `GET` | `/api/trade/fills?exchange=&begin=&end=` | 查询成交明细（OKX 专有） |
+| `GET` | `/api/trade/orders-history?exchange=&state=` | 查询历史订单（OKX 专有） |
 
 ### gRPC 客户端
 

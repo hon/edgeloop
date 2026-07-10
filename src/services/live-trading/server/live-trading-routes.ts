@@ -114,4 +114,53 @@ export default async function liveTradingRoutes(
       }
     },
   )
+
+  // ── 查询成交明细 ──
+  app.get<{ Querystring: { exchange: string; instType?: string; begin?: string; end?: string; limit?: string } }>(
+    '/fills',
+    async (request, reply) => {
+      const { exchange, instType, begin, end, limit } = request.query
+      if (!exchange) {
+        reply.code(400)
+        return { error: 'exchange 是必填参数' }
+      }
+      try {
+        return await service.getFills({
+          exchange,
+          instType: instType ?? 'SWAP',
+          begin: begin ? parseInt(begin, 10) : undefined,
+          end: end ? parseInt(end, 10) : undefined,
+          limit: limit ? parseInt(limit, 10) : 100,
+        })
+      } catch (err) {
+        reply.code(400)
+        return { error: (err as Error).message }
+      }
+    },
+  )
+
+  // ── 查询历史订单 ──
+  app.get<{ Querystring: { exchange: string; instType?: string; state?: string; begin?: string; end?: string; limit?: string } }>(
+    '/orders-history',
+    async (request, reply) => {
+      const { exchange, instType, state, begin, end, limit } = request.query
+      if (!exchange) {
+        reply.code(400)
+        return { error: 'exchange 是必填参数' }
+      }
+      try {
+        return await service.getOrdersHistory({
+          exchange,
+          instType: instType ?? 'SWAP',
+          state,
+          begin: begin ? parseInt(begin, 10) : undefined,
+          end: end ? parseInt(end, 10) : undefined,
+          limit: limit ? parseInt(limit, 10) : 100,
+        })
+      } catch (err) {
+        reply.code(400)
+        return { error: (err as Error).message }
+      }
+    },
+  )
 }

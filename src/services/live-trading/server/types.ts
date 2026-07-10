@@ -109,10 +109,71 @@ export interface AccountReply {
 
 // ── gRPC 方法名（用于拦截器标签） ──
 
+// ── GetFills ──
+
+export interface GetFillsParams {
+  exchange: string
+  instType?: string
+  begin?: number
+  end?: number
+  limit?: number
+}
+
+export interface FillInfo {
+  instId: string
+  tradeId: string
+  orderId: string
+  side: string
+  fillPx: string
+  fillQty: string
+  fillTime: number
+  fee: string
+  feeCcy: string
+  pnl: string
+  posSide: string
+}
+
+export interface FillsReply {
+  fills: FillInfo[]
+}
+
+// ── GetOrdersHistory ──
+
+export interface GetOrdersHistoryParams {
+  exchange: string
+  instType?: string
+  state?: string
+  begin?: number
+  end?: number
+  limit?: number
+}
+
+export interface OrderHistoryInfo {
+  instId: string
+  orderId: string
+  side: string
+  orderType: string
+  sz: string
+  fillSz: string
+  avgPx: string
+  state: string
+  cTime: number
+  uTime: number
+  pnl: string
+}
+
+export interface OrdersHistoryReply {
+  orders: OrderHistoryInfo[]
+}
+
+// ── gRPC 方法名（用于拦截器标签） ──
+
 export const GrpcMethodLabels: Record<string, string> = {
   ExecuteOrder: 'ExecuteOrder',
   CancelOrder: 'CancelOrder',
   GetOrder: 'GetOrder',
   GetPositions: 'GetPositions',
   GetAccount: 'GetAccount',
+  GetFills: 'GetFills',
+  GetOrdersHistory: 'GetOrdersHistory',
 }

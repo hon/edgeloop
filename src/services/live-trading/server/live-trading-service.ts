@@ -23,6 +23,10 @@ import type {
   PositionsReply,
   GetAccountParams,
   AccountReply,
+  GetFillsParams,
+  FillsReply,
+  GetOrdersHistoryParams,
+  OrdersHistoryReply,
 } from './types'
 
 /** 大额交易确认阈值（按市场类型配置） */
@@ -98,6 +102,16 @@ export class LiveTradingService {
   /** 查询账户信息 */
   async getAccount(params: GetAccountParams): Promise<AccountReply> {
     return this.engineClient.getAccount(params)
+  }
+
+  /** 查询成交明细 */
+  async getFills(params: GetFillsParams): Promise<FillsReply> {
+    return this.engineClient.getFills(params)
+  }
+
+  /** 查询历史订单 */
+  async getOrdersHistory(params: GetOrdersHistoryParams): Promise<OrdersHistoryReply> {
+    return this.engineClient.getOrdersHistory(params)
   }
 
   /** 关闭底层 gRPC 连接 */

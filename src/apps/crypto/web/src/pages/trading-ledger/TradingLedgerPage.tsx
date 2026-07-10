@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { CalendarIcon } from 'lucide-react'
 import {
   TableView,
@@ -10,7 +10,7 @@ import {
   type CellSorter,
 } from '@hon/edgeloop/grid-engine'
 import { Popover, PopoverTrigger, PopoverContent, Calendar } from '@hon/edgeloop/shared-ui'
-import { mockTradeData, filterByMonth } from '../../data/trades'
+import { getSymbolName } from '../../data/symbol-map'
 import type { TradeRecord } from '../../data/types'
 import { ToggleGroup, ToggleGroupItem } from '../../components/ui/toggle-group'
 
@@ -216,7 +216,9 @@ function formatMonth(y: number, m: number): string {
 const TradingLedgerPage = () => {
   const [year, setYear] = useState(currentYear)
   const [month, setMonth] = useState(currentMonth)
-  const [rows, setRows] = useState(mockTradeData)
+  const [rows, setRows] = useState<TradeRecord[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const goPrev = useCallback(() => {
     if (month === 1) { setYear(y => y - 1); setMonth(12) }
@@ -228,10 +230,51 @@ const TradingLedgerPage = () => {
     else setMonth(m => m + 1)
   }, [month])
 
+  const fetchFills = useCallback(async (y: number, m: number) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const begin = new Date(y, m - 1, 1).getTime()
+      const end = new Date(y, m, 0, 23, 59, 59, 999).getTime()
+      const res = await fetch(`/api/trade/fills?exchange=OKX&begin=${begin}&end=${end}&limit=100`)
+      if (!res.ok) throw new Error(`API error: ${res.status}`)
+      const data = await res.json() as { fills: Array<{
+        instId: string; side: string; fillPx: string; fillQty: string
+        fee: string; pnl: string; fillTime: number
+      }> }
+      const mapped: TradeRecord[] = data.fills.map(f => {
+        const dt = new Date(f.fillTime)
+        const pad2 = (n: number) => String(n).padStart(2, '0')
+        return {
+          time: `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:${pad2(dt.getSeconds())}`,
+          date: `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`,
+          symbol: f.instId,
+          name: getSymbolName(f.instId),
+          side: f.side === 'buy' ? 'long' : 'short',
+          price: parseFloat(f.fillPx),
+          qty: parseFloat(f.fillQty),
+          amount: parseFloat(f.fillPx) * parseFloat(f.fillQty),
+          fee: Math.abs(parseFloat(f.fee)),
+          pnl: parseFloat(f.pnl),
+          status: 'closed' as const,
+        }
+      })
+      setRows(mapped)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '加载失败')
+      setRows([])
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchFills(year, month)
+  }, [year, month, fetchFills])
+
   const handleCellChange = useCallback((rowIndex: number, columnId: string, value: unknown) => {
     setRows(prev => prev.map((r, i) => {
       if (i !== rowIndex) return r
-      // 如果 value 是对象，展开到行中（用于多字段编辑器如 trade-time）
       if (typeof value === 'object' && value !== null) return { ...r, ...value as Record<string, unknown> }
       return { ...r, [columnId]: value }
     }))
@@ -249,19 +292,14 @@ const TradingLedgerPage = () => {
     }])
   }, [])
 
-  // Filter data for the selected month
-  const filteredRows = useMemo(
-    () => filterByMonth(rows, year, month) as TradeRecord[],
-    [rows, year, month],
-  )
-
-  // For mock data, all is in 2026-06, so disable next beyond that
-  const maxReached = year > 2026 || (year === 2026 && month >= 6)
+  const maxReached = year > currentYear || (year === currentYear && month >= currentMonth)
 
   return (
     <div className="app">
       <header className="app-header">
         <h1>交易台账</h1>
+        {loading && <span className="text-xs text-[var(--muted)] ml-3">加载中…</span>}
+        {error && <span className="text-xs text-[var(--accent)] ml-3">错误: {error}</span>}
       </header>
 
       <main className="app-main">
@@ -290,13 +328,13 @@ const TradingLedgerPage = () => {
             </button>
           </div>
           <span className="text-xs text-[var(--muted)] font-['SF_Mono','Fira_Code',monospace]">
-            {filteredRows.length} 笔交易
+            {rows.length} 笔交易
           </span>
         </div>
 
         {/* TableView */}
         <TableView<TradeRecord>
-          rows={filteredRows}
+          rows={rows}
           columns={columns}
           onCellChange={handleCellChange}
           className="w-full"

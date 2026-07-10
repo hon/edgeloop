@@ -98,7 +98,7 @@ assert_eq!(market.to_string(), "Crypto");
 
 ## gRPC 服务
 
-通过 `proto/trading-engine.proto` 定义，5 个 RPC 方法：
+通过 `proto/trading-engine.proto` 定义，7 个 RPC 方法：
 
 | RPC | 说明 |
 |-----|------|
@@ -107,6 +107,8 @@ assert_eq!(market.to_string(), "Crypto");
 | `GetOrder` | 查询订单状态 |
 | `GetPositions` | 查询持仓 |
 | `GetAccount` | 查询账户信息 |
+| `GetFills` | 查询成交明细（OKX 专有） |
+| `GetOrdersHistory` | 查询历史订单（OKX 专有） |
 
 ## 关联文档
 
@@ -119,6 +121,7 @@ assert_eq!(market.to_string(), "Crypto");
 | 模块 | 状态 |
 |------|------|
 | `state` | ✅ 已实现 |
+| `state.fills` | ✅ 已实现（FillInfo + OrderHistoryInfo 类型） |
 | `market_type` | ✅ 已实现 |
 | `broker` | ✅ 已实现（trait + 注册表 + PaperBroker + OkxBroker） |
 | `broker.paper` | ✅ 已实现（PaperBroker 模拟交易所） |
@@ -127,5 +130,5 @@ assert_eq!(market.to_string(), "Crypto");
 | `engine.OrderManager` | ✅ 已实现 |
 | `engine.risk` | ✅ 已实现（RiskChain + 6 条内置规则） |
 | `store` | ✅ 已实现（OrderStore + IdempotencyStore + sqlx 迁移） |
-| `server` | ✅ 已实现（TradingEngineService + 5 RPC 分发） |
+| `server` | ✅ 已实现（TradingEngineService + 7 RPC 分发） |
 | `telemetry` | ✅ 已实现（Prometheus metrics + gRPC interceptor + tracing span） |

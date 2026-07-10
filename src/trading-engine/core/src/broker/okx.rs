@@ -15,7 +15,10 @@
 //!
 //! @see {@link ../../../../openspec/specs/global/broker-gateway-architecture.md}
 
+use rust_decimal::Decimal;
+
 use crate::market_type::MarketType;
+use crate::state::fills::{FillInfo, OrderHistoryInfo};
 use crate::state::order::{CreateOrderParams, OrderStatus};
 use crate::state::{AccountInfo, Position};
 use crate::broker::{BrokerCapabilities, BrokerGateway, ConnectConfig};
@@ -194,6 +197,93 @@ impl OkxBroker {
             _ => OrderStatus::Pending,
         }
     }
+
+    /// 查询成交明细。
+    pub async fn get_fills(
+        &self,
+        inst_type: &str,
+        begin: i64,
+        end: i64,
+        limit: i32,
+    ) -> Result<Vec<FillInfo>, crate::Error> {
+        let path = format!(
+            "/api/v5/trade/fills?instType={}&begin={}&end={}&limit={}",
+            inst_type, begin, end, limit
+        );
+        let resp = self.get(&path).await?;
+        self.check_response(&resp)?;
+
+        let mut fills = Vec::new();
+        if let Some(data) = resp.get("data").and_then(|d| d.as_array()) {
+            for f in data {
+                fills.push(FillInfo {
+                    inst_id: f.get("instId").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    trade_id: f.get("tradeId").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    order_id: f.get("ordId").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    side: f.get("side").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    fill_px: parse_decimal_opt(f.get("fillPx").and_then(|v| v.as_str())),
+                    fill_qty: parse_decimal_opt(f.get("fillSz").and_then(|v| v.as_str())),
+                    fill_time: f.get("fillTime").and_then(|v| v.as_str()).and_then(|s| s.parse().ok()).unwrap_or(0),
+                    fee: parse_decimal_opt(f.get("fee").and_then(|v| v.as_str())),
+                    fee_ccy: f.get("feeCcy").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    pnl: parse_decimal_opt(f.get("pnl").and_then(|v| v.as_str())),
+                    pos_side: f.get("posSide").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                });
+            }
+        }
+        Ok(fills)
+    }
+
+    /// 查询历史订单。
+    pub async fn get_orders_history(
+        &self,
+        inst_type: &str,
+        state: &str,
+        begin: i64,
+        end: i64,
+        limit: i32,
+    ) -> Result<Vec<OrderHistoryInfo>, crate::Error> {
+        let mut path = format!(
+            "/api/v5/trade/orders-history?instType={}&limit={}",
+            inst_type, limit,
+        );
+        if !state.is_empty() {
+            path.push_str(&format!("&state={}", state));
+        }
+        if begin > 0 {
+            path.push_str(&format!("&begin={}", begin));
+        }
+        if end > 0 {
+            path.push_str(&format!("&end={}", end));
+        }
+        let resp = self.get(&path).await?;
+        self.check_response(&resp)?;
+
+        let mut orders = Vec::new();
+        if let Some(data) = resp.get("data").and_then(|d| d.as_array()) {
+            for o in data {
+                orders.push(OrderHistoryInfo {
+                    inst_id: o.get("instId").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    order_id: o.get("ordId").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    side: o.get("side").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    order_type: o.get("ordType").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    sz: parse_decimal_opt(o.get("sz").and_then(|v| v.as_str())),
+                    fill_sz: parse_decimal_opt(o.get("fillSz").and_then(|v| v.as_str())),
+                    avg_px: parse_decimal_opt(o.get("avgPx").and_then(|v| v.as_str())),
+                    state: o.get("state").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    c_time: o.get("cTime").and_then(|v| v.as_str()).and_then(|s| s.parse().ok()).unwrap_or(0),
+                    u_time: o.get("uTime").and_then(|v| v.as_str()).and_then(|s| s.parse().ok()).unwrap_or(0),
+                    pnl: parse_decimal_opt(o.get("pnl").and_then(|v| v.as_str())),
+                });
+            }
+        }
+        Ok(orders)
+    }
+}
+
+/// 从可选的 JSON 字符串值解析 Decimal，失败时返回 0。
+fn parse_decimal_opt(s: Option<&str>) -> Decimal {
+    s.and_then(|v| Decimal::from_str_exact(v).ok()).unwrap_or(Decimal::ZERO)
 }
 
 #[async_trait]
@@ -343,6 +433,10 @@ impl BrokerGateway for OkxBroker {
             }
         }
         Ok(positions)
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
     }
 
     async fn get_account(&self) -> Result<AccountInfo, crate::Error> {

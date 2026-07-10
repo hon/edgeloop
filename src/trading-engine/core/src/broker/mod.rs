@@ -83,6 +83,9 @@ pub trait BrokerGateway: Send + Sync {
 
     /// 查询账户信息
     async fn get_account(&self) -> Result<AccountInfo, super::Error>;
+
+    /// 返回 &dyn Any 引用，用于 gRPC handler 中 downcast 到具体 Broker 类型。
+    fn as_any(&self) -> &dyn std::any::Any;
 }
 
 // ---------------------------------------------------------------------------

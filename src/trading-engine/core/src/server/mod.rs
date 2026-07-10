@@ -8,9 +8,12 @@ use crate::state::{
     CreateOrderParams, OrderSide, OrderType, OrderStatus, OrderStatusKind, Position, AccountInfo,
 };
 use crate::pb::trading_engine_server::TradingEngine;
+use crate::broker::okx::OkxBroker;
 use crate::pb::{
     ExecuteOrderRequest, CancelOrderRequest, GetOrderRequest,
     GetPositionsRequest, GetAccountRequest,
+    GetFillsRequest, FillsReply, FillInfo as ProtoFillInfo,
+    GetOrdersHistoryRequest, OrdersHistoryReply, OrderHistoryInfo as ProtoOrderHistoryInfo,
     OrderReply, CancelReply, PositionsReply, PositionInfo, AccountReply,
     OrderStatus as ProtoOrderStatus,
 };
@@ -260,6 +263,93 @@ impl TradingEngine for TradingEngineService {
             .map_err(|e| tonic::Status::internal(e.to_string()))?;
 
         Ok(tonic::Response::new(account_to_proto(&account)))
+    }
+
+    async fn get_fills(
+        &self,
+        request: tonic::Request<GetFillsRequest>,
+    ) -> Result<tonic::Response<FillsReply>, tonic::Status> {
+        let req = request.into_inner();
+        info!(exchange = %req.exchange, "get_fills");
+
+        let broker = {
+            let reg = self.broker_registry.lock()
+                .map_err(|e| tonic::Status::internal(format!("broker registry lock: {e}")))?;
+            reg.get(&req.exchange)
+                .map_err(|e| tonic::Status::not_found(e.to_string()))?
+        };
+
+        let okx = broker.as_any().downcast_ref::<OkxBroker>()
+            .ok_or_else(|| tonic::Status::invalid_argument(
+                "fills not supported for this exchange"
+            ))?;
+
+        let fills = okx.get_fills(
+            if req.inst_type.is_empty() { "SWAP" } else { &req.inst_type },
+            req.begin,
+            req.end,
+            if req.limit == 0 { 100 } else { req.limit },
+        ).await.map_err(|e| tonic::Status::internal(e.to_string()))?;
+
+        let proto_fills: Vec<ProtoFillInfo> = fills.iter().map(|f| ProtoFillInfo {
+            inst_id: f.inst_id.clone(),
+            trade_id: f.trade_id.clone(),
+            order_id: f.order_id.clone(),
+            side: f.side.clone(),
+            fill_px: f.fill_px.to_string(),
+            fill_qty: f.fill_qty.to_string(),
+            fill_time: f.fill_time,
+            fee: f.fee.to_string(),
+            fee_ccy: f.fee_ccy.clone(),
+            pnl: f.pnl.to_string(),
+            pos_side: f.pos_side.clone(),
+        }).collect();
+
+        Ok(tonic::Response::new(FillsReply { fills: proto_fills }))
+    }
+
+    async fn get_orders_history(
+        &self,
+        request: tonic::Request<GetOrdersHistoryRequest>,
+    ) -> Result<tonic::Response<OrdersHistoryReply>, tonic::Status> {
+        let req = request.into_inner();
+        info!(exchange = %req.exchange, "get_orders_history");
+
+        let broker = {
+            let reg = self.broker_registry.lock()
+                .map_err(|e| tonic::Status::internal(format!("broker registry lock: {e}")))?;
+            reg.get(&req.exchange)
+                .map_err(|e| tonic::Status::not_found(e.to_string()))?
+        };
+
+        let okx = broker.as_any().downcast_ref::<OkxBroker>()
+            .ok_or_else(|| tonic::Status::invalid_argument(
+                "orders history not supported for this exchange"
+            ))?;
+
+        let orders = okx.get_orders_history(
+            if req.inst_type.is_empty() { "SWAP" } else { &req.inst_type },
+            &req.state,
+            req.begin,
+            req.end,
+            if req.limit == 0 { 100 } else { req.limit },
+        ).await.map_err(|e| tonic::Status::internal(e.to_string()))?;
+
+        let proto_orders: Vec<ProtoOrderHistoryInfo> = orders.iter().map(|o| ProtoOrderHistoryInfo {
+            inst_id: o.inst_id.clone(),
+            order_id: o.order_id.clone(),
+            side: o.side.clone(),
+            order_type: o.order_type.clone(),
+            sz: o.sz.to_string(),
+            fill_sz: o.fill_sz.to_string(),
+            avg_px: o.avg_px.to_string(),
+            state: o.state.clone(),
+            c_time: o.c_time,
+            u_time: o.u_time,
+            pnl: o.pnl.to_string(),
+        }).collect();
+
+        Ok(tonic::Response::new(OrdersHistoryReply { orders: proto_orders }))
     }
 }
 

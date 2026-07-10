@@ -261,6 +261,10 @@ impl BrokerGateway for PaperBroker {
         Ok(positions)
     }
 
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
     async fn get_account(&self) -> Result<AccountInfo, Error> {
         let account = self
             .account

@@ -19,6 +19,10 @@ service TradingEngine {
     rpc GetPositions(GetPositionsRequest) returns (PositionsReply);
     // 查询账户信息
     rpc GetAccount(GetAccountRequest) returns (AccountReply);
+    // 查询成交明细
+    rpc GetFills(GetFillsRequest) returns (FillsReply);
+    // 查询历史订单
+    rpc GetOrdersHistory(GetOrdersHistoryRequest) returns (OrdersHistoryReply);
 }
 
 // ---------------------------------------------------------------------------
@@ -146,4 +150,65 @@ message AccountReply {
     string frozen = 3;
     string margin_used = 4;
     string margin_available = 5;
+}
+
+// ---------------------------------------------------------------------------
+// GetFills
+// ---------------------------------------------------------------------------
+
+message GetFillsRequest {
+    string exchange = 1;
+    string inst_type = 2;    // "SWAP", "SPOT" 等，默认 "SWAP"
+    int64 begin = 3;         // Unix 毫秒，可选
+    int64 end = 4;           // Unix 毫秒，可选
+    int32 limit = 5;         // 返回条数上限，默认 100
+}
+
+message FillInfo {
+    string inst_id = 1;
+    string trade_id = 2;
+    string order_id = 3;
+    string side = 4;
+    string fill_px = 5;
+    string fill_qty = 6;
+    int64 fill_time = 7;
+    string fee = 8;
+    string fee_ccy = 9;
+    string pnl = 10;
+    string pos_side = 11;
+}
+
+message FillsReply {
+    repeated FillInfo fills = 1;
+}
+
+// ---------------------------------------------------------------------------
+// GetOrdersHistory
+// ---------------------------------------------------------------------------
+
+message GetOrdersHistoryRequest {
+    string exchange = 1;
+    string inst_type = 2;
+    string state = 3;
+    int64 begin = 4;
+    int64 end = 5;
+    int32 limit = 6;
+}
+
+message OrderHistoryInfo {
+    string inst_id = 1;
+    string order_id = 2;
+    string side = 3;
+    string order_type = 4;
+    string sz = 5;
+    string fill_sz = 6;
+    string avg_px = 7;
+    string state = 8;
+    int64 c_time = 9;
+    int64 u_time = 10;
+    string pnl = 11;
+}
+
+message OrdersHistoryReply {
+    repeated OrderHistoryInfo orders = 1;
 }

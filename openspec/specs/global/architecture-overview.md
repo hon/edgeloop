@@ -185,15 +185,14 @@ edgeloop/
 │   │   ├── trading/               ✅ 聚合服务（已收纳 strategies，未来扩展 trade-journal、premarket-scoring 等轻量路由）
 │   │   └── live-trading/          ✅ 实盘交易执行（Phase 2.4 已完成，TS Fastify + gRPC → Rust trading-engine）
 │   │
-│   ├── ai-orchestrator/
-│   │   ├── server/                 📋 Phase 2.2 建设 (Fastify + 硬编码路由)
+│   ├── ai-orchestrator/           ✅ Phase 2 已完成（Fastify + JWT + 数据源注册 + sync 管理）
+│   │   ├── server/                 ✅ Fastify 服务（port 4000、JWT auth、Scanner 代理、sync CRUD、市场查询）
 │   │   └── README.md              ← 描述演化策略：Phase 2 普通编排 → Phase 4 AI 编排
 │   │
 │   ├── strategy-signal/
 │   │   ├── strategy-runner/       ✅ 策略运行时框架（Continuous/One-shot 双模式、Indicator/Rule 分层）
 │   │   ├── scanner/               ✅ Scanner 后端服务（已迁移到 services/scanner/）
 │   │   ├── rules/                 🔲（规则已统一归入 strategy-runner）
-│   │   ├── agent-engine/          📋 Phase 2.1 建设 (TS 原型)
 │   │   └── backtester/            🔲 回测引擎 (占位)
 │   │
 │   ├── trading-engine/            ✅ Phase 2.3+3 已完成（Rust 核心 + OKX 实盘）
@@ -445,7 +444,7 @@ execute_order 请求
 |------|---------|---------|------------|
 | `ws-subscription` (Rust) | 实时行情中断 | PM2 自动重启 → 恢复 WS 订阅 → 回补缺失 K 线 | < 10s |
 | `broker-gateway` (Rust) | 订单通道中断 | 重启 → 重建 gRPC → 查询未决订单状态 → 同步 | < 15s |
-| `agent-engine` (napi) | 信号计算中断 | 同进程重启（Node 重启）→ 状态从数据层重建 | < 30s |
+| `strategy-runner` (napi) | 信号计算中断 | 同进程重启（Node 重启）→ 状态从数据层重建 | < 30s |
 | `risk-core` (napi) | 风控检查失败闭路（拒绝所有） | Node 重启 → 重新加载风控参数 | < 30s |
 | `ai-orchestrator` (TS) | 编排中断 | 进程重启（PM2），无状态路由无需额外恢复 | < 10s |
 
@@ -777,7 +776,7 @@ LLM 理解意图 → 规划工具调用 →
 1. **批量接口优先** — 热点接口支持批量 symbol，Rust 层向量化计算
 2. **异步非阻塞 napi** — `tokio_rt` 将耗时计算抛到线程池
 3. **行情零拷贝** — Rust 独立进程通过共享内存传递数据给 TS，避免多次序列化
-4. **避免过早优化** — `agent-engine` 决策逻辑先保持 TS，用 telemetry 追踪确认热点后再 Rust 化
+4. **避免过早优化** — `strategy-runner` 决策逻辑先保持 TS，用 telemetry 追踪确认热点后再 Rust 化
 
 ---
 
@@ -835,7 +834,7 @@ LLM 理解意图 → 规划工具调用 →
 | 回测-实盘一致性 | 同一段策略代码，回测结果与 paper trading 结果可对比 | Phase 2.3 |
 | 数据精度校验 | 行情数据经多源融合/复权/时区转换后，采样比对原始值 | Phase 3 |
 | Proto-TS 类型一致性 | `buf breaking` 检测 proto 变更 + TS 类型生成自动化 | Phase 2+ |
-| 全链路集成测试 | Scanner → Agent Engine → Paper Broker 端到端验证 | Phase 2.3 |
+| 全链路集成测试 | Scanner → Strategy Runner → Paper Broker 端到端验证 | Phase 2.3 |
 
 ---
 
@@ -846,11 +845,10 @@ LLM 理解意图 → 规划工具调用 →
 | apps | Dashboard | ✅ 已实现 |
 | apps | Crypto Scanner | ✅ 已实现（数字货币 Scanner UI，OKX 数据源） |
 | services | Scanner | ✅ 已实现（多市场扫描后端，从 apps/scanner 迁入） |
-| ai-orchestrator | 普通编排 (Fastify + 硬编码路由) | 📋 Phase 2.2 |
+| ai-orchestrator | 普通编排 (Fastify + JWT + 数据源注册 + sync 管理 + Scanner 代理) | ✅ 已实现（Phase 2） |
 | ai-orchestrator | AI 能力 (LLM / Agent / 策略路由器) | ⬜ Phase 4 |
-| strategy-signal | Strategy Runner（Continuous/One-shot、Indicator/Rule） | ✅ 已实现 |
+| strategy-signal | Strategy Runner（Continuous/One-shot、Indicator/Rule） | ✅ 已实现（Agent Engine 能力已合并至此） |
 | strategy-signal | Scanner + 7 条规则 | ✅ 已实现 → 迁移至 services/scanner |
-| strategy-signal | Agent Engine (决策引擎) | 📋 Phase 2.1 |
 | trading-engine/core | Rust 核心引擎（类型系统 + gRPC 协议 + Broker 框架 + OkxBroker） | ✅ 已实现 |
 | trading-engine | 订单管理 + PaperBroker + OkxBroker + 风控 + PG + gRPC + Telemetry | ✅ P2.3b-f + P3 OkxBroker 全部完成 |
 | market-interface | 数据抽象 + PgDataStore | ✅ 已实现 |
@@ -902,12 +900,20 @@ LLM 理解意图 → 规划工具调用 →
 
 **测试覆盖**：129 个测试（50 单元 + 79 集成），全部通过。
 
+#### 已完成的后续 Phase
+
+| Phase | 内容 | 交付物 | 状态 |
+|-------|------|--------|------|
+| **2.4** | **端到端集成** — TS gRPC 客户端 + LiveTradingService 编排层 | `services/live-trading/` Fastify 服务（6 REST API + TradingEngineClient） | ✅ **已完成** |
+| **3** | **实盘 Broker Adapter** — OkxBroker (OKX REST API v5) | `trading-engine/core/src/broker/okx.rs` + 14 wiremock 测试 | ✅ **已完成** |
+
 #### 待完成
 
-| 步骤 | 内容 | 交付物 | 前置条件 |
-|------|------|--------|---------|
-| 2.4 | **端到端集成** — Dashboard → Orchestrator → gRPC → Rust Engine，telemetry 全链路追踪 | 集成测试 + 指标仪表盘 | P2.3f + 编排层 |
-| 2.5 | **热点识别** — 基于 tracing 数据生成性能报告，决定进一步优化优先级 | 性能报告 | 2.4 完成 |
+| 步骤 | 内容 | 触发条件 |
+|------|------|---------|
+| 2.5 | **热点识别** — 基于 tracing 数据生成性能报告 | 实盘运行后 |
+| 3+ | `ws-subscription` 实时行情 Rust 进程 | 实盘行情吞吐需求 |
+| 3+ | `risk-core` napi-rs 风控计算 | 风控复杂度超 TS 预算 |
 
 ### Phase 3 — 实盘 Broker Adapter + 性能优化
 
@@ -916,7 +922,7 @@ LLM 理解意图 → 规划工具调用 →
 
 | 优先级 | 模块 | 模式 | 触发条件 |
 |--------|------|------|---------|
-| 🥇 | `agent-engine` 热点路径 | napi-rs | 2.4 确认计算密集 |
+| 🥇 | `strategy-runner` 热点路径 | napi-rs | 实盘后确认计算密集 |
 | 🥇 | `ws-subscription` | 独立进程 | 实盘行情吞吐需求 |
 | 🥈 | `risk-core` | napi-rs | 风控规则复杂度超 TS 性能预算 |
 | ✅ | `broker-gateway` (PaperBroker + OkxBroker) | Rust 实现 | **P2.3b-f + P3 OkxBroker 已完成** |

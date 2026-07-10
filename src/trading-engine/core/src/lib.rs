@@ -25,10 +25,11 @@ pub mod market_type;
 
 pub mod broker;
 
-// ponytail: engine, pg, telemetry 模块当前为骨架占位，
-// 后续 Phase 2.3b-f 逐步实现完整逻辑。
+// ponytail: telemetry 模块当前为骨架占位，
+// 后续 Phase 2.3f（第二阶段）逐步实现完整逻辑。
 pub mod engine;
 pub mod pg;
+pub mod server;
 pub mod telemetry;
 
 /// protobuf 生成的 gRPC 类型和服务。

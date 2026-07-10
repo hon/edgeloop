@@ -19,9 +19,14 @@ tracing-subscriber = { workspace = true }
 thiserror = { workspace = true }
 async-trait = { workspace = true }
 sqlx = { workspace = true }
+clap = { workspace = true }
 
 [dev-dependencies]
 rust_decimal_macros = "1"
+
+[[bin]]
+name = "trading-engine-server"
+path = "src/bin/server.rs"
 
 [build-dependencies]
 prost-build = { workspace = true }

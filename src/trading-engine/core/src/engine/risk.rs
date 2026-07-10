@@ -79,6 +79,7 @@ impl RiskChain {
     ///
     /// 逐条执行，任一规则拒绝则立即返回 `Err`。
     /// 全部通过返回 `Ok(())`。
+    #[tracing::instrument(skip(self, order), fields(rule_count = self.rules.len()))]
     pub async fn pre_check(&self, order: &OrderStateMachine) -> Result<(), crate::Error> {
         let ctx = self.build_context(order).await;
         for rule in &self.rules {

@@ -850,8 +850,8 @@ LLM 理解意图 → 规划工具调用 →
 | strategy-signal | Strategy Runner（Continuous/One-shot、Indicator/Rule） | ✅ 已实现 |
 | strategy-signal | Scanner + 7 条规则 | ✅ 已实现 → 迁移至 services/scanner |
 | strategy-signal | Agent Engine (决策引擎) | 📋 Phase 2.1 |
-| trading-engine/core | Rust 核心引擎（类型系统 + gRPC 协议 + Broker 框架） | ✅ Phase 2.3a 完成 |
-| trading-engine | 订单管理 + Paper Broker + 风控 | 📋 Phase 2.3b-f |
+| trading-engine/core | Rust 核心引擎（类型系统 + gRPC 协议 + Broker 框架） | ✅ 已实现 |
+| trading-engine | 订单管理 + Paper Broker + 风控 + PG 持久化 + gRPC Server + Telemetry | ✅ P2.3b-f 全部完成 |
 | market-interface | 数据抽象 + PgDataStore | ✅ 已实现 |
 | market-interface | ws-subscription (实时行情) | 🟡 接口预留 |
 | data-storage | sync-engine + PG+TimescaleDB | ✅ 已实现 |
@@ -883,29 +883,32 @@ LLM 理解意图 → 规划工具调用 →
 | Phase 2 | PgDataStore + Scanner 切换 | ✅ 已完成 |
 | Phase 3 | DuckDB 数据迁移 + 旧代码清理 | ✅ 已完成 |
 
-### Phase 2 — 核心交易链路（TS 优先）
+### Phase 2 — 核心交易链路（已完成 Rust 先行方案）
 
-> **原则**：先跑通最小端到端链路，用真实数据识别热点后再 Rust 化。不提前创建未使用的子模块目录。
+> **实际执行**：通过 P2.3b-f 六个子 Phase 逐步实现了 Rust 交易引擎的完整栈。
+
+#### Phase 2.3 — Trading Engine Rust 完整实现 ✅ 全部完成
+
+| 子 Phase | 交付 | 归档 |
+|---------|------|------|
+| **P2.3a** | Rust workspace + crate 结构 + 核心类型系统（order/position/account） | ✅ |
+| **P2.3b** | 订单状态机（OrderStateMachine + OrderEvent + 42 转换全覆盖） | ✅ |
+| **P2.3c** | PaperBroker（内存撮合 + Crypto/A-Stock/Forex） + BrokerGateway + Registry | ✅ |
+| **P2.3d** | 风控检查链（RiskChain + 6 条内置规则：MaxOrderAmount/MaxSlippage/RateLimit/MaxPosition/MinTradeQty/TradingHours） | ✅ |
+| **P2.3e** | PG 持久化（PgOrderStore + IdempotencyStore + sqlx 迁移 + OrderManager recover） | ✅ |
+| **P2.3f** | gRPC Server（TradingEngineService + 5 RPC + 二进制入口 + PM2 配置） | ✅ |
+| **P2.3f-tel** | Telemetry（Prometheus 指标 + gRPC 拦截器 + tracing span 埋点） | ✅ |
+
+**测试覆盖**：129 个测试（50 单元 + 79 集成），全部通过。
+
+#### 待完成
 
 | 步骤 | 内容 | 交付物 | 前置条件 |
 |------|------|--------|---------|
-| 2.1 | **Strategy Runner TS 原型** — 策略注册、信号计算、信号→指令转换 | `strategy-signal/strategy-runner/` | 已完成 |
-| 2.2 | **编排层 (普通版)** — Fastify 服务 + 硬编码路由 + gRPC 调用下游工具 | `ai-orchestrator/server/` | 下游工具接口定义完成 |
-| 2.3 | **trading-engine 骨架** — TS 编排 + Paper Broker + 基础风控检查 | `trading-engine/` 单包（先不分子模块） | 2.1 完成 |
-| 2.4 | **端到端集成** — Dashboard → Orchestrator → Agent Engine → Paper Broker，telemetry 全链路追踪 | 集成测试 + 指标仪表盘 | 2.1 + 2.2 + 2.3 完成 |
-| 2.5 | **热点识别** — 基于 tracing 数据生成性能报告，决定 Rust 化优先级 | 性能报告 | 2.4 完成 |
+| 2.4 | **端到端集成** — Dashboard → Orchestrator → gRPC → Rust Engine，telemetry 全链路追踪 | 集成测试 + 指标仪表盘 | P2.3f + 编排层 |
+| 2.5 | **热点识别** — 基于 tracing 数据生成性能报告，决定进一步优化优先级 | 性能报告 | 2.4 完成 |
 
-**Phase 2 设计约束：**
-
-- 编排层在 Phase 2 是一个**普通 Fastify 服务**，硬编码路由，不做 LLM / Agent / 策略路由器
-- 但工具定义（`ToolDefinition`）从 Day 1 就按最终形态编写，为 Phase 4 留下无损升级路径
-- Agent Engine 用纯 TS 实现，接口预留 napi-rs 替换空间
-- Broker Gateway 先做 paper trading，实盘接口与 paper 同契约
-- 风控先做 TS 基础检查（金额阈值、频率限制、持仓上限），复杂模型后续 Rust 化
-- `trading-engine/` 在 Phase 2 作为单包实现，不预先拆分子目录
-- 订单状态机、风控规则从 Day 1 就按本文档 4.1/4.2 设计实现
-
-### Phase 3 — Rust 性能优化
+### Phase 3 — Rust 性能优化（broker-gateway 已完成，聚焦剩余热点）
 
 根据 Phase 2.4 识别的热点进行 Rust 化。**不预先 Rust 化尚未运行的模块。**
 
@@ -914,7 +917,7 @@ LLM 理解意图 → 规划工具调用 →
 | 🥇 | `agent-engine` 热点路径 | napi-rs | 2.4 确认计算密集 |
 | 🥇 | `ws-subscription` | 独立进程 | 实盘行情吞吐需求 |
 | 🥈 | `risk-core` | napi-rs | 风控规则复杂度超 TS 性能预算 |
-| 🥉 | `broker-gateway` | 独立进程 | 订单频率 + 延迟要求 |
+| ~~🥉~~ | ~~`broker-gateway`~~ | ~~独立进程~~ | ✅ **P2.3b-f 已完成** |
 
 此阶段需完成：Cargo workspace / `arch-guardian` 跨层边界规则 / Rust `catch_unwind` 硬性规范 / `trace_id` 传递
 

@@ -174,14 +174,13 @@ edgeloop/
 ├── src/
 │   ├── apps/                            # 市场专属 UI（各市场独立部署）
 │   │   ├── crypto/                ✅ 数字货币 Web UI（Scanner Dashboard 已移植）
-│   │   ├── a-shares/              📋 A股 Web UI（占位）
-│   │   ├── chart/                 🔲 交易图表终端 (占位)
+│   │   ├── a-shares/              ✅ A 股 Scanner 应用（Fastify 后端 + React 前端）
+│   │   ├── fcharts/               🔲 交易图表终端 (占位)
 │   │   ├── notebook/              🔲 Python Jupyter (占位)
 │   │   └── alerting/              🔲 告警系统 (占位)
 │   │
 │   ├── services/                         # 共享后端服务（市场无关，被所有市场共用）
 │   │   ├── scanner/               ✅ 多市场扫描后端服务（重型，独立进程保留）
-│   │   ├── strategies/            ⛔ 策略 CRUD 路由（已归入 trading/ 聚合服务，目录已删除）
 │   │   ├── trading/               ✅ 聚合服务（已收纳 strategies，未来扩展 trade-journal、premarket-scoring 等轻量路由）
 │   │   └── live-trading/          ✅ 实盘交易执行（Phase 2.4 已完成，TS Fastify + gRPC → Rust trading-engine）
 │   │

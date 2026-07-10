@@ -52,6 +52,14 @@ assert_eq!(market.to_string(), "Crypto");
 | `BrokerCapabilities` | `struct` | Broker 能力声明（支持的订单类型、精度、杠杆等） |
 | `BrokerRegistry` | `struct` | 工厂注册表 + 已初始化 Adapter 实例缓存 |
 
+### 引擎 (`engine`)
+
+| 导出 | 类型 | 说明 |
+|------|------|------|
+| `OrderStateMachine` | `struct` | 订单状态机（Pending → Submitted → Filled / Rejected / Cancelled / Expired） |
+| `OrderEvent` | `enum` | 状态机输入事件（Submit / Reject / Fill / PartialFill / Cancel / Expire） |
+| `OrderManager` | `struct` | 订单管理器（下单编排、状态更新、订单查询） |
+
 ### 错误类型
 
 | 导出 | 说明 |
@@ -83,6 +91,8 @@ assert_eq!(market.to_string(), "Crypto");
 | `state` | ✅ 已实现 |
 | `market_type` | ✅ 已实现 |
 | `broker` | ✅ 骨架（trait + 注册表） |
-| `engine` | 📋 Phase 2.3b-f |
+| `engine.order_state_machine` | ✅ 已实现 |
+| `engine.OrderManager` | ✅ 已实现 |
+| `engine.risk` | 📋 Phase 2.3c |
 | `pg` | 📋 Phase 2.3e |
 | `telemetry` | 📋 Phase 2.3f |

@@ -55,6 +55,7 @@
 | 变更 | 日期 | 为什么重要 |
 |------|------|-----------|
 | [`trading-engine-rust-infra`](../../openspec/changes/trading-engine-rust-infra/) | 07-10 | 项目**首次引入 Rust**，确立 `trading-engine/core` Rust crate 结构 + Cargo workspace；建立 **TS ↔ Rust gRPC 跨语言通信契约**（`trading-engine.proto`）；定义标准化订单/持仓/账户类型体系 |
+| [`trading-engine-p2-3b-order-state-machine`](../../openspec/changes/trading-engine-p2-3b-order-state-machine/) | 07-10 | 确立**订单状态机模式**：枚举 match 驱动、8 条合法转换 + 非法拒绝、`OrderManager` 编排骨架（`submit_order`/`get_order`/`active_orders`/6 个状态更新方法） |
 
 ## 前端基础设施
 

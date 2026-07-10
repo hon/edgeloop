@@ -130,7 +130,9 @@ Scanner 获取标的列表：
 - `global/broker-gateway-architecture.md` — Broker Gateway 三层架构设计（Rust 核心 + TS 编排层）
 - `trading-engine--core-types` — 核心交易类型定义（订单状态、持仓、账户、市场类型）
 - `trading-engine--proto` — TradingEngine gRPC 服务定义（5 个 RPC 方法）
-- `trading-engine--*` — 核心交易引擎（Phase 2.3b-f 建设中）
+- `trading-engine--engine--order-state-machine` — 订单状态机（8 条合法转换 + 非法拒绝 + is_terminal）
+- `trading-engine--engine--order-manager` — OrderManager 编排（submit_order/get_order/active_orders/状态更新）
+- `trading-engine--*` — 核心交易引擎（Phase 2.3c-f 建设中）
 
 ### 数据流（设计）
 
@@ -166,7 +168,7 @@ Scanner 获取标的列表：
 | `src/trading-engine/core/` | Rust 核心交易引擎（gRPC 独立进程） | `OrderManager`、`OrderStateMachine`、`RiskChain` |
 | `src/services/live-trading/` | TS 交易编排服务（Fastify 独立进程） | `LiveTradingService`（接收策略信号，调用 gRPC） |
 
-> 当前 `trading-engine/core/` 已完成 Phase 2.3a（Rust 基础设施 + 核心类型 + proto）。后续 Phase 2.3b-f 逐步实现完整逻辑。`live-trading/` 待 Phase 2.4 建设。 |
+> 当前 `trading-engine/core/` 已完成 Phase 2.3a（Rust 基础设施） + Phase 2.3b（订单状态机 + OrderManager）。后续 Phase 2.3c-f 逐步实现完整逻辑。`live-trading/` 待 Phase 2.4 建设。 |
 
 ---
 

@@ -266,3 +266,82 @@ impl Default for OrderManager {
         Self::new()
     }
 }
+
+// ---------------------------------------------------------------------------
+// 单元测试
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::OrderStatusKind;
+    use rust_decimal_macros::dec;
+
+    fn make_params() -> CreateOrderParams {
+        CreateOrderParams {
+            symbol: "BTC-USDT".into(),
+            side: crate::state::OrderSide::Buy,
+            order_type: crate::state::OrderType::Market,
+            quantity: dec!(1),
+            price: None,
+            client_order_id: String::new(),
+            options: HashMap::new(),
+        }
+    }
+
+    // ── apply_event（私有方法） ──
+
+    #[test]
+    fn apply_event_valid_transition() {
+        let mut mgr = OrderManager::new();
+        let cid = mgr.submit_order(&make_params());
+
+        let result = mgr.apply_event(&cid, OrderEvent::Submit {
+            exchange_order_id: "ex-1".into(),
+        });
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().kind(), OrderStatusKind::Submitted);
+    }
+
+    #[test]
+    fn apply_event_invalid_transition() {
+        let mut mgr = OrderManager::new();
+        let cid = mgr.submit_order(&make_params());
+
+        // Pending → Expire is illegal
+        let result = mgr.apply_event(&cid, OrderEvent::Expire);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn apply_event_order_not_found() {
+        let mut mgr = OrderManager::new();
+        let result = mgr.apply_event("nonexistent", OrderEvent::Cancel);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("order not found"));
+    }
+
+    // ── with_pg / pool 构造器 ──
+
+    #[test]
+    fn pool_returns_none_without_pg() {
+        let mgr = OrderManager::new();
+        assert!(mgr.pool().is_none());
+    }
+
+    #[test]
+    fn with_risk_chain_pool_is_none() {
+        let chain = Arc::new(RiskChain::new(vec![]));
+        let mgr = OrderManager::with_risk_chain(chain);
+        assert!(mgr.pool().is_none());
+    }
+
+    // ── recover 无 PG 返回 0 ──
+
+    #[tokio::test]
+    async fn recover_without_pg_returns_zero() {
+        let mut mgr = OrderManager::new();
+        let count = mgr.recover().await.unwrap();
+        assert_eq!(count, 0);
+    }
+}

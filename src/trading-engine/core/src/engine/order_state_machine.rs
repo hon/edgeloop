@@ -117,3 +117,189 @@ impl From<OrderStatus> for OrderStateMachine {
         Self::new(status)
     }
 }
+
+// ---------------------------------------------------------------------------
+// 单元测试
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rust_decimal_macros::dec;
+
+    /// 辅助函数：为每个 OrderStatus 变体构造一个实例。
+    fn sample_status(kind: OrderStatusKind) -> OrderStatus {
+        match kind {
+            OrderStatusKind::Pending => OrderStatus::Pending,
+            OrderStatusKind::Submitted => OrderStatus::Submitted { exchange_order_id: "ex1".into() },
+            OrderStatusKind::PartialFill => OrderStatus::PartialFill { filled_qty: dec!(1), remaining_qty: dec!(1) },
+            OrderStatusKind::Filled => OrderStatus::Filled { filled_qty: dec!(2), avg_price: dec!(100) },
+            OrderStatusKind::Rejected => OrderStatus::Rejected { reason: "bad".into(), exchange_code: None },
+            OrderStatusKind::Cancelled => OrderStatus::Cancelled,
+            OrderStatusKind::Expired => OrderStatus::Expired,
+        }
+    }
+
+    /// 辅助函数：为每个 Event 变体构造一个实例。
+    fn sample_event(kind: &OrderEvent) -> OrderEvent {
+        match kind {
+            OrderEvent::Submit { .. } => OrderEvent::Submit { exchange_order_id: "ex1".into() },
+            OrderEvent::Reject { .. } => OrderEvent::Reject { reason: "test".into(), exchange_code: None },
+            OrderEvent::Fill { .. } => OrderEvent::Fill { filled_qty: dec!(2), avg_price: dec!(100) },
+            OrderEvent::PartialFill { .. } => OrderEvent::PartialFill { filled_qty: dec!(1), remaining_qty: dec!(1) },
+            OrderEvent::Cancel => OrderEvent::Cancel,
+            OrderEvent::Expire => OrderEvent::Expire,
+        }
+    }
+
+    /// 判定 (start_state, event) 是否为合法转换。
+    fn is_legal(kind: OrderStatusKind, event: &OrderEvent) -> bool {
+        matches!((kind, event),
+            (OrderStatusKind::Pending, OrderEvent::Submit { .. })
+            | (OrderStatusKind::Pending, OrderEvent::Reject { .. })
+            | (OrderStatusKind::Submitted, OrderEvent::Fill { .. })
+            | (OrderStatusKind::Submitted, OrderEvent::PartialFill { .. })
+            | (OrderStatusKind::Submitted, OrderEvent::Cancel)
+            | (OrderStatusKind::Submitted, OrderEvent::Expire)
+            | (OrderStatusKind::PartialFill, OrderEvent::Fill { .. })
+            | (OrderStatusKind::PartialFill, OrderEvent::Cancel)
+        )
+    }
+
+    /// 全量转换矩阵测试：7 种状态 × 6 种事件 = 42 种组合。
+    #[test]
+    fn transition_matrix_exhaustive() {
+        let events = [
+            OrderEvent::Submit { exchange_order_id: "".into() },
+            OrderEvent::Reject { reason: "".into(), exchange_code: None },
+            OrderEvent::Fill { filled_qty: dec!(0), avg_price: dec!(0) },
+            OrderEvent::PartialFill { filled_qty: dec!(0), remaining_qty: dec!(0) },
+            OrderEvent::Cancel,
+            OrderEvent::Expire,
+        ];
+        let states = [
+            OrderStatusKind::Pending,
+            OrderStatusKind::Submitted,
+            OrderStatusKind::PartialFill,
+            OrderStatusKind::Filled,
+            OrderStatusKind::Rejected,
+            OrderStatusKind::Cancelled,
+            OrderStatusKind::Expired,
+        ];
+
+        for &start_kind in &states {
+            for event in &events {
+                let start = sample_status(start_kind);
+                let mut sm = OrderStateMachine::new(start);
+                let result = sm.transition(event.clone());
+
+                if is_legal(start_kind, event) {
+                    assert!(result.is_ok(), "legal transition should succeed: {:?} + {:?}", start_kind, event);
+                } else {
+                    assert!(result.is_err(), "illegal transition should fail: {:?} + {:?}", start_kind, event);
+                }
+            }
+        }
+    }
+
+    /// 验证合法转换后的目标状态正确。
+    #[test]
+    fn transition_pending_to_submitted() {
+        let mut sm = OrderStateMachine::new(OrderStatus::Pending);
+        let result = sm.transition(OrderEvent::Submit { exchange_order_id: "ex-123".into() });
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().kind(), OrderStatusKind::Submitted);
+    }
+
+    #[test]
+    fn transition_pending_to_rejected() {
+        let mut sm = OrderStateMachine::new(OrderStatus::Pending);
+        let result = sm.transition(OrderEvent::Reject { reason: "risk".into(), exchange_code: None });
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().kind(), OrderStatusKind::Rejected);
+    }
+
+    #[test]
+    fn transition_submitted_to_filled() {
+        let mut sm = OrderStateMachine::new(OrderStatus::Submitted { exchange_order_id: "ex-1".into() });
+        let result = sm.transition(OrderEvent::Fill { filled_qty: dec!(10), avg_price: dec!(5000) });
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().kind(), OrderStatusKind::Filled);
+    }
+
+    #[test]
+    fn transition_submitted_to_partial_fill() {
+        let mut sm = OrderStateMachine::new(OrderStatus::Submitted { exchange_order_id: "ex-1".into() });
+        let result = sm.transition(OrderEvent::PartialFill { filled_qty: dec!(3), remaining_qty: dec!(7) });
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().kind(), OrderStatusKind::PartialFill);
+    }
+
+    #[test]
+    fn transition_submitted_to_cancelled() {
+        let mut sm = OrderStateMachine::new(OrderStatus::Submitted { exchange_order_id: "ex-1".into() });
+        let result = sm.transition(OrderEvent::Cancel);
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().kind(), OrderStatusKind::Cancelled);
+    }
+
+    #[test]
+    fn transition_submitted_to_expired() {
+        let mut sm = OrderStateMachine::new(OrderStatus::Submitted { exchange_order_id: "ex-1".into() });
+        let result = sm.transition(OrderEvent::Expire);
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().kind(), OrderStatusKind::Expired);
+    }
+
+    #[test]
+    fn transition_partial_fill_to_filled() {
+        let mut sm = OrderStateMachine::new(OrderStatus::PartialFill { filled_qty: dec!(3), remaining_qty: dec!(7) });
+        let result = sm.transition(OrderEvent::Fill { filled_qty: dec!(10), avg_price: dec!(5000) });
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().kind(), OrderStatusKind::Filled);
+    }
+
+    #[test]
+    fn transition_partial_fill_to_cancelled() {
+        let mut sm = OrderStateMachine::new(OrderStatus::PartialFill { filled_qty: dec!(3), remaining_qty: dec!(7) });
+        let result = sm.transition(OrderEvent::Cancel);
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap().kind(), OrderStatusKind::Cancelled);
+    }
+
+    /// 验证 is_terminal 对每种状态正确。
+    #[test]
+    fn is_terminal_correct_for_each_state() {
+        assert!(!OrderStateMachine::new(OrderStatus::Pending).is_terminal());
+        assert!(!OrderStateMachine::new(OrderStatus::Submitted { exchange_order_id: "".into() }).is_terminal());
+        assert!(!OrderStateMachine::new(OrderStatus::PartialFill { filled_qty: dec!(0), remaining_qty: dec!(0) }).is_terminal());
+        assert!(OrderStateMachine::new(OrderStatus::Filled { filled_qty: dec!(0), avg_price: dec!(0) }).is_terminal());
+        assert!(OrderStateMachine::new(OrderStatus::Rejected { reason: "".into(), exchange_code: None }).is_terminal());
+        assert!(OrderStateMachine::new(OrderStatus::Cancelled).is_terminal());
+        assert!(OrderStateMachine::new(OrderStatus::Expired).is_terminal());
+    }
+
+    /// new() 和 current() 基础验证。
+    #[test]
+    fn new_and_current() {
+        let sm = OrderStateMachine::new(OrderStatus::Pending);
+        assert_eq!(sm.current().kind(), OrderStatusKind::Pending);
+    }
+
+    /// From<OrderStatus> 实现验证。
+    #[test]
+    fn from_order_status() {
+        let sm: OrderStateMachine = OrderStatus::Pending.into();
+        assert_eq!(sm.current().kind(), OrderStatusKind::Pending);
+    }
+
+    /// 验证 error 消息中包含状态和事件信息。
+    #[test]
+    fn transition_error_message() {
+        let mut sm = OrderStateMachine::new(OrderStatus::Pending);
+        let result = sm.transition(OrderEvent::Expire);
+        assert!(result.is_err());
+        let err = result.unwrap_err().to_string();
+        assert!(err.contains("Pending"), "error should mention current state");
+    }
+}

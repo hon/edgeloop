@@ -126,3 +126,81 @@ pub struct CreateOrderParams {
     /// 市场特有参数（如杠杆、timeInForce、质押券等）
     pub options: HashMap<String, serde_json::Value>,
 }
+
+// ---------------------------------------------------------------------------
+// 单元测试
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rust_decimal_macros::dec;
+
+    #[test]
+    fn kind_pending() {
+        assert_eq!(OrderStatus::Pending.kind(), OrderStatusKind::Pending);
+    }
+
+    #[test]
+    fn kind_submitted() {
+        let s = OrderStatus::Submitted { exchange_order_id: "x".into() };
+        assert_eq!(s.kind(), OrderStatusKind::Submitted);
+    }
+
+    #[test]
+    fn kind_partial_fill() {
+        let s = OrderStatus::PartialFill { filled_qty: dec!(0), remaining_qty: dec!(0) };
+        assert_eq!(s.kind(), OrderStatusKind::PartialFill);
+    }
+
+    #[test]
+    fn kind_filled() {
+        let s = OrderStatus::Filled { filled_qty: dec!(0), avg_price: dec!(0) };
+        assert_eq!(s.kind(), OrderStatusKind::Filled);
+    }
+
+    #[test]
+    fn kind_rejected() {
+        let s = OrderStatus::Rejected { reason: "".into(), exchange_code: None };
+        assert_eq!(s.kind(), OrderStatusKind::Rejected);
+    }
+
+    #[test]
+    fn kind_cancelled() {
+        assert_eq!(OrderStatus::Cancelled.kind(), OrderStatusKind::Cancelled);
+    }
+
+    #[test]
+    fn kind_expired() {
+        assert_eq!(OrderStatus::Expired.kind(), OrderStatusKind::Expired);
+    }
+
+    #[test]
+    fn is_terminal_false_for_non_terminal() {
+        assert!(!OrderStatus::Pending.is_terminal());
+        assert!(!OrderStatus::Submitted { exchange_order_id: "".into() }.is_terminal());
+        assert!(!OrderStatus::PartialFill { filled_qty: dec!(0), remaining_qty: dec!(0) }.is_terminal());
+    }
+
+    #[test]
+    fn is_terminal_true_for_terminal() {
+        assert!(OrderStatus::Filled { filled_qty: dec!(0), avg_price: dec!(0) }.is_terminal());
+        assert!(OrderStatus::Rejected { reason: "".into(), exchange_code: None }.is_terminal());
+        assert!(OrderStatus::Cancelled.is_terminal());
+        assert!(OrderStatus::Expired.is_terminal());
+    }
+
+    #[test]
+    fn create_order_params_defaults() {
+        let params = CreateOrderParams {
+            symbol: "BTC-USDT".into(),
+            side: OrderSide::Buy,
+            order_type: OrderType::Market,
+            quantity: dec!(1),
+            price: None,
+            client_order_id: uuid::Uuid::new_v4().to_string(),
+            options: HashMap::new(),
+        };
+        assert_eq!(params.symbol, "BTC-USDT");
+    }
+}

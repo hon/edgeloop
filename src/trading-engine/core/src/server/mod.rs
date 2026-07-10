@@ -262,3 +262,150 @@ impl TradingEngine for TradingEngineService {
         Ok(tonic::Response::new(account_to_proto(&account)))
     }
 }
+
+// ---------------------------------------------------------------------------
+// 单元测试 — 辅助函数
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rust_decimal_macros::dec;
+    use crate::state::{OrderSide, OrderType};
+
+    // ── proto_side_to_domain ──
+
+    #[test]
+    fn side_buy() {
+        let result = proto_side_to_domain(crate::pb::OrderSide::Buy as i32);
+        assert_eq!(result.unwrap(), OrderSide::Buy);
+    }
+
+    #[test]
+    fn side_sell() {
+        let result = proto_side_to_domain(crate::pb::OrderSide::Sell as i32);
+        assert_eq!(result.unwrap(), OrderSide::Sell);
+    }
+
+    #[test]
+    fn side_unspecified_is_error() {
+        let result = proto_side_to_domain(crate::pb::OrderSide::Unspecified as i32);
+        assert!(result.is_err());
+    }
+
+    // ── proto_type_to_domain ──
+
+    #[test]
+    fn order_type_market() {
+        let result = proto_type_to_domain(crate::pb::OrderType::Market as i32);
+        assert_eq!(result.unwrap(), OrderType::Market);
+    }
+
+    #[test]
+    fn order_type_limit() {
+        let result = proto_type_to_domain(crate::pb::OrderType::Limit as i32);
+        assert_eq!(result.unwrap(), OrderType::Limit);
+    }
+
+    #[test]
+    fn order_type_unspecified_is_error() {
+        let result = proto_type_to_domain(crate::pb::OrderType::Unspecified as i32);
+        assert!(result.is_err());
+    }
+
+    // ── parse_decimal ──
+
+    #[test]
+    fn parse_decimal_valid() {
+        let result = parse_decimal("123.45");
+        assert_eq!(result.unwrap(), dec!(123.45));
+    }
+
+    #[test]
+    fn parse_decimal_invalid() {
+        let result = parse_decimal("not-a-number");
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn parse_decimal_zero() {
+        let result = parse_decimal("0");
+        assert_eq!(result.unwrap(), dec!(0));
+    }
+
+    // ── domain_status_to_proto ──
+
+    #[test]
+    fn status_pending_to_proto() {
+        let result = domain_status_to_proto(&OrderStatus::Pending);
+        assert_eq!(result, crate::pb::OrderStatus::Pending as i32);
+    }
+
+    #[test]
+    fn status_filled_to_proto() {
+        let result = domain_status_to_proto(&OrderStatus::Filled { filled_qty: dec!(1), avg_price: dec!(100) });
+        assert_eq!(result, crate::pb::OrderStatus::Filled as i32);
+    }
+
+    #[test]
+    fn status_rejected_to_proto() {
+        let result = domain_status_to_proto(&OrderStatus::Rejected { reason: "bad".into(), exchange_code: None });
+        assert_eq!(result, crate::pb::OrderStatus::Rejected as i32);
+    }
+
+    #[test]
+    fn status_cancelled_to_proto() {
+        let result = domain_status_to_proto(&OrderStatus::Cancelled);
+        assert_eq!(result, crate::pb::OrderStatus::Cancelled as i32);
+    }
+
+    // ── status_to_order_reply ──
+
+    #[test]
+    fn order_reply_for_pending() {
+        let reply = status_to_order_reply("test-cid", &OrderStatus::Pending, 1000);
+        assert_eq!(reply.client_order_id, "test-cid");
+        assert_eq!(reply.status, crate::pb::OrderStatus::Pending as i32);
+        assert_eq!(reply.filled_qty, "0");
+    }
+
+    #[test]
+    fn order_reply_for_filled() {
+        let reply = status_to_order_reply("cid", &OrderStatus::Filled { filled_qty: dec!(5), avg_price: dec!(100) }, 2000);
+        assert_eq!(reply.status, crate::pb::OrderStatus::Filled as i32);
+        assert_eq!(reply.filled_qty, "5");
+        assert_eq!(reply.avg_price, "100");
+    }
+
+    // ── position_to_proto / account_to_proto ──
+
+    #[test]
+    fn position_conversion() {
+        let pos = Position {
+            symbol: "BTC-USDT".into(),
+            quantity: dec!(1),
+            avg_entry_price: dec!(50000),
+            current_price: dec!(51000),
+            unrealized_pnl: dec!(1000),
+            margin: dec!(25000),
+        };
+        let proto = position_to_proto(&pos);
+        assert_eq!(proto.symbol, "BTC-USDT");
+        assert_eq!(proto.quantity, "1");
+        assert_eq!(proto.unrealized_pnl, "1000");
+    }
+
+    #[test]
+    fn account_conversion() {
+        let acc = AccountInfo {
+            total_equity: dec!(100000),
+            cash_balance: dec!(50000),
+            frozen: dec!(10000),
+            margin_used: dec!(25000),
+            margin_available: dec!(15000),
+        };
+        let proto = account_to_proto(&acc);
+        assert_eq!(proto.total_equity, "100000");
+        assert_eq!(proto.cash_balance, "50000");
+    }
+}

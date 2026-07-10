@@ -54,6 +54,10 @@ assert_eq!(market.to_string(), "Crypto");
 | `PaperBroker` | `struct` | 内存撮合模拟交易所（Crypto/A-Stock/Forex） |
 | `PaperBrokerConfig` | `struct` | PaperBroker 配置（market_type / initial_equity） |
 | `create_paper_broker()` | `fn` | 工厂函数，兼容 BrokerRegistry::register() 签名 |
+| `OkxBroker` | `struct` | OKX 交易所实盘 Adapter（通过 REST API v5 通信） |
+| `OkxBrokerConfig` | `struct` | OKX Broker 配置（API Key/Secret/Passphrase/base_url） |
+| `OkxAuth` | `struct` | HMAC-SHA256 签名认证生成器 |
+| `create_okx_broker()` | `fn` | OkxBroker 工厂函数，兼容 BrokerRegistry::register() 签名 |
 
 ### 引擎 (`engine`)
 
@@ -116,8 +120,9 @@ assert_eq!(market.to_string(), "Crypto");
 |------|------|
 | `state` | ✅ 已实现 |
 | `market_type` | ✅ 已实现 |
-| `broker` | ✅ 已实现（trait + 注册表 + PaperBroker） |
+| `broker` | ✅ 已实现（trait + 注册表 + PaperBroker + OkxBroker） |
 | `broker.paper` | ✅ 已实现（PaperBroker 模拟交易所） |
+| `broker.okx` | ✅ 已实现（OkxBroker — OKX REST API v5 实盘 Adapter） |
 | `engine.order_state_machine` | ✅ 已实现 |
 | `engine.OrderManager` | ✅ 已实现 |
 | `engine.risk` | ✅ 已实现（RiskChain + 6 条内置规则） |

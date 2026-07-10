@@ -81,8 +81,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         OrderManager::new()
     };
 
-    // BrokerRegistry — ponytail: 当前无外部 Broker 注册，仅创建空注册表
-    let broker_registry = BrokerRegistry::new();
+    // BrokerRegistry — 注册可用 Broker
+    let mut broker_registry = BrokerRegistry::new();
+    broker_registry.register("paper", trading_engine_core::broker::paper::create_paper_broker);
+    broker_registry.register("okx", trading_engine_core::broker::okx::create_okx_broker);
 
     let service = TradingEngineService::new(order_manager, broker_registry, pg_pool);
 

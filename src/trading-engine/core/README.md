@@ -51,6 +51,9 @@ assert_eq!(market.to_string(), "Crypto");
 | `BrokerGateway` | `trait` | 交易所/交易商统一接口（下单、撤单、查单、持仓、账户） |
 | `BrokerCapabilities` | `struct` | Broker 能力声明（支持的订单类型、精度、杠杆等） |
 | `BrokerRegistry` | `struct` | 工厂注册表 + 已初始化 Adapter 实例缓存 |
+| `PaperBroker` | `struct` | 内存撮合模拟交易所（Crypto/A-Stock/Forex） |
+| `PaperBrokerConfig` | `struct` | PaperBroker 配置（market_type / initial_equity） |
+| `create_paper_broker()` | `fn` | 工厂函数，兼容 BrokerRegistry::register() 签名 |
 
 ### 引擎 (`engine`)
 
@@ -90,9 +93,10 @@ assert_eq!(market.to_string(), "Crypto");
 |------|------|
 | `state` | ✅ 已实现 |
 | `market_type` | ✅ 已实现 |
-| `broker` | ✅ 骨架（trait + 注册表） |
+| `broker` | ✅ 已实现（trait + 注册表 + PaperBroker） |
+| `broker.paper` | ✅ 已实现（PaperBroker 模拟交易所） |
 | `engine.order_state_machine` | ✅ 已实现 |
 | `engine.OrderManager` | ✅ 已实现 |
-| `engine.risk` | 📋 Phase 2.3c |
+| `engine.risk` | 📋 Phase 2.3d |
 | `pg` | 📋 Phase 2.3e |
 | `telemetry` | 📋 Phase 2.3f |

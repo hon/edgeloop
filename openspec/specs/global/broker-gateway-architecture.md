@@ -832,7 +832,8 @@ pub enum MarketType {
 |-------|------|------|
 | Phase 2.4 | 端到端集成（TS → gRPC → Rust 全链路） | ✅ 已完成 |
 | Phase 2.5 | 热点识别 + 性能优化 | 📋 |
-| Phase 3 🥉 | `ws-subscription` + `risk-core` 优化 + 真实 Broker Adapter | 📋 |
+| Phase 3 🥉 | OkxBroker 实盘 Adapter（OKX REST API v5，HMAC 签名认证） | ✅ 已完成 |
+| Phase 3+ | `ws-subscription` + `risk-core` 优化 + 更多 Broker Adapter | 📋 |
 
 ---
 

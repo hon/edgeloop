@@ -196,7 +196,8 @@ edgeloop/
 │   │   ├── agent-engine/          📋 Phase 2.1 建设 (TS 原型)
 │   │   └── backtester/            🔲 回测引擎 (占位)
 │   │
-│   ├── trading-engine/            🔲 Phase 2.2 建设
+│   ├── trading-engine/            ✅ Phase 2.3+3 已完成（Rust 核心 + OKX 实盘）
+│   │   ├── core/                  ✅ Rust 交易引擎（状态机、风控、PaperBroker、OkxBroker、PG、gRPC）
 │   │   └── README.md              ← 当前仅占位
 │   │
 │   ├── market-interface/
@@ -850,8 +851,8 @@ LLM 理解意图 → 规划工具调用 →
 | strategy-signal | Strategy Runner（Continuous/One-shot、Indicator/Rule） | ✅ 已实现 |
 | strategy-signal | Scanner + 7 条规则 | ✅ 已实现 → 迁移至 services/scanner |
 | strategy-signal | Agent Engine (决策引擎) | 📋 Phase 2.1 |
-| trading-engine/core | Rust 核心引擎（类型系统 + gRPC 协议 + Broker 框架） | ✅ 已实现 |
-| trading-engine | 订单管理 + Paper Broker + 风控 + PG 持久化 + gRPC Server + Telemetry | ✅ P2.3b-f 全部完成 |
+| trading-engine/core | Rust 核心引擎（类型系统 + gRPC 协议 + Broker 框架 + OkxBroker） | ✅ 已实现 |
+| trading-engine | 订单管理 + PaperBroker + OkxBroker + 风控 + PG + gRPC + Telemetry | ✅ P2.3b-f + P3 OkxBroker 全部完成 |
 | market-interface | 数据抽象 + PgDataStore | ✅ 已实现 |
 | market-interface | ws-subscription (实时行情) | 🟡 接口预留 |
 | data-storage | sync-engine + PG+TimescaleDB | ✅ 已实现 |
@@ -908,16 +909,17 @@ LLM 理解意图 → 规划工具调用 →
 | 2.4 | **端到端集成** — Dashboard → Orchestrator → gRPC → Rust Engine，telemetry 全链路追踪 | 集成测试 + 指标仪表盘 | P2.3f + 编排层 |
 | 2.5 | **热点识别** — 基于 tracing 数据生成性能报告，决定进一步优化优先级 | 性能报告 | 2.4 完成 |
 
-### Phase 3 — Rust 性能优化（broker-gateway 已完成，聚焦剩余热点）
+### Phase 3 — 实盘 Broker Adapter + 性能优化
 
-根据 Phase 2.4 识别的热点进行 Rust 化。**不预先 Rust 化尚未运行的模块。**
+**Broker Gateway 三层架构全部完成。** 已实现 PaperBroker（模拟盘）+ OkxBroker（OKX 实盘 REST API v5）。
+后续聚焦剩余热点 Rust 化：
 
 | 优先级 | 模块 | 模式 | 触发条件 |
 |--------|------|------|---------|
 | 🥇 | `agent-engine` 热点路径 | napi-rs | 2.4 确认计算密集 |
 | 🥇 | `ws-subscription` | 独立进程 | 实盘行情吞吐需求 |
 | 🥈 | `risk-core` | napi-rs | 风控规则复杂度超 TS 性能预算 |
-| ~~🥉~~ | ~~`broker-gateway`~~ | ~~独立进程~~ | ✅ **P2.3b-f 已完成** |
+| ✅ | `broker-gateway` (PaperBroker + OkxBroker) | Rust 实现 | **P2.3b-f + P3 OkxBroker 已完成** |
 
 此阶段需完成：Cargo workspace / `arch-guardian` 跨层边界规则 / Rust `catch_unwind` 硬性规范 / `trace_id` 传递
 

@@ -22,7 +22,6 @@ fn test_submit_order_returns_uuid() {
     let mut mgr = OrderManager::new();
     let id = mgr.submit_order(&make_params());
     assert_eq!(id.len(), 36, "UUID v4 should be 36 chars");
-    // UUID format: 8-4-4-4-12
     assert_eq!(id.chars().filter(|&c| c == '-').count(), 4);
 }
 
@@ -32,6 +31,16 @@ fn test_submit_orders_have_unique_ids() {
     let id1 = mgr.submit_order(&make_params());
     let id2 = mgr.submit_order(&make_params());
     assert_ne!(id1, id2);
+}
+
+// ── execute_order ──
+
+#[tokio::test]
+async fn test_execute_order_returns_status() {
+    let mut mgr = OrderManager::new();
+    let result = mgr.execute_order(&make_params()).await;
+    assert!(result.is_ok());
+    assert_eq!(result.unwrap().kind(), OrderStatusKind::Pending);
 }
 
 // ── get_order ──
@@ -65,13 +74,25 @@ fn test_active_orders_returns_all_pending() {
     assert!(ids.contains(&id2.as_str()));
 }
 
+// ── execute_order → get_order ──
+
+#[tokio::test]
+async fn test_execute_then_get_order() {
+    let mut mgr = OrderManager::new();
+    let result = mgr.execute_order(&make_params()).await;
+    assert!(result.is_ok());
+    // execute_order generates a UUID internally; we can check total count
+    assert_eq!(mgr.active_orders().len(), 1);
+}
+
 // ── reject_order (Pending → Rejected) ──
 
-#[test]
-fn test_reject_pending_order() {
+#[tokio::test]
+async fn test_reject_pending_order() {
     let mut mgr = OrderManager::new();
     let id = mgr.submit_order(&make_params());
     mgr.reject_order(&id, "insufficient balance".into(), None)
+        .await
         .unwrap();
     assert_eq!(
         mgr.get_order(&id).unwrap().kind(),
@@ -81,45 +102,62 @@ fn test_reject_pending_order() {
 
 // ── expire_order (Pending → Err) ──
 
-#[test]
-fn test_expire_pending_order_fails() {
+#[tokio::test]
+async fn test_expire_pending_order_fails() {
     let mut mgr = OrderManager::new();
     let id = mgr.submit_order(&make_params());
-    let result = mgr.expire_order(&id);
+    let result = mgr.expire_order(&id).await;
     assert!(result.is_err(), "cannot expire a Pending order");
 }
 
 // ── cancel_order (Pending → ?) ──
-// Pending→Cancel is not a valid transition, so cancel should fail on Pending
 
-#[test]
-fn test_cancel_pending_order_fails() {
+#[tokio::test]
+async fn test_cancel_pending_order_fails() {
     let mut mgr = OrderManager::new();
     let id = mgr.submit_order(&make_params());
-    let result = mgr.cancel_order(&id);
+    let result = mgr.cancel_order(&id).await;
     assert!(result.is_err(), "cannot cancel a Pending order directly");
 }
 
 // ── update on nonexistent order ──
 
-#[test]
-fn test_update_nonexistent_order_returns_error() {
+#[tokio::test]
+async fn test_update_nonexistent_order_returns_error() {
     let mut mgr = OrderManager::new();
-    let result = mgr.update_fill("no-such-order", Decimal::new(1, 0), Decimal::ZERO);
+    let result = mgr
+        .update_fill("no-such-order", Decimal::new(1, 0), Decimal::ZERO)
+        .await;
     assert!(result.is_err());
     assert!(result.unwrap_err().to_string().contains("order not found"));
 }
 
 // ── active_orders after terminal ──
 
-#[test]
-fn test_active_orders_excludes_terminal() {
+#[tokio::test]
+async fn test_active_orders_excludes_terminal() {
     let mut mgr = OrderManager::new();
     let id1 = mgr.submit_order(&make_params());
     let id2 = mgr.submit_order(&make_params());
-    // Reject id1
-    mgr.reject_order(&id1, "risk".into(), None).unwrap();
+    mgr.reject_order(&id1, "risk".into(), None).await.unwrap();
     let active = mgr.active_orders();
     assert_eq!(active.len(), 1);
     assert_eq!(active[0].0, id2.as_str());
+}
+
+// ── recover without PG ──
+
+#[tokio::test]
+async fn test_recover_without_pg_returns_zero() {
+    let mut mgr = OrderManager::new();
+    let count = mgr.recover().await.unwrap();
+    assert_eq!(count, 0);
+}
+
+// ── pool() without PG ──
+
+#[test]
+fn test_pool_without_pg_returns_none() {
+    let mgr = OrderManager::new();
+    assert!(mgr.pool().is_none());
 }

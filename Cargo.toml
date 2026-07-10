@@ -40,3 +40,6 @@ async-trait = "0.1"
 
 # Vendored protoc for proto compilation (no system dependency)
 protoc-bin-vendored = "3"
+
+# PostgreSQL (async, compile-time checked queries)
+sqlx = { version = "0.8", features = ["runtime-tokio", "postgres", "uuid", "chrono", "migrate", "rust_decimal", "json"] }

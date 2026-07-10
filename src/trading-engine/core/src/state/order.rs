@@ -77,6 +77,17 @@ pub enum OrderStatusKind {
 }
 
 impl OrderStatus {
+    /// 是否为终态（Filled / Rejected / Cancelled / Expired）。
+    pub fn is_terminal(&self) -> bool {
+        matches!(
+            self.kind(),
+            OrderStatusKind::Filled
+                | OrderStatusKind::Rejected
+                | OrderStatusKind::Cancelled
+                | OrderStatusKind::Expired
+        )
+    }
+
     /// 返回当前状态的判别枚举值。
     pub fn kind(&self) -> OrderStatusKind {
         match self {

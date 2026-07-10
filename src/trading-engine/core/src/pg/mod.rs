@@ -1,5 +1,10 @@
-//! PostgreSQL 持久化层。
-//!
-//! TODO: Phase 2.3e 实现订单/持仓/幂等存储的 PG 读写。
-//! ponytail: 当前为模块占位。数据库交互通过 sqlx 或直接使用 tokio-postgres，
-//! 具体选型在 Phase 2.3e 确定。
+pub mod idempotency;
+pub mod orders;
+
+pub use idempotency::IdempotencyStore;
+pub use orders::PgOrderStore;
+
+/// 运行 sqlx 迁移，创建 orders 和 idempotency_keys 表。
+pub async fn run_migrations(pool: &sqlx::PgPool) -> Result<(), sqlx::migrate::MigrateError> {
+    sqlx::migrate!("./migrations").run(pool).await
+}

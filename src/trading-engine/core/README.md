@@ -61,7 +61,16 @@ assert_eq!(market.to_string(), "Crypto");
 |------|------|------|
 | `OrderStateMachine` | `struct` | 订单状态机（Pending → Submitted → Filled / Rejected / Cancelled / Expired） |
 | `OrderEvent` | `enum` | 状态机输入事件（Submit / Reject / Fill / PartialFill / Cancel / Expire） |
-| `OrderManager` | `struct` | 订单管理器（下单编排、状态更新、订单查询） |
+| `OrderManager` | `struct` | 订单管理器（下单编排、风控预检、状态更新） |
+| `RiskChain` | `struct` | 风控检查链（逐条执行注册的 RiskRule） |
+| `RiskContext` | `struct` | 风控上下文（market_type、amount、limits 等） |
+| `RiskRule` | `trait` | 风控规则接口（name() + check()） |
+| `MaxOrderAmount` | `struct` | 单笔订单金额上限规则 |
+| `MaxSlippage` | `struct` | 限价单价格偏离度规则 |
+| `RateLimit` | `struct` | 下单频率限制规则 |
+| `MaxPosition` | `struct` | 标的持仓上限规则 |
+| `MinTradeQty` | `struct` | 最小交易数量规则 |
+| `TradingHours` | `struct` | 交易时段规则 |
 
 ### 错误类型
 
@@ -97,6 +106,6 @@ assert_eq!(market.to_string(), "Crypto");
 | `broker.paper` | ✅ 已实现（PaperBroker 模拟交易所） |
 | `engine.order_state_machine` | ✅ 已实现 |
 | `engine.OrderManager` | ✅ 已实现 |
-| `engine.risk` | 📋 Phase 2.3d |
+| `engine.risk` | ✅ 已实现（RiskChain + 6 条内置规则） |
 | `pg` | 📋 Phase 2.3e |
 | `telemetry` | 📋 Phase 2.3f |

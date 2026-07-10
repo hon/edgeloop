@@ -1,3 +1,4 @@
+pub mod paper;
 pub mod registry;
 
 use crate::state::order::OrderStatus;

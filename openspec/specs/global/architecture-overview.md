@@ -183,7 +183,7 @@ edgeloop/
 │   │   ├── scanner/               ✅ 多市场扫描后端服务（重型，独立进程保留）
 │   │   ├── strategies/            ⛔ 策略 CRUD 路由（已归入 trading/ 聚合服务，目录已删除）
 │   │   ├── trading/               ✅ 聚合服务（已收纳 strategies，未来扩展 trade-journal、premarket-scoring 等轻量路由）
-│   │   └── live-trading/          📋 实盘交易执行（规划，独立进程候选）
+│   │   └── live-trading/          ✅ 实盘交易执行（Phase 2.4 已完成，TS Fastify + gRPC → Rust trading-engine）
 │   │
 │   ├── ai-orchestrator/
 │   │   ├── server/                 📋 Phase 2.2 建设 (Fastify + 硬编码路由)

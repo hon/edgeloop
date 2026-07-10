@@ -1,0 +1,94 @@
+## ADDED Requirements
+
+### Requirement: Execute order via gRPC
+
+The `POST /api/trade/execute` endpoint SHALL accept order parameters and delegate to the Rust trading-engine via gRPC `ExecuteOrder`.
+
+The endpoint SHALL accept the following JSON body fields:
+- `exchange` (string, required) — Broker identifier (e.g., "paper", "okx")
+- `symbol` (string, required) — Trading pair (e.g., "BTC-USDT-SWAP")
+- `side` (number, required) — 1=Buy, 2=Sell
+- `orderType` (number, required) — 1=Market, 2=Limit, 3=StopMarket, 4=StopLimit
+- `quantity` (string, required) — Decimal serialized as string
+- `price` (string, optional) — Limit price for limit orders
+- `clientOrderId` (string, required) — Idempotency key (UUID)
+
+#### Scenario: Execute market buy order
+- **WHEN** client sends POST /api/trade/execute with `{"exchange":"paper","symbol":"BTC-USDT-SWAP","side":1,"orderType":1,"quantity":"100","clientOrderId":"uuid-1"}`
+- **THEN** the system SHALL return an OrderReply with status=4 (FILLED) and non-empty orderId
+
+#### Scenario: Execute limit order
+- **WHEN** client sends POST /api/trade/execute with `{"exchange":"paper","side":1,"orderType":2,"quantity":"100","price":"50000","clientOrderId":"uuid-2"}`
+- **THEN** the system SHALL return an OrderReply with status=2 (SUBMITTED)
+
+#### Scenario: Invalid order returns error
+- **WHEN** client sends POST /api/trade/execute with missing or invalid fields
+- **THEN** the system SHALL return HTTP 400 with an error message
+
+### Requirement: Cancel order via gRPC
+
+The `POST /api/trade/cancel` endpoint SHALL accept `orderId` and `exchange`, and delegate to `CancelOrder` gRPC.
+
+#### Scenario: Cancel existing order
+- **WHEN** client sends POST /api/trade/cancel with valid `orderId` and `exchange`
+- **THEN** the system SHALL return `{"success":true}` with the exchange_order_id
+
+#### Scenario: Cancel non-existent order
+- **WHEN** client sends POST /api/trade/cancel with invalid `orderId`
+- **THEN** the system SHALL return HTTP 400 with error message
+
+### Requirement: Query order status via gRPC
+
+The `GET /api/trade/order?orderId=` endpoint SHALL delegate to `GetOrder` gRPC.
+
+#### Scenario: Query existing order
+- **WHEN** client sends GET /api/trade/order?orderId=valid-id
+- **THEN** the system SHALL return the OrderReply with the order's current status
+
+### Requirement: Query positions via gRPC
+
+The `POST /api/trade/positions` endpoint SHALL delegate to `GetPositions` gRPC.
+
+#### Scenario: Query positions for exchange
+- **WHEN** client sends POST /api/trade/positions with `{"exchange":"paper","symbols":[]}`
+- **THEN** the system SHALL return a list of current positions
+
+### Requirement: Query account info via gRPC
+
+The `POST /api/trade/account` endpoint SHALL delegate to `GetAccount` gRPC.
+
+#### Scenario: Query account for exchange
+- **WHEN** client sends POST /api/trade/account with `{"exchange":"paper"}`
+- **THEN** the system SHALL return account equity, cash balance, and margin info
+
+### Requirement: A-stock trading hour check
+
+The `LiveTradingService.execute()` SHALL reject orders for `MarketType.A_STOCK` outside Chinese stock market trading hours (9:30-11:30, 13:00-15:00 CST).
+
+#### Scenario: A-stock order outside trading hours
+- **WHEN** `execute()` is called with `market = MarketType.A_STOCK` outside trading hours
+- **THEN** the system SHALL throw an error "A 股非交易时段"
+
+### Requirement: gRPC deadline timeout
+
+All gRPC calls SHALL have a configurable timeout: 10 seconds for mutating operations (execute, cancel), 30 seconds for queries.
+
+#### Scenario: gRPC timeout
+- **WHEN** gRPC server does not respond within timeout
+- **THEN** the client SHALL throw an error "gRPC deadline exceeded"
+
+### Requirement: Trace context propagation
+
+Every gRPC call SHALL inject trace context via metadata headers (`traceparent`, `x-trace-id`) using `@hon/edgeloop/telemetry`'s `createGrpcClientInterceptor()`.
+
+#### Scenario: Trace headers injected
+- **WHEN** gRPC call is made
+- **THEN** metadata SHALL contain non-empty `traceparent` and `x-trace-id` headers
+
+### Requirement: Proto field name conversion
+
+The gRPC client SHALL convert between TypeScript camelCase and proto snake_case field names bidirectionally.
+
+#### Scenario: CamelCase to snake_case
+- **WHEN** `clientOrderId` is sent as a parameter
+- **THEN** the proto request SHALL contain `client_order_id` field

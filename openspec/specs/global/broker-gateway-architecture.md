@@ -830,7 +830,7 @@ pub enum MarketType {
 
 | Phase | 计划 | 状态 |
 |-------|------|------|
-| Phase 2.4 | 端到端集成（TS → gRPC → Rust 全链路） | 📋 待启动 |
+| Phase 2.4 | 端到端集成（TS → gRPC → Rust 全链路） | ✅ 已完成 |
 | Phase 2.5 | 热点识别 + 性能优化 | 📋 |
 | Phase 3 🥉 | `ws-subscription` + `risk-core` 优化 + 真实 Broker Adapter | 📋 |
 

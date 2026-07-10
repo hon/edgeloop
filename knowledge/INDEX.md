@@ -169,7 +169,7 @@ Scanner 获取标的列表：
 | `src/trading-engine/core/` | Rust 核心交易引擎（gRPC 独立进程） | `OrderManager`、`OrderStateMachine`、`RiskChain` |
 | `src/services/live-trading/` | TS 交易编排服务（Fastify 独立进程） | `LiveTradingService`（接收策略信号，调用 gRPC） |
 
-> 当前 `trading-engine/core/` 已完成 Phase 2.3a（Rust 基础设施）+ Phase 2.3b（订单状态机 + OrderManager）+ Phase 2.3c（PaperBroker 模拟交易所）。后续 Phase 2.3d-f 逐步实现完整逻辑。`live-trading/` 待 Phase 2.4 建设。 |
+> 当前 `trading-engine/core/` 已完成 Phase 2.3a-f（Rust 基础设施 + 状态机 + PaperBroker + 风控 + PG + gRPC Server + Telemetry）。`services/live-trading/` 已完成 Phase 2.4（TS Fastify + gRPC 客户端 + LiveTradingService 编排层）。后续 Phase 3 聚焦实盘 Adapter + 性能优化。 |
 
 ---
 

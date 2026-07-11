@@ -226,7 +226,7 @@ impl TradingEngine for TradingEngineService {
         info!(exchange = %req.exchange, "get_positions");
 
         let broker = {
-            let reg = self.broker_registry.lock()
+            let mut reg = self.broker_registry.lock()
                 .map_err(|e| tonic::Status::internal(format!("broker registry lock: {e}")))?;
             reg.get(&req.exchange)
                 .map_err(|e| tonic::Status::not_found(e.to_string()))?
@@ -253,7 +253,7 @@ impl TradingEngine for TradingEngineService {
         info!(exchange = %req.exchange, "get_account");
 
         let broker = {
-            let reg = self.broker_registry.lock()
+            let mut reg = self.broker_registry.lock()
                 .map_err(|e| tonic::Status::internal(format!("broker registry lock: {e}")))?;
             reg.get(&req.exchange)
                 .map_err(|e| tonic::Status::not_found(e.to_string()))?
@@ -272,10 +272,11 @@ impl TradingEngine for TradingEngineService {
         let req = request.into_inner();
         info!(exchange = %req.exchange, "get_fills");
 
+        let exchange = req.exchange.to_lowercase();
         let broker = {
-            let reg = self.broker_registry.lock()
+            let mut reg = self.broker_registry.lock()
                 .map_err(|e| tonic::Status::internal(format!("broker registry lock: {e}")))?;
-            reg.get(&req.exchange)
+            reg.get(&exchange)
                 .map_err(|e| tonic::Status::not_found(e.to_string()))?
         };
 
@@ -315,10 +316,11 @@ impl TradingEngine for TradingEngineService {
         let req = request.into_inner();
         info!(exchange = %req.exchange, "get_orders_history");
 
+        let exchange = req.exchange.to_lowercase();
         let broker = {
-            let reg = self.broker_registry.lock()
+            let mut reg = self.broker_registry.lock()
                 .map_err(|e| tonic::Status::internal(format!("broker registry lock: {e}")))?;
-            reg.get(&req.exchange)
+            reg.get(&exchange)
                 .map_err(|e| tonic::Status::not_found(e.to_string()))?
         };
 

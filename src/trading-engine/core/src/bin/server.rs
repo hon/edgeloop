@@ -34,6 +34,9 @@ struct Cli {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // 从项目根 .env 加载环境变量（幂等，已存在的变量不会被覆盖）
+    dotenvy::dotenv().ok();
+
     let cli = Cli::parse();
 
     // 初始化 tracing

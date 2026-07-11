@@ -5,6 +5,7 @@ edition = "2021"
 description = "Edgeloop trading engine core — order state machine, risk chain, broker adapters"
 
 [dependencies]
+dotenvy = "0.15"
 tokio = { workspace = true }
 tonic = { workspace = true }
 prost = { workspace = true }

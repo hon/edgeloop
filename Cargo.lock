@@ -2968,6 +2968,7 @@ dependencies = [
  "base64",
  "chrono",
  "clap",
+ "dotenvy",
  "hmac",
  "http",
  "prometheus",

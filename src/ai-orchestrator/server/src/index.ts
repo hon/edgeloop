@@ -30,7 +30,7 @@ const currentDir = typeof __dirname !== 'undefined'
 // 加载 .env 文件（从项目根目录）
 dotenv.config({ path: resolve(currentDir, '..', '..', '..', '..', '.env') })
 
-const PORT = Number(process.env.PORT) || 4000
+const PORT = Number(process.env.ORCHESTRATOR_PORT) || 4000
 const HOST = process.env.HOST || '0.0.0.0'
 
 /**

@@ -40,6 +40,7 @@ data/market-data-sync/kline.db
 data/market-data-sync/kline.db.wal
 data/market-data-sync/sync.state.json
 data/market-data-sync/kline.db.bak
+data/market-data-sync/sync.records.json
 src/ai-orchestrator/server/data/market-data-sync/kline.db
 src/ai-orchestrator/server/data/market-data-sync/kline.db.wal
 src/ai-orchestrator/server/data/market-data-sync/sync.state.json
@@ -47,6 +48,9 @@ binaries/data/*.db
 
 # OpenCode internals
 .omo/
+
+# CodeGraph 运行时
+.codegraph/daemon.pid
 
 # Playwright MCP — 调试产生的控制台日志和快照
 .playwright-mcp/

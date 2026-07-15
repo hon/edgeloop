@@ -1,6 +1,6 @@
 import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group'
 import { cn } from '@hon/edgeloop/shared-ui'
-import type { ComponentPropsWithoutRef, ElementRef } from 'react'
+import type { ComponentPropsWithoutRef } from 'react'
 
 const ToggleGroup = ({ className, ...props }: ComponentPropsWithoutRef<typeof ToggleGroupPrimitive.Root>) => (
   <ToggleGroupPrimitive.Root className={cn('flex w-full', className)} {...props} />

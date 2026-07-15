@@ -10,8 +10,8 @@ import {
   type CellFormatter,
   type CellSorter,
 } from '@hon/edgeloop/grid-engine'
-import { mockTradeData } from '../../data/trades'
-import type { TradeRecord, TradeSide } from '../../data/types'
+import { getSymbolName } from '../../data/symbol-map'
+import type { TradeRecord } from '../../data/types'
 
 // ── 自定义列类型注册 ──
 
@@ -51,9 +51,53 @@ if (!isColumnTypeRegistered('target-asset')) {
       </div>
     )) as CellRenderer,
     editor: () => <input type="text" />,
-    formatter: ((value, row) => `${row.name} ${row.symbol}`) as CellFormatter,
+    formatter: ((_value, row) => `${row!.name} ${row!.symbol}`) as CellFormatter,
     sorter: textSorter,
   })
+}
+
+if (!isColumnTypeRegistered('history-direction')) {
+  registerColumnType({
+    type: 'history-direction',
+    renderer: ((_value, row) => {
+      const label = row.side as string
+      // 开仓 → 亮色，平仓 → 柔和色
+      const color = label.includes('开多') ? '#22c55e'
+        : label.includes('平多') ? '#f59e0b'
+        : label.includes('开空') ? '#ef4444'
+        : label.includes('平空') ? '#3b82f6'
+        : label.includes('多') ? '#22c55e'
+        : '#ef4444'
+      return <span style={{ color }}>{label}</span>
+    }) as CellRenderer,
+    editor: () => <input type="text" />,
+    formatter: ((value) => String(value ?? '')) as CellFormatter,
+    sorter: textSorter,
+  })
+}
+
+if (!isColumnTypeRegistered('crypto-price')) {
+  registerColumnType({
+    type: 'crypto-price',
+    renderer: ((value) => {
+      const n = Number(value)
+      const cls = n >= 0 ? 'grid-cell-price-positive' : 'grid-cell-price-negative'
+      return <span className={cls}>{fmtCryptoPrice(n)}</span>
+    }) as CellRenderer,
+    editor: () => <input type="number" step="any" />,
+    formatter: ((value) => fmtCryptoPrice(Number(value))) as CellFormatter,
+    sorter: (a, b) => Number(a) - Number(b),
+  })
+}
+
+// ponytail: 根据价格量级自适应小数位，<1 用 6 位，<100 用 4 位
+function fmtCryptoPrice(n: number): string {
+  if (Number.isNaN(n)) return ''
+  const abs = Math.abs(n)
+  if (abs === 0) return '0'
+  if (abs < 1) return n.toFixed(6)
+  if (abs < 100) return n.toFixed(4)
+  return n.toFixed(2)
 }
 
 // ── 列定义 ──
@@ -63,20 +107,22 @@ const columns: ColumnSchema[] = [
     description: '交易执行的日期和具体时间' },
   { id: 'target',    title: '标的',    type: 'target-asset', width: 130, sortable: true,
     description: '交易品种的股票名称和代码' },
-  { id: 'side',      title: '方向',    type: 'direction', width: 80,  sortable: true,
-    description: '做多或做空' },
-  { id: 'price',     title: '价格',    type: 'price',     width: 110, sortable: true,
+  { id: 'side',      title: '方向',    type: 'history-direction', width: 100, sortable: true,
+    description: '操作方向（买入开多/卖出平多/卖出开空/买入平空）' },
+  { id: 'price',     title: '成交价',  type: 'crypto-price', width: 120, sortable: true,
     description: '成交价格（元）' },
-  { id: 'qty',       title: '数量',    type: 'number',    width: 80,  sortable: true,
+  { id: 'qty',       title: '成交量',  type: 'number',    width: 90,  sortable: true,
     description: '成交数量（股）' },
-  { id: 'amount',    title: '成交额',  type: 'price',     width: 120, sortable: true,
+  { id: 'amount',    title: '成交额',  type: 'crypto-price', width: 130, sortable: true,
     description: '成交总金额（元）' },
-  { id: 'fee',       title: '手续费',  type: 'price',     width: 110, sortable: true,
+  { id: 'fee',       title: '手续费',  type: 'crypto-price', width: 120, sortable: true,
     description: '交易产生的佣金和税费' },
-  { id: 'pnl',       title: '盈亏',    type: 'price',     width: 110, sortable: true,
+  { id: 'pnl',       title: '盈亏',    type: 'crypto-price', width: 120, sortable: true,
     description: '已实现盈亏，含手续费。正值盈利，负值亏损' },
-  { id: 'status',    title: '状态',    type: 'tag',       width: 90,  sortable: true,
-    description: 'open=持仓中 / closed=已平仓 / partial=部分平仓' },
+  { id: 'status',    title: '订单状态', type: 'tag',       width: 100, sortable: true,
+    description: '挂单中 / 部分成交 / 全部成交 / 已撤销 / MMP撤销' },
+  { id: 'orderId',   title: '平台ID',  type: 'string',    width: 170, sortable: true,
+    description: '交易所订单 ID' },
 ]
 
 const schema: GridSchema<TradeRecord> = {
@@ -90,14 +136,98 @@ const schema: GridSchema<TradeRecord> = {
 
 const PAGE_SIZE = 10
 
+function fmtTime(ts: number | string) {
+  const d = new Date(Number(ts))
+  const p2 = (n: number) => String(n).padStart(2, '0')
+  return {
+    time: `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`,
+    date: `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`,
+  }
+}
+
+const OKX_STATUS_LABELS: Record<string, string> = {
+  'live': '挂单中',
+  'partially_filled': '部分成交',
+  'filled': '全部成交',
+  'canceled': '已撤销',
+  'mmp_canceled': 'MMP 撤销',
+  'failed': '失败',
+}
+
+export function actionLabel(side: string, posSide: string): string {
+  if (posSide === 'long') {
+    return side === 'buy' ? '买入开多' : '卖出平多'
+  }
+  if (posSide === 'short') {
+    return side === 'sell' ? '卖出开空' : '买入平空'
+  }
+  // ponytail: net 模式或无 posSide 时退化为原始方向
+  return side === 'buy' ? '买入' : '卖出'
+}
+
+/** fills API 返回的成交明细条目 */
+interface FillRecord {
+  instId: string; tradeId: string; orderId: string; side: string
+  fillPx: string; fillQty: string; fillTime: number
+  fee: string; feeCcy: string; pnl: string; posSide: string
+}
+
+/** OKX 的 orders-history 返回的 fillSz 有时是过期快照。
+ *  用 fills 聚合替代（ponytail: 仅当有 fills 数据时覆盖，否则回退）。 */
+async function fillSums(begin: number, end: number): Promise<Record<string, number>> {
+  const res = await fetch(`/api/trade/fills?exchange=OKX&begin=${begin}&end=${end}&limit=100`)
+  if (!res.ok) return {}
+  const data = await res.json() as { fills: FillRecord[] }
+  const sums: Record<string, number> = {}
+  for (const f of data.fills) {
+    sums[f.orderId] = (sums[f.orderId] || 0) + (parseFloat(f.fillQty) || 0)
+  }
+  return sums
+}
+
+async function fetchOrdersHistory(): Promise<TradeRecord[]> {
+  const now = new Date()
+  const begin = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+  const end = now.getTime()
+  const [ordersRes, sums] = await Promise.all([
+    fetch(`/api/trade/orders-history?exchange=OKX&begin=${begin}&end=${end}&limit=100`),
+    fillSums(begin, end),
+  ])
+  if (!ordersRes.ok) throw new Error(`API error: ${ordersRes.status}`)
+  const data = await ordersRes.json() as { orders: Array<{
+    instId: string; side: string; posSide: string; orderId: string
+    sz: string; fillSz: string; avgPx: string; state: string
+    cTime: number; pnl: string; fillFee: string; fillFeeCcy: string
+  }> }
+  return data.orders.map(o => {
+    const t = fmtTime(o.cTime)
+    const sz = parseFloat(o.sz) || 0
+    const qty = (sums[o.orderId] ?? 0) || (parseFloat(o.fillSz) || 0)
+    // OKX 将部分成交后剩余自动撤单也标记为 filled，需额外判断
+    const status = (o.state === 'filled' && qty < sz) ? '部分成交' : (OKX_STATUS_LABELS[o.state] ?? o.state)
+    return {
+      ...t,
+      orderId: o.orderId,
+      symbol: o.instId,
+      name: getSymbolName(o.instId),
+      side: actionLabel(o.side, o.posSide),
+      price: parseFloat(o.avgPx) || 0,
+      qty,
+      amount: (parseFloat(o.avgPx) || 0) * qty,
+      fee: Math.abs(parseFloat(o.fillFee)) || 0,
+      pnl: parseFloat(o.pnl) || 0,
+      status,
+    }
+  })
+}
+
 const TradingHistoryPage = () => {
-  // ── useGridEngine 完整通路 ──
   const { engine, rows } = useGridEngine<TradeRecord>(schema, {
-    dataFetcher: () => Promise.resolve(mockTradeData),
+    dataFetcher: fetchOrdersHistory,
   })
 
   const [search, setSearch] = useState('')
-  const [sideFilter, setSideFilter] = useState<'all' | TradeSide>('all')
+  const [sideFilter, setSideFilter] = useState<'all' | '多' | '空'>('all')
   const [page, setPage] = useState(1)
 
   // 页面级搜索/筛选（在 engine rows 之上叠加）
@@ -108,7 +238,7 @@ const TradingHistoryPage = () => {
       result = result.filter(t => t.symbol.toLowerCase().includes(q) || t.name.includes(q))
     }
     if (sideFilter !== 'all') {
-      result = result.filter(t => t.side === sideFilter)
+      result = result.filter(t => (t.side as string).includes(sideFilter))
     }
     return result
   }, [rows, search, sideFilter])
@@ -125,7 +255,7 @@ const TradingHistoryPage = () => {
     setPage(1)
   }, [])
 
-  const handleSideFilter = useCallback((side: 'all' | TradeSide) => {
+  const handleSideFilter = useCallback((side: 'all' | '多' | '空') => {
     setSideFilter(side)
     setPage(1)
   }, [])
@@ -157,7 +287,7 @@ const TradingHistoryPage = () => {
 
           {/* 方向筛选 */}
           <div className="flex gap-2">
-            {(['all', 'long', 'short'] as const).map(s => (
+            {(['all', '多', '空'] as const).map(s => (
               <button
                 key={s}
                 onClick={() => handleSideFilter(s)}
@@ -167,7 +297,7 @@ const TradingHistoryPage = () => {
                     : 'border-[var(--border)] bg-transparent text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--muted-foreground)]'
                 }`}
               >
-                {s === 'all' ? '全部' : s === 'long' ? '做多' : '做空'}
+                {s === 'all' ? '全部' : s === '多' ? '做多' : '做空'}
               </button>
             ))}
           </div>

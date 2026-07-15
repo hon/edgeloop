@@ -35,7 +35,7 @@ if (!isColumnTypeRegistered('target-asset')) {
         className="h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"
       />
     )),
-    formatter: ((value, row) => `${row.name} ${row.symbol}`) as CellFormatter,
+    formatter: ((_value, row) => `${row!.name} ${row!.symbol}`) as CellFormatter,
     sorter: textSorter,
   })
 }
@@ -243,7 +243,7 @@ const TradingLedgerPage = () => {
         fee: string; pnl: string; fillTime: number
       }> }
       const mapped: TradeRecord[] = data.fills.map(f => {
-        const dt = new Date(f.fillTime)
+        const dt = new Date(Number(f.fillTime))
         const pad2 = (n: number) => String(n).padStart(2, '0')
         return {
           time: `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:${pad2(dt.getSeconds())}`,

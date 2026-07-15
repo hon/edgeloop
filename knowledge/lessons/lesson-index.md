@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-07-07（新增 lesson-033：服务粒度判定——聚合优先，拆分按需）
+> 最后更新: 2026-07-16（新增 lesson-035：归档/记录类表应外键引用已存在的真相源表，而非存原生字符串）
 
 ## 经验索引
 
@@ -42,6 +42,7 @@
 | 032 | [Lexical 编辑器功能扩展应使用插件组件模式](./lesson-032-lexical-plugin-extension-pattern.md) | lexical-plugin-pattern | 独立插件组件 + useLexicalComposerContext + React Context，Props 下传是反模式 | architecture |
 | 033 | [服务粒度判定：聚合优先，拆分按需](./lesson-033-service-granularity-judgment.md) | service-granularity | 三问皆否时归入聚合服务，禁止 nanoservice 反模式 | architecture |
 | 034 | [追溯代码审查的价值：已合并代码中的 Mutex 污染风险](./lesson-034-retro-review-catches-mutex-panic.md) | review-chain-value | 合并后补跑审查仍发现 `Mutex::lock().unwrap()` panic 风险，验证审查链不可跳过 | trading-engine |
+| 035 | [归档/记录类表应外键引用已存在的真相源表](./lesson-035-archive-fk-canonical-instruments.md) | canonical-truth-source-fk | 写新表前先 grep migrations 确认实体是否已有规范表，有则 FK 引用而非存原生字符串 | data-pipeline |
 
 
 ## 添加规则

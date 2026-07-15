@@ -1,8 +1,10 @@
 # 交易数据归档——实现排期
 
-> 源自 [ADR-005](../../../knowledge/decisions/ADR-005-local-trade-data-archive.md)。共 4 个 Phase，合计约 **4.5～6 小时**。
+> 源自 [ADR-005](../../../knowledge/decisions/ADR-005-local-trade-data-archive.md)。共 4 个 Phase，合计约 **4.75～6.25 小时**。
 
 ---
+
+> **与 ADR-005 的关系**：本文是 [ADR-005](../../../knowledge/decisions/ADR-005-local-trade-data-archive.md) 的执行排期，所有架构决策以 ADR 为准。已落实的关键决策：① 同步服务置于 TS `sync-engine`，复用现有 `EngineClient`（gRPC→Rust `BrokerGateway`→OKX），**不新建 broker 层 trait**；② fills/orders 同步以**常驻定时任务为主**、页面触发为辅，保证 2 天窗口内必同步；③ 归档表迁移归属 `src/data-storage/sync-engine/migrations`（须在 `002-instruments.sql` 之后建表，因 `instrument_id` 引用其 FK）。
 
 ## Phase 0：补全解析管道（~35 min）
 
@@ -26,16 +28,16 @@
 
 | # | 任务 | 文件 | 时间 | 前置 |
 |---|------|------|------|------|
-| 1.1 | 编写 `trade_fills` 建表 SQL | `migrations/XXX-add-trade-archive.sql` | 10 min | — |
-| 1.2 | 编写 `trade_orders` 建表 SQL | 同上 | 10 min | — |
-| 1.3 | 编写 `trade_position_snapshots` 建表 SQL（可选） | 同上 | 5 min | — |
-| 1.4 | 初始化或集成到现有 migration 流程 | 运行迁移 | 5 min | 1.1-1.3 |
+| 1.1 | 编写 `trade_fills` 建表 SQL（`instrument_id UUID FK → instruments(id)`，`UNIQUE (instrument_id, trade_id)`） | `src/data-storage/sync-engine/migrations/003-add-trade-archive.sql` | 10 min | — |
+| 1.2 | 编写 `trade_orders` 建表 SQL（`instrument_id UUID FK → instruments(id)`，`UNIQUE (instrument_id, order_id)`） | 同上 | 10 min | — |
+| 1.3 | 编写 `trade_position_snapshots` 建表 SQL（可选，`instrument_id UUID FK → instruments(id)`） | 同上 | 5 min | — |
+| 1.4 | 集成到 `sync-engine` 现有 migration 流程并运行（须在 `002-instruments` 之后） | 运行迁移 | 5 min | 1.1-1.3 |
 
-**产出**：PG 中 3 张空表就绪，`trade_orders` 有 `UNIQUE(exchange, order_id)` 幂等约束。
+**产出**：PG 中 3 张空表就绪，`trade_orders` / `trade_fills` 以 `instrument_id` 外键（`UNIQUE(instrument_id, ...)`）保证幂等与跨平台隔离（须在 `002-instruments` 之后建表）。
 
 ---
 
-## Phase 2：同步服务——API 调用 + PG 写入（2.5～3.5 h）
+## Phase 2：同步服务——API 调用 + PG 写入（2.75～3.75 h）
 
 核心工作。建立从 OKX API → PG 的同步链路。
 
@@ -43,32 +45,35 @@
 
 | # | 任务 | 文件 | 时间 | 前置 |
 |---|------|------|------|------|
-| 2A.1 | 定义 `TradeDataArchive` trait（`syncFills` / `syncOrders` 方法） | 新增（`sync-engine` 或 `live-trading` 下） | 15 min | 1.4 |
-| 2A.2 | 定义 `OkxTradeArchive` 结构体，接受 `OkxBroker` 和 PG 连接 | 同上 | 15 min | 2A.1 |
+| 2A.1 | 在 `sync-engine` 新增 archive 模块（**自有 gRPC 客户端**）：**不 import `services/live-trading`**（data-storage 为下层，违反 §5 静态依赖规则会被 arch-guardian 拦截）；改为复用 `trading-engine/core/proto/trading-engine.proto` 契约、**参考** `EngineClient` 实现**自有客户端**，运行时 gRPC 调 Rust `trading-engine` 的 `get_fills` / `get_orders_history`。**不新建 broker 层 trait**（已有 `BrokerGateway` 抽象） | `src/data-storage/sync-engine/src/archive/` | 15 min | 1.4 |
+| 2A.2 | 实现 `ArchiveService`：① 写入前将 OKX `instId`（`PUMP-USDT-SWAP`）解析为 `(symbol, instrument_type)`（如 `PUMP-USDT` + `perpetual`）；② 查 `instruments` 得 UUID `id`，**查不到则按 `(exchange, symbol)` 幂等 upsert 一条最小 `instruments` 行**（`instrument_type` 按解析、`market_type`=`crypto`、`exchange`=`OKX`），再取 `id`——保证 FK 永不悬空；③ 封装「取数→解析标的→映射 PG 行→幂等写入」；PG 连接复用 `sync-engine` 现有 writer | 同上 | 15 min | 2A.1 |
 
 ### 2B：fills 同步（~60 min）
 
 | # | 任务 | 文件 | 时间 | 前置 |
 |---|------|------|------|------|
-| 2B.1 | 实现 `syncFills`：调用 `get_fills`，将 `FillInfo` 映射为 `trade_fills` 行 | `OkxTradeArchive` | 30 min | 2A.2 |
-| 2B.2 | 幂等 upsert（`ON CONFLICT (trade_id) DO NOTHING`） | 同上 | 10 min | 2B.1 |
+| 2B.1 | 实现 `syncFills`：经 sync-engine **自有 gRPC 客户端** `getFills()`（见 2A.1）拉取最近 2 天成交，解析 `instId`→`instruments.id`，映射为 `trade_fills` 行（含 `instrument_id` 外键） | `ArchiveService` | 30 min | 2A.2 |
+| 2B.2 | 幂等 upsert（`ON CONFLICT (instrument_id, trade_id) DO NOTHING`） | 同上 | 10 min | 2B.1 |
 | 2B.3 | 测试：模拟 OKX 响应，验证 upsert 幂等性 | 新增测试文件 | 20 min | 2B.2 |
 
 ### 2C：orders 同步（~60 min）
 
 | # | 任务 | 文件 | 时间 | 前置 |
 |---|------|------|------|------|
-| 2C.1 | 实现 `syncOrders`：调用 `get_orders_history`，映射为 `trade_orders` 行 | `OkxTradeArchive` | 30 min | 2A.2 |
-| 2C.2 | 幂等 upsert（`ON CONFLICT (exchange, order_id) DO UPDATE` 更新状态） | 同上 | 10 min | 2C.1 |
+| 2C.1 | 实现 `syncOrders`：经 sync-engine **自有 gRPC 客户端** `getOrdersHistory()`（见 2A.1）每日全量拉取，解析 `instId`→`instruments.id`，映射为 `trade_orders` 行（含 `instrument_id` 外键） | `ArchiveService` | 30 min | 2A.2 |
+| 2C.2 | 幂等 upsert（`ON CONFLICT (instrument_id, order_id) DO UPDATE` 更新状态） | 同上 | 10 min | 2C.1 |
 | 2C.3 | 测试 | 新增测试文件 | 20 min | 2C.2 |
 
-### 2D：同步触发机制（~30 min）
+### 2D：同步触发机制（~45 min）
+
+> **主路径 = 常驻定时任务**（满足 ADR「2 天窗口内必同步」的核心约束）；页面触发仅作 best-effort 补充。
 
 | # | 任务 | 文件 | 时间 | 前置 |
 |---|------|------|------|------|
-| 2D.1 | 用户访问历史记录页面时触发 fills 同步 | `TradingHistoryPage.tsx` / `TradingLedgerPage.tsx` | 15 min | 2B.2 |
-| 2D.2 | 限制同一次 session 避免重复触发 | 加 `useRef` 或 `sessionStorage` 标记 | 5 min | 2D.1 |
-| 2D.3 | OKX API 频率限制保护（累计请求计数，超限退避） | `OkxTradeArchive` | 10 min | 2B.2 |
+| 2D.1 | 常驻同步（主）：`sync-engine` CLI 提供 `sync:fills` / `sync:orders` 命令，由 cron 每小时（fills）/ 每日（orders）触发 | `src/data-storage/sync-engine/src/cli.ts` | 20 min | 2A.2 |
+| 2D.2 | 页面触发（补充）：访问历史/台账页面时 best-effort 触发一次 | `TradingHistoryPage.tsx` / `TradingLedgerPage.tsx` | 10 min | 2B.2 |
+| 2D.3 | 同 session 去重（`useRef` / `sessionStorage` 标记，避免重复触发） | 同上 | 5 min | 2D.2 |
+| 2D.4 | OKX API 频率限制保护（累计请求计数，超限退避） | `ArchiveService` | 10 min | 2B.2 |
 
 **产出**：用户访问页面时自动同步 fills，填满 PG 归档表。
 
@@ -78,12 +83,15 @@
 
 目标：前端从"实时查 API"改为"读本地 PG + 后台同步"，解决页面加载延迟问题。
 
+> **冷启动/降级**：PG 尚无数据或缺失最近窗口时，页面应回退到 `EngineClient` 实时 API 并展示「同步中」状态，避免首次打开空白。
+
 | # | 任务 | 文件 | 时间 | 前置 |
 |---|------|------|------|------|
 | 3.1 | 新增 `GET /api/archive/fills` 和 `GET /api/archive/orders`（读 PG） | `live-trading-routes.ts` | 30 min | 2A.2 |
 | 3.2 | `TradingLedgerPage` 从 `/api/trade/fills` 切到 `/api/archive/fills` | `TradingLedgerPage.tsx` | 20 min | 3.1 |
 | 3.3 | `TradingHistoryPage` 从 `/api/trade/orders-history` 切到 `/api/archive/orders` | `TradingHistoryPage.tsx` | 20 min | 3.1 |
 | 3.4 | 去掉前端 `fillSums` 实时 fills 聚合（现在 PG 已存好） | `TradingHistoryPage.tsx` | 10 min | 3.3 |
+| 3.5 | 实现降级：PG 缺数据时回退 `EngineClient` 实时 API + 展示同步状态 | `TradingLedgerPage.tsx` / `TradingHistoryPage.tsx` | 15 min | 3.2, 3.3 |
 
 **产出**：前端页面从 PG 读数据，页面加载不再依赖 OKX API 实时响应。
 
@@ -119,8 +127,8 @@ Phase 2B        Phase 2C
 |-------|------|------|
 | Phase 0 | 35 min | 前端能看到委托价、撤单原因、杠杆 |
 | Phase 1 | 30 min | PG 表就绪 |
-| Phase 2 | 2.5～3.5 h | fills + orders 自动同步到 PG |
+| Phase 2 | 2.75～3.75 h | fills + orders 自动同步到 PG（含常驻调度） |
 | Phase 3 | 1～2 h（可选） | 前端直接读 PG，不再依赖 OKX 实时 API |
-| **合计** | **4.5～6 h** | 完整交易数据归档链路 |
+| **合计** | **4.75～6.25 h** | 完整交易数据归档链路 |
 
 **建议启动顺序**：Phase 0 → Phase 1 → Phase 2A → Phase 2B（fills 先跑，因为 2 天过期窗口），Phase 2C（orders 次日跑也不丢数据），Phase 3 可滞后。

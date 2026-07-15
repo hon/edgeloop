@@ -4,6 +4,8 @@
 
 ---
 
+> **实现排期**：本 ADR 的执行计划见 [trade-data-archive-implementation-plan.md](../../openspec/specs/global/trade-data-archive-implementation-plan.md)（架构决策以本文为准，排期依此落实）。
+
 ## 背景
 
 ### 数据矛盾（本次发现）
@@ -73,9 +75,9 @@
 CREATE TABLE trade_fills (
     id          BIGSERIAL PRIMARY KEY,
     -- 订单和成交标识
-    order_id    TEXT NOT NULL,        -- OKX 订单 ID
-    trade_id    TEXT NOT NULL,        -- OKX 成交 ID（唯一）
-    inst_id     TEXT NOT NULL,        -- 产品 ID，如 PUMP-USDT-SWAP
+    order_id        TEXT NOT NULL,         -- OKX 订单 ID
+    instrument_id   UUID NOT NULL REFERENCES instruments(id),  -- 标的（FK → instruments.id，统一真相源）
+    trade_id        TEXT NOT NULL,         -- OKX 成交 ID（唯一）
     side        TEXT NOT NULL,        -- buy / sell
     pos_side    TEXT,                 -- long / short（方向）
     
@@ -93,7 +95,7 @@ CREATE TABLE trade_fills (
     synced_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),  -- 同步时间
     raw_json    JSONB,               -- OKX 原始响应（完整保留）
 
-    UNIQUE (trade_id)
+    UNIQUE (instrument_id, trade_id)
 );
 
 -- 用于按订单聚合查询
@@ -108,9 +110,8 @@ CREATE INDEX idx_trade_fills_time ON trade_fills (fill_time DESC);
 CREATE TABLE trade_orders (
     id              BIGSERIAL PRIMARY KEY,
     -- 订单标识
-    order_id        TEXT NOT NULL UNIQUE,  -- 平台订单 ID
-    exchange        TEXT NOT NULL,         -- 交易所（OKX / Binance / ...）
-    inst_id         TEXT NOT NULL,         -- 产品 ID
+    order_id        TEXT NOT NULL,         -- 平台订单 ID
+    instrument_id   UUID NOT NULL REFERENCES instruments(id),  -- 标的（FK → instruments.id）
     side            TEXT NOT NULL,         -- buy / sell
     pos_side        TEXT,                 -- long / short（方向）
     order_type      TEXT NOT NULL,         -- market / limit / post_only / fok / ioc
@@ -139,11 +140,11 @@ CREATE TABLE trade_orders (
     synced_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     raw_json        JSONB,               -- 保留平台原始响应（跨平台差异字段放这里）
 
-    UNIQUE (exchange, order_id)
+    UNIQUE (instrument_id, order_id)
 );
 
 CREATE INDEX idx_trade_orders_time ON trade_orders (c_time DESC);
-CREATE INDEX idx_trade_orders_inst_id ON trade_orders (inst_id);
+CREATE INDEX idx_trade_orders_instrument_id ON trade_orders (instrument_id);
 CREATE INDEX idx_trade_orders_state ON trade_orders (state);
 ```
 
@@ -152,7 +153,7 @@ CREATE INDEX idx_trade_orders_state ON trade_orders (state);
 ```sql
 CREATE TABLE trade_position_snapshots (
     id          BIGSERIAL PRIMARY KEY,
-    inst_id     TEXT NOT NULL,
+    instrument_id   UUID NOT NULL REFERENCES instruments(id),  -- 标的（FK → instruments.id）
     pos_side    TEXT NOT NULL,
     qty         DECIMAL NOT NULL,
     avg_px      DECIMAL,
@@ -170,8 +171,9 @@ CREATE INDEX idx_position_snapshots_time ON trade_position_snapshots (snapshot_a
 |--------|------|
 | **原始数据和聚合数据分离** | `fills` 是原始粒度、不可恢复；`orders` 是订单级快照、可补充。两者独立存储，复盘时按需关联 |
 | **`raw_json` 字段** | API 响应中可能有我们当前未解析的字段，保留原始 JSON 允许未来扩展查询而无需重新同步 |
-| **`UNIQUE (exchange, order_id)`** | 幂等同步 + 支持多平台共存（不同平台的 orderId 可能重复） |
-| **`exchange` 字段冗余在每张表中** | 避免按平台分表，查询时一条 SQL 即可覆盖全平台 |
+| **`UNIQUE (instrument_id, order_id)`** | 幂等同步；跨平台隔离由 `instruments` 表保证（`instrument_id` 已蕴含 exchange） |
+| **`trade_fills` 的 `(instrument_id, trade_id)` 唯一** | 与 orders 一致：`instrument_id` 已蕴含 exchange，避免跨所 trade_id 冲突 |
+| **`instrument_id` 外键引用 `instruments`** | 标的统一真相源（见 `002-instruments.sql`）；`exchange` / `symbol` 等维度经 `JOIN instruments` 获取，不再冗余存储 |
 | **`px`、`category`、`lever` 等独立建字段** | 跨平台共有的核心字段独立存储，差异字段走 `raw_json` |
 
 ## 跨平台适配设计
@@ -221,16 +223,18 @@ CREATE INDEX idx_position_snapshots_time ON trade_position_snapshots (snapshot_a
 ### fills（高频，增量）
 
 ```
-触发时机：每次用户访问交易台账/历史记录页面，或定时任务（建议每小时）
-策略：    upsert（ON CONFLICT DO NOTHING），按 orderId 幂等写入
+触发时机：常驻定时任务（每小时，主路径，保证 2 天窗口内必同步）+ 用户访问页面时 best-effort 触发（补充）
+策略：    upsert（ON CONFLICT (instrument_id, trade_id) DO NOTHING），按 (instrument_id, trade_id) 幂等写入
+拉取窗口：每次至少拉取最近 2 天，覆盖 OKX fills 的 2 天过期窗口
 保留策略：永久保留
 ```
 
 ### orders-history（低频，全量）
 
 ```
-触发时机：每日一次，或页面加载时增量更新
-策略：    上次同步时间后新订单写入 + 已有订单更新（如订单状态变更）
+触发时机：常驻定时任务（每日一次，主路径）+ 用户访问页面时 best-effort 触发（补充）
+策略：    每日全量同步（覆盖 filled / canceled / live 等所有状态），已存在行按 (instrument_id, order_id) 更新状态与字段
+拉取窗口：全量；增量由 upsert 自然去重
 保留策略：永久保留
 ```
 
@@ -251,16 +255,17 @@ CREATE INDEX idx_position_snapshots_time ON trade_position_snapshots (snapshot_a
 | `src/trading-engine/core/src/state/fills.rs` | Rust `OrderHistoryInfo` struct 同步新增 |
 | `src/trading-engine/core/src/broker/okx.rs` | Rust `get_orders_history` 解析新增字段 |
 | `src/services/live-trading/server/types.ts` | TS 类型同步新增 |
-| `src/services/live-trading/` | 新增同步服务（或集成到现有 sync-engine） |
-| `src/data-storage/sync-engine/` | 新增 `trade_fills`、`trade_orders` 写入通道 |
+| `src/services/live-trading/` | 维持现有 REST 代理（`/api/trade/fills`、`/api/trade/orders-history`）；**同步落库不反向 import 它**，由 sync-engine 自有 gRPC 客户端（见下）调引擎 |
+| `src/data-storage/sync-engine/` | **同步服务主归属**：新增 archive 模块 + **自有 gRPC 客户端**（复用 `trading-engine.proto`、参考 `EngineClient`、不 import `services/live-trading`），封装「取数→解析标的→幂等写入 PG」；复用现有 writer 与 migrations |
 | `src/apps/crypto/web/` | 页面数据源可从 API 查询改为 PG 查询（延迟优化） |
-| 数据库迁移 | `migrations/XXX-add-trade-archive.sql` |
+| 数据库迁移 | `src/data-storage/sync-engine/migrations/003-add-trade-archive.sql`（须在 `002-instruments.sql` 之后，因引用其 FK） |
 
 ## 相关领域
 
 - [交易数据](../INDEX.md#领域—交易数据-trading-data)（待创建）
 - [数据管道](../INDEX.md#领域数据管道-data-pipeline)
 - [订单记录 API 设计](../../openspec/specs/global/broker-gateway-architecture.md)
+- [实现排期](../../openspec/specs/global/trade-data-archive-implementation-plan.md)（本 ADR 的执行计划）
 
 ## 后果
 

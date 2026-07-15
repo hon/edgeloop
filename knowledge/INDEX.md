@@ -218,6 +218,7 @@ Scanner 获取标的列表：
 - [BUG-007](./bugs/pattern-index.md#bug-007postgres-js-多行-insert-超过-pg-参数上限)：postgres.js 批量写入超过 PG 参数上限，所有 insertXxx 方法均受影响
 - [BUG-004](./bugs/pattern-index.md#bug-004调用链配置传播缺口导致修复失效)：`aggregateIntervalStatus` 的 autoSync 配置未从调用方传递，导致 BUG-002 修复失效
 - [BUG-006](./bugs/pattern-index.md#bug-006状态真相源与持久化层分离导致漂移)：增量同步决策真相源（state 文件）与持久化层（PG）分离导致进度漂移，应从 DB 派生
+- [lesson-035](./lessons/lesson-index.md#lesson-035归档记录类表应外键引用已存在的真相源表)：新增归档/记录表前先 grep migrations 确认实体是否已有规范真相源表，有则 FK 引用、不存原生字符串
 - PG 迁移四阶段计划见 [postgresql-timescaledb-migration.md](../openspec/specs/global/postgresql-timescaledb-migration.md)
 
 ### 代码入口

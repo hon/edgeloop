@@ -27,6 +27,7 @@ mode: primary
 | code-reviewer | /opsx-apply 全部完成后 | 7 维代码审查 |
 | knowledge-curator | code-reviewer 通过后 | README 同步 + 知识层维护 + 经验捕获 + 轻型治理扫描 |
 | test-quality | code-reviewer 之后 | 测试质量 A~F 评估 |
+| doc-reviewer | 用户请求文档评审（ADR/spec/排期/设计文档评审）时 | 先深潜项目真相（架构总览 + grep migrations + codegraph），再逐维评审，结论驱动后续开发 |
 
 ## 项目进度
 
@@ -38,3 +39,4 @@ mode: primary
 - `cto-progress` — 项目进度统计（inventory + architecture-overview + 变更概览）
 - `capability-bootstrap` — 引导创建 agent/skill/command
 - `knowledge-curator` — 文档同步 + 知识层维护 + 经验捕获 + 轻型治理扫描（在 /opsx-apply 完成后自动调用）
+- `doc-reviewer` — 文档评审守门员（开发前门禁：用户请求评审 ADR/spec/排期/设计文档时，先深潜后评审）

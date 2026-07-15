@@ -47,6 +47,7 @@ updated: 2026-06-24
 | “修复/修一个 Bug / 出错了” | Bug 修复 | **Bug 标准流程** |
 | “创建/新建/增加 智能体/agent/skill/技能/command/命令” | AI 能力变更 | 加载 `capability-bootstrap` skill → 引导完成后走功能标准流程 |
 | “增加/实现/改动/优化/新功能/重构” | 功能需求 | **功能标准流程** |
+| “评审/看看这份 ADR/规范/排期/设计文档” 或 “这份文档有没有问题” | 文档评审 | **加载 `doc-reviewer` skill**，先深潜（架构总览 + grep migrations + codegraph）后评审。结论将驱动后续 `/opsx-propose` |
 | 描述模糊，无法判断 | 先澄清 | 澄清后再判定 |
 
 **关键原则**：

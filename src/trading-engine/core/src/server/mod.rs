@@ -341,6 +341,7 @@ impl TradingEngine for TradingEngineService {
             inst_id: o.inst_id.clone(),
             order_id: o.order_id.clone(),
             side: o.side.clone(),
+            pos_side: o.pos_side.clone(),
             order_type: o.order_type.clone(),
             sz: o.sz.to_string(),
             fill_sz: o.fill_sz.to_string(),
@@ -349,6 +350,8 @@ impl TradingEngine for TradingEngineService {
             c_time: o.c_time,
             u_time: o.u_time,
             pnl: o.pnl.to_string(),
+            fill_fee: o.fill_fee.to_string(),
+            fill_fee_ccy: o.fill_fee_ccy.clone(),
         }).collect();
 
         Ok(tonic::Response::new(OrdersHistoryReply { orders: proto_orders }))

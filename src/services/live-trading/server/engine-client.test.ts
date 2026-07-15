@@ -66,4 +66,53 @@ describe('fromSnake()', () => {
       createdAt: 1000,
     })
   })
+
+  it('converts OrderHistoryInfo with posSide', () => {
+    const input = {
+      inst_id: 'BTC-USDT-SWAP',
+      order_id: 'ord-001',
+      side: 'buy',
+      pos_side: 'long',
+      order_type: 'market',
+      sz: '0.2',
+      fill_sz: '0.1',
+      avg_px: '50000',
+      state: 'filled',
+      c_time: 1700000000000,
+      u_time: 1700000100000,
+      pnl: '0',
+      fill_fee: '-0.05',
+      fill_fee_ccy: 'USDT',
+    }
+    const result = fromSnake<Record<string, unknown>>(input)
+    expect(result).toEqual({
+      instId: 'BTC-USDT-SWAP',
+      orderId: 'ord-001',
+      side: 'buy',
+      posSide: 'long',
+      orderType: 'market',
+      sz: '0.2',
+      fillSz: '0.1',
+      avgPx: '50000',
+      state: 'filled',
+      cTime: 1700000000000,
+      uTime: 1700000100000,
+      pnl: '0',
+      fillFee: '-0.05',
+      fillFeeCcy: 'USDT',
+    })
+  })
+
+  it('handles nested orders array from proto response (shallow conversion)', () => {
+    const input = {
+      orders: [
+        { inst_id: 'BTC-USDT-SWAP', order_id: 'o1', side: 'buy', pos_side: 'long', fill_fee: '-0.05', fill_fee_ccy: 'USDT' },
+      ],
+    }
+    const result = fromSnake<{ orders: Record<string, unknown>[] }>(input)
+    expect(result.orders).toHaveLength(1)
+    // fromSnake 仅转换顶层 key, 嵌套对象保持原样
+    expect((result.orders[0] as Record<string, unknown>).pos_side).toBe('long')
+    expect((result.orders[0] as Record<string, unknown>).fill_fee).toBe('-0.05')
+  })
 })

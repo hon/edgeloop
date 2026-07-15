@@ -325,3 +325,232 @@ async fn test_capabilities() {
     assert!(caps.supports_cancel);
     assert!(!caps.supports_websocket_update);
 }
+
+// ============================================================================
+// get_fills 测试（含 posSide）
+// ============================================================================
+
+#[tokio::test]
+async fn test_get_fills_with_pos_side() {
+    let mock_server = MockServer::start().await;
+
+    Mock::given(method("GET"))
+        .and(path("/api/v5/trade/fills"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "code": "0",
+            "msg": "",
+            "data": [
+                {
+                    "instId": "BTC-USDT-SWAP",
+                    "tradeId": "trad-001",
+                    "ordId": "ord-001",
+                    "side": "buy",
+                    "fillPx": "50000.0",
+                    "fillSz": "0.1",
+                    "fillTime": "1700000000000",
+                    "fee": "-0.05",
+                    "feeCcy": "USDT",
+                    "pnl": "0",
+                    "posSide": "long"
+                }
+            ]
+        })))
+        .mount(&mock_server)
+        .await;
+
+    let broker = OkxBroker::new(test_config(&mock_server.uri()));
+    let result = broker.get_fills("SWAP", 0, 0, 10).await;
+    assert!(result.is_ok(), "get_fills should succeed: {:?}", result);
+    let fills = result.unwrap();
+    assert_eq!(fills.len(), 1);
+    assert_eq!(fills[0].pos_side, "long");
+    assert_eq!(fills[0].side, "buy");
+    assert_eq!(fills[0].fee.to_string(), "-0.05");
+    assert_eq!(fills[0].fee_ccy, "USDT");
+}
+
+#[tokio::test]
+async fn test_get_fills_empty_response() {
+    let mock_server = MockServer::start().await;
+
+    Mock::given(method("GET"))
+        .and(path("/api/v5/trade/fills"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "code": "0",
+            "msg": "",
+            "data": []
+        })))
+        .mount(&mock_server)
+        .await;
+
+    let broker = OkxBroker::new(test_config(&mock_server.uri()));
+    let result = broker.get_fills("SWAP", 0, 0, 10).await;
+    assert!(result.is_ok(), "get_fills should succeed: {:?}", result);
+    assert_eq!(result.unwrap().len(), 0);
+}
+
+// ============================================================================
+// get_orders_history 测试（含 posSide + fillFee）
+// ============================================================================
+
+#[tokio::test]
+async fn test_get_orders_history_with_pos_side_and_fee() {
+    let mock_server = MockServer::start().await;
+
+    Mock::given(method("GET"))
+        .and(path("/api/v5/trade/orders-history"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "code": "0",
+            "msg": "",
+            "data": [
+                {
+                    "instId": "BTC-USDT-SWAP",
+                    "ordId": "ord-001",
+                    "side": "buy",
+                    "posSide": "long",
+                    "ordType": "market",
+                    "sz": "0.2",
+                    "fillSz": "0.1",
+                    "avgPx": "50000.0",
+                    "state": "filled",
+                    "cTime": "1700000000000",
+                    "uTime": "1700000100000",
+                    "pnl": "0",
+                    "fee": "-0.05",
+                    "feeCcy": "USDT"
+                }
+            ]
+        })))
+        .mount(&mock_server)
+        .await;
+
+    let broker = OkxBroker::new(test_config(&mock_server.uri()));
+    let result = broker.get_orders_history("SWAP", "", 0, 0, 10).await;
+    assert!(result.is_ok(), "get_orders_history should succeed: {:?}", result);
+    let orders = result.unwrap();
+    assert_eq!(orders.len(), 1);
+
+    let o = &orders[0];
+    assert_eq!(o.inst_id, "BTC-USDT-SWAP");
+    assert_eq!(o.order_id, "ord-001");
+    assert_eq!(o.side, "buy");
+    assert_eq!(o.pos_side, "long");
+    assert_eq!(o.state, "filled");
+    assert_eq!(o.fill_fee.to_string(), "-0.05");
+    assert_eq!(o.fill_fee_ccy, "USDT");
+    assert_eq!(o.c_time, 1700000000000);
+}
+
+#[tokio::test]
+async fn test_get_orders_history_multiple_orders_with_mixed_pos_side() {
+    let mock_server = MockServer::start().await;
+
+    Mock::given(method("GET"))
+        .and(path("/api/v5/trade/orders-history"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "code": "0",
+            "msg": "",
+            "data": [
+                {
+                    "instId": "BTC-USDT-SWAP",
+                    "ordId": "ord-open-long",
+                    "side": "buy",
+                    "posSide": "long",
+                    "ordType": "market",
+                    "sz": "0.2",
+                    "avgPx": "50000.0",
+                    "state": "filled",
+                    "fee": "-0.05",
+                    "feeCcy": "USDT",
+                    "pnl": "0"
+                },
+                {
+                    "instId": "BTC-USDT-SWAP",
+                    "ordId": "ord-close-long",
+                    "side": "sell",
+                    "posSide": "long",
+                    "ordType": "market",
+                    "sz": "0.1",
+                    "avgPx": "51000.0",
+                    "state": "filled",
+                    "fee": "-0.03",
+                    "feeCcy": "USDT",
+                    "pnl": "100"
+                },
+                {
+                    "instId": "ETH-USDT-SWAP",
+                    "ordId": "ord-open-short",
+                    "side": "sell",
+                    "posSide": "short",
+                    "ordType": "market",
+                    "sz": "1.0",
+                    "avgPx": "3000.0",
+                    "state": "filled",
+                    "fee": "-0.5",
+                    "feeCcy": "ETH",
+                    "pnl": "0"
+                }
+            ]
+        })))
+        .mount(&mock_server)
+        .await;
+
+    let broker = OkxBroker::new(test_config(&mock_server.uri()));
+    let result = broker.get_orders_history("SWAP", "", 0, 0, 10).await;
+    assert!(result.is_ok(), "get_orders_history should succeed: {:?}", result);
+    let orders = result.unwrap();
+    assert_eq!(orders.len(), 3);
+
+    // 开多
+    assert_eq!(orders[0].side, "buy");
+    assert_eq!(orders[0].pos_side, "long");
+    assert_eq!(orders[0].fill_fee.to_string(), "-0.05");
+
+    // 平多
+    assert_eq!(orders[1].side, "sell");
+    assert_eq!(orders[1].pos_side, "long");
+    assert_eq!(orders[1].pnl.to_string(), "100");
+
+    // 开空
+    assert_eq!(orders[2].side, "sell");
+    assert_eq!(orders[2].pos_side, "short");
+    assert_eq!(orders[2].fill_fee_ccy, "ETH");
+}
+
+#[tokio::test]
+async fn test_get_orders_history_fills_field_absent() {
+    // 验证 fee/feeCcy 缺失时解析不崩溃，返回默认值
+    let mock_server = MockServer::start().await;
+
+    Mock::given(method("GET"))
+        .and(path("/api/v5/trade/orders-history"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "code": "0",
+            "msg": "",
+            "data": [
+                {
+                    "instId": "BTC-USDT-SWAP",
+                    "ordId": "ord-001",
+                    "side": "buy",
+                    "posSide": "long",
+                    "ordType": "market",
+                    "sz": "0.2",
+                    "fillSz": "0.1",
+                    "avgPx": "50000.0",
+                    "state": "filled",
+                    "cTime": "1700000000000",
+                    "uTime": "1700000100000"
+                }
+            ]
+        })))
+        .mount(&mock_server)
+        .await;
+
+    let broker = OkxBroker::new(test_config(&mock_server.uri()));
+    let result = broker.get_orders_history("SWAP", "", 0, 0, 10).await;
+    assert!(result.is_ok(), "should not crash when fee is absent");
+    let orders = result.unwrap();
+    assert_eq!(orders[0].fill_fee.to_string(), "0");
+    assert_eq!(orders[0].fill_fee_ccy, "");
+    assert_eq!(orders[0].pos_side, "long");
+}

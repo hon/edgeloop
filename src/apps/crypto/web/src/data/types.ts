@@ -18,8 +18,8 @@ export interface TradeRecord {
   symbol: string
   /** 品种名称 */
   name: string
-  /** 方向：long=做多，short=做空 */
-  side: TradeSide
+  /** 方向：long=做多，short=做空；历史页为中文操作标签如"买入开多" */
+  side: string
   /** 成交价格 */
   price: number
   /** 数量 */
@@ -30,8 +30,10 @@ export interface TradeRecord {
   fee: number
   /** 盈亏（已实现盈亏；0 表示未平仓） */
   pnl: number
-  /** 持仓状态 */
-  status: TradeStatus
+  /** 订单状态 */
+  status: string
+  /** 平台订单 ID（历史页使用） */
+  orderId?: string
   /** 允许索引访问（grid-engine TableView 需要 Record<string, unknown>） */
   [key: string]: unknown
 }

@@ -45,8 +45,19 @@ export const SYMBOL_MAP: Record<string, string> = {
 
 /**
  * 将 OKX instId 转换为可读名称。
- * 未知品种回退显示 instId 本身。
+ * 已知品种查表返回（如 "BTC/USDT 永续"），
+ * 未知品种自动推导：移除 -SWAP 后缀，将 BASE-QUOTE 格式转为 BASE/QUOTE。
+ *
+ * @example
+ * getSymbolName('BTC-USDT-SWAP') // => "BTC/USDT 永续"
+ * getSymbolName('PUMP-USDT-SWAP') // => "PUMP/USDT"
+ * getSymbolName('UNKNOWN-FORMAT') // => "UNKNOWN-FORMAT"
  */
 export function getSymbolName(instId: string): string {
-  return SYMBOL_MAP[instId] ?? instId
+  if (SYMBOL_MAP[instId]) return SYMBOL_MAP[instId]
+  // ponytail: 简单格式推导，后续需要时从 OKX instruments API 全量同步
+  const base = instId.replace(/-SWAP$/, '')
+  const parts = base.split('-')
+  if (parts.length === 2) return parts.join('/')
+  return instId
 }

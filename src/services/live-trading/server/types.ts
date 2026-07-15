@@ -152,6 +152,7 @@ export interface OrderHistoryInfo {
   instId: string
   orderId: string
   side: string
+  posSide: string
   orderType: string
   sz: string
   fillSz: string
@@ -160,6 +161,8 @@ export interface OrderHistoryInfo {
   cTime: number
   uTime: number
   pnl: string
+  fillFee: string
+  fillFeeCcy: string
 }
 
 export interface OrdersHistoryReply {

@@ -199,14 +199,17 @@ message OrderHistoryInfo {
     string inst_id = 1;
     string order_id = 2;
     string side = 3;
-    string order_type = 4;
-    string sz = 5;
-    string fill_sz = 6;
-    string avg_px = 7;
-    string state = 8;
-    int64 c_time = 9;
-    int64 u_time = 10;
-    string pnl = 11;
+    string pos_side = 4;
+    string order_type = 5;
+    string sz = 6;
+    string fill_sz = 7;
+    string avg_px = 8;
+    string state = 9;
+    int64 c_time = 10;
+    int64 u_time = 11;
+    string pnl = 12;
+    string fill_fee = 13;
+    string fill_fee_ccy = 14;
 }
 
 message OrdersHistoryReply {

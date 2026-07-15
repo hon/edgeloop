@@ -176,25 +176,34 @@ impl OkxBroker {
     }
 
     /// 将 OKX 订单状态映射为标准 OrderStatus。
-    fn map_order_state(okx_state: &str, okx_code: &str) -> OrderStatus {
+    ///
+    /// 每个交易所 Adapter 负责此类映射。原始状态值（如 "mmp_canceled"）
+    /// 由 get_fills / get_orders_history 保存在 FillInfo / OrderHistoryInfo 的 state 字段中，
+    /// 查询 API 时可通过原始值追溯。
+    ///
+    /// OKX 状态参考: https://www.okx.com/docs-v5/en/#rest-api-trade-get-order-details
+    fn map_order_state(okx_state: &str, exchange_order_id: &str) -> OrderStatus {
         match okx_state {
+            // 非终态
             "live" => OrderStatus::Submitted {
-                exchange_order_id: okx_code.to_string(),
+                exchange_order_id: exchange_order_id.to_string(),
             },
             "partially_filled" => OrderStatus::PartialFill {
                 filled_qty: rust_decimal::Decimal::ZERO,
                 remaining_qty: rust_decimal::Decimal::ZERO,
             },
+            // 终态
             "filled" => OrderStatus::Filled {
                 filled_qty: rust_decimal::Decimal::ZERO,
                 avg_price: rust_decimal::Decimal::ZERO,
             },
-            "canceled" => OrderStatus::Cancelled,
-            "failed" => OrderStatus::Rejected {
-                reason: "OKX order failed".to_string(),
-                exchange_code: Some(okx_state.to_string()),
-            },
-            _ => OrderStatus::Pending,
+            "canceled" | "mmp_canceled" => OrderStatus::Cancelled,
+            // ponytail: OKX 没有独立的 REJECTED 状态——下单被拒由 create_order 接口直接返回错误码，
+            //           不会生成订单记录。此分支仅为防御性兜底。
+            _ => {
+                tracing::warn!(raw_state = %okx_state, "unknown OKX order state, mapping to Pending");
+                OrderStatus::Pending
+            }
         }
     }
 
@@ -266,6 +275,7 @@ impl OkxBroker {
                     inst_id: o.get("instId").and_then(|v| v.as_str()).unwrap_or("").to_string(),
                     order_id: o.get("ordId").and_then(|v| v.as_str()).unwrap_or("").to_string(),
                     side: o.get("side").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    pos_side: o.get("posSide").and_then(|v| v.as_str()).unwrap_or("").to_string(),
                     order_type: o.get("ordType").and_then(|v| v.as_str()).unwrap_or("").to_string(),
                     sz: parse_decimal_opt(o.get("sz").and_then(|v| v.as_str())),
                     fill_sz: parse_decimal_opt(o.get("fillSz").and_then(|v| v.as_str())),
@@ -274,6 +284,8 @@ impl OkxBroker {
                     c_time: o.get("cTime").and_then(|v| v.as_str()).and_then(|s| s.parse().ok()).unwrap_or(0),
                     u_time: o.get("uTime").and_then(|v| v.as_str()).and_then(|s| s.parse().ok()).unwrap_or(0),
                     pnl: parse_decimal_opt(o.get("pnl").and_then(|v| v.as_str())),
+                    fill_fee: parse_decimal_opt(o.get("fee").and_then(|v| v.as_str())),
+                    fill_fee_ccy: o.get("feeCcy").and_then(|v| v.as_str()).unwrap_or("").to_string(),
                 });
             }
         }

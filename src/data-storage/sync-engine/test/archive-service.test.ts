@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { parseInstrument, ArchiveService } from '../src/archive/archive-service'
 import type { Writer } from '../src/sink/writer'
 import type { TradingEngineArchiveClient } from '../src/archive/engine-client'
-import type { FillInfo } from '../src/archive/types'
+import type { FillInfo, OrderHistoryInfo } from '../src/archive/types'
 
 /** 构造一个假的 postgres.js Sql 实例，记录调用并回放预设结果 */
 function fakeSql(
@@ -288,5 +288,195 @@ describe('ArchiveService.syncFills', () => {
     const written = await svc.syncFills(makeClient([]))
     expect(written).toBe(0)
     expect(mem.fills.size).toBe(0)
+  })
+})
+
+describe('ArchiveService.syncOrders', () => {
+  /** 内存版 fake Sql，支持 trade_orders 的 DO UPDATE 幂等语义 */
+  function inMemoryOrdersSql() {
+    const instruments = new Map<string, string>()
+    // `${instrument_id}:${order_id}` → 当前行（含 state），用于验证 DO UPDATE
+    const orders = new Map<string, Record<string, unknown>>()
+    const calls: { sql: string; values: unknown[] }[] = []
+
+    const tag = (strings: TemplateStringsArray, ...values: unknown[]) => {
+      const sql = strings.join('?').replace(/\s+/g, ' ').trim()
+      calls.push({ sql, values })
+      let result: unknown[]
+      if (sql.includes('SELECT id FROM instruments')) {
+        const symbol = values[1] as string
+        const id = instruments.get(symbol)
+        result = id ? [{ id }] : []
+      } else if (sql.includes('INSERT INTO instruments')) {
+        const symbol = values[1] as string
+        const id = `inst-${symbol}`
+        if (!instruments.has(symbol)) instruments.set(symbol, id)
+        result = [{ id }]
+      } else if (sql.includes('INSERT INTO trade_orders')) {
+        const rows = (Array.isArray(strings) && !('raw' in strings)
+          ? strings
+          : values[0]) as Array<Record<string, unknown>>
+        let touched = 0
+        for (const r of rows) {
+          const key = `${r.instrument_id}:${r.order_id}`
+          const existing = orders.get(key)
+          if (!existing) {
+            orders.set(key, { ...r })
+            touched++
+          } else {
+            // DO UPDATE：以 EXCLUDED 值覆盖可变列，保持幂等更新语义
+            orders.set(key, { ...existing, ...r, instrument_id: existing.instrument_id, order_id: existing.order_id })
+            // 状态变化视为一次有效更新（touched 计入，使 count 语义与 PG 一致）
+            if (existing.state !== r.state) touched++
+          }
+        }
+        result = []
+        ;(result as unknown as { count: number }).count = touched
+      } else {
+        result = []
+      }
+      return Promise.resolve(result)
+    }
+
+    const sqlProxy = Object.assign(
+      (strings: TemplateStringsArray, ...values: unknown[]) => {
+        if (Array.isArray(strings) && typeof (strings as unknown[])[0] === 'object') {
+          return strings
+        }
+        return tag(strings, ...values)
+      },
+      { json: (v: unknown) => v },
+    )
+    return { tag: sqlProxy as never, calls, instruments, orders }
+  }
+
+  function makeClient(orders: OrderHistoryInfo[]): TradingEngineArchiveClient {
+    return {
+      getOrdersHistory: vi.fn(async () => orders),
+      close: vi.fn(),
+    } as unknown as TradingEngineArchiveClient
+  }
+
+  const sampleOrders: OrderHistoryInfo[] = [
+    {
+      instId: 'PUMP-USDT-SWAP',
+      orderId: 'O1',
+      side: 'buy',
+      posSide: 'long',
+      orderType: 'limit',
+      sz: '100',
+      px: '1.5',
+      fillSz: '50',
+      avgPx: '1.49',
+      state: 'live',
+      category: 'normal',
+      cTime: 1_700_000_000_000,
+      uTime: 1_700_000_050_000,
+      pnl: '0',
+      fillFee: '0.01',
+      fillFeeCcy: 'USDT',
+      lever: '10',
+      exchange: 'OKX',
+    },
+    {
+      instId: 'BTC-USDT-SWAP',
+      orderId: 'O2',
+      side: 'sell',
+      posSide: 'short',
+      orderType: 'market',
+      sz: '0.1',
+      px: '',
+      fillSz: '0.1',
+      avgPx: '60000',
+      state: 'filled',
+      category: 'normal',
+      cTime: 1_700_000_100_000,
+      uTime: 1_700_000_150_000,
+      pnl: '12.3',
+      fillFee: '0.5',
+      fillFeeCcy: 'USDT',
+      lever: '5',
+      exchange: 'OKX',
+    },
+  ]
+
+  it('正常同步：拉取 → 解析标的 → 写入 trade_orders', async () => {
+    const mem = inMemoryOrdersSql()
+    const svc = new ArchiveService(makeWriter(mem.tag))
+    const written = await svc.syncOrders(makeClient(sampleOrders), 1_700_000_200_000)
+
+    expect(written).toBe(2)
+    expect(mem.orders.size).toBe(2)
+    // instruments 自动 upsert
+    expect(mem.instruments.size).toBe(2)
+    // 验证时间窗口：begin = now - 30天
+    const client = makeClient(sampleOrders)
+    await svc.syncOrders(client, 1_700_000_200_000)
+    const arg = (client.getOrdersHistory as ReturnType<typeof vi.fn>).mock.calls[0]![0] as { begin: number }
+    expect(arg.begin).toBe(1_700_000_200_000 - 30 * 24 * 60 * 60 * 1000)
+  })
+
+  it('幂等更新：同订单状态变化仅 1 行，state 被更新', async () => {
+    const mem = inMemoryOrdersSql()
+    const svc = new ArchiveService(makeWriter(mem.tag))
+    const first = await svc.syncOrders(makeClient(sampleOrders))
+    expect(first).toBe(2)
+
+    // 第二次同步：O1 状态从 live 变为 filled
+    const updated = sampleOrders.map((o) =>
+      o.orderId === 'O1' ? { ...o, state: 'filled', fillSz: '100', avgPx: '1.5' } : o,
+    )
+    await svc.syncOrders(makeClient(updated))
+    expect(mem.orders.size).toBe(2) // 仍只有 2 行，无重复
+    const o1 = [...mem.orders.values()].find((r) => r.order_id === 'O1')!
+    expect(o1.state).toBe('filled') // DO UPDATE 生效
+    expect(o1.fill_sz).toBe('100')
+  })
+
+  it('字段映射：c_time/u_time 为 Date、lever 转 INTEGER、原始值存 raw_json', async () => {
+    const mem = inMemoryOrdersSql()
+    const svc = new ArchiveService(makeWriter(mem.tag))
+    await svc.syncOrders(makeClient(sampleOrders))
+
+    const insertCall = mem.calls.find((c) => c.sql.includes('INSERT INTO trade_orders'))!
+    const rows = insertCall.values[0] as Array<Record<string, unknown>>
+    const pump = rows.find((r) => r.order_id === 'O1')!
+    expect(pump.c_time).toBeInstanceOf(Date)
+    expect((pump.c_time as Date).getTime()).toBe(1_700_000_000_000)
+    expect(pump.u_time).toBeInstanceOf(Date)
+    expect(pump.lever).toBe(10) // '10' → 10
+    expect(pump.raw_json).toMatchObject({ instId: 'PUMP-USDT-SWAP', orderId: 'O1' })
+    // 可空字段：px 空字符串 → null
+    const btc = rows.find((r) => r.order_id === 'O2')!
+    expect(btc.px).toBeNull()
+  })
+
+  it('lever 非数字兜底为 null', async () => {
+    const mem = inMemoryOrdersSql()
+    const svc = new ArchiveService(makeWriter(mem.tag))
+    const orders: OrderHistoryInfo[] = [{ ...sampleOrders[0], orderId: 'O9', lever: 'abc' }]
+    await svc.syncOrders(makeClient(orders))
+    const row = [...mem.orders.values()][0]!
+    expect(row.lever).toBeNull()
+  })
+
+  it('不同标的同名 order_id 不冲突，各写 1 行', async () => {
+    const mem = inMemoryOrdersSql()
+    const svc = new ArchiveService(makeWriter(mem.tag))
+    const orders: OrderHistoryInfo[] = [
+      { ...sampleOrders[0], instId: 'AAA-USDT-SWAP', orderId: 'SAME' },
+      { ...sampleOrders[0], instId: 'BBB-USDT-SWAP', orderId: 'SAME' },
+    ]
+    const written = await svc.syncOrders(makeClient(orders))
+    expect(written).toBe(2)
+    expect(mem.orders.size).toBe(2)
+  })
+
+  it('空响应返回 0，不写库', async () => {
+    const mem = inMemoryOrdersSql()
+    const svc = new ArchiveService(makeWriter(mem.tag))
+    const written = await svc.syncOrders(makeClient([]))
+    expect(written).toBe(0)
+    expect(mem.orders.size).toBe(0)
   })
 })

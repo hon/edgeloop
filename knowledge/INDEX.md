@@ -182,6 +182,9 @@ Scanner 获取标的列表：
 - `data-storage--sync-engine--*` — 同步引擎设计
 - `data-storage--sync-engine--db-driven-sync` — DB 驱动的同步状态（增量进度真相源从 `sync.state.json` 迁移到 PG，2026-06-23 归档）
 - `data-storage--sync-engine--trade-archive-schema` — 交易归档表 DDL（trade_fills / trade_orders / trade_position_snapshots，ADR-005 + lesson-035 FK 约束）
+- `data-storage--sync-engine--trade-archive-fills` — `ArchiveService.syncFills` 成交同步到 `trade_fills`（DO NOTHING 幂等）
+- `data-storage--sync-engine--trade-archive-orders` — `ArchiveService.syncOrders` 历史订单同步到 `trade_orders`（DO UPDATE 幂等更新状态）
+- `data-storage--sync-engine--trade-archive-sync` — archive 模块自有 gRPC 客户端 + `resolveInstrumentId` / `parseInstrument` 基础能力
 - `data-storage--market-exchange` — 交易所/交易时段/交易日历元信息表结构
 - `global/sync-engine-resilience.md` — 同步引擎容错设计
 - `global/data-pipeline-restructure.md` — 数据管道重构

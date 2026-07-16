@@ -356,6 +356,8 @@ export const MOCK_CHECKS: PretradeCheck[] = [
   {
     id: 'chk-5',
     template_id: 'tmpl-2',
+    template_name: 'ETH 网格交易检查',
+    instrument_name: '',
     template: { name: 'ETH 网格交易检查' },
     answers: [
       { item_id: 'c1', type: 'check', label: 'API 连接正常', checked: true },

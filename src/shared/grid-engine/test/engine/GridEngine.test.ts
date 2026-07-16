@@ -9,7 +9,7 @@ interface TradeRow {
   date: number
 }
 
-const baseSchema: GridSchema<TradeRow> = {
+const baseSchema: GridSchema = {
   id: 'trade-log',
   name: 'Trade Log',
   columns: [

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LexicalComposer } from '@lexical/react/LexicalComposer'
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin'
 import { ContentEditable } from '@lexical/react/LexicalContentEditable'
@@ -13,13 +13,14 @@ import {
   TEXT_FORMAT_TRANSFORMERS,
   ELEMENT_TRANSFORMERS,
 } from '@lexical/markdown'
-import { $createHeadingNode, $isHeadingNode, HeadingNode } from '@lexical/rich-text'
+import { $createHeadingNode, $isHeadingNode, HeadingNode, type HeadingTagType } from '@lexical/rich-text'
 import { $insertList, $removeList, $isListNode, ListNode, ListItemNode } from '@lexical/list'
 import {
   $getRoot, $createParagraphNode, $createTextNode,
   $getSelection, $isRangeSelection, $isParagraphNode, $isRootOrShadowRoot, $isElementNode,
   FORMAT_TEXT_COMMAND,
   INDENT_CONTENT_COMMAND, OUTDENT_CONTENT_COMMAND, KEY_TAB_COMMAND, COMMAND_PRIORITY_EDITOR,
+  type TextFormatType,
 } from 'lexical'
 import { mergeRegister } from '@lexical/utils'
 
@@ -177,7 +178,6 @@ function EditorShell({ placeholder }: { placeholder: string }) {
           contentEditable={
             <ContentEditable
               className="outline-none h-full overflow-y-auto"
-              aria-placeholder={placeholder}
               placeholder={null}
             />
           }
@@ -220,7 +220,7 @@ function Toolbar() {
         }
 
         const formats = new Set<string>()
-        for (const f of ['bold', 'italic', 'underline', 'strikethrough']) {
+        for (const f of ['bold', 'italic', 'underline', 'strikethrough'] as TextFormatType[]) {
           if (sel.hasFormat(f)) formats.add(f)
         }
         setActiveFormats(formats)
@@ -268,7 +268,7 @@ function FormatButton({ tag, label, isActive }: { tag: string; label: string; is
   const [editor] = useLexicalComposerContext()
 
   const handleClick = () => {
-    editor.dispatchCommand(FORMAT_TEXT_COMMAND, tag)
+    editor.dispatchCommand(FORMAT_TEXT_COMMAND, tag as TextFormatType)
   }
 
   return (
@@ -311,10 +311,10 @@ function BlockButton({ tag, label, isActive }: { tag: string; label: string; isA
           block.replace(p)
           p.select(0, 0)
         } else if ($isHeadingNode(block)) {
-          block.setTag(tag)
+          block.setTag(tag as HeadingTagType)
           block.select(0, 0)
         } else if ($isParagraphNode(block) || block.isEmpty()) {
-          const heading = $createHeadingNode(tag)
+          const heading = $createHeadingNode(tag as HeadingTagType)
           const children = block.getChildren()
           for (const child of children) heading.append(child)
           block.replace(heading)

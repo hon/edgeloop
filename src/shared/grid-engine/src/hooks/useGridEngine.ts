@@ -58,7 +58,7 @@ export interface UseGridEngineResult<TData extends Record<string, unknown>> {
  * ```
  */
 export function useGridEngine<TData extends Record<string, unknown>>(
-  schema: GridSchema<TData>,
+  schema: GridSchema,
   options: GridEngineOptions<TData>,
 ): UseGridEngineResult<TData> {
   // ponytail: options 引用频繁变化但 dataFetcher 通常稳定，用 ref 避免不必要的 engine 重建

@@ -7,7 +7,7 @@
  * @see {@link ../types.ts} ViewSchema, SortRule, FilterRule
  */
 
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 import type { GridEngine, SortRule, FilterRule, ViewSchema } from '../types'
 
 /**

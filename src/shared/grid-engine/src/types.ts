@@ -187,10 +187,8 @@ export interface GroupRule {
  * 一个 Grid = 一个业务实体（如 Trade Log）。
  * 业务代码通过声明 GridSchema 来定义 Grid 的结构和行为，
  * 不直接接触 TanStack 或任何 UI 引擎细节。
- *
- * @typeParam TData - 行数据类型，默认为 `Record<string, unknown>`
  */
-export interface GridSchema<TData = Record<string, unknown>> {
+export interface GridSchema {
   /** 网格唯一标识，如 'trade-log'、'checklist' */
   id: string
   /** 网格显示名称 */

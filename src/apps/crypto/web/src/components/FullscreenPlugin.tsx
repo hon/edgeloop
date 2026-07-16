@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 
 export type FullscreenMode = 'page' | 'browser'
 
@@ -33,7 +32,6 @@ export function FullscreenPlugin({
   children: ReactNode
   mode?: FullscreenMode
 }) {
-  const [editor] = useLexicalComposerContext()
   const [isFullscreen, setIsFullscreen] = useState(false)
   const containerRef = useRef<HTMLElement | null>(null)
 

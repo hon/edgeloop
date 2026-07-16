@@ -32,6 +32,7 @@
     "vitest": "^4.0.0"
   },
   "dependencies": {
+    "@hon/edgeloop-types": "workspace:*",
     "date-fns": "^4.4.0",
     "react-day-picker": "^10.0.1"
   }

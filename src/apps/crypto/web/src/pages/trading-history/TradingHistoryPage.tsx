@@ -136,7 +136,7 @@ const columns: ColumnSchema[] = [
     description: '交易所订单 ID' },
 ]
 
-const schema: GridSchema<TradeRecord> = {
+const schema: GridSchema = {
   id: 'trading-history',
   name: '历史交易记录',
   columns,

@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-07-16（新增 lesson-035：归档/记录类表应外键引用已存在的真相源表；lesson-036：迁移执行机制应扫描目录而非硬编码单文件；lesson-037：vitest mock postgres.js 双形态调用 + thenable 挂起陷阱）
+> 最后更新: 2026-07-16（新增 lesson-038：归档路由响应结构对齐 + 降级状态复位；INDEX.md 同步更新）
 
 ## 经验索引
 
@@ -45,6 +45,7 @@
 | 035 | [归档/记录类表应外键引用已存在的真相源表](./lesson-035-archive-fk-canonical-instruments.md) | canonical-truth-source-fk | 写新表前先 grep migrations 确认实体是否已有规范表，有则 FK 引用而非存原生字符串 | data-pipeline |
 | 036 | [迁移执行机制应扫描目录而非硬编码单文件](./lesson-036-migration-mechanism-scans-directory.md) | migration-mechanism-scans-directory | 迁移/批量执行机制不要硬编码单文件或文件清单，改为扫描目录 + NNN- 零填充前缀排序，新增文件自动纳入 | data-pipeline |
 | 037 | [vitest mock postgres.js 双形态调用 + thenable 挂起](./lesson-037-postgres-js-mock-vitest.md) | postgres-js-mock-in-vitest | mock 必须区分 `sql(rows,...cols)` 函数式调用与模板标签；结果对象绝不能挂 `.then`（会被 await 永久挂起） | data-pipeline |
+| 038 | [归档路由响应结构须与实时路由对齐，降级状态须在使用处复位](./lesson-038-archive-fallback-response-alignment.md) | archive-fallback-pattern | 归档路由响应 shape 须与实时路由一致否则两套映射函数维护成本高；降级到实时 API 后 syncing 状态必须显式复位否则指示器永久滞留 | data-pipeline / trading-engine |
 
 
 ## 添加规则

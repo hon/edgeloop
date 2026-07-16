@@ -182,7 +182,7 @@ edgeloop/
 │   ├── services/                         # 共享后端服务（市场无关，被所有市场共用）
 │   │   ├── scanner/               ✅ 多市场扫描后端服务（重型，独立进程保留）
 │   │   ├── trading/               ✅ 聚合服务（已收纳 strategies，未来扩展 trade-journal、premarket-scoring 等轻量路由）
-│   │   └── live-trading/          ✅ 实盘交易执行（Phase 2.4 已完成，TS Fastify + gRPC → Rust trading-engine）
+│   │   └── live-trading/          ✅ 实盘交易执行（Phase 2.4 TS Fastify + gRPC → Rust trading-engine；Phase 3 新增 /api/archive/* 归档读取路由，前端读本地 PG 降级实时 API）
 │   │
 │   ├── ai-orchestrator/           ✅ Phase 2 已完成（Fastify + JWT + 数据源注册 + sync 管理）
 │   │   ├── server/                 ✅ Fastify 服务（port 4000、JWT auth、Scanner 代理、sync CRUD、市场查询）

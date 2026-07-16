@@ -26,7 +26,7 @@
 
 | 变更 | 日期 | 为什么重要 |
 |------|------|-----------|
-| [`2026-06-10-sync-pagination`](../../openspec/changes/archive/2026-06-10-sync-pagination/) | 06-10 | 确立**数据源分页规范** |
+| [`trade-data-archive-phase3`](../../openspec/changes/trade-data-archive-phase3/) | 07-16 | 确立**前端切数据源模式**：前端优先读本地 PG 归档（`/api/archive/*` → `live-trading` 服务），冷启动/归档不可用时降级实时 API + 展示「同步中」状态。完成 ADR-005 Phase 3。live-trading 服务新增 PG 归档代理职责 |
 | [`2026-06-12-data-pipeline-restructure`](../../openspec/changes/archive/2026-06-12-data-pipeline-restructure/) | 06-12 | **数据管道重构** |
 | [`2026-06-12-sync-engine-resilience`](../../openspec/changes/archive/2026-06-12-sync-engine-resilience/) | 06-12 | 确立**同步引擎容错设计** |
 | [`pg-migration-phase0`](../../openspec/changes/archive/2026-06-19-pg-migration-phase0/) | 06-19 | 确立**PostgreSQL+TimescaleDB 迁移基础设施**（Docker Compose、7 表 DDL、Hypertable 分区策略、数据验证框架） |

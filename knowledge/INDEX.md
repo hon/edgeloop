@@ -4,7 +4,7 @@
 >
 > 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
 >
-> 最后更新: 2026-07-10（trading-engine-rust-infra：项目首次引入 Rust，完成订单执行域基础设施）
+> 最后更新: 2026-07-16（trade-data-archive-phase3：前端读本地 PG 归档 + 降级实时 API，数据管道域新增 trade-archive-read spec，订单执行域更新 live-trading 代码入口）
 
 ---
 
@@ -167,7 +167,7 @@ Scanner 获取标的列表：
 | 路径 | 职责 | 关键入口 |
 |------|------|---------|
 | `src/trading-engine/core/` | Rust 核心交易引擎（gRPC 独立进程） | `OrderManager`、`OrderStateMachine`、`RiskChain` |
-| `src/services/live-trading/` | TS 交易编排服务（Fastify 独立进程） | `LiveTradingService`（接收策略信号，调用 gRPC） |
+| `src/services/live-trading/` | TS 交易编排服务（Fastify 独立进程，含 `/api/archive/*` 归档读取路由，前端主路径读本地 PG 降级实时 API） | `LiveTradingService`（接收策略信号，调用 gRPC）；`/api/archive/fills`、`/api/archive/orders`（读 PG trade_* 表） |
 
 > 当前 `trading-engine/core/` 已完成 Phase 2.3a-f（Rust 基础设施 + 状态机 + PaperBroker + 风控 + PG + gRPC Server + Telemetry）。`services/live-trading/` 已完成 Phase 2.4（TS Fastify + gRPC 客户端 + LiveTradingService 编排层）。后续 Phase 3 聚焦实盘 Adapter + 性能优化。 |
 
@@ -185,6 +185,7 @@ Scanner 获取标的列表：
 - `data-storage--sync-engine--trade-archive-fills` — `ArchiveService.syncFills` 成交同步到 `trade_fills`（DO NOTHING 幂等）
 - `data-storage--sync-engine--trade-archive-orders` — `ArchiveService.syncOrders` 历史订单同步到 `trade_orders`（DO UPDATE 幂等更新状态）
 - `data-storage--sync-engine--trade-archive-sync` — archive 模块自有 gRPC 客户端 + `resolveInstrumentId` / `parseInstrument` 基础能力
+- `data-storage--sync-engine--trade-archive-read` — 前端通过 `live-trading` 服务的 `/api/archive/fills` 和 `/api/archive/orders` 读本地 PG 归档，冷启动降级实时 API（ADR-005 Phase 3 已完成：归档路线 + 实时回退 + syncing 状态）
 - `data-storage--market-exchange` — 交易所/交易时段/交易日历元信息表结构
 - `global/sync-engine-resilience.md` — 同步引擎容错设计
 - `global/data-pipeline-restructure.md` — 数据管道重构
@@ -194,6 +195,8 @@ Scanner 获取标的列表：
 
 ```
 外部 API ──→ adapters ──→ PgWriter ──→ PG+TimescaleDB ──→ PgDataStore ──→ 消费者
+交易归档数据流：
+trading-engine(gRPC) ──→ sync-engine archive ──→ PG trade_* 表 ──→ live-trading /api/archive/* ──→ 前端（冷启动降级实时 API）
 ```
 
 ### 关键决策与约束
@@ -224,6 +227,7 @@ Scanner 获取标的列表：
 - [BUG-006](./bugs/pattern-index.md#bug-006状态真相源与持久化层分离导致漂移)：增量同步决策真相源（state 文件）与持久化层（PG）分离导致进度漂移，应从 DB 派生
 - [lesson-035](./lessons/lesson-index.md#lesson-035归档记录类表应外键引用已存在的真相源表)：新增归档/记录表前先 grep migrations 确认实体是否已有规范真相源表，有则 FK 引用、不存原生字符串
 - [lesson-037](./lessons/lesson-index.md#lesson-037vitest-mock-postgresjs-双形态调用-thenable-挂起)：vitest mock postgres.js 须区分 `sql(rows,...cols)` 函数式调用与模板标签两形态；结果对象绝不能挂 `.then`（会被 await 永久挂起）
+- [lesson-038](./lessons/lesson-index.md#lesson-038归档路由响应结构须与实时路由对齐降级状态须在使用处复位)：归档路由响应 shape 须与实时路由一致否则两套映射函数；降级到实时 API 后 syncing 状态必须显式复位避免指示器滞留
 - [lesson-036](./lessons/lesson-index.md#lesson-036迁移执行机制应扫描目录而非硬编码单文件)：迁移/批量执行机制不要硬编码单文件或文件清单，改为扫描目录 + NNN- 零填充前缀排序，新增文件自动纳入
 - PG 迁移四阶段计划见 [postgresql-timescaledb-migration.md](../openspec/specs/global/postgresql-timescaledb-migration.md)
 

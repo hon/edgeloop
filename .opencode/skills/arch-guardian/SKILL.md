@@ -92,6 +92,7 @@ techStacks: {
 - 模块迁移到新层级后必须清理旧依赖——即使只有一个 import 违反依赖规则也应修复，依赖规则没有"少量豁免"（from lesson-020）
 - JSON state 文件与持久化层（DB）并行作为"进度真相源"会自然漂移——状态决策应从 DB 派生，JSON 只作展示缓存。`DbWriter` 接口的 `getMaxTimestamp` 从 PG 查询真相，替换 `state.getLastTimestamp`（from lesson-021）
 - 新增一个数据源不止是写 adapter + fetcher。必须跨 6 个文件连锁注册：barrel export / orchestrator 注册 / .env 开关 / tsup 复制 Python 脚本 / 配置块 / Python NULL 字节清理。缺任何一步，admin 后台看不到该源或同步直接报错（from lesson-030）
+- 每个功能 ≠ 独立进程。在 services/ 下新建目录前必须过三问：独立扩缩容/独立部署节奏/进程级故障隔离。三问皆否时归入已有聚合服务，禁止 nanoservice 反模式（from lesson-033）
 
 ## 参考文件
 

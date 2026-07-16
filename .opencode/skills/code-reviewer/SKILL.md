@@ -142,6 +142,8 @@ openspec status → 安全扫描 → 代码审查 → 检查 task 完成度 → 
 
 详见 `references/common-miss-patterns.md`。
 
+- 追溯审查发现已经合并的代码中 Mutex::lock().unwrap() 可能导致生产环境 panic，审查链在任何阶段都不可跳过（from lesson-034）
+
 ## 参考文件
 
 以下文件包含详细内容，模型在需要时自行读取：

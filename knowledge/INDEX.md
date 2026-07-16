@@ -181,6 +181,7 @@ Scanner 获取标的列表：
 
 - `data-storage--sync-engine--*` — 同步引擎设计
 - `data-storage--sync-engine--db-driven-sync` — DB 驱动的同步状态（增量进度真相源从 `sync.state.json` 迁移到 PG，2026-06-23 归档）
+- `data-storage--sync-engine--trade-archive-schema` — 交易归档表 DDL（trade_fills / trade_orders / trade_position_snapshots，ADR-005 + lesson-035 FK 约束）
 - `data-storage--market-exchange` — 交易所/交易时段/交易日历元信息表结构
 - `global/sync-engine-resilience.md` — 同步引擎容错设计
 - `global/data-pipeline-restructure.md` — 数据管道重构
@@ -219,6 +220,7 @@ Scanner 获取标的列表：
 - [BUG-004](./bugs/pattern-index.md#bug-004调用链配置传播缺口导致修复失效)：`aggregateIntervalStatus` 的 autoSync 配置未从调用方传递，导致 BUG-002 修复失效
 - [BUG-006](./bugs/pattern-index.md#bug-006状态真相源与持久化层分离导致漂移)：增量同步决策真相源（state 文件）与持久化层（PG）分离导致进度漂移，应从 DB 派生
 - [lesson-035](./lessons/lesson-index.md#lesson-035归档记录类表应外键引用已存在的真相源表)：新增归档/记录表前先 grep migrations 确认实体是否已有规范真相源表，有则 FK 引用、不存原生字符串
+- [lesson-036](./lessons/lesson-index.md#lesson-036迁移执行机制应扫描目录而非硬编码单文件)：迁移/批量执行机制不要硬编码单文件或文件清单，改为扫描目录 + NNN- 零填充前缀排序，新增文件自动纳入
 - PG 迁移四阶段计划见 [postgresql-timescaledb-migration.md](../openspec/specs/global/postgresql-timescaledb-migration.md)
 
 ### 代码入口
@@ -227,7 +229,7 @@ Scanner 获取标的列表：
 |------|------|---------|
 | `src/data-storage/sync-engine/` | 同步引擎 | `SyncSource` 接口、各 adapter、`DbWriter` 接口 |
 | `src/data-storage/sync-engine/src/sink/` | 写入端 | `PgWriter`（postgres.js 批量写入） |
-| `src/data-storage/sync-engine/migrations/` | PG 迁移 DDL | `001-init.sql`（7 表 + Hypertable） |
+| `src/data-storage/sync-engine/migrations/` | PG 迁移 DDL（按文件名升序执行） | `001-init.sql`（7 表 + Hypertable）、`002-instruments.sql`（标的真相源）、`003-add-trade-archive.sql`（trade_fills / trade_orders / trade_position_snapshots） |
 | `src/market-interface/data/` | 读取端 | `PgDataStore`（PG 连接池查询） |
 | `src/ai-orchestrator/server/` | 编排层 | admin 路由通过 PgWriter 管理同步，health check PG 连通性 |
 | `src/services/scanner/server/` | Scanner | 通过 orchestrator HTTP API 获取标的列表（不再直接读取 PG）|

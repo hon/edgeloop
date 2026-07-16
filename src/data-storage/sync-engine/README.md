@@ -96,7 +96,7 @@ const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
 | 方法 | 说明 |
 |------|------|
 | `constructor(connectionString)` | 传入 PG 连接串（如 `postgres://ta:ta_dev@localhost:5432/edgeloop`），内部自动连接就绪检查 |
-| `initialize()` | 执行 `migrations/001-init.sql`，含 Hypertable 分区创建 |
+| `initialize()` | 按文件名升序扫描 `migrations/` 目录并依次执行所有 `.sql`（含 Hypertable 分区创建），幂等建表 |
 | `close()` | 调用 `sql.end()` 释放连接 |
 
 ### 数据源适配器
@@ -172,7 +172,7 @@ pnpm db:reset
 pnpm db:migrate
 ```
 
-迁移 SQL 位于 `migrations/001-init.sql`，完整迁移计划见关联文档。
+迁移 SQL 位于 `migrations/` 目录，按文件名升序（`001-` → `002-` → `003-` → …）依次自动执行，`db:reset` 后全部表（含 `instruments` 真相源表）自动重建。完整迁移计划见关联文档。
 
 ## 操作注意事项
 
@@ -270,4 +270,4 @@ ls -lh data/market-data-sync/logs/
 - [数据管道重构设计](../../../openspec/specs/global/data-pipeline-restructure.md)
 - [PostgreSQL + TimescaleDB 迁移设计](../../../openspec/specs/global/postgresql-timescaledb-migration.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)
-- [迁移 SQL](../src/data-storage/sync-engine/migrations/001-init.sql)
+- [迁移 SQL 目录](../src/data-storage/sync-engine/migrations/)

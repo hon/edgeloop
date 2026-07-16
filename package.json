@@ -34,7 +34,7 @@
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && docker compose up -d postgres && pnpm db:wait",
     "db:wait": "until docker compose exec -T postgres pg_isready -U ta -d edgeloop; do echo '等待 PG 就绪...'; sleep 1; done",
-    "db:migrate": "docker compose exec -T postgres psql -U ta -d edgeloop < src/data-storage/sync-engine/migrations/001-init.sql",
+    "db:migrate": "for f in $(ls src/data-storage/sync-engine/migrations/*.sql | sort); do echo \"-- 执行迁移: $(basename \"$f\")\"; docker compose exec -T postgres psql -U ta -d edgeloop < \"$f\"; done",
     "dashboard": "npx serve . -l 4000",
     "setup-hooks": "bash scripts/git-hooks/install-hooks.sh",
     "admin:dev": "pnpm --filter @hon/edgeloop/admin dev",

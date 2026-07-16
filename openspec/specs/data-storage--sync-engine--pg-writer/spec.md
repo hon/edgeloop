@@ -24,15 +24,19 @@ PgWriter SHALL 为以下每张表实现对应的 insert 方法：`kline_crypto`�
 - **THEN** ON CONFLICT 子句覆盖对应表的 UNIQUE 约束
 
 ### Requirement: PgWriter 初始化时执行迁移
-PgWriter SHALL 在 `initialize()` 中执行 `migrations/001-init.sql`，确保表结构存在且 TimescaleDB Hypertable 已注册。
+PgWriter SHALL 在 `initialize()` 中按文件名升序扫描 `src/data-storage/sync-engine/migrations/` 目录下所有 `.sql` 文件并依次执行（含 `001-init.sql` 的 7 张表 + 5 个 Hypertable、`002-instruments.sql` 的 `instruments` 表、未来新增的 `003-*` 等），确保全部表结构与 TimescaleDB Hypertable 按依赖顺序自动生效。
 
 #### Scenario: 首次初始化建表
 - **WHEN** PG 中不存在 edgeloop 库的表
-- **THEN** `initialize()` 后 7 张表和 5 个 Hypertable 全部创建
+- **THEN** `initialize()` 后 7 张表、5 个 Hypertable、`instruments` 表及后续迁移表全部按序创建
 
 #### Scenario: 重复初始化幂等
 - **WHEN** 表已存在时再次调用 `initialize()`
-- **THEN** 不报错（IF NOT EXISTS 保证）
+- **THEN** 不报错（所有 DDL 均 IF NOT EXISTS，目录扫描幂等）
+
+#### Scenario: 002 在 reset 后能被自动重建
+- **WHEN** `db:reset` 清空数据卷后运行 `db:migrate` 或进程启动调用 `initialize()`
+- **THEN** `instruments` 表（来自 002）被自动重建，后续依赖其外键的表（如 003 的 `trade_fills`）得以成功建表
 
 ### Requirement: PgWriter 连接就绪检查
 PgWriter SHALL 在 `initialize()` 中执行 `SELECT 1` 验证 PG 连接可用，失败时重试最多 5 次。

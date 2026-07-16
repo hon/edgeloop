@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-07-16（新增 lesson-035：归档/记录类表应外键引用已存在的真相源表，而非存原生字符串）
+> 最后更新: 2026-07-16（新增 lesson-035：归档/记录类表应外键引用已存在的真相源表；lesson-036：迁移执行机制应扫描目录而非硬编码单文件）
 
 ## 经验索引
 
@@ -43,6 +43,7 @@
 | 033 | [服务粒度判定：聚合优先，拆分按需](./lesson-033-service-granularity-judgment.md) | service-granularity | 三问皆否时归入聚合服务，禁止 nanoservice 反模式 | architecture |
 | 034 | [追溯代码审查的价值：已合并代码中的 Mutex 污染风险](./lesson-034-retro-review-catches-mutex-panic.md) | review-chain-value | 合并后补跑审查仍发现 `Mutex::lock().unwrap()` panic 风险，验证审查链不可跳过 | trading-engine |
 | 035 | [归档/记录类表应外键引用已存在的真相源表](./lesson-035-archive-fk-canonical-instruments.md) | canonical-truth-source-fk | 写新表前先 grep migrations 确认实体是否已有规范表，有则 FK 引用而非存原生字符串 | data-pipeline |
+| 036 | [迁移执行机制应扫描目录而非硬编码单文件](./lesson-036-migration-mechanism-scans-directory.md) | migration-mechanism-scans-directory | 迁移/批量执行机制不要硬编码单文件或文件清单，改为扫描目录 + NNN- 零填充前缀排序，新增文件自动纳入 | data-pipeline |
 
 
 ## 添加规则

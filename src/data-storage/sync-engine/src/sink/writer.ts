@@ -126,29 +126,36 @@ export class Writer implements DbWriter {
   /**
    * 初始化表结构并验证连接可用性。
    *
-   * 1. 执行 migrations/001-init.sql（幂等建表）
+   * 1. 按文件名升序扫描 `migrations/` 目录并依次执行所有 `.sql`（幂等建表，
+   *    使 001/002/003 及未来迁移按 `NNN-` 前缀顺序自动生效，修复原硬编码单文件导致 002 失联的问题）
    * 2. 执行 SELECT 1 验证连接（最多重试 5 次）
    *
-   * @throws 5 次重试后连接仍不可用时抛出错误
+   * 任一迁移执行失败立即抛出错误（fail-fast）；已执行迁移因 `IF NOT EXISTS` 可安全重跑。
+   * 目录定位失败（tsup 产物与 tsx 源码两种形态均找不到）时仅警告并跳过，不阻塞连接就绪。
+   *
+   * @throws 迁移执行失败或 5 次重试后连接仍不可用时抛出错误
    */
   async initialize(): Promise<void> {
-    // 执行迁移 SQL — 计算当前模块所在目录
+    // 执行迁移 SQL — 按文件名升序扫描 migrations/ 目录下所有 .sql（替代硬编码单文件）
     const moduleDir = path.dirname(fileURLToPath(import.meta.url))
-    const migrationPath = path.resolve(
-      moduleDir, '..', '..', 'migrations', '001-init.sql',
-    )
-    if (fs.existsSync(migrationPath)) {
-      const sql = fs.readFileSync(migrationPath, 'utf-8')
-      await this.sql.unsafe(sql)
-    } else {
-      // 回退：可能从不同工作目录运行
-      const altPath = path.resolve(process.cwd(), 'src', 'data-storage', 'sync-engine', 'migrations', '001-init.sql')
-      if (fs.existsSync(altPath)) {
-        const sql = fs.readFileSync(altPath, 'utf-8')
+    let migrationsDir = path.resolve(moduleDir, '..', '..', 'migrations')
+    if (!fs.existsSync(migrationsDir)) {
+      // 回退：可能从不同工作目录运行（tsx 源码模式）
+      migrationsDir = path.resolve(process.cwd(), 'src', 'data-storage', 'sync-engine', 'migrations')
+    }
+
+    if (fs.existsSync(migrationsDir)) {
+      // ponytail: 默认字典序，依赖 `NNN-` 零填充命名约定（当前最大 003）。
+      // 若迁移数 ≥ 1000，需改用 localeCompare({ numeric: true })，但那会掩盖命名违规，暂不引入。
+      const files = fs.readdirSync(migrationsDir)
+        .filter((f) => f.endsWith('.sql'))
+        .sort() // 文件名升序：001- < 002- < 003- …
+      for (const file of files) {
+        const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf-8')
         await this.sql.unsafe(sql)
-      } else {
-        console.warn('[Writer] 找不到 001-init.sql，跳过自动迁移')
       }
+    } else {
+      console.warn('[Writer] 找不到 migrations 目录，跳过自动迁移')
     }
 
     // 连接就绪检查（重试）

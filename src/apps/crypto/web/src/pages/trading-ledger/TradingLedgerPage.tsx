@@ -220,6 +220,7 @@ const TradingLedgerPage = () => {
   const [rows, setRows] = useState<TradeRecord[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [syncing, setSyncing] = useState(false)
 
   const goPrev = useCallback(() => {
     if (month === 1) { setYear(y => y - 1); setMonth(12) }
@@ -235,33 +236,52 @@ const TradingLedgerPage = () => {
     triggerArchiveSync('fills') // best-effort 后台补齐成交明细（ADR-005 2D）
     setLoading(true)
     setError(null)
+    setSyncing(false)
+    const begin = new Date(y, m - 1, 1).getTime()
+    const end = new Date(y, m, 0, 23, 59, 59, 999).getTime()
+    const mapFill = (f: {
+      instId: string; side: string; fillPx: string; fillQty: string
+      fee: string; pnl: string; fillTime: number
+    }): TradeRecord => {
+      const dt = new Date(Number(f.fillTime))
+      const pad2 = (n: number) => String(n).padStart(2, '0')
+      return {
+        time: `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:${pad2(dt.getSeconds())}`,
+        date: `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`,
+        symbol: f.instId,
+        name: getSymbolName(f.instId),
+        side: f.side === 'buy' ? 'long' : 'short',
+        price: parseFloat(f.fillPx),
+        qty: parseFloat(f.fillQty),
+        amount: parseFloat(f.fillPx) * parseFloat(f.fillQty),
+        fee: Math.abs(parseFloat(f.fee)),
+        pnl: parseFloat(f.pnl),
+        status: 'closed' as const,
+      }
+    }
     try {
-      const begin = new Date(y, m - 1, 1).getTime()
-      const end = new Date(y, m, 0, 23, 59, 59, 999).getTime()
-      const res = await fetch(`/api/trade/fills?exchange=OKX&begin=${begin}&end=${end}&limit=100`)
-      if (!res.ok) throw new Error(`API error: ${res.status}`)
-      const data = await res.json() as { fills: Array<{
+      // 主路径：读本地 PG 归档（ADR-005 Phase 3）
+      const archiveRes = await fetch(`/api/archive/fills?exchange=OKX&begin=${begin}&end=${end}&limit=100`)
+      if (archiveRes.ok) {
+        const data = await archiveRes.json() as { fills: Array<{
+          instId: string; side: string; fillPx: string; fillQty: string
+          fee: string; pnl: string; fillTime: number
+        }> }
+        if (data.fills.length > 0) {
+          setRows(data.fills.map(mapFill))
+          return
+        }
+      }
+      // 冷启动降级：归档空/不可用，回退实时 API（ADR-005 Phase 3 降级）
+      setSyncing(true)
+      const liveRes = await fetch(`/api/trade/fills?exchange=OKX&begin=${begin}&end=${end}&limit=100`)
+      if (!liveRes.ok) throw new Error(`API error: ${liveRes.status}`)
+      const liveData = await liveRes.json() as { fills: Array<{
         instId: string; side: string; fillPx: string; fillQty: string
         fee: string; pnl: string; fillTime: number
       }> }
-      const mapped: TradeRecord[] = data.fills.map(f => {
-        const dt = new Date(Number(f.fillTime))
-        const pad2 = (n: number) => String(n).padStart(2, '0')
-        return {
-          time: `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:${pad2(dt.getSeconds())}`,
-          date: `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`,
-          symbol: f.instId,
-          name: getSymbolName(f.instId),
-          side: f.side === 'buy' ? 'long' : 'short',
-          price: parseFloat(f.fillPx),
-          qty: parseFloat(f.fillQty),
-          amount: parseFloat(f.fillPx) * parseFloat(f.fillQty),
-          fee: Math.abs(parseFloat(f.fee)),
-          pnl: parseFloat(f.pnl),
-          status: 'closed' as const,
-        }
-      })
-      setRows(mapped)
+      setRows(liveData.fills.map(mapFill))
+      setSyncing(false) // 降级成功，清除"同步中"提示
     } catch (err) {
       setError(err instanceof Error ? err.message : '加载失败')
       setRows([])
@@ -301,6 +321,7 @@ const TradingLedgerPage = () => {
       <header className="app-header">
         <h1>交易台账</h1>
         {loading && <span className="text-xs text-[var(--muted)] ml-3">加载中…</span>}
+        {syncing && <span className="text-xs text-[var(--brand)] ml-3">同步中…（首次加载，正在补齐本地归档）</span>}
         {error && <span className="text-xs text-[var(--accent)] ml-3">错误: {error}</span>}
       </header>
 

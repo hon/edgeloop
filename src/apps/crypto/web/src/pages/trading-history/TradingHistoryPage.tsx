@@ -176,46 +176,22 @@ export function actionLabel(side: string, posSide: string): string {
   return side === 'buy' ? '买入' : '卖出'
 }
 
-/** fills API 返回的成交明细条目 */
-interface FillRecord {
-  instId: string; tradeId: string; orderId: string; side: string
-  fillPx: string; fillQty: string; fillTime: number
-  fee: string; feeCcy: string; pnl: string; posSide: string
-}
+/** OKX 历史订单的成交数量快照（fillSz）已存于本地归档，直接采用，不再实时聚合。 */
 
-/** OKX 的 orders-history 返回的 fillSz 有时是过期快照。
- *  用 fills 聚合替代（ponytail: 仅当有 fills 数据时覆盖，否则回退）。 */
-async function fillSums(begin: number, end: number): Promise<Record<string, number>> {
-  const res = await fetch(`/api/trade/fills?exchange=OKX&begin=${begin}&end=${end}&limit=100`)
-  if (!res.ok) return {}
-  const data = await res.json() as { fills: FillRecord[] }
-  const sums: Record<string, number> = {}
-  for (const f of data.fills) {
-    sums[f.orderId] = (sums[f.orderId] || 0) + (parseFloat(f.fillQty) || 0)
-  }
-  return sums
-}
-
-async function fetchOrdersHistory(): Promise<TradeRecord[]> {
+async function fetchOrdersHistory(onSyncing?: (syncing: boolean) => void): Promise<TradeRecord[]> {
   triggerArchiveSync('orders') // best-effort 后台补齐历史订单（ADR-005 2D）
   const now = new Date()
   const begin = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
   const end = now.getTime()
-  const [ordersRes, sums] = await Promise.all([
-    fetch(`/api/trade/orders-history?exchange=OKX&begin=${begin}&end=${end}&limit=100`),
-    fillSums(begin, end),
-  ])
-  if (!ordersRes.ok) throw new Error(`API error: ${ordersRes.status}`)
-  const data = await ordersRes.json() as { orders: Array<{
+  const mapOrder = (o: {
     instId: string; side: string; posSide: string; orderId: string
     sz: string; fillSz: string; avgPx: string; state: string
     cTime: number; pnl: string; fillFee: string; fillFeeCcy: string
     px: string; category: string; lever: string; exchange: string
-  }> }
-  return data.orders.map(o => {
+  }): TradeRecord => {
     const t = fmtTime(o.cTime)
     const sz = parseFloat(o.sz) || 0
-    const qty = (sums[o.orderId] ?? 0) || (parseFloat(o.fillSz) || 0)
+    const qty = parseFloat(o.fillSz) || 0
     // OKX 将部分成交后剩余自动撤单也标记为 filled，需额外判断
     const status = (o.state === 'filled' && qty < sz) ? '部分成交' : (OKX_STATUS_LABELS[o.state] ?? o.state)
     return {
@@ -236,7 +212,32 @@ async function fetchOrdersHistory(): Promise<TradeRecord[]> {
       exchange: o.exchange || '—',
       cancelReason: cancelReasonLabel(o.state),
     }
-  })
+  }
+  // 主路径：读本地 PG 归档（ADR-005 Phase 3）
+  const archiveRes = await fetch(`/api/archive/orders?exchange=OKX&begin=${begin}&end=${end}&limit=100`)
+  if (archiveRes.ok) {
+    const data = await archiveRes.json() as { orders: Array<{
+      instId: string; side: string; posSide: string; orderId: string
+      sz: string; fillSz: string; avgPx: string; state: string
+      cTime: number; pnl: string; fillFee: string; fillFeeCcy: string
+      px: string; category: string; lever: string; exchange: string
+    }> }
+    if (data.orders.length > 0) {
+      return data.orders.map(mapOrder)
+    }
+  }
+  // 冷启动降级：归档空/不可用，回退实时 API（ADR-005 Phase 3 降级）
+  onSyncing?.(true)
+  const liveRes = await fetch(`/api/trade/orders-history?exchange=OKX&begin=${begin}&end=${end}&limit=100`)
+  if (!liveRes.ok) throw new Error(`API error: ${liveRes.status}`)
+  const liveData = await liveRes.json() as { orders: Array<{
+    instId: string; side: string; posSide: string; orderId: string
+    sz: string; fillSz: string; avgPx: string; state: string
+    cTime: number; pnl: string; fillFee: string; fillFeeCcy: string
+    px: string; category: string; lever: string; exchange: string
+  }> }
+  onSyncing?.(false) // 降级成功，清除"同步中"提示
+  return liveData.orders.map(mapOrder)
 }
 
 /** 撤单原因映射：仅撤单类状态展示原因，其余返回占位符。 */
@@ -247,8 +248,9 @@ function cancelReasonLabel(state: string): string {
 }
 
 const TradingHistoryPage = () => {
+  const [syncing, setSyncing] = useState(false)
   const { engine, rows } = useGridEngine<TradeRecord>(schema, {
-    dataFetcher: fetchOrdersHistory,
+    dataFetcher: () => fetchOrdersHistory(setSyncing),
   })
 
   const [search, setSearch] = useState('')
@@ -289,6 +291,7 @@ const TradingHistoryPage = () => {
     <div className="app">
       <header className="app-header">
         <h1>历史交易记录</h1>
+        {syncing && <span className="text-xs text-[var(--brand)] ml-3">同步中…（首次加载，正在补齐本地归档）</span>}
       </header>
 
       <main className="app-main">

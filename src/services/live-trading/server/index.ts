@@ -12,6 +12,7 @@
  * ```
  */
 import Fastify from 'fastify'
+import postgres from 'postgres'
 import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
 import { TradingEngineClient } from './engine-client'
 import { LiveTradingService } from './live-trading-service'
@@ -47,16 +48,30 @@ async function main() {
   const engineClient = new TradingEngineClient(GRPC_ADDR)
   const service = new LiveTradingService(engineClient)
 
+  // 本地 PG 连接（读归档表，缺失则归档 route 自行 503，不阻断实时交易 API）
+  // ponytail: 异常 URL 仅影响归档读取，不应拖垮实时交易 API
+  let sql: ReturnType<typeof postgres> | undefined
+  if (process.env.DATABASE_URL) {
+    try {
+      sql = postgres(process.env.DATABASE_URL)
+    } catch (err) {
+      app.log.warn(`归档 PG 初始化失败，归档路由将返回 503：${(err as Error).message}`)
+      sql = undefined
+    }
+  }
+
   // 注册交易路由（prefix: /api/trade）
   await app.register(liveTradingRoutes, {
     prefix: '/api/trade',
     service,
+    sql,
   })
 
   // 优雅关闭
   const shutdown = async () => {
     app.log.info('shutting down live-trading service...')
     service.close()
+    if (sql) await sql.end({ timeout: 5 }) // 释放归档 PG 连接池
     await app.close()
   }
   process.on('SIGTERM', shutdown)

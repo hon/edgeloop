@@ -21,6 +21,7 @@ curl -X POST http://localhost:3010/api/trade/execute \
 | `LIVE_TRADING_PORT` | `3010` | 服务端口 |
 | `HOST` | `0.0.0.0` | 监听地址 |
 | `TRADING_ENGINE_GRPC` | `localhost:50051` | Rust trading-engine gRPC 地址 |
+| `DATABASE_URL` | — | 本地 PG 连接串；配置后启用 `/api/archive/*` 归档读取路由，缺失则归档路由返回 503 并降级实时 API |
 | `TELEMETRY_SYSTEM_METRICS` | — | 启用系统指标采集 |
 
 ## API 概览
@@ -33,8 +34,12 @@ curl -X POST http://localhost:3010/api/trade/execute \
 | `GET` | `/api/trade/order?orderId=` | 查询订单状态 |
 | `POST` | `/api/trade/positions` | 查询持仓 |
 | `POST` | `/api/trade/account` | 查询账户信息 |
-| `GET` | `/api/trade/fills?exchange=&begin=&end=` | 查询成交明细（OKX 专有） |
-| `GET` | `/api/trade/orders-history?exchange=&state=` | 查询历史订单（OKX 专有） |
+| `GET` | `/api/trade/fills?exchange=&begin=&end=` | 查询成交明细（OKX 专有，实时 API） |
+| `GET` | `/api/trade/orders-history?exchange=&state=` | 查询历史订单（OKX 专有，实时 API） |
+| `GET` | `/api/archive/fills?exchange=&begin=&end=&limit=` | 读取本地 PG 归档成交明细（ADR-005 Phase 3，前端主路径） |
+| `GET` | `/api/archive/orders?exchange=&begin=&end=&limit=` | 读取本地 PG 归档历史订单（ADR-005 Phase 3，前端主路径） |
+
+> **归档读取路由**：`/archive/*` 直接读 `trade_fills` / `trade_orders` 归档表（JOIN `instruments` 取 `raw_json->>'instId'`），响应结构与 `/api/trade/*` 对齐（`{ fills:[] }` / `{ orders:[] }`）。`DATABASE_URL` 未配置或归档不可用时返回 `503`，前端自动降级到实时 `/api/trade/*` 并展示「同步中…」。`ponytail:` 异常 `DATABASE_URL` 仅使归档路由降级，不阻断实时交易 API。
 
 ### gRPC 客户端
 

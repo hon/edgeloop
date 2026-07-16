@@ -16,8 +16,14 @@ import type { FastifyInstance, FastifyPluginOptions } from 'fastify'
 import type { LiveTradingService } from './live-trading-service'
 import type { MarketType } from './types'
 
+/** postgres.js SQL 客户端（只读归档表，注入式，沿用 strategies.ts 模式）。 */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type SqlClient = any
+
 interface RouteOptions extends FastifyPluginOptions {
   service: LiveTradingService
+  /** 本地 PG 连接（读 trade_fills / trade_orders）；缺失时归档 route 返回 503。 */
+  sql?: SqlClient
 }
 
 export default async function liveTradingRoutes(
@@ -159,6 +165,106 @@ export default async function liveTradingRoutes(
         })
       } catch (err) {
         reply.code(400)
+        return { error: (err as Error).message }
+      }
+    },
+  )
+
+  // ── 归档读取：成交明细（读本地 PG trade_fills，ADR-005 Phase 3） ──
+  app.get<{ Querystring: { exchange?: string; begin?: string; end?: string; limit?: string } }>(
+    '/archive/fills',
+    async (request, reply) => {
+      const { sql } = opts
+      if (!sql) {
+        reply.code(503)
+        return { error: '归档存储不可用（DATABASE_URL 未配置）' }
+      }
+      const { exchange, begin, end, limit } = request.query
+      const lim = limit ? Math.min(parseInt(limit, 10) || 100, 500) : 100
+      const beginMs = begin ? parseInt(begin, 10) : undefined
+      const endMs = end ? parseInt(end, 10) : undefined
+      try {
+        const rows = await sql<Array<{
+          instId: string; side: string; fillPx: string; fillQty: string
+          fillTime: number; fee: string; feeCcy: string; pnl: string; posSide: string
+          orderId: string; tradeId: string
+        }>>`
+          SELECT
+            f.raw_json->>'instId' AS "instId",
+            f.side,
+            f.fill_px AS "fillPx",
+            f.fill_qty AS "fillQty",
+            extract(epoch from f.fill_time)::bigint * 1000 AS "fillTime",
+            f.fee,
+            f.fee_ccy AS "feeCcy",
+            f.pnl,
+            f.pos_side AS "posSide",
+            f.order_id AS "orderId",
+            f.trade_id AS "tradeId"
+          FROM trade_fills f
+          JOIN instruments i ON i.id = f.instrument_id
+          WHERE i.exchange = ${exchange ?? 'OKX'}
+            AND (${beginMs}::bigint IS NULL OR extract(epoch from f.fill_time)::bigint * 1000 >= ${beginMs})
+            AND (${endMs}::bigint IS NULL OR extract(epoch from f.fill_time)::bigint * 1000 <= ${endMs})
+          ORDER BY f.fill_time DESC
+          LIMIT ${lim}
+        `
+        return { fills: rows }
+      } catch (err) {
+        reply.code(500)
+        return { error: (err as Error).message }
+      }
+    },
+  )
+
+  // ── 归档读取：历史订单（读本地 PG trade_orders，ADR-005 Phase 3） ──
+  app.get<{ Querystring: { exchange?: string; begin?: string; end?: string; limit?: string } }>(
+    '/archive/orders',
+    async (request, reply) => {
+      const { sql } = opts
+      if (!sql) {
+        reply.code(503)
+        return { error: '归档存储不可用（DATABASE_URL 未配置）' }
+      }
+      const { exchange, begin, end, limit } = request.query
+      const lim = limit ? Math.min(parseInt(limit, 10) || 100, 500) : 100
+      const beginMs = begin ? parseInt(begin, 10) : undefined
+      const endMs = end ? parseInt(end, 10) : undefined
+      try {
+        const rows = await sql<Array<{
+          instId: string; side: string; posSide: string; orderId: string
+          sz: string; fillSz: string; avgPx: string; state: string
+          cTime: number; pnl: string; fillFee: string; fillFeeCcy: string
+          px: string; category: string; lever: string; exchange: string
+        }>>`
+          SELECT
+            o.raw_json->>'instId' AS "instId",
+            o.side,
+            o.pos_side AS "posSide",
+            o.order_id AS "orderId",
+            o.sz,
+            o.fill_sz AS "fillSz",
+            o.avg_px AS "avgPx",
+            o.state,
+            extract(epoch from o.c_time)::bigint * 1000 AS "cTime",
+            o.pnl,
+            o.fill_fee AS "fillFee",
+            o.fill_fee_ccy AS "fillFeeCcy",
+            o.px,
+            o.category,
+            o.lever::text AS "lever",
+            i.exchange
+          FROM trade_orders o
+          JOIN instruments i ON i.id = o.instrument_id
+          WHERE i.exchange = ${exchange ?? 'OKX'}
+            AND (${beginMs}::bigint IS NULL OR extract(epoch from o.c_time)::bigint * 1000 >= ${beginMs})
+            AND (${endMs}::bigint IS NULL OR extract(epoch from o.c_time)::bigint * 1000 <= ${endMs})
+          ORDER BY o.c_time DESC
+          LIMIT ${lim}
+        `
+        return { orders: rows }
+      } catch (err) {
+        reply.code(500)
         return { error: (err as Error).message }
       }
     },

@@ -372,6 +372,12 @@ importers:
 
   src/data-storage/sync-engine:
     dependencies:
+      '@grpc/grpc-js':
+        specifier: ^1.13.3
+        version: 1.14.4
+      '@grpc/proto-loader':
+        specifier: ^0.7.13
+        version: 0.7.15
       '@hon/edgeloop-types':
         specifier: workspace:*
         version: link:../../shared/core-types

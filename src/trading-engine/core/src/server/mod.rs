@@ -352,6 +352,10 @@ impl TradingEngine for TradingEngineService {
             pnl: o.pnl.to_string(),
             fill_fee: o.fill_fee.to_string(),
             fill_fee_ccy: o.fill_fee_ccy.clone(),
+            px: o.px.to_string(),
+            category: o.category.clone(),
+            lever: o.lever.clone(),
+            exchange: o.exchange.clone(),
         }).collect();
 
         Ok(tonic::Response::new(OrdersHistoryReply { orders: proto_orders }))

@@ -210,6 +210,10 @@ message OrderHistoryInfo {
     string pnl = 12;
     string fill_fee = 13;
     string fill_fee_ccy = 14;
+    string px = 15;          // 委托价（限价单专有，Decimal 序列化为字符串）
+    string category = 16;     // 订单类别，如 normal / twap / adl / mmp
+    string lever = 17;        // 杠杆倍数（字符串）
+    string exchange = 18;     // 交易所，固定为 OKX
 }
 
 message OrdersHistoryReply {

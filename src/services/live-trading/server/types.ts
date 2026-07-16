@@ -163,6 +163,14 @@ export interface OrderHistoryInfo {
   pnl: string
   fillFee: string
   fillFeeCcy: string
+  /** 委托价（限价单专有），OKX `px` 字段。 */
+  px: string
+  /** 订单类别，OKX `category` 字段，如 `normal` / `twap` / `adl` / `mmp`。 */
+  category: string
+  /** 杠杆倍数，OKX `lever` 字段（字符串）。 */
+  lever: string
+  /** 交易所，固定为 `OKX`。 */
+  exchange: string
 }
 
 export interface OrdersHistoryReply {

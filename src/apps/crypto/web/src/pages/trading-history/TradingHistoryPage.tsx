@@ -121,6 +121,16 @@ const columns: ColumnSchema[] = [
     description: '已实现盈亏，含手续费。正值盈利，负值亏损' },
   { id: 'status',    title: '订单状态', type: 'tag',       width: 100, sortable: true,
     description: '挂单中 / 部分成交 / 全部成交 / 已撤销 / MMP撤销' },
+  { id: 'px',        title: '委托价',  type: 'crypto-price', width: 120, sortable: true,
+    description: '委托价格（限价单专有，市价单为空）' },
+  { id: 'category',  title: '订单类别', type: 'string',    width: 110, sortable: true,
+    description: '订单类别，如 normal / twap / adl / mmp' },
+  { id: 'lever',     title: '杠杆',    type: 'number',    width: 80,  sortable: true,
+    description: '杠杆倍数（字符串解析）' },
+  { id: 'exchange',  title: '交易所',  type: 'string',    width: 90,  sortable: true,
+    description: '订单来源交易所，固定为 OKX' },
+  { id: 'cancelReason', title: '撤单原因', type: 'string',  width: 120, sortable: true,
+    description: '撤单原因（仅撤单类状态展示，其余为空）' },
   { id: 'orderId',   title: '平台ID',  type: 'string',    width: 170, sortable: true,
     description: '交易所订单 ID' },
 ]
@@ -198,6 +208,7 @@ async function fetchOrdersHistory(): Promise<TradeRecord[]> {
     instId: string; side: string; posSide: string; orderId: string
     sz: string; fillSz: string; avgPx: string; state: string
     cTime: number; pnl: string; fillFee: string; fillFeeCcy: string
+    px: string; category: string; lever: string; exchange: string
   }> }
   return data.orders.map(o => {
     const t = fmtTime(o.cTime)
@@ -217,8 +228,20 @@ async function fetchOrdersHistory(): Promise<TradeRecord[]> {
       fee: Math.abs(parseFloat(o.fillFee)) || 0,
       pnl: parseFloat(o.pnl) || 0,
       status,
+      px: parseFloat(o.px) || 0,
+      category: o.category || '—',
+      lever: Number(o.lever) || 0,
+      exchange: o.exchange || '—',
+      cancelReason: cancelReasonLabel(o.state),
     }
   })
+}
+
+/** 撤单原因映射：仅撤单类状态展示原因，其余返回占位符。 */
+function cancelReasonLabel(state: string): string {
+  if (state === 'mmp_canceled') return 'MMP 撤单'
+  if (state === 'canceled') return '用户撤单'
+  return '—'
 }
 
 const TradingHistoryPage = () => {

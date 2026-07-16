@@ -286,6 +286,10 @@ impl OkxBroker {
                     pnl: parse_decimal_opt(o.get("pnl").and_then(|v| v.as_str())),
                     fill_fee: parse_decimal_opt(o.get("fee").and_then(|v| v.as_str())),
                     fill_fee_ccy: o.get("feeCcy").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    px: parse_decimal_opt(o.get("px").and_then(|v| v.as_str())),
+                    category: o.get("category").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    lever: o.get("lever").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    exchange: "OKX".to_string(),
                 });
             }
         }

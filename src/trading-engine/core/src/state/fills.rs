@@ -34,4 +34,12 @@ pub struct OrderHistoryInfo {
     pub pnl: Decimal,
     pub fill_fee: Decimal,
     pub fill_fee_ccy: String,
+    /// 委托价（限价单专有），OKX `px` 字段。
+    pub px: Decimal,
+    /// 订单类别，OKX `category` 字段，如 `normal` / `twap` / `adl` / `mmp`。
+    pub category: String,
+    /// 杠杆倍数，OKX `lever` 字段（字符串）。
+    pub lever: String,
+    /// 交易所，固定为 `OKX`。
+    pub exchange: String,
 }

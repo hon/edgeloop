@@ -1,17 +1,31 @@
 import { describe, it, expect, vi } from 'vitest'
 import { parseInstrument, ArchiveService } from '../src/archive/archive-service'
 import type { Writer } from '../src/sink/writer'
+import type { TradingEngineArchiveClient } from '../src/archive/engine-client'
+import type { FillInfo } from '../src/archive/types'
 
 /** 构造一个假的 postgres.js Sql 实例，记录调用并回放预设结果 */
-function fakeSql(handler: (strings: TemplateStringsArray, ...values: unknown[]) => unknown[][]) {
-  const fn = vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => handler(strings, ...values)) as unknown
-  // postgres.js 模板标签返回一个「可 await 的数组」（带 then）
+function fakeSql(
+  handler: (
+    strings: TemplateStringsArray,
+    ...values: unknown[]
+  ) => unknown[] | { rows: unknown[]; count?: number },
+) {
+  // postgres.js 模板标签返回 Promise（带 count 属性挂在 resolved value 上）
   const tag = (strings: TemplateStringsArray, ...values: unknown[]) => {
-    const rows = handler(strings, ...values)
+    const out = handler(strings, ...values)
+    const rows = Array.isArray(out) ? out : out.rows
+    const count = Array.isArray(out) ? undefined : out.count
     const result = rows as unknown[]
-    return Object.assign(result, { then: (res: (v: unknown[]) => void) => res(result) })
+    if (count !== undefined) (result as unknown as { count: number }).count = count
+    return Promise.resolve(result)
   }
-  return { tag: tag as never, mock: fn as unknown as ReturnType<typeof vi.fn> }
+  // sql.json(v) 原样返回（构造 raw_json / metadata 的 JSONB）
+  const sqlProxy = Object.assign(tag, { json: (v: unknown) => v })
+  return {
+    tag: sqlProxy as never,
+    mock: sqlProxy as unknown as ReturnType<typeof vi.fn>,
+  }
 }
 
 /** 用假 sql 构造假 Writer */
@@ -103,5 +117,176 @@ describe('ArchiveService.resolveInstrumentId', () => {
     const svc = new ArchiveService(makeWriter(tag))
     const id = await svc.resolveInstrumentId('RACE-USDT-SWAP')
     expect(id).toBe('uuid-retry')
+  })
+})
+
+describe('ArchiveService.syncFills', () => {
+  /** 构造内存版 fake Sql，真实记录 trade_fills / instruments 以保证幂等语义可验证 */
+  function inMemorySql() {
+    const instruments = new Map<string, string>()
+    const fills = new Set<string>() // `${instrument_id}:${trade_id}`
+    const calls: { sql: string; values: unknown[] }[] = []
+
+    const tag = (strings: TemplateStringsArray, ...values: unknown[]) => {
+      const sql = strings.join('?').replace(/\s+/g, ' ').trim()
+      calls.push({ sql, values })
+      let result: unknown[]
+      // SELECT id FROM instruments
+      if (sql.includes('SELECT id FROM instruments')) {
+        const symbol = values[1] as string
+        const id = instruments.get(symbol)
+        result = id ? [{ id }] : []
+      }
+      // INSERT INTO instruments (upsert 最小行)
+      else if (sql.includes('INSERT INTO instruments')) {
+        const symbol = values[1] as string
+        const id = `inst-${symbol}`
+        if (!instruments.has(symbol)) instruments.set(symbol, id)
+        result = [{ id }]
+      }
+      // INSERT INTO trade_fills (幂等 upsert)
+      else if (sql.includes('INSERT INTO trade_fills')) {
+        // 函数式调用 sql(rows, ...cols)：行数组是第一个参数 strings
+        // 模板标签调用 sql`... ${片段}`：行数组是 values[0]
+        const rows = (Array.isArray(strings) && !('raw' in strings)
+          ? strings
+          : values[0]) as Array<Record<string, unknown>>
+        let inserted = 0
+        for (const r of rows) {
+          const key = `${r.instrument_id}:${r.trade_id}`
+          if (!fills.has(key)) {
+            fills.add(key)
+            inserted++
+          }
+        }
+        result = []
+        // count 挂在 resolved value（数组）上，使 await 后能读到实际写入数
+        ;(result as unknown as { count: number }).count = inserted
+      }
+      // 其余 SQL 返回空数组
+      else {
+        result = []
+      }
+      return Promise.resolve(result)
+    }
+
+    // postgres.js 兼容：
+    // - 模板标签 sql`...` → tag(strings, ...values)（strings[0] 是 SQL 字符串片段）
+    // - 函数式调用 sql(rows, ...cols) → 直接返回行数组（strings 是对象数组），
+    //   使外层 INSERT 模板的 values[0] 即为原始行数组
+    // - sql.json(v) → 原样返回（构造 raw_json / metadata 的 JSONB）
+    const sqlProxy = Object.assign(
+      (strings: TemplateStringsArray, ...values: unknown[]) => {
+        if (Array.isArray(strings) && typeof (strings as unknown[])[0] === 'object') {
+          return strings
+        }
+        return tag(strings, ...values)
+      },
+      { json: (v: unknown) => v },
+    )
+    return {
+      tag: sqlProxy as never,
+      calls,
+      instruments,
+      fills,
+    }
+  }
+
+  /** 用预设 FillInfo 列表构造 mock gRPC 客户端 */
+  function makeClient(fills: FillInfo[]): TradingEngineArchiveClient {
+    return {
+      getFills: vi.fn(async () => fills),
+      close: vi.fn(),
+    } as unknown as TradingEngineArchiveClient
+  }
+
+  const sampleFills: FillInfo[] = [
+    {
+      instId: 'PUMP-USDT-SWAP',
+      tradeId: 'T1',
+      orderId: 'O1',
+      side: 'buy',
+      fillPx: '1.5',
+      fillQty: '10',
+      fillTime: 1_700_000_000_000,
+      fee: '0.01',
+      feeCcy: 'USDT',
+      pnl: '0',
+      posSide: 'long',
+    },
+    {
+      instId: 'BTC-USDT-SWAP',
+      tradeId: 'T2',
+      orderId: 'O2',
+      side: 'sell',
+      fillPx: '60000',
+      fillQty: '0.1',
+      fillTime: 1_700_000_100_000,
+      fee: '0.5',
+      feeCcy: 'USDT',
+      pnl: '12.3',
+      posSide: 'short',
+    },
+  ]
+
+  it('正常同步：拉取 → 解析标的 → 写入 trade_fills', async () => {
+    const mem = inMemorySql()
+    const svc = new ArchiveService(makeWriter(mem.tag))
+    const written = await svc.syncFills(makeClient(sampleFills), 1_700_000_200_000)
+
+    expect(written).toBe(2)
+    expect(mem.fills.size).toBe(2)
+    // instruments 被自动 upsert（两条不同标的）
+    expect(mem.instruments.size).toBe(2)
+    // 验证时间窗口：调用 getFills 时 begin = now - 2天
+    const client = makeClient(sampleFills)
+    await svc.syncFills(client, 1_700_000_200_000)
+    const getFillsArg = (client.getFills as ReturnType<typeof vi.fn>).mock.calls[0]![0] as { begin: number }
+    expect(getFillsArg.begin).toBe(1_700_000_200_000 - 2 * 24 * 60 * 60 * 1000)
+  })
+
+  it('幂等：同一批数据同步两次只落 1 行', async () => {
+    const mem = inMemorySql()
+    const svc = new ArchiveService(makeWriter(mem.tag))
+    const first = await svc.syncFills(makeClient(sampleFills))
+    const second = await svc.syncFills(makeClient(sampleFills))
+
+    expect(first).toBe(2)
+    expect(second).toBe(0) // DO NOTHING 冲突忽略，实际写入 0
+    expect(mem.fills.size).toBe(2)
+  })
+
+  it('不同标的同名 trade_id 不冲突，各写 1 行', async () => {
+    const mem = inMemorySql()
+    const svc = new ArchiveService(makeWriter(mem.tag))
+    const fills: FillInfo[] = [
+      { ...sampleFills[0], instId: 'AAA-USDT-SWAP', tradeId: 'SAME' },
+      { ...sampleFills[0], instId: 'BBB-USDT-SWAP', tradeId: 'SAME' },
+    ]
+    const written = await svc.syncFills(makeClient(fills))
+    expect(written).toBe(2)
+    expect(mem.fills.size).toBe(2) // 两行均写入，UNIQUE 含 instrument_id 维度
+  })
+
+  it('字段映射：fill_time 为 Date、raw_json 含原 FillInfo', async () => {
+    const mem = inMemorySql()
+    const svc = new ArchiveService(makeWriter(mem.tag))
+    await svc.syncFills(makeClient(sampleFills))
+
+    const insertCall = mem.calls.find((c) => c.sql.includes('INSERT INTO trade_fills'))!
+    const rows = insertCall.values[0] as Array<Record<string, unknown>>
+    const pump = rows.find((r) => r.trade_id === 'T1')!
+    expect(pump.fill_time).toBeInstanceOf(Date)
+    expect((pump.fill_time as Date).getTime()).toBe(1_700_000_000_000)
+    expect(pump.raw_json).toMatchObject({ instId: 'PUMP-USDT-SWAP', tradeId: 'T1' })
+    expect(pump.fill_px).toBe('1.5') // Decimal 字符串透传
+  })
+
+  it('空响应直接返回 0，不写库', async () => {
+    const mem = inMemorySql()
+    const svc = new ArchiveService(makeWriter(mem.tag))
+    const written = await svc.syncFills(makeClient([]))
+    expect(written).toBe(0)
+    expect(mem.fills.size).toBe(0)
   })
 })

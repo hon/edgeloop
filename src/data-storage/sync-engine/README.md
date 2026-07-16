@@ -57,6 +57,19 @@ const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
 | `runAuto(exchange?, symbols?)` | 自动同步模式，按同步间隔配置判断是否需要同步 |
 | `registerSource(exchange, factory)` | **静态方法** — 注册数据源适配器工厂 |
 
+### 交易归档（archive 子模块）
+
+> 本地交易数据归档（ADR-005）：将交易引擎的成交/订单明细同步到 PG（`trade_fills` / `trade_orders`）。
+
+| 导出 | 说明 |
+|------|------|
+| `ArchiveService` | 归档服务，复用 `Writer` 的 PG 连接；`resolveInstrumentId()` 解析/upsert `instruments` 保证 FK 不悬空 |
+| `ArchiveService.syncFills(client, now?)` | 拉取最近 2 天成交 → 映射 12 列 → `ON CONFLICT DO NOTHING` 幂等写入 `trade_fills`，返回实际写入行数 |
+| `parseInstrument(instId)` | 将 OKX `instId`（如 `PUMP-USDT-SWAP`）解析为 `{ exchange, symbol, marketType, instrumentType }` |
+| `TradingEngineArchiveClient` | gRPC 客户端封装（`getFills` / `close`），连接交易引擎归档接口 |
+
+详见 [`src/archive/README.md`](./src/archive/README.md)。
+
 ### `SyncStateManager`
 
 持久化同步进度追踪。以 JSON 文件记录每个 (exchange, symbol, interval) 的最后同步时间戳。

@@ -17,7 +17,20 @@
  */
 import type { Sql } from 'postgres'
 import type { Writer } from '../sink/writer'
-import type { ParsedInstrument } from './types'
+import type { FillInfo, ParsedInstrument } from './types'
+import type { TradingEngineArchiveClient } from './engine-client'
+
+/** OKX 成交同步默认回溯窗口（2 天，毫秒）。OKX 成交明细有留存上限，须在此窗口内同步。 */
+const FILLS_LOOKBACK_MS = 2 * 24 * 60 * 60 * 1000
+
+/** trade_fills 单行列数（用于分批写入，避免超 PG 参数上限，见 lesson-026）。 */
+const FILLS_COLUMNS_PER_ROW = 12
+
+/** trade_fills 插入列（与 003-add-trade-archive.sql 表结构顺序一致，id/synced_at 由 DB 自填）。 */
+const FILLS_COLUMNS = [
+  'order_id', 'instrument_id', 'trade_id', 'side', 'pos_side',
+  'fill_px', 'fill_qty', 'fill_time', 'fee', 'fee_ccy', 'pnl', 'raw_json',
+] as const
 
 /** OKX 合约后缀 → 标准 instrument_type 映射。无后缀（如 `BTC-USDT`）即现货。 */
 const INST_TYPE_SUFFIX: Record<string, string> = {
@@ -116,5 +129,54 @@ export class ArchiveService {
     if (retry.length > 0) return retry[0].id
 
     throw new Error(`无法解析 instruments.id：instId=${instId}`)
+  }
+
+  /**
+   * 同步最近 2 天 OKX 成交明细到 `trade_fills`。
+   *
+   * 流程：经传入的 gRPC 客户端拉取最近 2 天成交 → 逐条
+   * `resolveInstrumentId(instId)` 解析外键 → 映射为 `trade_fills` 行 →
+   * 分批幂等 upsert（`ON CONFLICT (instrument_id, trade_id) DO NOTHING`）。
+   * 重复同步同一条成交不会新增行、不报错。
+   *
+   * @param client - 已初始化的 `TradingEngineArchiveClient`（注入以支持测试 mock）
+   * @param now - 当前时间戳（Unix 毫秒），默认 `Date.now()`，便于测试注入
+   * @returns 实际写入（非冲突忽略）的行数
+   * @throws 当 gRPC 拉取失败或 `instruments` 解析失败时向上传播错误
+   */
+  async syncFills(client: TradingEngineArchiveClient, now: number = Date.now()): Promise<number> {
+    const begin = now - FILLS_LOOKBACK_MS
+    const fills = await client.getFills({ exchange: EXCHANGE, begin, limit: 100 })
+
+    if (fills.length === 0) return 0
+
+    const rows = await Promise.all(fills.map(async (f) => ({
+      order_id: f.orderId,
+      instrument_id: await this.resolveInstrumentId(f.instId),
+      trade_id: f.tradeId,
+      side: f.side,
+      pos_side: f.posSide,
+      fill_px: f.fillPx,
+      fill_qty: f.fillQty,
+      fill_time: new Date(f.fillTime),
+      fee: f.fee,
+      fee_ccy: f.feeCcy,
+      pnl: f.pnl,
+      // FillInfo 是镜像 proto 的纯数据结构（全 string/number 字段），断言为 json() 参数类型以存入 raw_json
+      raw_json: this.sql.json(f as unknown as Parameters<typeof this.sql.json>[0]),
+    })))
+
+    let written = 0
+    const maxRowsPerBatch = Math.floor(30000 / FILLS_COLUMNS_PER_ROW)
+    for (let i = 0; i < rows.length; i += maxRowsPerBatch) {
+      const batch = rows.slice(i, i + maxRowsPerBatch)
+      const result = await this.sql`
+        INSERT INTO trade_fills ${this.sql(batch, ...FILLS_COLUMNS)}
+        ON CONFLICT (instrument_id, trade_id) DO NOTHING
+      `
+      // result.count 为实际插入行数（DO NOTHING 忽略的冲突行不计），准确反映幂等写入
+      written += result.count ?? batch.length
+    }
+    return written
   }
 }

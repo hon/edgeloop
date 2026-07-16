@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-07-16（新增 lesson-035：归档/记录类表应外键引用已存在的真相源表；lesson-036：迁移执行机制应扫描目录而非硬编码单文件）
+> 最后更新: 2026-07-16（新增 lesson-035：归档/记录类表应外键引用已存在的真相源表；lesson-036：迁移执行机制应扫描目录而非硬编码单文件；lesson-037：vitest mock postgres.js 双形态调用 + thenable 挂起陷阱）
 
 ## 经验索引
 
@@ -44,6 +44,7 @@
 | 034 | [追溯代码审查的价值：已合并代码中的 Mutex 污染风险](./lesson-034-retro-review-catches-mutex-panic.md) | review-chain-value | 合并后补跑审查仍发现 `Mutex::lock().unwrap()` panic 风险，验证审查链不可跳过 | trading-engine |
 | 035 | [归档/记录类表应外键引用已存在的真相源表](./lesson-035-archive-fk-canonical-instruments.md) | canonical-truth-source-fk | 写新表前先 grep migrations 确认实体是否已有规范表，有则 FK 引用而非存原生字符串 | data-pipeline |
 | 036 | [迁移执行机制应扫描目录而非硬编码单文件](./lesson-036-migration-mechanism-scans-directory.md) | migration-mechanism-scans-directory | 迁移/批量执行机制不要硬编码单文件或文件清单，改为扫描目录 + NNN- 零填充前缀排序，新增文件自动纳入 | data-pipeline |
+| 037 | [vitest mock postgres.js 双形态调用 + thenable 挂起](./lesson-037-postgres-js-mock-vitest.md) | postgres-js-mock-in-vitest | mock 必须区分 `sql(rows,...cols)` 函数式调用与模板标签；结果对象绝不能挂 `.then`（会被 await 永久挂起） | data-pipeline |
 
 
 ## 添加规则

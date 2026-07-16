@@ -220,6 +220,7 @@ Scanner 获取标的列表：
 - [BUG-004](./bugs/pattern-index.md#bug-004调用链配置传播缺口导致修复失效)：`aggregateIntervalStatus` 的 autoSync 配置未从调用方传递，导致 BUG-002 修复失效
 - [BUG-006](./bugs/pattern-index.md#bug-006状态真相源与持久化层分离导致漂移)：增量同步决策真相源（state 文件）与持久化层（PG）分离导致进度漂移，应从 DB 派生
 - [lesson-035](./lessons/lesson-index.md#lesson-035归档记录类表应外键引用已存在的真相源表)：新增归档/记录表前先 grep migrations 确认实体是否已有规范真相源表，有则 FK 引用、不存原生字符串
+- [lesson-037](./lessons/lesson-index.md#lesson-037vitest-mock-postgresjs-双形态调用-thenable-挂起)：vitest mock postgres.js 须区分 `sql(rows,...cols)` 函数式调用与模板标签两形态；结果对象绝不能挂 `.then`（会被 await 永久挂起）
 - [lesson-036](./lessons/lesson-index.md#lesson-036迁移执行机制应扫描目录而非硬编码单文件)：迁移/批量执行机制不要硬编码单文件或文件清单，改为扫描目录 + NNN- 零填充前缀排序，新增文件自动纳入
 - PG 迁移四阶段计划见 [postgresql-timescaledb-migration.md](../openspec/specs/global/postgresql-timescaledb-migration.md)
 

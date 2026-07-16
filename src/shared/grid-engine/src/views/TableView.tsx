@@ -324,7 +324,7 @@ export function TableView<TData extends Record<string, unknown>>({
       const bodyRows = table.getRowModel().rows
 
       return (
-        <div ref={wrapperRef} className="ge-wrapper">
+        <div ref={wrapperRef} className={`ge-wrapper ${wrapperClassName}`.trim()}>
         <table
           role="grid"
           className={`ge-table ${className}`.trim()}

@@ -40,7 +40,7 @@ import type {
  * ```
  */
 export function createGridEngine<TData extends Record<string, unknown>>(
-  schema: GridSchema<TData>,
+  schema: GridSchema,
   options: GridEngineOptions<TData>,
 ): GridEngine<TData> {
   // ── 参数校验 ──
@@ -53,7 +53,6 @@ export function createGridEngine<TData extends Record<string, unknown>>(
 
   const pk = options.primaryKey ?? 'id'
   let rows: TData[] = []
-  let currentViewIndex = 0
   let currentView: ViewSchema = { ...schema.views[0] }
   const subscribers = new Set<(r: TData[]) => void>()
 
@@ -269,7 +268,6 @@ export function createGridEngine<TData extends Record<string, unknown>>(
       if (!view) {
         throw new Error(`View "${viewId}" not found in schema`)
       }
-      currentViewIndex = schema.views.indexOf(view)
       currentView = { ...view }
       notifyAll()
     },

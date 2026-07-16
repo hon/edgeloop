@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
+import { createElement } from 'react'
 import { render, screen, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { server } from '../../test/mocks/server'
@@ -7,7 +8,6 @@ import { errorHandlers } from '../../test/mocks/handlers'
 import PretradeCheckListPage from './PretradeCheckListPage'
 
 vi.mock('@hon/edgeloop/grid-engine', () => {
-  const { createElement } = require('react')
   return {
     TableView: function MockTableView({ rows, columns }: { rows?: Record<string, unknown>[]; columns?: { id: string }[] }) {
       return createElement('div', { 'data-testid': 'mock-table', 'data-rows': rows?.length ?? 0 },

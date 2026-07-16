@@ -156,7 +156,7 @@ const PretradeTemplateCreatePage = () => {
 
   // ── 分类下的检查项管理 ──
   const addItemToCategory = (catId: string) => {
-    const item = emptyItem('score')
+    const item = emptyItem()
     setItems(prev => [...prev, { ...item, categoryId: catId }])
   }
 
@@ -279,7 +279,7 @@ const PretradeTemplateCreatePage = () => {
                       {/* 分类下的检查项 */}
                       {expandedCats.has(cat.id) && (
                       <div className="flex flex-col">
-                        {catItems.map((item, itemIdx) => {
+                        {catItems.map((item) => {
                           const globalIdx = items.findIndex(i => i.id === item.id)
                           return (
                             <div key={item.id} className="flex flex-col gap-1.5 p-3 border-b border-dashed border-[var(--border)]">

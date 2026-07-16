@@ -69,7 +69,7 @@ registerColumnType({
 
 | 导出 | 说明 |
 |------|------|
-| `GridSchema<TData>` | 网格描述（id, name, columns, views） |
+| `GridSchema` | 网格描述（id, name, columns, views） |
 | `ColumnSchema` | 列定义（id, title, type, width...） |
 | `ViewSchema` | 视图定义（type, sort, filter, hiddenColumns） |
 | `GridStatus` | 状态联合（loading / error / empty / ready） |

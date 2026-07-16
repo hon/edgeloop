@@ -7,7 +7,7 @@
  * @packageDocumentation
  */
 
-import React, { useEffect, useRef } from 'react'
+import React from 'react'
 import { getColumnType } from '../registry/ColumnTypeRegistry'
 import type { ColumnSchema } from '../types'
 

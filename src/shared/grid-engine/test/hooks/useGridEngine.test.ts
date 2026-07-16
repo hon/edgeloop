@@ -8,7 +8,7 @@ interface TestRow {
   name: string
 }
 
-const schema: GridSchema<TestRow> = {
+const schema: GridSchema = {
   id: 'test',
   name: 'Test Grid',
   columns: [

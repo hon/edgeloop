@@ -10,7 +10,7 @@
 
 import React from 'react'
 import { registerColumnType } from './ColumnTypeRegistry'
-import type { CellEditor, CellFilterMatcher, CellFormatter, CellRenderer, CellSorter } from '../types'
+import type { CellEditor, CellFormatter, CellRenderer, CellSorter } from '../types'
 
 // ═══════════════════════════════════════════════════════════════════
 // 通用辅助
@@ -84,7 +84,7 @@ const checkboxEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
   })
 
 /** 评分编辑器 — 5 个可点击星号 */
-const ratingEditor: CellEditor = ({ value, onChange, onBlur, autoFocus }) =>
+const ratingEditor: CellEditor = ({ value, onChange, onBlur }) =>
   React.createElement(
     'span',
     { style: { cursor: 'pointer', fontSize: '1.2em' } },

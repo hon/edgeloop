@@ -164,6 +164,31 @@ const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
 | `--full` | 全量回填，忽略增量状态 |
 | `--status` | 查看同步状态 |
 | `--auto` | 自动同步模式 |
+| `sync:fills` | 归档同步：跑一次 `syncFills`（最近 2 天成交 → `trade_fills`），供 cron 调用 |
+| `sync:orders` | 归档同步：跑一次 `syncOrders`（最近 30 天订单 → `trade_orders`），供 cron 调用 |
+| `sync:server` | 归档同步触发服务：常驻监听 `POST /trigger`，承接前端 best-effort 触发（端口 `ARCHIVE_SYNC_PORT`，默认 3100） |
+
+## 交易归档同步触发（ADR-005 2D）
+
+归档同步有两条触发路径，保证 `trade_fills` 在 2 天窗口内必同步：
+
+1. **常驻 cron（主路径）**：由外部编排周期调用 `sync:fills`（建议每小时）/ `sync:orders`（建议每日）。
+
+   ```bash
+   # 每小时同步成交明细
+   0 * * * * npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts sync:fills
+   # 每日同步历史订单
+   0 0 * * * npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts sync:orders
+   ```
+
+2. **页面访问 best-effort（补充）**：启动 `sync:server` 常驻进程，前端在访问交易记录 / 台账页时经 `/api/archive-sync/trigger` 触发一次同步（同 session 去重）。
+
+   ```bash
+   # 启动触发服务（端口 ARCHIVE_SYNC_PORT，默认 3100）
+   ARCHIVE_SYNC_PORT=3100 npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts sync:server
+   ```
+
+> **部署提示**：生产环境网关需将 `/api/archive-sync/*` 路由到 `sync:server` 端口（开发环境由 `src/apps/crypto/web/vite.config.ts` 的 proxy 转发）。频率限制由 `ArchiveService` 进程内计数器负责（默认 600/分钟，超阈值抛错记日志不崩溃）。
 
 ## PostgreSQL + TimescaleDB
 

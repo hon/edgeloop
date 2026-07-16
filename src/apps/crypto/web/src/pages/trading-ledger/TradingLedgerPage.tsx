@@ -12,6 +12,7 @@ import {
 import { Popover, PopoverTrigger, PopoverContent, Calendar } from '@hon/edgeloop/shared-ui'
 import { getSymbolName } from '../../data/symbol-map'
 import type { TradeRecord } from '../../data/types'
+import { triggerArchiveSync } from '../../api/archive-sync'
 import { ToggleGroup, ToggleGroupItem } from '../../components/ui/toggle-group'
 
 const textSorter: CellSorter = (a, b) => String(a).localeCompare(String(b))
@@ -231,6 +232,7 @@ const TradingLedgerPage = () => {
   }, [month])
 
   const fetchFills = useCallback(async (y: number, m: number) => {
+    triggerArchiveSync('fills') // best-effort 后台补齐成交明细（ADR-005 2D）
     setLoading(true)
     setError(null)
     try {

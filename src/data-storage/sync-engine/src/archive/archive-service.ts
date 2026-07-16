@@ -35,6 +35,22 @@ const FILLS_COLUMNS = [
 /** OKX 历史订单同步默认回溯窗口（30 天，毫秒）。orders 为低频全量同步，窗口宽于 fills。 */
 const ORDERS_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000
 
+/** 归档同步每分钟调用上限（默认 600，留 OKX 余量；归档节奏慢，简单计数足够，不引令牌桶库）。 */
+const ARCHIVE_SYNC_RATE_LIMIT = 600
+
+/**
+ * 归档同步频率限制错误。
+ *
+ * 当 `syncFills` / `syncOrders` 在进程内每分钟累计调用超过上限时抛出，
+ * 由 CLI / server 捕获记日志而非崩溃。
+ */
+export class RateLimitError extends Error {
+  constructor(limit: number) {
+    super(`归档同步频率超限（>${limit}/分钟），请稍后重试`)
+    this.name = 'RateLimitError'
+  }
+}
+
 /** trade_orders 单行列数（用于分批写入，避免超 PG 参数上限，见 lesson-026）。 */
 const ORDERS_COLUMNS_PER_ROW = 18
 
@@ -106,15 +122,48 @@ export function parseInstrument(instId: string): ParsedInstrument {
  * 持有 `Writer` 实例，提供 instId 解析与 instruments UUID 解析
  * （查/upsert，保证 FK 永不悬空）。
  */
+/** ArchiveService 构造选项。 */
+export interface ArchiveServiceOptions {
+  /** 每分钟调用上限（syncFills + syncOrders 合计），默认 {@link ARCHIVE_SYNC_RATE_LIMIT}。 */
+  rateLimitPerMin?: number
+}
+
 export class ArchiveService {
   /** postgres.js 实例（来自注入的 Writer） */
   private readonly sql: Sql
 
+  /** 进程内每分钟调用计数（syncFills + syncOrders 合计），超阈值抛 {@link RateLimitError}。 */
+  private syncCallCount = 0
+
+  /** 每分钟调用上限。 */
+  private readonly rateLimitPerMin: number
+
   /**
    * @param writer - 已初始化的 `Writer` 实例（PG 连接复用其底层连接）
+   * @param options - 可选配置（频率限制阈值）
    */
-  constructor(private readonly writer: Writer) {
+  constructor(private readonly writer: Writer, options: ArchiveServiceOptions = {}) {
     this.sql = writer.getSql()
+    this.rateLimitPerMin = options.rateLimitPerMin ?? ARCHIVE_SYNC_RATE_LIMIT
+  }
+
+  /**
+   * 清零频率限制计数（server 内由 setInterval 每分钟调用，CLI 单次运行无所谓）。
+   */
+  resetRateLimit(): void {
+    this.syncCallCount = 0
+  }
+
+  /**
+   * 频率限制预检：累计调用超阈值则抛 {@link RateLimitError}。
+   *
+   * @throws {RateLimitError} 当本分钟累计调用超过上限时
+   */
+  private assertWithinRateLimit(): void {
+    if (this.syncCallCount >= this.rateLimitPerMin) {
+      throw new RateLimitError(this.rateLimitPerMin)
+    }
+    this.syncCallCount++
   }
 
   /**
@@ -173,6 +222,7 @@ export class ArchiveService {
    * @throws 当 gRPC 拉取失败或 `instruments` 解析失败时向上传播错误
    */
   async syncFills(client: TradingEngineArchiveClient, now: number = Date.now()): Promise<number> {
+    this.assertWithinRateLimit()
     const begin = now - FILLS_LOOKBACK_MS
     const fills = await client.getFills({ exchange: EXCHANGE, begin, limit: 100 })
 
@@ -222,6 +272,7 @@ export class ArchiveService {
    * @throws 当 gRPC 拉取失败或 `instruments` 解析失败时向上传播错误
    */
   async syncOrders(client: TradingEngineArchiveClient, now: number = Date.now()): Promise<number> {
+    this.assertWithinRateLimit()
     const begin = now - ORDERS_LOOKBACK_MS
     const orders = await client.getOrdersHistory({ exchange: EXCHANGE, begin, limit: 100 })
 

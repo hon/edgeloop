@@ -480,3 +480,41 @@ describe('ArchiveService.syncOrders', () => {
     expect(mem.orders.size).toBe(0)
   })
 })
+
+describe('ArchiveService 频率限制', () => {
+  /** 构造只返回空列表的 client，避免触发实际写库，聚焦限流计数 */
+  function emptyClient(): TradingEngineArchiveClient {
+    return {
+      getFills: vi.fn(async () => []),
+      getOrdersHistory: vi.fn(async () => []),
+      close: vi.fn(),
+    } as unknown as TradingEngineArchiveClient
+  }
+
+  it('未超阈值时 syncFills 正常执行', async () => {
+    const { tag } = fakeSql(() => [])
+    // rateLimitPerMin=3，调用 3 次均不超阈值
+    const svc = new ArchiveService(makeWriter(tag), { rateLimitPerMin: 3 })
+    await expect(svc.syncFills(emptyClient(), 1_700_000_000_000)).resolves.toBe(0)
+    await expect(svc.syncFills(emptyClient(), 1_700_000_000_000)).resolves.toBe(0)
+    await expect(svc.syncFills(emptyClient(), 1_700_000_000_000)).resolves.toBe(0)
+  })
+
+  it('超阈值时后续调用抛 RateLimitError', async () => {
+    const { tag } = fakeSql(() => [])
+    const svc = new ArchiveService(makeWriter(tag), { rateLimitPerMin: 2 })
+    await svc.syncFills(emptyClient(), 1_700_000_000_000)
+    await svc.syncFills(emptyClient(), 1_700_000_000_000)
+    // 第 3 次超过阈值（2/分钟），应抛错
+    await expect(svc.syncFills(emptyClient(), 1_700_000_000_000)).rejects.toThrow(/频率超限/)
+  })
+
+  it('resetRateLimit 后计数清零可继续调用', async () => {
+    const { tag } = fakeSql(() => [])
+    const svc = new ArchiveService(makeWriter(tag), { rateLimitPerMin: 1 })
+    await svc.syncFills(emptyClient(), 1_700_000_000_000)
+    await expect(svc.syncFills(emptyClient(), 1_700_000_000_000)).rejects.toThrow(/频率超限/)
+    svc.resetRateLimit()
+    await expect(svc.syncFills(emptyClient(), 1_700_000_000_000)).resolves.toBe(0)
+  })
+})

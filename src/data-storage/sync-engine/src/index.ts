@@ -19,4 +19,5 @@ export { type SyncSource, type SyncReport, type CryptoRawRow, type ARawRow } fro
 export { isSyncEligible, getEligibleIntervals, parseIntervalToMs, type SyncEligibilityOptions } from './sync-eligibility'
 export { ArchiveService, parseInstrument } from './archive/archive-service'
 export { TradingEngineArchiveClient } from './archive/engine-client'
+export { startTriggerServer } from './archive/trigger-server'
 export type { FillInfo, OrderHistoryInfo, GetFillsParams, GetOrdersHistoryParams, ParsedInstrument } from './archive/types'

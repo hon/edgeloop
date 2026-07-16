@@ -12,6 +12,9 @@ import { Writer } from './sink/writer'
 import type { DbWriter } from './sink/types'
 import { loadConfig } from './config'
 import type { SymbolFilter } from './config'
+import { ArchiveService } from './archive/archive-service'
+import { TradingEngineArchiveClient } from './archive/engine-client'
+import { startTriggerServer } from './archive/trigger-server'
 import { OkxAdapter } from './sources/okx/okx-adapter'
 import { TickFlowAdapter } from './sources/tickflow/tickflow-adapter'
 import { PytdxAdapter } from './sources/pytdx/pytdx-adapter'
@@ -121,7 +124,7 @@ SyncManager.registerSource('MOOTDX', () => new MootdxAdapter({
 }))
 
 interface CliArgs {
-  command: 'sync' | 'status' | 'auto'
+  command: 'sync' | 'status' | 'auto' | 'sync:fills' | 'sync:orders' | 'sync:server'
   exchange?: string
   interval?: string
   symbols?: string[]
@@ -151,6 +154,16 @@ function parseArgs(): CliArgs {
       case '--full':
         args.full = true
         break
+      // 归档同步子命令（ADR-005 2D）：sync:fills / sync:orders 跑一次即退出，sync:server 常驻
+      case 'sync:fills':
+        args.command = 'sync:fills'
+        break
+      case 'sync:orders':
+        args.command = 'sync:orders'
+        break
+      case 'sync:server':
+        args.command = 'sync:server'
+        break
     }
   }
   return args
@@ -161,7 +174,7 @@ function parseArgs(): CliArgs {
  *
  * @returns Writer 实例
  */
-function createWriter(): DbWriter {
+function createWriter(): Writer {
   const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
   console.log(`[CLI] PostgreSQL 写入端: ${pgUrl.replace(/\/\/.*@/, '//***@')}`)
   return new Writer(pgUrl)
@@ -218,6 +231,45 @@ async function main(): Promise<void> {
       db.close()
       state.save()
     }
+    return
+  }
+
+  // 归档同步：成交明细（跑一次即退出，供 cron 调用）
+  if (args.command === 'sync:fills' || args.command === 'sync:orders') {
+    const db = createWriter()
+    try {
+      await db.initialize()
+      const client = new TradingEngineArchiveClient()
+      const svc = new ArchiveService(db)
+      const written = args.command === 'sync:fills'
+        ? await svc.syncFills(client)
+        : await svc.syncOrders(client)
+      console.log(`[${args.command}] 归档写入 ${written} 行`)
+      client.close()
+    } finally {
+      db.close()
+    }
+    return
+  }
+
+  // 归档同步：触发 server（常驻，承接前端 best-effort 触发）
+  if (args.command === 'sync:server') {
+    const port = Number(process.env.ARCHIVE_SYNC_PORT ?? 3100)
+    const db = createWriter()
+    await db.initialize()
+    const client = new TradingEngineArchiveClient()
+    const svc = new ArchiveService(db)
+    const server = await startTriggerServer(svc, client, port)
+    console.log(`[sync:server] 归档同步触发服务已启动: http://localhost:${port}/trigger`)
+    // 常驻；进程退出时释放资源
+    const shutdown = () => {
+      server.close()
+      client.close()
+      db.close()
+      process.exit(0)
+    }
+    process.on('SIGINT', shutdown)
+    process.on('SIGTERM', shutdown)
     return
   }
 

@@ -12,6 +12,7 @@ import {
 } from '@hon/edgeloop/grid-engine'
 import { getSymbolName } from '../../data/symbol-map'
 import type { TradeRecord } from '../../data/types'
+import { triggerArchiveSync } from '../../api/archive-sync'
 
 // ── 自定义列类型注册 ──
 
@@ -196,6 +197,7 @@ async function fillSums(begin: number, end: number): Promise<Record<string, numb
 }
 
 async function fetchOrdersHistory(): Promise<TradeRecord[]> {
+  triggerArchiveSync('orders') // best-effort 后台补齐历史订单（ADR-005 2D）
   const now = new Date()
   const begin = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
   const end = now.getTime()

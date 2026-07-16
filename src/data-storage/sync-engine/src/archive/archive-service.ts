@@ -32,6 +32,34 @@ const FILLS_COLUMNS = [
   'fill_px', 'fill_qty', 'fill_time', 'fee', 'fee_ccy', 'pnl', 'raw_json',
 ] as const
 
+/** OKX 历史订单同步默认回溯窗口（30 天，毫秒）。orders 为低频全量同步，窗口宽于 fills。 */
+const ORDERS_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000
+
+/** trade_orders 单行列数（用于分批写入，避免超 PG 参数上限，见 lesson-026）。 */
+const ORDERS_COLUMNS_PER_ROW = 18
+
+/** trade_orders 插入列（与 003-add-trade-archive.sql 表结构顺序一致，id/synced_at 由 DB 自填）。 */
+const ORDERS_COLUMNS = [
+  'order_id', 'instrument_id', 'side', 'pos_side', 'order_type',
+  'sz', 'px', 'fill_sz', 'avg_px', 'state', 'category',
+  'c_time', 'u_time', 'pnl', 'fill_fee', 'fill_fee_ccy', 'lever', 'raw_json',
+] as const
+
+/**
+ * 将 OKX `lever` 字符串解析为 INTEGER。
+ *
+ * DDL 中 `trade_orders.lever` 为 `INTEGER`，而 `OrderHistoryInfo.lever` 是字符串。
+ * 非数字 / 空值兜底为 `null`，避免整行写入失败（原始值仍存于 `raw_json`）。
+ *
+ * @param lever - OKX 杠杆字符串（如 `'10'`）
+ * @returns 解析后的整数，或 `null`
+ */
+function parseLever(lever: string): number | null {
+  if (!lever) return null
+  const n = parseInt(lever, 10)
+  return Number.isFinite(n) ? n : null
+}
+
 /** OKX 合约后缀 → 标准 instrument_type 映射。无后缀（如 `BTC-USDT`）即现货。 */
 const INST_TYPE_SUFFIX: Record<string, string> = {
   SWAP: 'perpetual',
@@ -175,6 +203,78 @@ export class ArchiveService {
         ON CONFLICT (instrument_id, trade_id) DO NOTHING
       `
       // result.count 为实际插入行数（DO NOTHING 忽略的冲突行不计），准确反映幂等写入
+      written += result.count ?? batch.length
+    }
+    return written
+  }
+
+  /**
+   * 同步 OKX 历史订单到 `trade_orders`。
+   *
+   * 流程：经传入的 gRPC 客户端拉取历史订单（`begin = now - ORDERS_LOOKBACK_MS`）
+   * → 逐条 `resolveInstrumentId(instId)` 解析外键 → 映射为 `trade_orders` 行 →
+   * 分批幂等 upsert（`ON CONFLICT (instrument_id, order_id) DO UPDATE` 更新状态）。
+   * 订单状态会随时间变化，故重复同步时更新而非忽略（与 fills 的 `DO NOTHING` 不同）。
+   *
+   * @param client - 已初始化的 `TradingEngineArchiveClient`（注入以支持测试 mock）
+   * @param now - 当前时间戳（Unix 毫秒），默认 `Date.now()`，便于测试注入
+   * @returns 实际写入（非冲突忽略）的行数
+   * @throws 当 gRPC 拉取失败或 `instruments` 解析失败时向上传播错误
+   */
+  async syncOrders(client: TradingEngineArchiveClient, now: number = Date.now()): Promise<number> {
+    const begin = now - ORDERS_LOOKBACK_MS
+    const orders = await client.getOrdersHistory({ exchange: EXCHANGE, begin, limit: 100 })
+
+    if (orders.length === 0) return 0
+
+    const rows = await Promise.all(orders.map(async (o) => ({
+      order_id: o.orderId,
+      instrument_id: await this.resolveInstrumentId(o.instId),
+      side: o.side,
+      pos_side: o.posSide,
+      order_type: o.orderType,
+      sz: o.sz,
+      px: o.px || null,
+      fill_sz: o.fillSz,
+      avg_px: o.avgPx || null,
+      state: o.state,
+      category: o.category || null,
+      c_time: new Date(o.cTime),
+      u_time: o.uTime ? new Date(o.uTime) : null,
+      pnl: o.pnl,
+      fill_fee: o.fillFee,
+      fill_fee_ccy: o.fillFeeCcy,
+      lever: parseLever(o.lever),
+      // OrderHistoryInfo 是镜像 proto 的纯数据结构（全 string/number 字段），断言为 json() 参数类型以存入 raw_json
+      raw_json: this.sql.json(o as unknown as Parameters<typeof this.sql.json>[0]),
+    })))
+
+    let written = 0
+    const maxRowsPerBatch = Math.floor(30000 / ORDERS_COLUMNS_PER_ROW)
+    for (let i = 0; i < rows.length; i += maxRowsPerBatch) {
+      const batch = rows.slice(i, i + maxRowsPerBatch)
+      const result = await this.sql`
+        INSERT INTO trade_orders ${this.sql(batch, ...ORDERS_COLUMNS)}
+        ON CONFLICT (instrument_id, order_id) DO UPDATE SET
+          side = EXCLUDED.side,
+          pos_side = EXCLUDED.pos_side,
+          order_type = EXCLUDED.order_type,
+          sz = EXCLUDED.sz,
+          px = EXCLUDED.px,
+          fill_sz = EXCLUDED.fill_sz,
+          avg_px = EXCLUDED.avg_px,
+          state = EXCLUDED.state,
+          category = EXCLUDED.category,
+          c_time = EXCLUDED.c_time,
+          u_time = EXCLUDED.u_time,
+          pnl = EXCLUDED.pnl,
+          fill_fee = EXCLUDED.fill_fee,
+          fill_fee_ccy = EXCLUDED.fill_fee_ccy,
+          lever = EXCLUDED.lever,
+          raw_json = EXCLUDED.raw_json,
+          synced_at = NOW()
+      `
+      // result.count 为实际写入/更新行数
       written += result.count ?? batch.length
     }
     return written

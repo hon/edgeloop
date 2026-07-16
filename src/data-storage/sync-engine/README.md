@@ -65,8 +65,9 @@ const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
 |------|------|
 | `ArchiveService` | 归档服务，复用 `Writer` 的 PG 连接；`resolveInstrumentId()` 解析/upsert `instruments` 保证 FK 不悬空 |
 | `ArchiveService.syncFills(client, now?)` | 拉取最近 2 天成交 → 映射 12 列 → `ON CONFLICT DO NOTHING` 幂等写入 `trade_fills`，返回实际写入行数 |
+| `ArchiveService.syncOrders(client, now?)` | 拉取历史订单 → 映射 18 列 → `ON CONFLICT DO UPDATE` 幂等更新 `trade_orders` 状态，返回实际写入行数 |
 | `parseInstrument(instId)` | 将 OKX `instId`（如 `PUMP-USDT-SWAP`）解析为 `{ exchange, symbol, marketType, instrumentType }` |
-| `TradingEngineArchiveClient` | gRPC 客户端封装（`getFills` / `close`），连接交易引擎归档接口 |
+| `TradingEngineArchiveClient` | gRPC 客户端封装（`getFills` / `getOrdersHistory` / `close`），连接交易引擎归档接口 |
 
 详见 [`src/archive/README.md`](./src/archive/README.md)。
 

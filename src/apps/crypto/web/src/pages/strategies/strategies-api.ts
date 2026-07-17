@@ -1,3 +1,6 @@
+/** 前端 Token 管理工具（Bearer JWT 注入） */
+import { authHeaders } from '../../auth/token'
+
 /** 策略数据类型 */
 export interface Strategy {
   strategy_id: string
@@ -15,7 +18,7 @@ const BASE = '/api/strategies'
 
 /** 获取策略列表 */
 export async function fetchStrategies(): Promise<Strategy[]> {
-  const res = await fetch(BASE)
+  const res = await fetch(BASE, { headers: { ...authHeaders() } })
   if (!res.ok) throw new Error(`请求失败: ${res.status}`)
   return res.json()
 }
@@ -24,7 +27,7 @@ export async function fetchStrategies(): Promise<Strategy[]> {
 export async function createStrategy(data: { name: string; detail_description?: string; status?: string }): Promise<Strategy> {
   const res = await fetch(BASE, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(data),
   })
   if (!res.ok) {
@@ -36,7 +39,7 @@ export async function createStrategy(data: { name: string; detail_description?: 
 
 /** 获取策略详情 */
 export async function fetchStrategy(id: string): Promise<Strategy> {
-  const res = await fetch(`${BASE}/${encodeURIComponent(id)}`)
+  const res = await fetch(`${BASE}/${encodeURIComponent(id)}`, { headers: { ...authHeaders() } })
   if (!res.ok) {
     if (res.status === 404) throw new Error('策略不存在')
     throw new Error(`请求失败: ${res.status}`)
@@ -48,7 +51,7 @@ export async function fetchStrategy(id: string): Promise<Strategy> {
 export async function updateStrategy(id: string, data: { name?: string; detail_description?: string; status?: string }): Promise<Strategy> {
   const res = await fetch(`${BASE}/${encodeURIComponent(id)}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(data),
   })
   if (!res.ok) {

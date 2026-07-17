@@ -90,6 +90,8 @@ export interface PretradeCheck {
   [key: string]: unknown
 }
 
+import { authHeaders } from '../../auth/token'
+
 const BASE = '/api/pretrade'
 
 /** 策略（下拉选择用） */
@@ -111,7 +113,7 @@ export interface InstrumentItem {
 // ─── 标的搜索 ───
 
 export async function fetchInstruments(q: string): Promise<InstrumentItem[]> {
-  const res = await fetch(`/api/instruments/search?q=${encodeURIComponent(q)}`)
+  const res = await fetch(`/api/instruments/search?q=${encodeURIComponent(q)}`, { headers: { ...authHeaders() } })
   if (!res.ok) throw new Error(`搜索失败: ${res.status}`)
   return res.json()
 }
@@ -119,7 +121,7 @@ export async function fetchInstruments(q: string): Promise<InstrumentItem[]> {
 // ─── 策略查询 ───
 
 export async function fetchStrategies(): Promise<StrategyOption[]> {
-  const res = await fetch('/api/strategies')
+  const res = await fetch('/api/strategies', { headers: { ...authHeaders() } })
   if (!res.ok) throw new Error(`请求失败: ${res.status}`)
   return res.json()
 }
@@ -127,13 +129,13 @@ export async function fetchStrategies(): Promise<StrategyOption[]> {
 // ─── Template API ───
 
 export async function fetchTemplates(): Promise<PretradeTemplate[]> {
-  const res = await fetch(`${BASE}/templates`)
+  const res = await fetch(`${BASE}/templates`, { headers: { ...authHeaders() } })
   if (!res.ok) throw new Error(`请求失败: ${res.status}`)
   return res.json()
 }
 
 export async function fetchTemplate(id: string): Promise<PretradeTemplate> {
-  const res = await fetch(`${BASE}/templates/${encodeURIComponent(id)}`)
+  const res = await fetch(`${BASE}/templates/${encodeURIComponent(id)}`, { headers: { ...authHeaders() } })
   if (!res.ok) throw new Error(`请求失败: ${res.status}`)
   return res.json()
 }
@@ -141,7 +143,7 @@ export async function fetchTemplate(id: string): Promise<PretradeTemplate> {
 export async function createTemplate(data: Omit<PretradeTemplate, 'id' | 'created_at' | 'updated_at'>): Promise<PretradeTemplate> {
   const res = await fetch(`${BASE}/templates`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(data),
   })
   if (!res.ok) throw new Error(`创建失败: ${res.status}`)
@@ -151,7 +153,7 @@ export async function createTemplate(data: Omit<PretradeTemplate, 'id' | 'create
 export async function updateTemplate(id: string, data: Partial<PretradeTemplate>): Promise<PretradeTemplate> {
   const res = await fetch(`${BASE}/templates/${encodeURIComponent(id)}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(data),
   })
   if (!res.ok) throw new Error(`更新失败: ${res.status}`)
@@ -159,7 +161,7 @@ export async function updateTemplate(id: string, data: Partial<PretradeTemplate>
 }
 
 export async function deleteTemplate(id: string): Promise<void> {
-  const res = await fetch(`${BASE}/templates/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  const res = await fetch(`${BASE}/templates/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { ...authHeaders() } })
   if (!res.ok) throw new Error(`删除失败: ${res.status}`)
 }
 
@@ -174,7 +176,7 @@ function normalizeTimestamps(c: PretradeCheck): PretradeCheck {
 
 export async function fetchChecks(): Promise<PretradeCheck[]> {
   try {
-    const res = await fetch(`${BASE}/checks`)
+    const res = await fetch(`${BASE}/checks`, { headers: { ...authHeaders() } })
     if (!res.ok) throw new Error(`请求失败: ${res.status}`)
     const data: PretradeCheck[] = await res.json()
     data.forEach(normalizeTimestamps)
@@ -185,7 +187,7 @@ export async function fetchChecks(): Promise<PretradeCheck[]> {
 }
 
 export async function fetchCheck(id: string): Promise<PretradeCheck> {
-  const res = await fetch(`${BASE}/checks/${encodeURIComponent(id)}`)
+  const res = await fetch(`${BASE}/checks/${encodeURIComponent(id)}`, { headers: { ...authHeaders() } })
   if (!res.ok) throw new Error(`请求失败: ${res.status}`)
   return normalizeTimestamps(await res.json())
 }
@@ -202,7 +204,7 @@ export async function createCheck(data: {
 }): Promise<PretradeCheck> {
   const res = await fetch(`${BASE}/checks`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(data),
   })
   if (!res.ok) throw new Error(`创建失败: ${res.status}`)
@@ -211,7 +213,7 @@ export async function createCheck(data: {
 
 /** 删除检查记录 */
 export async function deleteCheck(id: string): Promise<void> {
-  const res = await fetch(`${BASE}/checks/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  const res = await fetch(`${BASE}/checks/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { ...authHeaders() } })
   if (!res.ok) throw new Error(`删除失败: ${res.status}`)
 }
 
@@ -225,7 +227,7 @@ export async function updateCheck(id: string, data: {
 }): Promise<PretradeCheck> {
   const res = await fetch(`${BASE}/checks/${encodeURIComponent(id)}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(data),
   })
   if (!res.ok) throw new Error(`更新失败: ${res.status}`)

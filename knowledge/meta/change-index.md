@@ -62,6 +62,7 @@
 | [`2026-07-10-trading-engine-p2-3f-grpc-server`](../../openspec/changes/archive/2026-07-10-trading-engine-p2-3f-grpc-server/) | 07-10 | 确立**Rust gRPC 网络服务模式**：`TradingEngineService` tonic Trait 实现（5 RPC 分发到 OrderManager/BrokerRegistry）；`trading-engine-server` 二进制入口（clap CLI + 可选的 PG 持久化 + graceful shutdown）；PM2 进程管理；使 TS 编排层可通过 gRPC 调用 Rust 交易引擎能力 |
 | | [`live-trading-p2-4-integration`](../../src/services/live-trading/) | 07-10 | 确立**TS → gRPC → Rust 端到端集成模式**：`TradingEngineClient` gRPC 客户端包装器（protoLoader + typed wrapper + trace context 注入）、`LiveTradingService` 交易编排（市场校验 + 风控叠加 + 大额确认）；`shared/proto/engine.proto` 与真实 `trading-engine.proto` 对齐 |
 | [`summary-auth-hardening`](../../openspec/changes/summary-auth-hardening/) | 07-17 | **鉴权下沉到 shared 层**：新建 `@hon/edgeloop/shared-auth`（signToken/verifyToken/requireAuth/requireRole），从 ai-orchestrator 与 services/trading 复用，消除重复实现；summary 路由接入 Bearer JWT 鉴权 + 越权 403 隔离（修正原 404 无法区分越权的缺陷） |
+| [`trading-authz-extension`](../../openspec/changes/trading-authz-extension/) | 07-17 | 将 `summary-auth-hardening` 的 Bearer JWT + 越权 403 模式**对齐扩展到 strategies / pretrade 路由**；`pretrade_*.user_id` 升 `UUID REFERENCES users(id)`；根治 dev 下 DEFAULT_USER_ID 非 UUID 导致写入失败的现状 bug（seed 脚本补 UUID dev-user） |
 
 ## 前端基础设施
 

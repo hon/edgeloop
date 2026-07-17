@@ -161,7 +161,7 @@ Scanner 获取标的列表：
 
 ### 已知陷阱
 
-- *暂无已知 Bug 模式，待实际实现后积累*
+- [lesson-041](./lessons/lesson-index.md#lesson-041dev-下-uuid-列写入失败default_user_id-须匹配列类型--seed-须产出-uuid-dev-用户)：dev 下 UUID 列写入失败根因——DEFAULT_USER_ID 须匹配列类型，seed 须产出 UUID dev 用户并回显；评审须先深潜真实 DDL
 
 ### 代码入口
 

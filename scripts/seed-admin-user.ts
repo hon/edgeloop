@@ -60,6 +60,22 @@ async function main(): Promise<void> {
     const user = rows[0]
     console.log(`✓ 管理员用户已就绪: ${user.username} (role: ${user.role}, id: ${user.id})`)
 
+    // dev 默认用户：trading 服务在兼容模式下用 DEFAULT_USER_ID 写入 UUID 列
+    // （strategies.user_id / pretrade_*.user_id / summaries.trader_id 均为 UUID REFERENCES users(id)）。
+    // 该用户的 UUID 须配置到 trading 的 DEFAULT_USER_ID，否则 dev 下写入失败。
+    const devRows = await sql`
+      INSERT INTO users (username, password_hash, role, display_name, email)
+      VALUES ('dev-user', ${passwordHash}, 'admin', '开发默认用户', NULL)
+      ON CONFLICT (username) DO UPDATE
+        SET password_hash = EXCLUDED.password_hash,
+            updated_at = now()
+      RETURNING id, username, role
+    `
+    const devUser = devRows[0]
+    console.log(`✓ 开发默认用户已就绪: ${devUser.username} (role: ${devUser.role}, id: ${devUser.id})`)
+    console.log(`  请将该 UUID 配置到 trading 服务的 DEFAULT_USER_ID：`)
+    console.log(`  DEFAULT_USER_ID=${devUser.id}`)
+
   } finally {
     await sql.end()
   }

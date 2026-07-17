@@ -51,17 +51,15 @@ async function main() {
   await app.register(strategiesRoutes, {
     prefix: '/api',
     sql,
-    defaultUserId: DEFAULT_USER_ID as string,
   })
 
   // 注册盘前检查 CRUD 路由
   await app.register(pretradeRoutes, {
     prefix: '/api',
     sql,
-    defaultUserId: DEFAULT_USER_ID as string,
   })
 
-  // summary 路由已鉴权（Phase C），不再注入 defaultUserId
+  // summary 路由已鉴权（requireAuth + 越权 403），不再注入 defaultUserId
   await app.register(summaryRoutes, {
     prefix: '/api',
     sql,

@@ -6,6 +6,9 @@
  *
  * 注册时自动建表（CREATE TABLE IF NOT EXISTS），幂等可重复执行。
  *
+ * 鉴权：所有路由通过 `requireAuth` preHandler 鉴权，`user_id` 从 JWT
+ * （`request.user.userId`）解析；越权访问返回 403。
+ *
  * @example
  * ```ts
  * import pretradeRoutes from './pretrade'
@@ -16,6 +19,7 @@
  * ```
  */
 import type { FastifyInstance } from 'fastify'
+import { requireAuth } from '@hon/edgeloop/shared-auth'
 
 /**
  * SqlClient — postgres.js 模板字面量 SQL 客户端。
@@ -27,7 +31,6 @@ type SqlClient = any
 /** 盘前检查路由插件的注入选项 */
 interface PretradeRoutesOpts {
   sql: SqlClient
-  defaultUserId: string
 }
 
 /** 模版行类型 */
@@ -71,7 +74,7 @@ export default async function pretradeRoutes(
   app: FastifyInstance,
   opts: PretradeRoutesOpts,
 ): Promise<void> {
-  const { sql, defaultUserId } = opts
+  const { sql } = opts
 
   // ── 自动建表 + 加列（幂等） ──
   await sql`
@@ -81,14 +84,14 @@ export default async function pretradeRoutes(
       description     TEXT,
       strategy_id     VARCHAR(128),
       items           JSONB NOT NULL DEFAULT '[]',
-      user_id         VARCHAR(128) NOT NULL DEFAULT '',
+      user_id         UUID NOT NULL REFERENCES users(id),
       created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
       updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `
   await sql`
     ALTER TABLE pretrade_templates
-      ADD COLUMN IF NOT EXISTS user_id VARCHAR(128) NOT NULL DEFAULT ''
+      ADD COLUMN IF NOT EXISTS user_id UUID NOT NULL REFERENCES users(id)
   `
   // 字段改名 suggestions → status
   await sql`
@@ -147,14 +150,14 @@ export default async function pretradeRoutes(
                       CHECK (status IN ('passed', 'failed', 'pending')),
       score           INTEGER,
       note            TEXT,
-      user_id         VARCHAR(128) NOT NULL DEFAULT '',
+      user_id         UUID NOT NULL REFERENCES users(id),
       checked_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
       created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `
   await sql`
     ALTER TABLE pretrade_checks
-      ADD COLUMN IF NOT EXISTS user_id VARCHAR(128) NOT NULL DEFAULT ''
+      ADD COLUMN IF NOT EXISTS user_id UUID NOT NULL REFERENCES users(id)
   `
   await sql`
     ALTER TABLE pretrade_checks
@@ -184,7 +187,8 @@ export default async function pretradeRoutes(
   // ══════════════════════════════════════════
 
   // ── 模版列表 ──
-  app.get('/pretrade/templates', async () => {
+  app.get('/pretrade/templates', { preHandler: requireAuth }, async (request) => {
+    const userId = request.user!.userId
     const rows = await sql<TemplateRow[]>`
       SELECT pt.id, pt.name, pt.description, pt.strategy_id,
              COALESCE(s.name, '') as strategy_name, pt.items, pt.status, pt.categories,
@@ -192,7 +196,7 @@ export default async function pretradeRoutes(
              extract(epoch from pt.updated_at)::bigint * 1000 as updated_at
       FROM pretrade_templates pt
       LEFT JOIN strategies s ON pt.strategy_id = s.strategy_id
-      WHERE pt.user_id = ${defaultUserId}
+      WHERE pt.user_id = ${userId}
       ORDER BY pt.updated_at DESC
     `
     return rows
@@ -201,7 +205,8 @@ export default async function pretradeRoutes(
   // ── 创建模版 ──
   app.post<{
     Body: { name: string; description?: string; strategy_id?: string; items?: unknown[]; status?: unknown[]; categories?: unknown[] }
-  }>('/pretrade/templates', async (request, reply) => {
+  }>('/pretrade/templates', { preHandler: requireAuth }, async (request, reply) => {
+    const userId = request.user!.userId
     const { name, description, strategy_id, items, status, categories } = request.body
     if (!name || typeof name !== 'string' || !name.trim()) {
       return reply.status(400).send({ error: 'name 为必填字段' })
@@ -211,7 +216,7 @@ export default async function pretradeRoutes(
     const rows = await sql<TemplateRow[]>`
       INSERT INTO pretrade_templates (id, name, description, strategy_id, items, status, categories, user_id)
       VALUES (${id}, ${name.trim()}, ${description?.trim() ?? null},
-              ${strategy_id ?? null}, ${sql.json(items ?? [])}, ${sql.json(status ?? [])}, ${sql.json(categories ?? [])}, ${defaultUserId})
+              ${strategy_id ?? null}, ${sql.json(items ?? [])}, ${sql.json(status ?? [])}, ${sql.json(categories ?? [])}, ${userId})
       RETURNING id, name, description, strategy_id,
         (SELECT COALESCE(s.name, '') FROM strategies s WHERE s.strategy_id = pretrade_templates.strategy_id) as strategy_name,
         items, status, categories,
@@ -222,17 +227,19 @@ export default async function pretradeRoutes(
   })
 
   // ── 模版详情 ──
-  app.get<{ Params: { id: string } }>('/pretrade/templates/:id', async (request, reply) => {
+  app.get<{ Params: { id: string } }>('/pretrade/templates/:id', { preHandler: requireAuth }, async (request, reply) => {
+    const userId = request.user!.userId
     const rows = await sql<TemplateRow[]>`
-      SELECT pt.id, pt.name, pt.description, pt.strategy_id,
+      SELECT pt.id, pt.name, pt.description, pt.strategy_id, pt.user_id,
              COALESCE(s.name, '') as strategy_name, pt.items, pt.status, pt.categories,
              extract(epoch from pt.created_at)::bigint * 1000 as created_at,
              extract(epoch from pt.updated_at)::bigint * 1000 as updated_at
       FROM pretrade_templates pt
       LEFT JOIN strategies s ON pt.strategy_id = s.strategy_id
-      WHERE pt.id = ${request.params.id} AND pt.user_id = ${defaultUserId}
+      WHERE pt.id = ${request.params.id}
     `
     if (rows.length === 0) return reply.status(404).send({ error: '模版不存在' })
+    if (rows[0].user_id !== userId) return reply.status(403).send({ error: '无权访问该模版' })
     return rows[0]
   })
 
@@ -240,9 +247,11 @@ export default async function pretradeRoutes(
   app.put<{
     Params: { id: string }
     Body: { name?: string; description?: string; strategy_id?: string | null; items?: unknown[]; status?: unknown[]; categories?: unknown[] }
-  }>('/pretrade/templates/:id', async (request, reply) => {
-    const existing = await sql`SELECT id FROM pretrade_templates WHERE id = ${request.params.id} AND user_id = ${defaultUserId}`
+  }>('/pretrade/templates/:id', { preHandler: requireAuth }, async (request, reply) => {
+    const userId = request.user!.userId
+    const existing = await sql`SELECT id, user_id FROM pretrade_templates WHERE id = ${request.params.id}`
     if (existing.length === 0) return reply.status(404).send({ error: '模版不存在' })
+    if (existing[0].user_id !== userId) return reply.status(403).send({ error: '无权访问该模版' })
 
     const { name, description, strategy_id, items, status, categories } = request.body
 
@@ -266,9 +275,11 @@ export default async function pretradeRoutes(
   })
 
   // ── 删除模版（同时删除关联的检查记录） ──
-  app.delete<{ Params: { id: string } }>('/pretrade/templates/:id', async (request, reply) => {
-    const existing = await sql`SELECT id FROM pretrade_templates WHERE id = ${request.params.id} AND user_id = ${defaultUserId}`
+  app.delete<{ Params: { id: string } }>('/pretrade/templates/:id', { preHandler: requireAuth }, async (request, reply) => {
+    const userId = request.user!.userId
+    const existing = await sql`SELECT id, user_id FROM pretrade_templates WHERE id = ${request.params.id}`
     if (existing.length === 0) return reply.status(404).send({ error: '模版不存在' })
+    if (existing[0].user_id !== userId) return reply.status(403).send({ error: '无权访问该模版' })
 
     await sql`DELETE FROM pretrade_checks WHERE template_id = ${request.params.id}`
     await sql`DELETE FROM pretrade_templates WHERE id = ${request.params.id}`
@@ -280,7 +291,8 @@ export default async function pretradeRoutes(
   // ══════════════════════════════════════════
 
   // ── 检查记录列表 ──
-  app.get('/pretrade/checks', async () => {
+  app.get('/pretrade/checks', { preHandler: requireAuth }, async (request) => {
+    const userId = request.user!.userId
     const rows = await sql<CheckRow[]>`
       SELECT pc.id, pc.template_id,
              COALESCE(pt.name, '') as template_name,
@@ -292,7 +304,7 @@ export default async function pretradeRoutes(
       FROM pretrade_checks pc
       LEFT JOIN instruments i ON pc.instrument_id = i.id
       LEFT JOIN pretrade_templates pt ON pc.template_id = pt.id
-      WHERE pc.user_id = ${defaultUserId}
+      WHERE pc.user_id = ${userId}
       ORDER BY pc.created_at DESC
     `
     return rows
@@ -311,7 +323,8 @@ export default async function pretradeRoutes(
       note?: string
       checked_at?: number
     }
-  }>('/pretrade/checks', async (request, reply) => {
+  }>('/pretrade/checks', { preHandler: requireAuth }, async (request, reply) => {
+    const userId = request.user!.userId
     const { template_id, instrument_id, template, answers, status, status_meta, score, note, checked_at } = request.body
 
     if (!template_id) {
@@ -341,7 +354,7 @@ export default async function pretradeRoutes(
       VALUES (${id}, ${template_id}, ${instrument_id ?? null},
               ${sql.json(finalTemplate)}, ${sql.json(answers ?? {})},
               ${finalStatus}, ${status_meta != null ? sql.json(status_meta) : sql`NULL`}, ${score ?? null},
-              ${note?.trim() ?? null}, ${checkedAt}::timestamptz, ${defaultUserId})
+              ${note?.trim() ?? null}, ${checkedAt}::timestamptz, ${userId})
       RETURNING id, template_id,
                 COALESCE((SELECT name FROM pretrade_templates WHERE id = pretrade_checks.template_id), '') as template_name,
                 instrument_id,
@@ -354,9 +367,10 @@ export default async function pretradeRoutes(
   })
 
   // ── 检查记录详情 ──
-  app.get<{ Params: { id: string } }>('/pretrade/checks/:id', async (request, reply) => {
+  app.get<{ Params: { id: string } }>('/pretrade/checks/:id', { preHandler: requireAuth }, async (request, reply) => {
+    const userId = request.user!.userId
     const rows = await sql<CheckRow[]>`
-      SELECT pc.id, pc.template_id,
+      SELECT pc.id, pc.template_id, pc.user_id,
              COALESCE(pt.name, '') as template_name,
              pc.instrument_id,
              COALESCE(i.name, '') as instrument_name,
@@ -366,9 +380,10 @@ export default async function pretradeRoutes(
       FROM pretrade_checks pc
       LEFT JOIN instruments i ON pc.instrument_id = i.id
       LEFT JOIN pretrade_templates pt ON pc.template_id = pt.id
-      WHERE pc.id = ${request.params.id} AND pc.user_id = ${defaultUserId}
+      WHERE pc.id = ${request.params.id}
     `
     if (rows.length === 0) return reply.status(404).send({ error: '检查记录不存在' })
+    if (rows[0].user_id !== userId) return reply.status(403).send({ error: '无权访问该检查记录' })
     return rows[0]
   })
 
@@ -383,9 +398,11 @@ export default async function pretradeRoutes(
       note?: string
       checked_at?: number
     }
-  }>('/pretrade/checks/:id', async (request, reply) => {
-    const existing = await sql`SELECT id FROM pretrade_checks WHERE id = ${request.params.id} AND user_id = ${defaultUserId}`
+  }>('/pretrade/checks/:id', { preHandler: requireAuth }, async (request, reply) => {
+    const userId = request.user!.userId
+    const existing = await sql`SELECT id, user_id FROM pretrade_checks WHERE id = ${request.params.id}`
     if (existing.length === 0) return reply.status(404).send({ error: '检查记录不存在' })
+    if (existing[0].user_id !== userId) return reply.status(403).send({ error: '无权访问该检查记录' })
 
     const { status, status_meta, answers, score, note, checked_at } = request.body
 
@@ -398,7 +415,7 @@ export default async function pretradeRoutes(
         score      = CASE WHEN ${score !== undefined} THEN ${score} ELSE score END,
         note       = COALESCE(${note?.trim() ?? null}, note),
         checked_at = CASE WHEN ${checked_at != null} THEN ${new Date(checked_at as number).toISOString()}::timestamptz ELSE checked_at END
-      WHERE id = ${request.params.id} AND user_id = ${defaultUserId}
+      WHERE id = ${request.params.id}
       RETURNING id, template_id,
                 COALESCE((SELECT name FROM pretrade_templates WHERE id = pretrade_checks.template_id), '') as template_name,
                 instrument_id,
@@ -411,9 +428,11 @@ export default async function pretradeRoutes(
   })
 
   // ── 删除检查记录 ──
-  app.delete<{ Params: { id: string } }>('/pretrade/checks/:id', async (request, reply) => {
-    const existing = await sql`SELECT id FROM pretrade_checks WHERE id = ${request.params.id} AND user_id = ${defaultUserId}`
+  app.delete<{ Params: { id: string } }>('/pretrade/checks/:id', { preHandler: requireAuth }, async (request, reply) => {
+    const userId = request.user!.userId
+    const existing = await sql`SELECT id, user_id FROM pretrade_checks WHERE id = ${request.params.id}`
     if (existing.length === 0) return reply.status(404).send({ error: '检查记录不存在' })
+    if (existing[0].user_id !== userId) return reply.status(403).send({ error: '无权访问该检查记录' })
 
     await sql`DELETE FROM pretrade_checks WHERE id = ${request.params.id}`
     return reply.status(204).send()

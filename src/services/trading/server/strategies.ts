@@ -4,17 +4,20 @@
  * 提供 RESTful API 对 PG `strategies` 表进行增删改查。
  * 作为 Fastify plugin 注册，外层 entry 通过 `app.register(routes, { prefix: '/api', ...opts })` 挂载。
  *
+ * 鉴权：所有路由通过 `requireAuth` preHandler 鉴权，`user_id` 从 JWT
+ * （`request.user.userId`）解析；越权访问返回 403。
+ *
  * @example
  * ```ts
  * import strategiesRoutes from './strategies'
  * await app.register(strategiesRoutes, {
  *   prefix: '/api',
  *   sql: postgres(DATABASE_URL),
- *   defaultUserId: 'dev-user',
  * })
  * ```
  */
 import type { FastifyInstance } from 'fastify'
+import { requireAuth } from '@hon/edgeloop/shared-auth'
 
 /**
  * SqlClient — postgres.js 模板字面量 SQL 客户端。
@@ -32,13 +35,11 @@ export type SqlClient = any
  * 策略路由插件的注入选项。
  *
  * 通过 Fastify {@link https://fastify.dev/docs/latest/Reference/Plugins plugin register}
- * 的 opts 传入 PG 连接与默认用户 ID，避免路由模块自行创建连接池。
+ * 的 opts 传入 PG 连接，避免路由模块自行创建连接池。
  */
 export interface StrategiesRoutesOpts {
   /** postgres.js 模板字面量 SQL 客户端，由上层入口注入 */
   sql: SqlClient
-  /** 无 auth 阶段使用的默认用户 ID */
-  defaultUserId: string
 }
 
 /** 策略返回类型 */
@@ -56,22 +57,24 @@ interface Strategy {
  * 注册策略 CRUD 路由。
  *
  * @param app - Fastify 实例
- * @param opts - 注入的 SQL 客户端和默认用户 ID
+ * @param opts - 注入的 SQL 客户端
  */
 export default async function strategiesRoutes(
   app: FastifyInstance,
   opts: StrategiesRoutesOpts,
 ): Promise<void> {
-  const { sql, defaultUserId } = opts
+  const { sql } = opts
   const validStatus = ['active', 'inactive', 'draft']
 
   // ── 策略列表 ──
-  app.get('/strategies', async () => {
+  app.get('/strategies', { preHandler: requireAuth }, async (request) => {
+    const userId = request.user!.userId
     const rows = await sql<Strategy[]>`
       SELECT strategy_id, name, detail_description, market_type, status,
              extract(epoch from created_at)::bigint * 1000 as created_at,
              extract(epoch from updated_at)::bigint * 1000 as updated_at
       FROM strategies
+      WHERE user_id = ${userId}
       ORDER BY created_at DESC
     `
     return rows
@@ -80,7 +83,9 @@ export default async function strategiesRoutes(
   // ── 创建策略 ──
   app.post<{ Body: { name: string; detail_description?: string; status?: string } }>(
     '/strategies',
+    { preHandler: requireAuth },
     async (request, reply) => {
+      const userId = request.user!.userId
       const { name, detail_description, status } = request.body
       if (!name || typeof name !== 'string' || !name.trim()) {
         return reply.status(400).send({ error: 'name 为必填字段' })
@@ -90,7 +95,7 @@ export default async function strategiesRoutes(
       const strategyId = `strat_${crypto.randomUUID()}`
       const rows = await sql<Strategy[]>`
         INSERT INTO strategies (strategy_id, user_id, name, detail_description, market_type, status)
-        VALUES (${strategyId}, ${defaultUserId}, ${name.trim()}, ${detail_description?.trim() ?? null}, 'crypto', ${finalStatus})
+        VALUES (${strategyId}, ${userId}, ${name.trim()}, ${detail_description?.trim() ?? null}, 'crypto', ${finalStatus})
         RETURNING strategy_id, name, detail_description, market_type, status,
                   extract(epoch from created_at)::bigint * 1000 as created_at,
                   extract(epoch from updated_at)::bigint * 1000 as updated_at
@@ -100,7 +105,8 @@ export default async function strategiesRoutes(
   )
 
   // ── 策略详情 ──
-  app.get<{ Params: { id: string } }>('/strategies/:id', async (request, reply) => {
+  app.get<{ Params: { id: string } }>('/strategies/:id', { preHandler: requireAuth }, async (request, reply) => {
+    const userId = request.user!.userId
     const rows = await sql<Strategy[]>`
       SELECT strategy_id, name, detail_description, market_type, status,
              extract(epoch from created_at)::bigint * 1000 as created_at,
@@ -109,15 +115,19 @@ export default async function strategiesRoutes(
       WHERE strategy_id = ${request.params.id}
     `
     if (rows.length === 0) return reply.status(404).send({ error: '策略不存在' })
+    if (rows[0].user_id !== userId) return reply.status(403).send({ error: '无权访问该策略' })
     return rows[0]
   })
 
   // ── 更新策略 ──
   app.put<{ Params: { id: string }; Body: { name?: string; detail_description?: string; status?: string } }>(
     '/strategies/:id',
+    { preHandler: requireAuth },
     async (request, reply) => {
-      const existing = await sql`SELECT strategy_id FROM strategies WHERE strategy_id = ${request.params.id}`
+      const userId = request.user!.userId
+      const existing = await sql`SELECT strategy_id, user_id FROM strategies WHERE strategy_id = ${request.params.id}`
       if (existing.length === 0) return reply.status(404).send({ error: '策略不存在' })
+      if (existing[0].user_id !== userId) return reply.status(403).send({ error: '无权访问该策略' })
 
       const { name, detail_description, status } = request.body
 

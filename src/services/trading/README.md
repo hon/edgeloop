@@ -23,7 +23,7 @@ curl -X POST http://localhost:3003/api/strategies \
 |------|--------|------|
 | `TRADING_PORT` | `3003` | 服务端口 |
 | `DATABASE_URL` | — | PostgreSQL 连接串（必填） |
-| `DEFAULT_USER_ID` | — | 无 auth 阶段的默认用户 ID（必填） |
+| `DEFAULT_USER_ID` | — | 兼容模式默认用户 UUID（必填）。须为 `users` 表中已存在的 UUID，运行 `tsx scripts/seed-admin-user.ts` 会创建 `dev-user` 并回显其 UUID。 |
 
 ## API 概览
 
@@ -55,7 +55,7 @@ curl -X POST http://localhost:3003/api/strategies \
 | `DELETE` | `/api/summary/:id` | 删除总结 |
 | `GET` | `/api/summary/round-trips` | 获取已结算 RoundTrip 列表（供前端选择） |
 
-> **Phase C 范围**：总结路由已全部接入 `requireAuth` 鉴权（Bearer JWT），`trader_id` 从 `request.user.userId` 解析，越权访问返回 403。`RoundTripSettler` 仍为后台任务，无 HTTP 暴露。`strategies`/`pretrade` 路由的鉴权下沉属后续工作。
+> **鉴权范围**：`strategies` / `pretrade` / `summary` 三组路由均已接入 `requireAuth`（Bearer JWT），`user_id` / `trader_id` 从 `request.user.userId` 解析，越权访问返回 403。`RoundTripSettler` 仍为后台任务，无 HTTP 暴露。
 
 ### 路由模块架构
 

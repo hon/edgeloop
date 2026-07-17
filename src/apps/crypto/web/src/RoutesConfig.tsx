@@ -12,6 +12,11 @@ import PretradeTemplateCreatePage from './pages/pretrade-check/PretradeTemplateC
 import PretradeCheckListPage from './pages/pretrade-check/PretradeCheckListPage'
 import PretradeCheckDetailPage from './pages/pretrade-check/PretradeCheckDetailPage'
 import PretradeCheckFormPage from './pages/pretrade-check/PretradeCheckFormPage'
+import SummaryTemplateListPage from './pages/summary/SummaryTemplateListPage'
+import SummaryTemplateEditorPage from './pages/summary/SummaryTemplateEditorPage'
+import RoundTripSummaryFormPage from './pages/summary/RoundTripSummaryFormPage'
+import SummaryListPage from './pages/summary/SummaryListPage'
+import SummaryDetailPage from './pages/summary/SummaryDetailPage'
 
 const RoutesConfig = () => (
   <Routes>
@@ -30,6 +35,12 @@ const RoutesConfig = () => (
     <Route path="/pretrade-check/checks/:id/edit" element={<PretradeCheckFormPage />} />
     <Route path="/pretrade-check/checks" element={<PretradeCheckListPage />} />
     <Route path="/pretrade-check/checks/:id" element={<PretradeCheckDetailPage />} />
+    <Route path="/summary/templates" element={<SummaryTemplateListPage />} />
+    <Route path="/summary/templates/create" element={<SummaryTemplateEditorPage />} />
+    <Route path="/summary/templates/:id/edit" element={<SummaryTemplateEditorPage />} />
+    <Route path="/summary/write" element={<RoundTripSummaryFormPage />} />
+    <Route path="/summary" element={<SummaryListPage />} />
+    <Route path="/summary/:id" element={<SummaryDetailPage />} />
     <Route path="*" element={<Navigate to="/scanner" replace />} />
   </Routes>
 )

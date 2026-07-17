@@ -814,8 +814,8 @@ curl -s "localhost:3003/api/summary?round_trip_id=$RT_ID" | python3 -m json.tool
 
 ## 自检清单
 
-- [ ] spec coverage：三表建表 / settler 聚合 3 场景 / 模板 CRUD / 总结 CRUD+校验+upsert+快照 / round-trips 列表 / FieldTypeRegistry 7 类型 — 均有对应 task 或测试
-- [ ] placeholder scan：无 `// TODO` 留空，settler 与 summary 均为完整实现
-- [ ] type consistency：`sql` 沿用 `any` 抽象（与 pretrade.ts 一致），无新增类型体操
-- [ ] 依赖边界：`summary.ts` / `round-trip-settler.ts` 仅依赖 `postgres` 连接 + `field-type-registry`，不反向 import ai-orchestrator（符合 §5 分层）
-- [ ] 建表位置：三表在 `services/trading` 进程内建，未混入 `sync-engine/migrations/`
+- [x] spec coverage：三表建表 / settler 聚合 3 场景 / 模板 CRUD / 总结 CRUD+校验+upsert+快照 / round-trips 列表 / FieldTypeRegistry 7 类型 — 均有对应 task 或测试
+- [x] placeholder scan：无 `// TODO` 留空，settler 与 summary 均为完整实现
+- [x] type consistency：`sql` 沿用 `any` 抽象（与 pretrade.ts 一致），无新增类型体操
+- [x] 依赖边界：`summary.ts` / `round-trip-settler.ts` 仅依赖 `postgres` 连接 + `field-type-registry`，不反向 import ai-orchestrator（符合 §5 分层）
+- [x] 建表位置：三表在 `services/trading` 进程内建，未混入 `sync-engine/migrations/`

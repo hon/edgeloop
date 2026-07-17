@@ -61,10 +61,10 @@ async function main() {
     defaultUserId: DEFAULT_USER_ID as string,
   })
 
+  // summary 路由已鉴权（Phase C），不再注入 defaultUserId
   await app.register(summaryRoutes, {
     prefix: '/api',
     sql,
-    defaultUserId: DEFAULT_USER_ID as string,
   })
 
   // ponytail: 后续交易日志等路由模块在此注册

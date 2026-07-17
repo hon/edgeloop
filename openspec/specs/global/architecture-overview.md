@@ -853,7 +853,7 @@ LLM 理解意图 → 规划工具调用 →
 | market-interface | 数据抽象 + DataStore | ✅ 已实现 |
 | market-interface | ws-subscription (实时行情) | 🟡 接口预留 |
 | data-storage | sync-engine + PG+TimescaleDB | ✅ 已实现 |
-| shared | core-types + telemetry + errors + grid-engine | ✅ 已实现 |
+| shared | core-types + telemetry + errors + grid-engine + auth（JWT 鉴权，Bearer 解析 + 路由守卫） | ✅ 已实现 |
 | shared | proto（buf 代码生成） | 🟡 定义就绪，代码生成待 Phase 3+ |
 | shared | utils（占位） | 🔲 从未创建，需要时再说 |
 | shared | ui (前端共享组件库) | ✅ 已实现 |

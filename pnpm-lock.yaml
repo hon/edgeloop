@@ -54,6 +54,9 @@ importers:
       '@hon/edgeloop/market-data-sync':
         specifier: workspace:*
         version: link:../../data-storage/sync-engine
+      '@hon/edgeloop/shared-auth':
+        specifier: workspace:*
+        version: link:../../shared/auth
       '@hon/edgeloop/telemetry':
         specifier: workspace:*
         version: link:../../shared/telemetry
@@ -69,16 +72,10 @@ importers:
       fastify:
         specifier: ^5.3.2
         version: 5.8.5
-      jsonwebtoken:
-        specifier: ^9.0.3
-        version: 9.0.3
     devDependencies:
       '@types/bcrypt':
         specifier: ^6.0.0
         version: 6.0.0
-      '@types/jsonwebtoken':
-        specifier: ^9.0.10
-        version: 9.0.10
       tsup:
         specifier: ^8.4.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.15)(tsx@4.22.4)(typescript@6.0.3)
@@ -502,6 +499,9 @@ importers:
 
   src/services/trading:
     dependencies:
+      '@hon/edgeloop/shared-auth':
+        specifier: workspace:*
+        version: link:../../shared/auth
       fastify:
         specifier: ^5.3.2
         version: 5.8.5
@@ -518,6 +518,34 @@ importers:
       typescript:
         specifier: ^6.0.0
         version: 6.0.3
+
+  src/shared/auth:
+    dependencies:
+      '@hon/edgeloop-types':
+        specifier: workspace:*
+        version: link:../core-types
+      jsonwebtoken:
+        specifier: ^9.0.3
+        version: 9.0.3
+    devDependencies:
+      '@types/jsonwebtoken':
+        specifier: ^9.0.10
+        version: 9.0.10
+      '@types/node':
+        specifier: ^22.19.20
+        version: 22.20.0
+      fastify:
+        specifier: ^5.3.2
+        version: 5.8.5
+      tsup:
+        specifier: ^8.4.0
+        version: 8.5.1(jiti@2.7.0)(postcss@8.5.15)(tsx@4.22.4)(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.0
+        version: 6.0.3
+      vitest:
+        specifier: ^4.0.0
+        version: 4.1.9(@opentelemetry/api@1.9.1)(@types/node@22.20.0)(jsdom@29.1.1)(msw@2.14.6(@types/node@22.20.0)(typescript@6.0.3))(vite@6.4.3(@types/node@22.20.0)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.22.4))
 
   src/shared/core-types:
     devDependencies:

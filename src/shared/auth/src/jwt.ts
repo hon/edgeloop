@@ -4,10 +4,13 @@
  * 对称加密（HS256），密钥从环境变量 JWT_SECRET 读取。
  * 过期时间从 JWT_EXPIRES_IN 读取，默认 24h。
  *
- * @see {@link ../../../../openspec/specs/ai-orchestrator--server--auth/spec.md} 完整设计规范
+ * @see {@link ../../../../openspec/specs/shared--auth/spec.md} 完整设计规范
  */
 import jwt from 'jsonwebtoken'
 import type { JwtPayload, UserRole } from '@hon/edgeloop-types'
+
+/** 合法角色集合，用于运行时校验 */
+const VALID_ROLES: ReadonlySet<string> = new Set(['admin', 'trader', 'analyst', 'user'])
 
 /**
  * 签发 JWT token。
@@ -23,7 +26,7 @@ export function signToken(userId: string, role: UserRole): string {
     throw new Error('JWT_SECRET 未配置或长度不足（至少 256-bit / 32 字符）')
   }
 
-  const expiresIn = process.env.JWT_EXPIRES_IN || '24h'
+  const expiresIn = (process.env.JWT_EXPIRES_IN ?? '24h') as jwt.SignOptions['expiresIn']
 
   return jwt.sign(
     { role },
@@ -34,9 +37,6 @@ export function signToken(userId: string, role: UserRole): string {
     },
   )
 }
-
-/** 合法角色集合，用于运行时校验 */
-const VALID_ROLES: ReadonlySet<string> = new Set(['admin', 'trader', 'analyst', 'user'])
 
 /**
  * 校验 JWT token 并返回解析后的 payload。

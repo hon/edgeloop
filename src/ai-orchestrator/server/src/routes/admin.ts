@@ -19,7 +19,7 @@ import {
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ErrorCodes } from '@hon/edgeloop/errors'
-import { requireAuth } from '../middleware/auth'
+import { requireAuth } from '@hon/edgeloop/shared-auth'
 import {
   SyncManager,
   SyncStateManager,

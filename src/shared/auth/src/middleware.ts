@@ -1,6 +1,17 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { JwtPayload, UserRole } from '@hon/edgeloop-types'
-import { verifyToken } from '../auth/jwt'
+import { verifyToken } from './jwt'
+
+// ponytail: tsup dts 构建隔离外部包 ambient 声明，此处显式合并 core-types 的 FastifyRequest.user 扩展
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** 认证中间件注入的用户身份。未认证时为 undefined。 */
+    user?: {
+      userId: string
+      role: UserRole
+    }
+  }
+}
 
 /**
  * 全局 JWT 认证中间件。
@@ -9,7 +20,9 @@ import { verifyToken } from '../auth/jwt'
  * 校验通过后将 `{ userId, role }` 注入 `request.user`。
  *
  * **兼容模式**：若环境变量 `JWT_SECRET` 未设置（开发环境），
- * 自动注入 `{ userId: 'dev-user', role: 'admin' }`，所有请求免认证放行。
+ * 自动注入 `{ userId: process.env.DEFAULT_USER_ID ?? 'dev-user', role: 'admin' }`，
+ * 所有请求免认证放行。回退用户 ID 可由 `DEFAULT_USER_ID` 配置，
+ * 以满足 `trader_id` (UUID) 外键约束。
  *
  * @param request - Fastify 请求对象
  * @param reply - Fastify 响应对象
@@ -21,12 +34,12 @@ import { verifyToken } from '../auth/jwt'
  */
 export async function requireAuth(
   request: FastifyRequest,
-  reply: FastifyReply
+  reply: FastifyReply,
 ): Promise<void> {
   // 兼容模式：仅在开发环境且 JWT_SECRET 未设置时注入默认开发用户
   if (!process.env.JWT_SECRET) {
     if (process.env.NODE_ENV !== 'production') {
-      request.user = { userId: 'dev-user', role: 'admin' }
+      request.user = { userId: process.env.DEFAULT_USER_ID ?? 'dev-user', role: 'admin' }
       return
     }
     // 生产环境缺少 JWT_SECRET 是配置错误，拒绝所有请求

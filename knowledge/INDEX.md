@@ -300,8 +300,8 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 | 路径 | 职责 | 关键入口 |
 |------|------|---------|
 | `src/shared/core-types/src/user.ts` | 用户身份类型 | `User`, `UserRole`, `JwtPayload` 接口 + Fastify request 扩展 |
-| `src/ai-orchestrator/server/src/auth/jwt.ts` | JWT 签发/校验 | `signToken()`, `verifyToken()` |
-| `src/ai-orchestrator/server/src/middleware/auth.ts` | 认证中间件 | `requireAuth()`（Bearer 解析）、`requireRole()`（RBAC 守卫） |
+| `src/shared/auth/src/jwt.ts` | JWT 签发/校验 | `signToken()`, `verifyToken()`（已从 ai-orchestrator 下沉到 shared 层） |
+| `src/shared/auth/src/middleware.ts` | 认证中间件 | `requireAuth()`（Bearer 解析）、`requireRole()`（RBAC 守卫），供 orchestrator/trading 复用 |
 | `src/ai-orchestrator/server/src/routes/auth.ts` | Auth 路由 | `POST /auth/login`、`/admin/users` CRUD |
 | `src/ai-orchestrator/server/src/routes/market.ts` | 市场数据路由 | `GET /api/v1/market/symbols` — 查询可用标的列表 |
 | `src/ai-orchestrator/server/migrations/002-users.sql` | users 表 DDL | UUID PK、username UNIQUE、password_hash、role CHECK |

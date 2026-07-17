@@ -36,6 +36,7 @@
 | 026 | [postgres.js 多行 INSERT 超过 PG 参数上限](./lesson-026-postgres-js-max-parameters-exceeded.md) | postgres-js-batch-parameter-limit | postgres.js 将每行每列转为 SQL 参数，大批量数据 × 列数 > 65534 触发 PG 硬限制 | data-pipeline |
 | 027 | [基础设施依赖不可用时的错误传播与故障排查](./lesson-027-postgres-js-empty-message-on-connection-failure.md) | docker-infrastructure-down | Docker 升级/重启后容器停止运行，错误信息逐层丢失形成静默故障；启动项目前应检查容器状态 | orchestration-ai |
 | 028 | [修复合并后必须重建 workspace 包的 dist/](./lesson-028-dist-rebuild-required-after-fix.md) | build-deployment-sync | tsx 源码运行 vs package main 加载编译产物形成两套加载机制，单测通过 ≠ 实际环境修复生效 | architecture |
+| 029 | [单资源路由 owner 过滤不可与存在性检查合并返回 404](./lesson-029-ownership-403-not-404.md) | api-authz-ownership | WHERE id AND owner_id 统一返回 404 掩盖越权，必须拆为 404(不存在)+403(非owner) | trading-auth |
 | 029 | [mootdx API 与线上文档存在差距必须实测验证](./lesson-029-mootdx-api-vs-docs-gap.md) | python-library-integration | frequency 不支持字符串、返回 DataFrame、参数名差异；子进程集成模式隔离了 API 差异 | data-pipeline |
 | 030 | [新增数据源需跨 6 文件注册 + NULL 字节防御](./lesson-030-data-source-registration-checklist.md) | data-source-integration-checklist | 写 adapter+fetcher 只是第一步，还必须 barrel export / orchestrator 注册 / .env 开关 / tsup 复制 / 配置块 / Python NULL 字节清理，缺一不可 | data-pipeline |
 | 031 | [闭包引用共享导致跨测试数据污染 + useEffect 内联函数引用截断异步流程](./lesson-031-test-isolation-closure-mutation.md) | test-isolation | 引擎闭包 rows = data 引用共享导致跨测试 splice 污染；useEffect 依赖内联函数引用触发 cleanup 截断异步 load() | shared-infra |

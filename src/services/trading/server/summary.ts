@@ -5,15 +5,18 @@
  * 作为 Fastify plugin 注册，外层 entry 通过 `app.register(routes, { prefix: '/api', sql })` 挂载。
  * 注册时自动建表（CREATE TABLE IF NOT EXISTS），幂等可重复执行。
  *
- * Phase A 无鉴权：trader_id 由 DEFAULT_USER_ID 注入（鉴权留 Phase C）。
+ * Phase C 鉴权已下沉：所有 summary 路由通过 `requireAuth` preHandler 鉴权，
+ * `trader_id` 从 JWT（`request.user.userId`）解析，越权访问返回 403。
  *
  * @example
  * ```ts
  * import summaryRoutes from './summary'
- * await app.register(summaryRoutes, { prefix: '/api', sql, defaultUserId: 'dev-user' })
+ * await app.register(summaryRoutes, { prefix: '/api', sql })
  * ```
  */
 import type { FastifyInstance } from 'fastify'
+import { requireAuth } from '@hon/edgeloop/shared-auth'
+import type { FastifyReply, FastifyRequest } from 'fastify'
 import { validateAnswer, type FieldDef } from './field-type-registry'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -21,14 +24,13 @@ type SqlClient = any
 
 interface SummaryRoutesOpts {
   sql: SqlClient
-  defaultUserId: string
 }
 
 export default async function summaryRoutes(
   app: FastifyInstance,
   opts: SummaryRoutesOpts,
 ): Promise<void> {
-  const { sql, defaultUserId } = opts
+  const { sql } = opts
 
   // ── 自动建表（幂等） ──
   await sql`
@@ -85,24 +87,27 @@ export default async function summaryRoutes(
   // ══════════════════════════════════════════
   //  模板 CRUD
   // ══════════════════════════════════════════
-  app.get('/summary/templates', async (request) => {
+  app.get('/summary/templates', { preHandler: requireAuth }, async (request) => {
+    const traderId = request.user!.userId
     const { strategy_id } = request.query as { strategy_id?: string }
     const rows = strategy_id
-      ? await sql`SELECT * FROM summary_templates WHERE trader_id = ${defaultUserId} AND strategy_id = ${strategy_id} ORDER BY updated_at DESC`
-      : await sql`SELECT * FROM summary_templates WHERE trader_id = ${defaultUserId} ORDER BY updated_at DESC`
+      ? await sql`SELECT * FROM summary_templates WHERE trader_id = ${traderId} AND strategy_id = ${strategy_id} ORDER BY updated_at DESC`
+      : await sql`SELECT * FROM summary_templates WHERE trader_id = ${traderId} ORDER BY updated_at DESC`
     return rows
   })
 
   app.post<{ Body: { name: string; description?: string; strategy_id?: string; fields?: unknown[] } }>(
     '/summary/templates',
+    { preHandler: requireAuth },
     async (request, reply) => {
+      const traderId = request.user!.userId
       const { name, description, strategy_id, fields } = request.body
       if (!name || typeof name !== 'string' || !name.trim()) {
         return reply.status(400).send({ error: 'name 为必填字段' })
       }
       const rows = await sql`
         INSERT INTO summary_templates (trader_id, name, description, strategy_id, fields)
-        VALUES (${defaultUserId}, ${name.trim()}, ${description?.trim() ?? null},
+        VALUES (${traderId}, ${name.trim()}, ${description?.trim() ?? null},
                 ${strategy_id ?? null}, ${sql.json(fields ?? [])})
         RETURNING *
       `
@@ -110,17 +115,22 @@ export default async function summaryRoutes(
     },
   )
 
-  app.get<{ Params: { id: string } }>('/summary/templates/:id', async (request, reply) => {
-    const rows = await sql`SELECT * FROM summary_templates WHERE id = ${request.params.id} AND trader_id = ${defaultUserId}`
+  app.get<{ Params: { id: string } }>('/summary/templates/:id', { preHandler: requireAuth }, async (request, reply) => {
+    const traderId = request.user!.userId
+    const rows = await sql`SELECT * FROM summary_templates WHERE id = ${request.params.id}`
     if (rows.length === 0) return reply.status(404).send({ error: '模板不存在' })
+    if (rows[0].trader_id !== traderId) return reply.status(403).send({ error: '无权访问该模板' })
     return rows[0]
   })
 
   app.put<{ Params: { id: string }; Body: { name?: string; description?: string; strategy_id?: string | null; fields?: unknown[] } }>(
     '/summary/templates/:id',
+    { preHandler: requireAuth },
     async (request, reply) => {
-      const existing = await sql`SELECT id FROM summary_templates WHERE id = ${request.params.id} AND trader_id = ${defaultUserId}`
+      const traderId = request.user!.userId
+      const existing = await sql`SELECT id, trader_id FROM summary_templates WHERE id = ${request.params.id}`
       if (existing.length === 0) return reply.status(404).send({ error: '模板不存在' })
+      if (existing[0].trader_id !== traderId) return reply.status(403).send({ error: '无权访问该模板' })
       const { name, description, strategy_id, fields } = request.body
       const rows = await sql`
         UPDATE summary_templates SET
@@ -136,9 +146,11 @@ export default async function summaryRoutes(
     },
   )
 
-  app.delete<{ Params: { id: string } }>('/summary/templates/:id', async (request, reply) => {
-    const existing = await sql`SELECT id FROM summary_templates WHERE id = ${request.params.id} AND trader_id = ${defaultUserId}`
+  app.delete<{ Params: { id: string } }>('/summary/templates/:id', { preHandler: requireAuth }, async (request, reply) => {
+    const traderId = request.user!.userId
+    const existing = await sql`SELECT id, trader_id FROM summary_templates WHERE id = ${request.params.id}`
     if (existing.length === 0) return reply.status(404).send({ error: '模板不存在' })
+    if (existing[0].trader_id !== traderId) return reply.status(403).send({ error: '无权访问该模板' })
     await sql`DELETE FROM summaries WHERE template_id = ${request.params.id}`
     await sql`DELETE FROM summary_templates WHERE id = ${request.params.id}`
     return reply.status(204).send()
@@ -147,19 +159,22 @@ export default async function summaryRoutes(
   // ══════════════════════════════════════════
   //  总结 CRUD
   // ══════════════════════════════════════════
-  app.get('/summary', async (request) => {
+  app.get('/summary', { preHandler: requireAuth }, async (request) => {
+    const traderId = request.user!.userId
     const { round_trip_id } = request.query as { round_trip_id?: string }
     if (round_trip_id) {
-      const rows = await sql`SELECT * FROM summaries WHERE round_trip_id = ${round_trip_id} AND trader_id = ${defaultUserId}`
+      const rows = await sql`SELECT * FROM summaries WHERE round_trip_id = ${round_trip_id} AND trader_id = ${traderId}`
       return rows
     }
-    const rows = await sql`SELECT * FROM summaries WHERE trader_id = ${defaultUserId} ORDER BY created_at DESC`
+    const rows = await sql`SELECT * FROM summaries WHERE trader_id = ${traderId} ORDER BY created_at DESC`
     return rows
   })
 
   app.post<{ Body: { round_trip_id: string; template_id?: string; answers: Record<string, unknown> } }>(
     '/summary',
+    { preHandler: requireAuth },
     async (request, reply) => {
+      const traderId = request.user!.userId
       const { round_trip_id, template_id, answers } = request.body
       if (!round_trip_id) return reply.status(400).send({ error: 'round_trip_id 为必填字段' })
       if (!answers || typeof answers !== 'object') return reply.status(400).send({ error: 'answers 必须为对象' })
@@ -167,12 +182,13 @@ export default async function summaryRoutes(
       const rt = await sql`SELECT id FROM round_trips WHERE id = ${round_trip_id}`
       if (rt.length === 0) return reply.status(404).send({ error: 'round_trip 不存在' })
 
-      // 取模板字段定义做类型校验 + 快照
+      // 取模板字段定义做类型校验 + 快照（仅限本人模板）
       let fields: FieldDef[] = []
       let snapshot = null
       if (template_id) {
-        const tpl = await sql`SELECT id, fields FROM summary_templates WHERE id = ${template_id} AND trader_id = ${defaultUserId}`
+        const tpl = await sql`SELECT id, trader_id, fields FROM summary_templates WHERE id = ${template_id}`
         if (tpl.length === 0) return reply.status(404).send({ error: '模板不存在' })
+        if (tpl[0].trader_id !== traderId) return reply.status(403).send({ error: '无权使用该模板' })
         fields = (tpl[0].fields ?? []) as FieldDef[]
         snapshot = tpl[0].fields
       }
@@ -185,7 +201,7 @@ export default async function summaryRoutes(
 
       const rows = await sql`
         INSERT INTO summaries (trader_id, round_trip_id, template_id, template_snapshot, answers)
-        VALUES (${defaultUserId}, ${round_trip_id}, ${template_id ?? null},
+        VALUES (${traderId}, ${round_trip_id}, ${template_id ?? null},
                 ${snapshot != null ? sql.json(snapshot) : sql`NULL`}, ${sql.json(answers)})
         ON CONFLICT (round_trip_id) DO UPDATE SET
           template_id      = EXCLUDED.template_id,
@@ -198,17 +214,22 @@ export default async function summaryRoutes(
     },
   )
 
-  app.get<{ Params: { id: string } }>('/summary/:id', async (request, reply) => {
-    const rows = await sql`SELECT * FROM summaries WHERE id = ${request.params.id} AND trader_id = ${defaultUserId}`
+  app.get<{ Params: { id: string } }>('/summary/:id', { preHandler: requireAuth }, async (request, reply) => {
+    const traderId = request.user!.userId
+    const rows = await sql`SELECT * FROM summaries WHERE id = ${request.params.id}`
     if (rows.length === 0) return reply.status(404).send({ error: '总结不存在' })
+    if (rows[0].trader_id !== traderId) return reply.status(403).send({ error: '无权访问该总结' })
     return rows[0]
   })
 
   app.put<{ Params: { id: string }; Body: { template_id?: string | null; answers?: Record<string, unknown> } }>(
     '/summary/:id',
+    { preHandler: requireAuth },
     async (request, reply) => {
-      const existing = await sql`SELECT id FROM summaries WHERE id = ${request.params.id} AND trader_id = ${defaultUserId}`
+      const traderId = request.user!.userId
+      const existing = await sql`SELECT id, trader_id FROM summaries WHERE id = ${request.params.id}`
       if (existing.length === 0) return reply.status(404).send({ error: '总结不存在' })
+      if (existing[0].trader_id !== traderId) return reply.status(403).send({ error: '无权访问该总结' })
       const { template_id, answers } = request.body
       const rows = await sql`
         UPDATE summaries SET
@@ -222,20 +243,23 @@ export default async function summaryRoutes(
     },
   )
 
-  app.delete<{ Params: { id: string } }>('/summary/:id', async (request, reply) => {
-    const existing = await sql`SELECT id FROM summaries WHERE id = ${request.params.id} AND trader_id = ${defaultUserId}`
+  app.delete<{ Params: { id: string } }>('/summary/:id', { preHandler: requireAuth }, async (request, reply) => {
+    const traderId = request.user!.userId
+    const existing = await sql`SELECT id, trader_id FROM summaries WHERE id = ${request.params.id}`
     if (existing.length === 0) return reply.status(404).send({ error: '总结不存在' })
+    if (existing[0].trader_id !== traderId) return reply.status(403).send({ error: '无权访问该总结' })
     await sql`DELETE FROM summaries WHERE id = ${request.params.id}`
     return reply.status(204).send()
   })
 
   // ── RoundTrip 列表（供前端选择，仅同进程内读） ──
-  app.get('/summary/round-trips', async () => {
+  app.get('/summary/round-trips', { preHandler: requireAuth }, async (request) => {
+    const traderId = request.user!.userId
     const rows = await sql`
       SELECT rt.*, i.exchange, i.symbol, i.name as instrument_name
       FROM round_trips rt
       LEFT JOIN instruments i ON i.id = rt.instrument_id
-      WHERE rt.trader_id = ${defaultUserId} AND rt.status = 'closed'
+      WHERE rt.trader_id = ${traderId} AND rt.status = 'closed'
       ORDER BY rt.exit_time DESC
     `
     return rows

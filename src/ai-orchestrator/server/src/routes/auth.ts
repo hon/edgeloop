@@ -9,8 +9,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { User, UserRole } from '@hon/edgeloop-types'
-import { signToken } from '../auth/jwt'
-import { requireAuth, requireRole } from '../middleware/auth'
+import { signToken, requireAuth, requireRole } from '@hon/edgeloop/shared-auth'
 import bcrypt from 'bcrypt'
 import type postgres from 'postgres'
 

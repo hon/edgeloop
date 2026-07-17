@@ -55,7 +55,7 @@ curl -X POST http://localhost:3003/api/strategies \
 | `DELETE` | `/api/summary/:id` | 删除总结 |
 | `GET` | `/api/summary/round-trips` | 获取已结算 RoundTrip 列表（供前端选择） |
 
-> **Phase A 范围**：总结路由与 `RoundTripSettler` 均无鉴权，`trader_id` 由 `DEFAULT_USER_ID` 注入。鉴权下沉（多用户隔离）属 Phase C。
+> **Phase C 范围**：总结路由已全部接入 `requireAuth` 鉴权（Bearer JWT），`trader_id` 从 `request.user.userId` 解析，越权访问返回 403。`RoundTripSettler` 仍为后台任务，无 HTTP 暴露。`strategies`/`pretrade` 路由的鉴权下沉属后续工作。
 
 ### 路由模块架构
 
@@ -63,7 +63,7 @@ curl -X POST http://localhost:3003/api/strategies \
 server/index.ts              ← Fastify 入口，注册所有子路由 + 启动 RoundTripSettler
 server/strategies.ts         ← 策略 CRUD 路由模块
 server/pretrade.ts           ← 盘前检查 CRUD 路由模块
-server/summary.ts            ← 交易总结 CRUD 路由模块（Phase A）
+server/summary.ts            ← 交易总结 CRUD 路由模块（Phase C，已鉴权）
 server/round-trip-settler.ts ← RoundTrip 定时轮询结算器（Phase A，后台任务）
 server/field-type-registry.ts ← 总结字段类型注册表（7 种内置类型校验）
 server/                      ← 后续扩展：trade-journal.ts

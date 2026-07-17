@@ -6,6 +6,8 @@
 
 > **与 ADR-005 的关系**：本文是 [ADR-005](../../../knowledge/decisions/ADR-005-local-trade-data-archive.md) 的执行排期，所有架构决策以 ADR 为准。已落实的关键决策：① 同步服务置于 TS `sync-engine`，复用现有 `EngineClient`（gRPC→Rust `BrokerGateway`→OKX），**不新建 broker 层 trait**；② fills/orders 同步以**常驻定时任务为主**、页面触发为辅，保证 2 天窗口内必同步；③ 归档表迁移归属 `src/data-storage/sync-engine/migrations`（须在 `002-instruments.sql` 之后建表，因 `instrument_id` 引用其 FK）。
 
+> **🟢 状态：全部 4 个 Phase 已实现并归档（截至 2026-07-16）**。各 Phase 对应归档变更见文末「实现状态」小节。Phase 3 原为「可选、可滞后」，现也已完成——前端已从实时 API 切到本地 PG 归档，并保留降级实时 API + 同步状态指示。
+
 ## Phase 0：补全解析管道（~35 min）
 
 目标：让 `px`（委托价）、`category`（订单类别）、`lever`（杠杆）、`exchange` 透传到前端。
@@ -79,7 +81,7 @@
 
 ---
 
-## Phase 3：前端切数据源（可选，可滞后，1～2 h）
+## Phase 3：前端切数据源（✅ 已完成，1～2 h）
 
 目标：前端从"实时查 API"改为"读本地 PG + 后台同步"，解决页面加载延迟问题。
 
@@ -132,3 +134,26 @@ Phase 2B        Phase 2C
 | **合计** | **4.75～6.25 h** | 完整交易数据归档链路 |
 
 **建议启动顺序**：Phase 0 → Phase 1 → Phase 2A → Phase 2B（fills 先跑，因为 2 天过期窗口），Phase 2C（orders 次日跑也不丢数据），Phase 3 可滞后。
+
+---
+
+## 实现状态（截至 2026-07-16）
+
+ADR-005 的全部 Phase 已实现并归档。各 Phase 对应归档变更：
+
+| Phase | 范围 | 归档变更 | 状态 |
+|-------|------|---------|------|
+| Phase 0 | 解析管道透传（`px`/`category`/`lever`/`exchange`） | `2026-07-16-trade-data-archive-phase0` | ✅ 完成 |
+| Phase 1 | PG 建表 | `2026-07-16-trade-archive-phase1-db` | ✅ 完成 |
+| Phase 2A | 同步适配器接口（自有 gRPC 客户端） | `2026-07-16-trade-archive-sync-adapter` | ✅ 完成 |
+| Phase 2B | fills 同步 | `2026-07-16-trade-archive-fills-sync` | ✅ 完成 |
+| Phase 2C | orders 同步 | `2026-07-16-trade-archive-orders-sync` | ✅ 完成 |
+| Phase 2D | 同步触发机制 | `2026-07-16-trade-archive-sync-trigger` | ✅ 完成 |
+| Phase 3 | 前端切数据源（读 PG + 降级实时 API） | `2026-07-16-trade-data-archive-phase3` | ✅ 完成 |
+
+**关键交付**：
+- `live-trading-routes.ts`：`GET /api/archive/fills` 与 `GET /api/archive/orders`（读 PG）
+- `TradingLedgerPage` / `TradingHistoryPage`：切到归档路由；PG 缺数据降级 `EngineClient` 实时 API + 「同步中」状态（`syncing` 降级成功后复位）
+- 归档路由异常隔离降级，不污染主链路（见 `lesson-038`）
+
+> 后续可选扩展（不在本排期内）：持仓轨迹（`trade_position_snapshots` 表已建）、逐日盈亏、自定义复盘指标。

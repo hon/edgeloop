@@ -1,6 +1,6 @@
 # ADR-005：本地交易数据归档——解决 OKX API 数据不可靠问题
 
-> **状态**：提案 | **日期**：2026-07-15 | **决策者**：CTO | **相关 ADR**：ADR-004 | **相关文档**：[交易台账 UI](../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--ledger.md)、[历史交易记录 UI](../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--history.md)
+> **状态**：已接受（全部 4 个 Phase 已落地，2026-07-16） | **日期**：2026-07-15 | **决策者**：CTO | **相关 ADR**：ADR-004 | **相关文档**：[交易台账 UI](../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--ledger.md)、[历史交易记录 UI](../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--history.md)
 
 ---
 
@@ -290,7 +290,30 @@ CREATE INDEX idx_position_snapshots_time ON trade_position_snapshots (snapshot_a
 
 | 状态 | 含义 |
 |------|------|
-| **提案** | 决策已提出，正在讨论 |
-| 已接受 | 决策已通过，正在执行 |
+| 提案 | 决策已提出，正在讨论 |
+| **已接受** | 决策已通过，正在执行 |
 | 已废弃 | 决策已被推翻或不再适用 |
 | 已取代 | 被另一个 ADR 取代 |
+
+---
+
+## 实现状态（截至 2026-07-16）
+
+ADR-005 的全部 4 个 Phase 均已实现并归档至 `openspec/changes/archive/`：
+
+| Phase | 范围 | 归档变更 | 状态 |
+|-------|------|---------|------|
+| Phase 0 | 解析管道透传（`px`/`category`/`lever`/`exchange`） | `2026-07-16-trade-data-archive-phase0` | ✅ 完成 |
+| Phase 1 | PG 建表（`trade_fills` / `trade_orders` / `trade_position_snapshots`） | `2026-07-16-trade-archive-phase1-db` | ✅ 完成 |
+| Phase 2A | 同步适配器接口（sync-engine 自有 gRPC 客户端） | `2026-07-16-trade-archive-sync-adapter` | ✅ 完成 |
+| Phase 2B | fills 同步（2 天窗口） | `2026-07-16-trade-archive-fills-sync` | ✅ 完成 |
+| Phase 2C | orders 同步（每日全量） | `2026-07-16-trade-archive-orders-sync` | ✅ 完成 |
+| Phase 2D | 同步触发机制（常驻 cron + 页面 best-effort + 频率保护） | `2026-07-16-trade-archive-sync-trigger` | ✅ 完成 |
+| Phase 3 | 前端切数据源（读 PG + 降级实时 API + 同步状态指示） | `2026-07-16-trade-data-archive-phase3` | ✅ 完成 |
+
+**关键交付**：
+- `src/services/live-trading/server/live-trading-routes.ts` 提供 `GET /api/archive/fills` 与 `GET /api/archive/orders`（读 PG）
+- `TradingLedgerPage` / `TradingHistoryPage` 已从实时 API 切到归档路由；PG 缺数据时降级 `EngineClient` 实时 API 并展示「同步中」状态（`syncing` 在降级成功后复位，见 Phase 3 code-review 修复）
+- 归档路由异常时隔离降级，不污染主链路（见 `lesson-038`）
+
+> 本 ADR 的架构决策已完全落地，后续仅需按需扩展（持仓轨迹、逐日盈亏等可选能力）。

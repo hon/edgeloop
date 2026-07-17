@@ -94,11 +94,7 @@ import { authHeaders } from '../../auth/token'
 
 const BASE = '/api/pretrade'
 
-/** 策略（下拉选择用） */
-export interface StrategyOption {
-  strategy_id: string
-  name: string
-}
+export { fetchStrategies, type StrategyOption } from '../../api/strategies'
 
 /** 标的搜索结果项 */
 export interface InstrumentItem {
@@ -115,14 +111,6 @@ export interface InstrumentItem {
 export async function fetchInstruments(q: string): Promise<InstrumentItem[]> {
   const res = await fetch(`/api/instruments/search?q=${encodeURIComponent(q)}`, { headers: { ...authHeaders() } })
   if (!res.ok) throw new Error(`搜索失败: ${res.status}`)
-  return res.json()
-}
-
-// ─── 策略查询 ───
-
-export async function fetchStrategies(): Promise<StrategyOption[]> {
-  const res = await fetch('/api/strategies', { headers: { ...authHeaders() } })
-  if (!res.ok) throw new Error(`请求失败: ${res.status}`)
   return res.json()
 }
 

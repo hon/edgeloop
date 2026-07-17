@@ -7,21 +7,13 @@ import {
   type SummaryFieldDef,
   type FieldType,
 } from './summary-api'
-import { FIELD_TYPES, getFieldEditor } from './fieldTypeRegistry'
-
-/**
- * 字段默认值（用于实时预览渲染）。
- *
- * @param type - 字段类型
- * @returns 该类型的空值
- */
-const defaultValueFor = (type: FieldType): unknown =>
-  type === 'tags' || type === 'multi-select' ? [] : type === 'number' || type === 'score' ? 0 : ''
+import { fetchStrategies, type StrategyOption } from '../../api/strategies'
+import { FIELD_TYPES } from './fieldTypeRegistry'
 
 /**
  * 总结模板编辑器。
  *
- * 维护 fields 状态，支持动态增删字段，右侧实时预览编辑组件。
+ * 维护 fields 状态，支持动态增删字段。
  * 必填校验：模板名与每个字段 label 均为必填，缺失则禁用提交。
  */
 const SummaryTemplateEditorPage = () => {
@@ -31,17 +23,21 @@ const SummaryTemplateEditorPage = () => {
 
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
+  const [strategyId, setStrategyId] = useState('')
+  const [strategies, setStrategies] = useState<StrategyOption[]>([])
   const [fields, setFields] = useState<SummaryFieldDef[]>([])
   const [loading, setLoading] = useState(isEdit)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    fetchStrategies().then(setStrategies).catch(() => {})
     if (isEdit && id) {
       fetchTemplate(id)
         .then((t) => {
           setName(t.name)
           setDescription(t.description ?? '')
+          setStrategyId(t.strategy_id || '')
           setFields(t.fields)
         })
         .catch((e) => setError(e.message))
@@ -68,7 +64,7 @@ const SummaryTemplateEditorPage = () => {
     setError(null)
     setSubmitting(true)
     try {
-      const payload = { name: name.trim(), description: description.trim() || null, fields }
+      const payload = { name: name.trim(), description: description.trim() || null, strategy_id: strategyId || undefined, fields }
       if (isEdit && id) await updateTemplate(id, payload)
       else await createTemplate(payload)
       navigate('/summary/templates')
@@ -90,24 +86,53 @@ const SummaryTemplateEditorPage = () => {
   return (
     <div className="app">
       <header className="app-header"><h1>{isEdit ? '编辑模板' : '新建模板'}</h1></header>
-      <main className="app-main grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <main className="app-main grid grid-cols-1 gap-4">
         {/* 左：编辑区 */}
-        <div className="space-y-3">
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="模板名称 *"
-            className="w-full px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[var(--brand)] focus:shadow-[0_0_0_2px_var(--brand)/0.3]" />
-          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="描述（可选）"
-            className="w-full px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[var(--brand)]" />
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-[var(--foreground)]">
+              模板名称 <span className="text-[oklch(0.55_0.23_25)]">*</span>
+            </label>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="输入模板名称"
+              className="w-full px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-[var(--foreground)]">描述</label>
+            <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="描述（可选）"
+              className="w-full px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="strategy-select" className="text-sm font-medium text-[var(--foreground)]">策略</label>
+            <select id="strategy-select" aria-label="策略" value={strategyId} onChange={(e) => setStrategyId(e.target.value)}
+              className="px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all">
+              <option value="">不关联策略</option>
+              {strategies.map((s) => (
+                <option key={s.strategy_id} value={s.strategy_id}>{s.name}</option>
+              ))}
+            </select>
+          </div>
           {fields.map((f) => (
             <div key={f.id} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 space-y-2">
               <div className="flex gap-2">
-                <input value={f.label} onChange={(e) => updateField(f.id, { label: e.target.value })} placeholder="字段名 *"
-                  className="flex-1 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[var(--brand)]" />
+                <div className="flex flex-col gap-1.5 flex-1">
+                  <label className="text-sm font-medium text-[var(--foreground)]">
+                    {f.required ? '字段名 *' : '字段名'}
+                  </label>
+                  <input value={f.label} onChange={(e) => updateField(f.id, { label: e.target.value })} placeholder="字段名称"
+                    className="w-full px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[oklch(0.55_0.25_280)] focus:shadow-[0_0_0_2px_oklch(0.55_0.25_280/0.3)] transition-all" />
+                </div>
                 <select value={f.type} onChange={(e) => updateField(f.id, { type: e.target.value as FieldType })}
-                  className="px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--bg)] text-sm">
+                  className="px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--bg)] text-sm self-end">
                   {FIELD_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
-                <button onClick={() => removeField(f.id)} className="px-2 py-1.5 rounded text-xs text-[oklch(0.55_0.23_25)] border border-[oklch(0.55_0.23_25/0.3)] hover:bg-[oklch(0.55_0.23_25/0.1)] cursor-pointer">
-                  删
+                <button onClick={() => removeField(f.id)} className="px-2 py-1.5 rounded text-[oklch(0.55_0.23_25)] border border-[oklch(0.55_0.23_25/0.3)] hover:bg-[oklch(0.55_0.23_25/0.1)] cursor-pointer self-end" aria-label="删除字段">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-trash-2 w-3.5 h-3.5" aria-hidden="true">
+                    <path d="M10 11v6"></path>
+                    <path d="M14 11v6"></path>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path>
+                    <path d="M3 6h18"></path>
+                    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  </svg>
                 </button>
               </div>
               {(f.type === 'select' || f.type === 'multi-select') && (
@@ -126,36 +151,19 @@ const SummaryTemplateEditorPage = () => {
               </label>
             </div>
           ))}
-          <button onClick={addField} className="w-full px-3 py-2 rounded border border-dashed border-[var(--border)] text-sm text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--brand)] cursor-pointer">
+          <button onClick={addField} className="w-full px-3 py-2 rounded border border-dashed border-[var(--border)] text-sm text-[var(--muted)] hover:border-[oklch(0.55_0.25_280)] hover:text-[oklch(0.55_0.25_280)] cursor-pointer">
             + 添加字段
           </button>
-        </div>
-        {/* 右：实时预览 */}
-        <div className="space-y-3">
-          <div className="text-xs text-[var(--muted)] uppercase tracking-[0.05em] font-semibold">实时预览</div>
-          {fields.length === 0 ? (
-            <p className="text-sm text-[var(--muted)]">添加字段后在此预览</p>
-          ) : (
-            fields.map((f) => {
-              const Editor = getFieldEditor(f.type)
-              return (
-                <div key={f.id} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3">
-                  <div className="text-sm font-medium mb-2">
-                    {f.label || '（未命名字段）'}
-                    {f.required && <span className="text-[oklch(0.55_0.23_25)] ml-1">*</span>}
-                  </div>
-                  <Editor field={f} value={defaultValueFor(f.type)} onChange={() => {}} />
-                </div>
-              )
-            })
-          )}
         </div>
       </main>
       <footer className="app-footer">
         {error && <p className="text-sm text-[oklch(0.55_0.23_25)]">{error}</p>}
+        {!error && invalid && (
+          <p className="text-sm text-[oklch(0.55_0.23_25)]">模板名与每个字段名均为必填</p>
+        )}
         <div className="flex gap-3">
           <button onClick={handleSave} disabled={submitting || invalid}
-            className="px-5 py-2 rounded bg-[var(--brand)] text-white text-sm font-medium disabled:opacity-50 hover:opacity-90 cursor-pointer">
+            className="px-5 py-2 rounded bg-[oklch(0.55_0.25_280)] text-white text-sm font-medium disabled:opacity-50 hover:bg-[oklch(0.40_0.20_280)] transition-colors cursor-pointer">
             {submitting ? '保存中...' : '保存模板'}
           </button>
           <Link to="/summary/templates" className="px-5 py-2 rounded text-sm text-[var(--muted)] hover:text-[var(--foreground)] no-underline">

@@ -30,6 +30,10 @@ export default defineConfig({
         target: 'http://localhost:3003',
         changeOrigin: true,
       },
+      '/api/summary': {
+        target: 'http://localhost:3003',
+        changeOrigin: true,
+      },
       '/api/trade': {
         target: 'http://localhost:3010',
         changeOrigin: true,

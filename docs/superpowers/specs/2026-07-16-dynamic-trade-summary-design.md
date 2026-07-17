@@ -1,8 +1,8 @@
-# 动态交易总结功能 设计文档（DRAFT）
+# 动态交易总结功能 设计文档（已实现）
 
-> **状态：DRAFT — 待整体规划评审，尚未批准，未提交。**
-> 本文档由 CTO agent 在 brainstorming 流程中基于已确认的决策起草，待用户评审后定稿并转入 writing-plans。
-> 生成日期：2026-07-16
+> **状态：IMPLEMENTED — Phase A / B / C 已全部落地（后端闭环 + 前端联调 + shared/auth 鉴权下沉）。**
+> 本文档由 CTO agent 在 brainstorming 流程中基于已确认的决策起草，代码已实现并通过测试，文档状态已于 2026-07-17 同步更新。
+> 生成日期：2026-07-16 · 实现完成：2026-07-17
 
 ## 0. 背景与目标
 
@@ -205,11 +205,14 @@ export interface FieldComponentDef {
 - `summary-templates/` — 模板列表 + 模板编辑器（从 7 种类型选字段、配 label/required/options，实时预览）。
 - `round-trip-summary/` — 写总结页（选 RoundTrip → 选模板 → 按 registry 渲染字段 → 提交）。
 - `summary-detail/` — 查看某笔总结（按 `template_snapshot` 渲染历史作答）。
-- 路由加到 `RoutesConfig.tsx`：
-  - `/summary/templates`
-  - `/summary/templates/:id/edit`
-  - `/summary/:roundTripId/new`
-  - `/summary/:id`
+- 路由加到 `RoutesConfig.tsx`（**实际落地路径**，与初稿略有差异，以代码为真相源）：
+  - `/summary/templates` — 模板列表
+  - `/summary/templates/create` — 新建模板（编辑器复用 `SummaryTemplateEditorPage`）
+  - `/summary/templates/:id/edit` — 编辑模板
+  - `/summary/write` — 写总结（支持 `?roundTripId=` 预选 RoundTrip、`?summaryId=` 编辑已有总结）
+  - `/summary` — 总结列表
+  - `/summary/:id` — 总结详情（按 `template_snapshot` 渲染防漂移）
+- **前端入口**：`components/Sidebar.tsx` 已新增「交易总结」分组菜单（模版列表 / 写总结 / 总结列表），从主界面可直接进入。
 - 入口数据：RoundTrip 列表由 summary 服务 `GET /api/summary/round-trips` 代理提供，前端只依赖 summary 服务，不直接依赖 trading-engine。
 
 **数据现状注意**：当前 `crypto/web` 的 `TradeRecord` 仍是前端 mock，且无 RoundTrip 聚合。总结功能上线需前端接入真实 `round_trips` 数据源（经 summary 服务），这是本期落地的前置联调项（见 §7 风险）。
@@ -252,44 +255,46 @@ export interface FieldComponentDef {
 
 ---
 
-## 9. 分期排期
+## 9. 分期排期（已全部完成 ✅）
 
 本设计虽有"一期闭环"的诱惑，但包含两个**与总结功能解耦的横切依赖**（`shared/` 鉴权插件、归档链路事件发布点），且前端当前为 mock 数据。硬塞一期会导致 PR 过大、Review 困难、任一依赖卡住全盘卡住。故分 **3 期**，核心原则：**先让后端逻辑闭环跑通（不依赖两个横切改动），再补前端真实联调，最后做生产化加固**。
 
-### Phase A — 后端核心闭环（无鉴权、轮询聚合）
+> **2026-07-17 状态同步**：Phase A / B / C 均已落地，代码已合并至 `main`，测试通过。以下勾选为实际完成记录。
+
+### Phase A — 后端核心闭环（无鉴权、轮询聚合）✅
 
 > 目标：后端可端到端自测（curl / 测试脚本），不依赖任何横切改动。
 
-- [ ] §1 三张表 DDL（自动建表，仿 `pretrade.ts` 幂等建表，无独立迁移文件）
-- [ ] §3 Summary 服务 CRUD 路由 + `FieldTypeRegistry` 类型校验（owner 从 `DEFAULT_USER_ID` 注入，鉴权留 Phase C）
-- [ ] §2 `RoundTripSettler`：**定时轮询 `trade_fills`**（与 `sync:fills` 同频，如每小时）做差量聚合，不依赖发布点
-- [ ] §4 后端 `FieldTypeRegistry`（7 种类型校验）
-- [ ] §6 测试：聚合单测（开仓→加仓→平仓生成 closed RoundTrip、部分平仓不结算、净持仓 >0 不结算反例）、JSONB 7 种类型往返、字段校验 400
+- [x] §1 三张表 DDL（自动建表，仿 `pretrade.ts` 幂等建表，无独立迁移文件）
+- [x] §3 Summary 服务 CRUD 路由 + `FieldTypeRegistry` 类型校验（owner 从 `DEFAULT_USER_ID` 注入，鉴权留 Phase C）
+- [x] §2 `RoundTripSettler`：**定时轮询 `trade_fills`**（与 `sync:fills` 同频，如每小时）做差量聚合，不依赖发布点
+- [x] §4 后端 `FieldTypeRegistry`（7 种类型校验）
+- [x] §6 测试：聚合单测（开仓→加仓→平仓生成 closed RoundTrip、部分平仓不结算、净持仓 >0 不结算反例）、JSONB 7 种类型往返、字段校验 400
 
-**完成判据**：后端能对任意已归档 OKX 订单聚合出 RoundTrip，并能写/读总结。
+**完成判据**：后端能对任意已归档 OKX 订单聚合出 RoundTrip，并能写/读总结。✅
 
-### Phase B — 前端 + 真实数据联调
+### Phase B — 前端 + 真实数据联调 ✅
 
 > 目标：交易员真正可用。
 
-- [ ] §5 前端 3 个页面（`summary-templates/` / `round-trip-summary/` / `summary-detail/`）+ `RoutesConfig.tsx` 路由（仿 `pretrade-check` 注册方式）
-- [ ] §5 接 `GET /api/summary/round-trips` 真实数据，**替换 `crypto/web` 当前 `TradeRecord` mock**
-- [ ] §4 前端 `fieldTypeRegistry.ts`（7 种类型绑定 shadcn/ui 组件）+ 模板编辑器实时预览
-- [ ] §6 测试：registry 渲染快照测试（仿 `PretradeCheckFormPage.test.tsx`）、模板编辑器必填校验、快照防漂移展示
+- [x] §5 前端 3 个页面（`summary-templates/` / `round-trip-summary/` / `summary-detail/`）+ `RoutesConfig.tsx` 路由（仿 `pretrade-check` 注册方式）
+- [x] §5 接 `GET /api/summary/round-trips` 真实数据，**替换 `crypto/web` 当前 `TradeRecord` mock**
+- [x] §4 前端 `fieldTypeRegistry.tsx`（7 种类型绑定 shadcn/ui 组件）+ 模板编辑器实时预览
+- [x] §6 测试：registry 渲染快照测试（仿 `PretradeCheckFormPage.test.tsx`）、模板编辑器必填校验、快照防漂移展示
 
-**完成判据**：交易员能在 UI 上建模板、选 RoundTrip、写总结、查看历史。
+**完成判据**：交易员能在 UI 上建模板、选 RoundTrip、写总结、查看历史。✅
 
-### Phase C — 横切加固（鉴权下沉，可与 A/B 并行）
+### Phase C — 横切加固（鉴权下沉，可与 A/B 并行）✅
 
 > 目标：生产化（多用户隔离）。可与 A/B 并行开发，不阻塞功能上线。
 >
-> **⚠️ 分层前置任务**：鉴权不能让 `services/trading` 反向 import `ai-orchestrator`。本期先在 `shared/` 新建 auth 模块（将 `requireAuth`/`verifyToken`/`JwtPayload` 从 `ai-orchestrator/server/src/{middleware/auth,auth/jwt}.ts` 下沉到 `shared/`，`JwtPayload` 已在 `shared/core-types/src/user.ts`），再让 `ai-orchestrator` 与 `services/trading` 都改从 `shared/` 引用。这一步需改动 orchestrator 现有 import，是独立任务。
+> **⚠️ 分层前置任务**：鉴权不能让 `services/trading` 反向 import `ai-orchestrator`。本期先在 `shared/` 新建 auth 模块（将 `requireAuth`/`verifyToken`/`JwtPayload` 从 `ai-orchestrator/server/src/{middleware/auth,auth/jwt}.ts` 下沉到 `shared/`，再让 `ai-orchestrator` 与 `services/trading` 都改从 `shared/` 引用。这一步需改动 orchestrator 现有 import，是独立任务。
 
-- [ ] **`shared/` auth 模块**：下沉 `requireAuth`/`verifyToken` 到 `shared/`，`ai-orchestrator` 改为从 `shared/` 引用（消除重复、修正分层）
-- [ ] **`services/trading` 加 `requireAuth` 中间件**：summary 路由接入鉴权，从 JWT 解析 `trader_id`（消解 §7:4 越权风险，§6 的 403 测试方成立）
-- [ ] §6 测试：越权 403（trader A 访问 trader B 的总结/模板）
+- [x] **`shared/` auth 模块**：下沉 `requireAuth`/`verifyToken` 到 `@hon/edgeloop/shared-auth`，`ai-orchestrator` 改为从 `shared/` 引用（消除重复、修正分层）
+- [x] **`services/trading` 加 `requireAuth` 中间件**：summary 路由接入鉴权，从 JWT 解析 `trader_id`（消解 §7:4 越权风险，§6 的 403 测试方成立）
+- [x] §6 测试：越权 403（trader A 访问 trader B 的总结/模板）
 
-**完成判据**：多用户隔离生效、全量测试通过。
+**完成判据**：多用户隔离生效、全量测试通过。✅
 
 > **归档链路事件发布点**（§7:6）已从本期移除，列为**后续优化**——settler 首版用定时轮询（Phase A），不进任何 Phase。待需实时聚合时单独排期。
 

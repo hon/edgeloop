@@ -31,6 +31,15 @@ const navItems: NavItem[] = [
       { label: '历史', path: '/trading-journal/list' },
     ],
   },
+  {
+    label: '总结复盘',
+    path: '/summary/templates',
+    children: [
+      { label: '模版列表', path: '/summary/templates' },
+      { label: '写总结', path: '/summary/write' },
+      { label: '总结列表', path: '/summary' },
+    ],
+  },
 ]
 
 /**

@@ -55,6 +55,14 @@ pnpm --filter @hon/edgeloop/crypto-ui test
 | `scanAllStream(request, handlers)` | 执行全量扫描（SSE 流式模式，实时推送进度与匹配结果） |
 | `withRetry(fn, options?)` | 前端通用重试工具（指数退避） |
 
+### 鉴权模块 (`src/auth/token.ts`)
+
+| 函数 | 说明 |
+|------|------|
+| `authHeaders()` | 返回 `{ Authorization: 'Bearer <token>' }`；未登录（dev 兼容模式）返回 `{}`。`strategies-api.ts` / `pretrade-api.ts` 的所有 fetch 均通过它注入 JWT |
+| `getToken()` / `setToken()` / `clearToken()` | localStorage 中 JWT 的读写与登出清除 |
+| `isAuthenticated()` / `getUserRole()` | 登录态判断与角色解码（仅前端展示，签名校验由服务端完成） |
+
 ### Hooks (`src/hooks/useApiCall.ts`)
 
 | Hook | 说明 |

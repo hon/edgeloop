@@ -13,6 +13,8 @@ import Fastify from 'fastify'
 import postgres from 'postgres'
 import strategiesRoutes from './strategies'
 import pretradeRoutes from './pretrade'
+import summaryRoutes from './summary'
+import { RoundTripSettler } from './round-trip-settler'
 
 const PORT = Number(process.env.TRADING_PORT) || 3003
 const HOST = process.env.HOST || '0.0.0.0'
@@ -59,7 +61,17 @@ async function main() {
     defaultUserId: DEFAULT_USER_ID as string,
   })
 
+  await app.register(summaryRoutes, {
+    prefix: '/api',
+    sql,
+    defaultUserId: DEFAULT_USER_ID as string,
+  })
+
   // ponytail: 后续交易日志等路由模块在此注册
+
+  // 启动 RoundTrip 结算器（定时轮询 trade_fills）
+  const settler = new RoundTripSettler(sql)
+  settler.start()
 
   try {
     await app.listen({ port: PORT, host: HOST })

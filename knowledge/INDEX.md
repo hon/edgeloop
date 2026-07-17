@@ -76,6 +76,7 @@
 - `strategy-signal--strategy-runner/spec.md` — Strategy Runner 运行时框架（Continuous/One-shot 双模式、Indicator/Rule 分层）
 - `services--scanner/spec.md` — Scanner 共享服务层（HTTP API 服务，详见 `services--scanner/spec.md`）
 - `services--trading--aggregate.md` — 交易域聚合服务（`openspec/changes/consolidate-strategies-into-trading-service/specs/`，Fastify + 多路由模块）
+- `services--trading--summary-core` — 交易总结后端核心闭环（Phase A：三表幂等建表 + RoundTrip 定时轮询结算 + 模板/总结 CRUD + FieldTypeRegistry 类型校验，无鉴权）
 - `services--strategies--crud.md` — 策略 CRUD 能力（已归入 `services--trading--aggregate`，见 `openspec/changes/add-strategy-management/specs/`）
 - `strategy-signal--strategy-runner--*` — 内置扫描规则实现（RSI、MACD、布林带、市场结构等，详见 `strategy-signal--strategy-runner--{name}/spec.md`）
 - `strategy-signal--strategy-runner--market-structure-v2` — CHoCH 锚定的市场结构 V2 检测规则（`openspec/changes/add-market-structure-v2/specs/`）

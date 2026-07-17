@@ -1,0 +1,99 @@
+## MODIFIED Requirements
+
+### Requirement: Trading 聚合服务提供策略 CRUD API
+
+The system SHALL provide a trading aggregation Fastify service that exposes RESTful API endpoints for strategy CRUD operations against a PostgreSQL `strategies` table.
+
+- `GET /api/strategies` SHALL return all strategies owned by the authenticated user, ordered by `created_at DESC`
+- `POST /api/strategies` SHALL create a new strategy with required `name`, optional `detail_description` and `status`, owned by the authenticated user (`user_id` = `request.user.userId`, a UUID)
+- `GET /api/strategies/:id` SHALL return a single strategy by ID owned by the authenticated user, or 404 if not found
+- `PUT /api/strategies/:id` SHALL update strategy fields with partial merge semantics for the strategy owned by the authenticated user
+- All `strategies` routes SHALL be protected by `requireAuth` preHandler (Bearer JWT); unauthenticated requests SHALL return 401
+- `GET /api/strategies/:id` and `PUT /api/strategies/:id` SHALL return 404 when the strategy does not exist, and 403 when it exists but is owned by a different user
+- The `strategies.user_id` column is `UUID NOT NULL REFERENCES users(id)` (defined in sync-engine `001-init.sql`); this change does NOT alter that DDL, only aligns the route code to write/query by the authenticated user's UUID
+
+#### Scenario: GET /api/strategies returns strategy list for authenticated user
+- **WHEN** authenticated user sends `GET /api/strategies`
+- **THEN** server returns 200 with a JSON array of strategy objects owned by that user, ordered by created_at descending
+
+#### Scenario: POST /api/strategies creates a new strategy owned by authenticated user
+- **WHEN** authenticated user sends `POST /api/strategies` with `{"name": "测试策略"}`
+- **THEN** server returns 201 with the created strategy object including `strategy_id` and timestamps, and `user_id` equals the authenticated user's UUID
+
+#### Scenario: POST /api/strategies rejects empty name
+- **WHEN** client sends `POST /api/strategies` with `{"name": ""}`
+- **THEN** server returns 400
+
+#### Scenario: GET /api/strategies/:id returns 404 for missing strategy
+- **WHEN** authenticated user sends `GET /api/strategies/nonexistent`
+- **THEN** server returns 404
+
+#### Scenario: GET /api/strategies/:id returns 403 for another user's strategy
+- **WHEN** user A (authenticated) sends `GET /api/strategies/<strategy-owned-by-B>`
+- **THEN** server returns 403
+
+#### Scenario: Unauthenticated request returns 401
+- **WHEN** client sends `GET /api/strategies` without a Bearer token (production, JWT_SECRET set)
+- **THEN** server returns 401
+
+### Requirement: Trading 聚合服务提供盘前检查 API
+
+The system SHALL expose RESTful API endpoints for pretrade check template and check record CRUD operations against PostgreSQL `pretrade_templates` and `pretrade_checks` tables.
+
+- `pretrade_templates.suggestions` column SHALL be renamed to `status` via migration block at startup
+- `pretrade_templates.user_id` and `pretrade_checks.user_id` SHALL be `UUID REFERENCES users(id)` (upgraded from `VARCHAR(128)` by this change)
+- All `pretrade` routes SHALL be protected by `requireAuth` preHandler (Bearer JWT); unauthenticated requests SHALL return 401
+- Single-resource `pretrade` routes (`GET/PUT/DELETE /api/pretrade/templates/:id`, `GET/PUT/DELETE /api/pretrade/checks/:id`) SHALL return 404 when the resource does not exist, and 403 when it exists but is owned by a different user
+- Checks list API SHALL return `instrument_name` (from LEFT JOIN instruments) and `template_name` (from LEFT JOIN pretrade_templates)
+- Created templates and checks SHALL be owned by the authenticated user (`user_id` = `request.user.userId`)
+
+#### Scenario: POST /api/pretrade/templates creates template
+- **WHEN** authenticated user sends `POST /api/pretrade/templates` with `{"name": "开盘检查"}`
+- **THEN** server returns 201 with the created template owned by the authenticated user
+
+#### Scenario: DELETE /api/pretrade/templates/:id cascades to checks
+- **WHEN** authenticated owner sends `DELETE /api/pretrade/templates/:id`
+- **THEN** server deletes the template and its associated checks
+
+#### Scenario: GET /api/pretrade/checks returns instrument_name and template_name
+- **WHEN** authenticated user sends `GET /api/pretrade/checks`
+- **THEN** server returns 200 with check records owned by that user
+- **AND** each check object SHALL include `instrument_name` (from instruments JOIN) and `template_name` (from pretrade_templates JOIN)
+
+#### Scenario: POST /api/pretrade/checks returns template_name and instrument_name
+- **WHEN** authenticated user sends `POST /api/pretrade/checks`
+- **THEN** server returns 201 with the created check including `template_name` and `instrument_name`
+
+#### Scenario: PUT /api/pretrade/checks/:id returns template_name and instrument_name
+- **WHEN** authenticated owner sends `PUT /api/pretrade/checks/:id`
+- **THEN** server returns 200 with the updated check including `template_name` and `instrument_name`
+
+#### Scenario: GET /api/pretrade/checks/:id returns instrument_name and template_name
+- **WHEN** authenticated owner sends `GET /api/pretrade/checks/:id`
+- **THEN** server returns 200 with the check including `template_name` and `instrument_name`
+
+#### Scenario: GET /api/pretrade/templates/:id returns 403 for another user's template
+- **WHEN** user A (authenticated) sends `GET /api/pretrade/templates/<template-owned-by-B>`
+- **THEN** server returns 403
+
+#### Scenario: Unauthenticated pretrade request returns 401
+- **WHEN** client sends `GET /api/pretrade/templates` without a Bearer token (production, JWT_SECRET set)
+- **THEN** server returns 401
+
+## ADDED Requirements
+
+### Requirement: Trading 服务 dev 环境使用合法 UUID 默认用户
+
+The system SHALL ensure the trading service's default user ID (`DEFAULT_USER_ID`) in development resolves to a UUID that exists in the `users` table, so that writes to `UUID REFERENCES users(id)` columns (`strategies.user_id`, `pretrade_*.user_id`, `summaries.trader_id`) succeed under the dev compatibility mode of `requireAuth`.
+
+- `scripts/seed-admin-user.ts` SHALL seed a dev UUID user (in addition to `admin`) that `DEFAULT_USER_ID` can reference
+- `.env.example` and `src/services/trading/README.md` SHALL document that dev `DEFAULT_USER_ID` MUST be set to a UUID present in `users`, and SHALL NOT state that leaving it empty injects a valid dev-user
+- Under dev compatibility mode (`JWT_SECRET` unset, non-production), `requireAuth` injects `{ userId: DEFAULT_USER_ID, role: 'admin' }`; when `DEFAULT_USER_ID` is a valid `users` UUID, inserts to UUID columns succeed
+
+#### Scenario: dev seed user enables UUID column writes
+- **WHEN** `scripts/seed-admin-user.ts` runs and `DEFAULT_USER_ID` is set to the seeded dev user's UUID
+- **THEN** a `POST /api/strategies` (dev mode, no JWT) writes successfully with `user_id` = that UUID
+
+#### Scenario: .env.example documents UUID requirement
+- **WHEN** a developer reads `.env.example`
+- **THEN** it states dev `DEFAULT_USER_ID` must be a UUID present in `users`, not that empty implies a valid dev-user

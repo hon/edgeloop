@@ -169,12 +169,28 @@ export default async function liveTradingRoutes(
       }
     },
   )
+}
 
-  // ── 归档读取：成交明细（读本地 PG trade_fills，ADR-005 Phase 3） ──
+/**
+ * 归档读取路由（ADR-005 Phase 3）。
+ *
+ * 独立注册于 `/api/archive` 前缀下（与 `/api/trade` 交易执行路由分离），
+ * 直接读本地 PG 归档表 `trade_fills` / `trade_orders`，响应结构与 `/api/trade/*` 对齐。
+ * `DATABASE_URL` 未配置或归档不可用时返回 503，前端自动降级到实时 `/api/trade/*`。
+ *
+ * @param app - Fastify 实例（注册时带 `/api/archive` prefix）
+ * @param opts - 路由选项（含 `sql` 归档连接）
+ */
+export async function archiveReadRoutes(
+  app: FastifyInstance,
+  opts: RouteOptions,
+): Promise<void> {
+  const { sql } = opts
+
+  // ── 归档读取：成交明细（读本地 PG trade_fills） ──
   app.get<{ Querystring: { exchange?: string; begin?: string; end?: string; limit?: string } }>(
     '/archive/fills',
     async (request, reply) => {
-      const { sql } = opts
       if (!sql) {
         reply.code(503)
         return { error: '归档存储不可用（DATABASE_URL 未配置）' }
@@ -217,11 +233,10 @@ export default async function liveTradingRoutes(
     },
   )
 
-  // ── 归档读取：历史订单（读本地 PG trade_orders，ADR-005 Phase 3） ──
+  // ── 归档读取：历史订单（读本地 PG trade_orders） ──
   app.get<{ Querystring: { exchange?: string; begin?: string; end?: string; limit?: string } }>(
     '/archive/orders',
     async (request, reply) => {
-      const { sql } = opts
       if (!sql) {
         reply.code(503)
         return { error: '归档存储不可用（DATABASE_URL 未配置）' }

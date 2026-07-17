@@ -16,7 +16,7 @@ import postgres from 'postgres'
 import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
 import { TradingEngineClient } from './engine-client'
 import { LiveTradingService } from './live-trading-service'
-import liveTradingRoutes from './live-trading-routes'
+import liveTradingRoutes, { archiveReadRoutes } from './live-trading-routes'
 
 const PORT = Number(process.env.LIVE_TRADING_PORT) || 3010
 const HOST = process.env.HOST || '0.0.0.0'
@@ -63,6 +63,13 @@ async function main() {
   // 注册交易路由（prefix: /api/trade）
   await app.register(liveTradingRoutes, {
     prefix: '/api/trade',
+    service,
+    sql,
+  })
+
+  // 注册归档读取路由（prefix: /api/archive，与交易执行路由分离）
+  await app.register(archiveReadRoutes, {
+    prefix: '/api/archive',
     service,
     sql,
   })

@@ -43,14 +43,30 @@ curl -X POST http://localhost:3003/api/strategies \
 | `POST` | `/api/pretrade/checks` | 创建检查记录 |
 | `GET` | `/api/pretrade/checks/:id` | 获取单个检查记录详情 |
 | `PUT` | `/api/pretrade/checks/:id` | 更新检查记录 |
+| `GET` | `/api/summary/templates` | 获取总结模板列表（可按 strategy_id 过滤） |
+| `POST` | `/api/summary/templates` | 创建总结模板 |
+| `GET` | `/api/summary/templates/:id` | 获取单个模板详情 |
+| `PUT` | `/api/summary/templates/:id` | 更新模板 |
+| `DELETE` | `/api/summary/templates/:id` | 删除模板（级联删除关联总结） |
+| `GET` | `/api/summary` | 获取总结列表（可按 round_trip_id 过滤） |
+| `POST` | `/api/summary` | 写总结（服务端按模板字段类型校验 answers，upsert 语义） |
+| `GET` | `/api/summary/:id` | 获取单个总结详情 |
+| `PUT` | `/api/summary/:id` | 更新总结 |
+| `DELETE` | `/api/summary/:id` | 删除总结 |
+| `GET` | `/api/summary/round-trips` | 获取已结算 RoundTrip 列表（供前端选择） |
+
+> **Phase A 范围**：总结路由与 `RoundTripSettler` 均无鉴权，`trader_id` 由 `DEFAULT_USER_ID` 注入。鉴权下沉（多用户隔离）属 Phase C。
 
 ### 路由模块架构
 
 ```
-server/index.ts          ← Fastify 入口，注册所有子路由
-server/strategies.ts     ← 策略 CRUD 路由模块
-server/pretrade.ts       ← 盘前检查 CRUD 路由模块
-server/                  ← 后续扩展：trade-journal.ts
+server/index.ts              ← Fastify 入口，注册所有子路由 + 启动 RoundTripSettler
+server/strategies.ts         ← 策略 CRUD 路由模块
+server/pretrade.ts           ← 盘前检查 CRUD 路由模块
+server/summary.ts            ← 交易总结 CRUD 路由模块（Phase A）
+server/round-trip-settler.ts ← RoundTrip 定时轮询结算器（Phase A，后台任务）
+server/field-type-registry.ts ← 总结字段类型注册表（7 种内置类型校验）
+server/                      ← 后续扩展：trade-journal.ts
 ```
 
 ## 关联文档

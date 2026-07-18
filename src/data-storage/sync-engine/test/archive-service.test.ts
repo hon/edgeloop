@@ -282,6 +282,23 @@ describe('ArchiveService.syncFills', () => {
     expect(pump.fill_px).toBe('1.5') // Decimal 字符串透传
   })
 
+  it('脏 fillTime（空串/undefined）不抛错，fill_time 置 null', async () => {
+    const mem = inMemorySql()
+    const svc = new ArchiveService(makeWriter(mem.tag))
+    const fills: FillInfo[] = [
+      { ...sampleFills[0], tradeId: 'T-DIRTY', fillTime: '' as unknown as number },
+      { ...sampleFills[0], tradeId: 'T-NULL', fillTime: undefined as unknown as number },
+    ]
+    // 不应抛 RangeError: Invalid time value（脏数据置 null 而非崩溃）
+    await expect(svc.syncFills(makeClient(fills))).resolves.not.toThrow()
+    const insertCall = mem.calls.find((c) => c.sql.includes('INSERT INTO trade_fills'))!
+    const rows = insertCall.values[0] as Array<Record<string, unknown>>
+    const dirty = rows.find((r) => r.trade_id === 'T-DIRTY')!
+    const nullCase = rows.find((r) => r.trade_id === 'T-NULL')!
+    expect(dirty.fill_time).toBeNull()
+    expect(nullCase.fill_time).toBeNull()
+  })
+
   it('空响应直接返回 0，不写库', async () => {
     const mem = inMemorySql()
     const svc = new ArchiveService(makeWriter(mem.tag))
@@ -458,6 +475,32 @@ describe('ArchiveService.syncOrders', () => {
     await svc.syncOrders(makeClient(orders))
     const row = [...mem.orders.values()][0]!
     expect(row.lever).toBeNull()
+  })
+
+  it('脏时间字段（空串/undefined）不抛错，对应列置 null', async () => {
+    const mem = inMemoryOrdersSql()
+    const svc = new ArchiveService(makeWriter(mem.tag))
+    const orders: OrderHistoryInfo[] = [
+      { ...sampleOrders[0], orderId: 'O-DIRTY', cTime: '' as unknown as number, uTime: undefined },
+    ]
+    // 不应抛 RangeError: Invalid time value
+    await expect(svc.syncOrders(makeClient(orders))).resolves.not.toThrow()
+    const row = [...mem.orders.values()][0]!
+    expect(row.c_time).toBeNull()
+    expect(row.u_time).toBeNull()
+  })
+
+  it('合法毫秒 c_time/u_time 正确转为 Date', async () => {
+    const mem = inMemoryOrdersSql()
+    const svc = new ArchiveService(makeWriter(mem.tag))
+    const orders: OrderHistoryInfo[] = [
+      { ...sampleOrders[0], orderId: 'O-OK', cTime: 1_700_000_000_000, uTime: 1_700_000_050_000 },
+    ]
+    await svc.syncOrders(makeClient(orders))
+    const row = [...mem.orders.values()][0]!
+    expect(row.c_time).toBeInstanceOf(Date)
+    expect((row.c_time as Date).getTime()).toBe(1_700_000_000_000)
+    expect((row.u_time as Date).getTime()).toBe(1_700_000_050_000)
   })
 
   it('不同标的同名 order_id 不冲突，各写 1 行', async () => {

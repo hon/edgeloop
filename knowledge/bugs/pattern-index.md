@@ -2,7 +2,7 @@
 
 > **目的**：按根因模式分类已知 Bug，让 AI 在排查时能识别同类问题。
 >
-> 最后更新: 2026-06-27（BUG-007 追加踩坑事件：代码已修但 dist 过期；关联 lesson-028）
+> 最后更新: 2026-07-18（BUG-008 追加：脏时间字段 → postgres.js RangeError → 整批 INSERT 崩溃；关联 lesson-042）
 
 ## 模式索引
 
@@ -15,6 +15,7 @@
 | 005 | [跨日时间窗口截断导致待同步归零](#bug-005跨日时间窗口截断导致待同步归零) | A 股收盘后待同步显示为 0，即使上一个交易日数据尚未同步 | clamp 逻辑只检查 bar 是否在收盘时间后，未检查 bar 是否来自当天 | 编排与AI、数据管道 → ✅ 已根本修复（fix-a-stock-pending-bars-algorithm） |
 | 006 | [状态真相源与持久化层分离导致漂移](#bug-006状态真相源与持久化层分离导致漂移) | 增量同步"正常运行"但 PG 中大部分标的数据缺失 | state 文件与 DB 平行作为进度真相源，无事务性保证（PG 重置、中断、个别失败后漂移） | 数据管道、编排与AI → ✅ 已根本修复（db-driven-sync-state） |
 | 007 | [postgres.js 多行 INSERT 超过 PG 参数上限](#bug-007postgres-js-多行-insert-超过-pg-参数上限) | `MAX_PARAMETERS_EXCEEDED: Max number of parameters (65534) exceeded`，同步流程正常但写入 PG 失败 | postgres.js 将每行每列转为 SQL 参数，大批量数据 × 列数 > 65534 触发 PG 硬限制 | 数据管道 |
+| 008 | [脏时间字段导致 postgres.js 批量插入崩溃](#bug-008脏时间字段导致-postgresjs-批量插入崩溃) | `RangeError: Invalid time value`，整批 INSERT 失败（订单路径）/ 静默写 epoch 0（fills 路径） | 外部 API 时间字段缺失/空串/非数字 → `new Date(unknown)` 静默返回 `Invalid Date` → postgres.js 序列化 `Date.toISOString()` 抛 RangeError | 数据管道 → ✅ 已修复（fix-sync-orders-invalid-time） |
 
 ### BUG-007：postgres.js 多行 INSERT 超过 PG 参数上限
 
@@ -134,3 +135,28 @@
 - **关联经验**：[lesson-021](../lessons/lesson-021-single-source-of-truth-for-sync-state.md)
 - **关联 spec**：[data-storage--sync-engine--db-driven-sync](../../openspec/changes/archive/2026-06-23-db-driven-sync-state/specs/data-storage--sync-engine--db-driven-sync/spec.md)
 - **影响领域**：[数据管道](../INDEX.md#领域数据管道-data-pipeline)、[编排与AI](../INDEX.md#领域编排与-ai-orchestration)
+
+### BUG-008：脏时间字段导致 postgres.js 批量插入崩溃
+
+- **症状**：`sync:orders` 全量同步时偶发整批 INSERT 失败，错误信息为
+  `RangeError: Invalid time value`（stack trace 指向 postgres.js / pg 协议层，**不指向 `new Date` 调用方**）。
+  `sync:fills` 路径若序列化走 `string` 旁路会静默写 `1970-01-01T00:00:00Z`（epoch 0），
+  同样需要防御性解析。
+- **根因**：OKX 历史订单 / 成交的 `cTime` / `uTime` / `fillTime` 字段实际数据中存在
+  缺失（`undefined`）、空串（`''`）、非数字字符串（如 `'N/A'`）等脏值。
+  `new Date(unknown)` 不抛错，静默返回 `Invalid Date` 对象。
+  错误推迟到 postgres.js 序列化阶段：`Date.toISOString()` 抛 `RangeError`，
+  导致整批 INSERT 失败——一条脏数据让全量订单 / 成交同步中断。
+- **修复原则**：
+  1. 所有外部时间字段进入 PG `TIMESTAMPTZ` 列前必须经防御性解析：`Number()` 转换 + `isNaN` 兜底，
+     非法值置 `NULL` 而非抛错
+  2. 防御性解析必须在 **mapper 层**完成，不能在 writer 层——postgres.js 序列化阶段已不检查 `Date` 有效性
+  3. `raw_json` 必须保留原始 payload：`TIMESTAMPTZ` 置 `null` 后原始值仍可复盘
+  4. 工具函数 `toSafeTimestamp(value: unknown): Date | null` 可复用，统一兜底模式
+  5. 此模式通用：未来任何外部 API 时间字段 → PG 写入路径都应复用 `toSafeTimestamp`
+- **关联修复**：`src/data-storage/sync-engine/src/archive/archive-service.ts` —
+  新增 `toSafeTimestamp()` 辅助函数（line 65-70），
+  `syncFills`（line 261）和 `syncOrders`（line 319-320）的 3 个时间字段统一替换
+- **关联经验**：[lesson-042](../lessons/lesson-042-external-api-timestamp-defensive-parsing.md)
+- **关联修复变更**：[fix-sync-orders-invalid-time](../../openspec/changes/fix-sync-orders-invalid-time/)
+- **影响领域**：[数据管道](../INDEX.md#领域数据管道-data-pipeline)

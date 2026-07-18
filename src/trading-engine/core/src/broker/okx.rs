@@ -121,8 +121,22 @@ impl std::fmt::Debug for OkxBrokerConfig {
 impl OkxBroker {
     /// 创建 OkxBroker 实例。
     pub fn new(config: OkxBrokerConfig) -> Self {
-        let client = Client::builder()
-            .timeout(std::time::Duration::from_secs(15))
+        // ponytail: reqwest 默认不读环境变量代理。OKX 直连在本机被墙，必须显式注入 HTTPS_PROXY。
+        let mut builder = Client::builder()
+            .timeout(std::time::Duration::from_secs(15));
+        if let Some(proxy_url) = std::env::var("HTTPS_PROXY")
+            .ok()
+            .or_else(|| std::env::var("https_proxy").ok())
+            .filter(|v| !v.is_empty())
+        {
+            tracing::warn!(proxy_url = %proxy_url, "okx broker: configuring proxy");
+            if let Ok(proxy) = reqwest::Proxy::all(&proxy_url) {
+                builder = builder.proxy(proxy);
+            }
+        } else {
+            tracing::warn!("okx broker: NO proxy env found, direct connect");
+        }
+        let client = builder
             .build()
             .expect("reqwest Client::builder() is infallible with rustls-tls");
         let auth = Arc::new(OkxAuth::new(
@@ -141,7 +155,10 @@ impl OkxBroker {
             .headers(headers)
             .send()
             .await
-            .map_err(|e| crate::Error::Broker(format!("HTTP request failed: {}", e)))?;
+            .map_err(|e| {
+                tracing::warn!(error = ?e, url = %format!("{}{}", self.config.base_url, path), "okx GET failed");
+                crate::Error::Broker(format!("HTTP request failed: {}", e))
+            })?;
 
         let body: serde_json::Value = resp.json().await
             .map_err(|e| crate::Error::Broker(format!("JSON parse failed: {}", e)))?;

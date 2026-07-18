@@ -52,6 +52,9 @@ export default async function summaryRoutes(
   `
   await sql`CREATE INDEX IF NOT EXISTS idx_round_trips_trader ON round_trips(trader_id)`
   await sql`CREATE INDEX IF NOT EXISTS idx_round_trips_instrument ON round_trips(instrument_id)`
+  // fill_detail_ids：关联的 trade_fills.trade_id 列表（复盘细节，非聚合用）。OKX trade_id 全局唯一，
+  // 回联以 (instrument_id, trade_id) 为锚；历史超 OKX /fills 窗口的 RoundTrip 该列为 {}。
+  await sql`ALTER TABLE round_trips ADD COLUMN IF NOT EXISTS fill_detail_ids TEXT[] NOT NULL DEFAULT '{}'`
 
   await sql`
     CREATE TABLE IF NOT EXISTS summary_templates (

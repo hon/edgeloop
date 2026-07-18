@@ -55,7 +55,7 @@ prometheus = { version = "0.13", features = ["process"] }
 sqlx = { version = "0.8", features = ["runtime-tokio", "postgres", "uuid", "chrono", "migrate", "rust_decimal", "json"] }
 
 # HTTP client (for exchange API communication)
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "system-proxy"] }
 
 # HMAC-SHA256 signing (for OKX API authentication)
 hmac = "0.12"

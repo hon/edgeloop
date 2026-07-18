@@ -36,10 +36,10 @@ function getDirname(): string {
   return path.dirname(fileURLToPath(import.meta.url))
 }
 
-/** proto 文件路径（相对本文件，跨 3 级到 src/ 后进入 trading-engine） */
+/** proto 文件路径（相对本文件：archive → src/sync-engine/src → src/sync-engine → src/data-storage → src，再进入 trading-engine） */
 const PROTO_PATH = path.resolve(
   getDirname(),
-  '../../../trading-engine/core/proto/trading-engine.proto',
+  '../../../../trading-engine/core/proto/trading-engine.proto',
 )
 
 /** 查询类 RPC 超时（毫秒） */

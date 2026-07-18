@@ -20,7 +20,8 @@ import type { Writer } from '../sink/writer'
 import type { FillInfo, ParsedInstrument } from './types'
 import type { TradingEngineArchiveClient } from './engine-client'
 
-/** OKX 成交同步默认回溯窗口（2 天，毫秒）。OKX 成交明细有留存上限，须在此窗口内同步。 */
+// OKX /trade/fills 接口硬限 2~3 天留存、忽略 begin 参数，故该常量对拉取行为无效，
+// 仅作语义标注（对齐 README "拉最近 2 天"）。不得误以为可调大窗口拉更早数据。
 const FILLS_LOOKBACK_MS = 2 * 24 * 60 * 60 * 1000
 
 /** trade_fills 单行列数（用于分批写入，避免超 PG 参数上限，见 lesson-026）。 */
@@ -224,7 +225,11 @@ export class ArchiveService {
   async syncFills(client: TradingEngineArchiveClient, now: number = Date.now()): Promise<number> {
     this.assertWithinRateLimit()
     const begin = now - FILLS_LOOKBACK_MS
-    const fills = await client.getFills({ exchange: EXCHANGE, begin, limit: 100 })
+    // OKX 不支持 instType=ALL，须逐品类查询合并，避免非 SWAP 成交静默丢失
+    const instTypes = ['SWAP', 'SPOT', 'FUTURES', 'MARGIN', 'OPTION']
+    const fills = (await Promise.all(
+      instTypes.map((it) => client.getFills({ exchange: EXCHANGE, instType: it, begin, limit: 100 })),
+    )).flat()
 
     if (fills.length === 0) return 0
 
@@ -236,7 +241,7 @@ export class ArchiveService {
       pos_side: f.posSide,
       fill_px: f.fillPx,
       fill_qty: f.fillQty,
-      fill_time: new Date(f.fillTime),
+      fill_time: new Date(Number(f.fillTime)), // ponytail: proto 返回 string 时间戳，new Date(string) 对纯数字串解析失败，需显式转 number
       fee: f.fee,
       fee_ccy: f.feeCcy,
       pnl: f.pnl,
@@ -274,7 +279,11 @@ export class ArchiveService {
   async syncOrders(client: TradingEngineArchiveClient, now: number = Date.now()): Promise<number> {
     this.assertWithinRateLimit()
     const begin = now - ORDERS_LOOKBACK_MS
-    const orders = await client.getOrdersHistory({ exchange: EXCHANGE, begin, limit: 100 })
+    // OKX 不支持 instType=ALL，须逐品类查询合并，避免非 SWAP 订单静默丢失
+    const instTypes = ['SWAP', 'SPOT', 'FUTURES', 'MARGIN', 'OPTION']
+    const orders = (await Promise.all(
+      instTypes.map((it) => client.getOrdersHistory({ exchange: EXCHANGE, instType: it, begin, limit: 100 })),
+    )).flat()
 
     if (orders.length === 0) return 0
 

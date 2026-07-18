@@ -12,23 +12,27 @@
 - **THEN** 三表被创建，含设计文档 §1 定义的全部列与索引（trader_id / instrument_id / round_trip_id 索引）
 
 ### Requirement: RoundTrip 定时轮询结算
-系统 SHALL 提供 `RoundTripSettler` 后台任务，按配置间隔（默认每小时）轮询 `trade_fills`，对 `instrument_id + pos_side` 分组计算净持仓，当净持仓从 >0 归零时结算一条 `status='closed'` 的 `round_trips` 记录。
+系统 SHALL 提供 `RoundTripSettler` 后台任务，按配置间隔（默认每小时）轮询 `trade_orders`（替代原 `trade_fills`，规避 2~3 天窗口限制），对 `instrument_id + pos_side` 分组后按 `c_time` 升序扫描，维护累计持仓游标；当累计持仓从非 0 回到 0 时切出一个 `status='closed'` 的 `round_trips` 记录。同一组可切分多个 RoundTrip（多次开平交叉），剩余未平持仓不结算。
 
 #### Scenario: 开仓→加仓→平仓生成 closed RoundTrip
-- **WHEN** 某 `instrument_id + pos_side` 出现买入 fills 使净持仓 >0，随后出现卖出 fills 使净持仓归零
-- **THEN** 生成一条 `status='closed'` 的 round_trip，entry_time/exit_time 取首尾 fill 时间，net_pnl 为 pnl 之和（或回退成交额−手续费），entry_order_ids/exit_order_ids 按 instrument_id 限定归类
+- **WHEN** 某 `instrument_id + pos_side` 出现买入 orders 使净持仓 >0，随后出现卖出 orders 使净持仓归零
+- **THEN** 生成一个 `status='closed'` 的 round_trip，entry_time/exit_time 取该回合首笔 buy / 触发归零那笔 sell 的时间，net_pnl 为 pnl 之和（或回退成交额−手续费），entry_order_ids/exit_order_ids 按 instrument_id 限定归类
+
+#### Scenario: 多次开平切分多个 RoundTrip
+- **WHEN** 某组订单序列为 `buy, sell, buy, sell`（累计持仓 0→1→0→1→0）
+- **THEN** 生成 **2 个** `status='closed'` 的 round_trip
 
 #### Scenario: 部分平仓不结算
 - **WHEN** 净持仓从 >0 变为 >0（平仓未完全平仓，仍有敞口）
 - **THEN** 不生成 closed round_trip，等待后续平仓
 
 #### Scenario: 净持仓 >0 不结算反例
-- **WHEN** 仅有开仓 fills（净持仓 >0 但无对应平仓使其归零）
+- **WHEN** 仅有开仓 orders（净持仓 >0 但无对应平仓使其归零）
 - **THEN** 不生成任何 round_trip
 
 #### Scenario: 差量聚合幂等
-- **WHEN** settler 重复轮询同一批已结算 fills
-- **THEN** 不产生重复 round_trip（基于已结算边界幂等）
+- **WHEN** settler 重复轮询同一批已结算 orders
+- **THEN** 不产生重复 round_trip（基于已结算边界 `(instrument_id, side, exit_time)` 幂等）
 
 ### Requirement: 总结模板 CRUD
 系统 SHALL 提供模板 CRUD 接口：`POST /api/summary/templates`、`GET /api/summary/templates`、`GET /api/summary/templates/:id`、`PUT /api/summary/templates/:id`、`DELETE /api/summary/templates/:id`。所有模板接口 SHALL 经 `requireAuth` 鉴权，从 JWT 解析 `trader_id`（即 `request.user.userId`，UUID），服务端按该 `trader_id` 过滤/归属。模板 `fields` 为 JSONB 数组，结构为 `{id, type, label, required, options?}`。

@@ -124,19 +124,27 @@ The system SHALL ensure the trading service's default user ID (`DEFAULT_USER_ID`
 - **THEN** it states dev `DEFAULT_USER_ID` must be a UUID present in `users`, not that empty implies a valid dev-user
 
 ### Requirement: RoundTripSettler 以 trade_orders 为主数据源
-`RoundTripSettler` SHALL 以 `trade_orders` 表为主数据源聚合 RoundTrip（替代原 `trade_fills`）。聚合规则：按 `(instrument_id, pos_side)` 分组，净持仓（`fill_sz`：buy 加、sell 减）归零且出现过开仓（buy）时，结算一条 `closed` RoundTrip。仅 `fill_sz > 0` 的订单参与配对。
+`RoundTripSettler` SHALL 以 `trade_orders` 表为主数据源聚合 RoundTrip（替代原 `trade_fills`）。聚合规则：按 `(instrument_id, pos_side)` 分组后按 `c_time` 升序扫描，维护累计持仓游标（`fill_sz`：buy 加、sell 减），每当累计持仓从非 0 回到 0（容差 `Math.abs(net) < 1e-9`，规避浮点累加误差）且出现过开仓（buy）时，切出一个 `closed` RoundTrip。同一组可切分多个 RoundTrip（多次开平交叉）；循环结束仍持仓（net 未归零）的部分不结算。仅 `fill_sz > 0` 的订单参与配对。
 
 #### Scenario: 全月 RoundTrip 可见
 - **WHEN** `trade_orders` 含某标的全月开平订单且净持仓归零
 - **THEN** 该标的结算出对应 RoundTrip，不受 OKX `/trade/fills` 2~3 天窗口限制
 
+#### Scenario: 同一标的多次开平切分多个 RoundTrip
+- **WHEN** 某 `(instrument_id, pos_side)` 订单序列为 `buy, sell, buy, sell`（累计持仓 0→1→0→1→0）
+- **THEN** 结算出 **2 个** `closed` RoundTrip，exit_time 分别为两笔 sell 的 `u_time`
+
 #### Scenario: 未成交订单不配对
 - **WHEN** 某订单 `fill_sz = 0`
 - **THEN** 该订单不参与净持仓计算与配对
 
-#### Scenario: exit_time 稳定
-- **WHEN** 某组合净归零
-- **THEN** `exit_time` 取该组内最后一笔平仓（side=sell）订单的 `u_time`，不随部分成交抖动；幂等去重键 `(instrument_id, side, exit_time)` 稳定
+#### Scenario: exit_time 取触发归零那笔平仓
+- **WHEN** 某回合累计持仓从非 0 回到 0
+- **THEN** `exit_time` 取触发归零那笔平仓（side=sell）订单的 `u_time`（无 `u_time` 回退 `c_time`）；幂等去重键 `(instrument_id, side, exit_time)` 稳定
+
+#### Scenario: 仍持仓不结算
+- **WHEN** `buy, sell`（归零 RT#1）后 `buy`（开仓未平，net 未归零）
+- **THEN** 仅结算 1 个 RoundTrip，剩余未平持仓不结算
 
 ### Requirement: round_trips 含 fill_detail_ids 复盘细节
 `round_trips` 表 SHALL 含 `fill_detail_ids TEXT[] NOT NULL DEFAULT '{}'`，存放该 RoundTrip 关联的 `trade_fills.trade_id` 列表。settler 聚合时按 `(instrument_id, pos_side)` 过滤 `trade_fills` 落在 `[entry_time, exit_time]` 闭区间内的 `trade_id` 收集填入。历史超 OKX fills 窗口的 RoundTrip 该列为 `{}`。

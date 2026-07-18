@@ -1,4 +1,4 @@
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: syncOrders 遍历全 instType
 `ArchiveService.syncOrders(client)` SHALL 对 OKX 全部交易品类 `['SWAP','SPOT','FUTURES','MARGIN','OPTION']` 分别调用 `getOrdersHistory` 并合并写入 `trade_orders`，不得仅查默认 `SWAP`，避免非 Swap 订单静默丢失。该接口无 OKX `/trade/fills` 式的 2~3 天窗口限制，可拉取更长时间范围的历史订单。

@@ -1,5 +1,7 @@
-## ADDED Requirements
+## Purpose
 
+将交易引擎的 OKX 历史订单（`/trade/orders-history`，无 2~3 天窗口限制）同步归档到本地 PostgreSQL `trade_orders` 表，作为 RoundTripSettler 聚合的主数据源。
+## Requirements
 ### Requirement: ArchiveService 同步 orders 到 trade_orders
 `ArchiveService.syncOrders(client)` SHALL 经传入的 `TradingEngineArchiveClient` 拉取历史订单（`getOrdersHistory` 默认全量，由方法内封装时间窗口），将每条 `OrderHistoryInfo` 解析 `instId → instruments.id` 后映射为 `trade_orders` 行并写入 PG。
 
@@ -40,3 +42,15 @@
 #### Scenario: Decimal 字段以字符串透传
 - **WHEN** `sz/fillSz/avgPx/px/pnl/fillFee` 为 decimal 字符串
 - **THEN** 直接写入对应 `DECIMAL` 列，精度不丢失
+
+### Requirement: syncOrders 遍历全 instType
+`ArchiveService.syncOrders(client)` SHALL 对 OKX 全部交易品类 `['SWAP','SPOT','FUTURES','MARGIN','OPTION']` 分别调用 `getOrdersHistory` 并合并写入 `trade_orders`，不得仅查默认 `SWAP`，避免非 Swap 订单静默丢失。该接口无 OKX `/trade/fills` 式的 2~3 天窗口限制，可拉取更长时间范围的历史订单。
+
+#### Scenario: 多品类订单均入库
+- **WHEN** 账户存在 SWAP 与 SPOT 历史订单
+- **THEN** 两者均写入 `trade_orders`，无品类被遗漏
+
+#### Scenario: 长窗口历史可拉取
+- **WHEN** `begin = now - 30天`
+- **THEN** `getOrdersHistory` 返回该窗口内全部订单（实测可达全月），不受 2~3 天硬窗口限制
+

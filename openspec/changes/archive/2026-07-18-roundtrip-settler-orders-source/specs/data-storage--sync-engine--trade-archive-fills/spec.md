@@ -15,6 +15,8 @@
 - **WHEN** 调用方未传入 `begin`
 - **THEN** `syncFills` 默认以 `now - 2天` 作为 `getFills` 的 `begin` 参数，且常量定义处注释说明该窗口对 OKX `/fills` 无效
 
+## ADDED Requirements
+
 ### Requirement: fills 仅作复盘细节、不参与 RoundTrip 聚合
 `trade_fills` 数据 SHALL 仅作为 RoundTrip 的复盘明细来源（经 `round_trips.fill_detail_ids` 关联），**不得**作为 `RoundTripSettler` 的聚合主数据源。聚合主数据源为 `trade_orders`（见 `services--trading` 规范）。
 

@@ -1,4 +1,4 @@
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: RoundTripSettler 以 trade_orders 为主数据源
 `RoundTripSettler` SHALL 以 `trade_orders` 表为主数据源聚合 RoundTrip（替代原 `trade_fills`）。聚合规则：按 `(instrument_id, pos_side)` 分组，净持仓（`fill_sz`：buy 加、sell 减）归零且出现过开仓（buy）时，结算一条 `closed` RoundTrip。仅 `fill_sz > 0` 的订单参与配对。

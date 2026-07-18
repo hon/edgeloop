@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-07-17（新增 lesson-041：dev 下 UUID 列写入失败根因——DEFAULT_USER_ID 须匹配列类型，seed 须产出 UUID dev 用户；评审须先深潜真实 DDL）
+> 最后更新: 2026-07-18（新增 lesson-042：外部 API 时间字段必须防御性解析——直接 new Date(unknown) 在 postgres.js 序列化阶段抛 RangeError 导致整批 INSERT 崩溃，DB 边界所有 Date 字段必须经 toSafeTimestamp 兜底）
 
 ## 经验索引
 
@@ -50,6 +50,7 @@
 | 039 | [workspace 包漏声明内部依赖导致 TS2307/TS7006 连锁失败](./lesson-039-workspace-package-missing-self-dependency.md) | workspace-self-dependency | pnpm 严格布局下漏声明 `workspace:*` 依赖 → 无 symlink → 模块解析失败 → 下游消费点全部塌成隐式 any，表面 20 错实际 1 个根因 | architecture |
 | 040 | [crypto/web 交易日志页多数已真实化，mock 替换范围需实测确认](./lesson-040-crypto-web-mock-data-already-real.md) | frontend-data-source-clarification | 设计文档说"替换 TradeRecord mock"但 ledger/history 已接真实 /api/archive/*，仅 journal 看板用 mock | architecture |
 | 041 | [dev 下 UUID 列写入失败：DEFAULT_USER_ID 须匹配列类型 + seed 须产出 UUID dev 用户](./lesson-041-trading-authz-uuid-seed-mismatch.md) | dev-seed-uuid-column-mismatch | UUID 列写入非 UUID 字符串静默失败；seed 须 RETURNING id 回显 UUID；评审须先深潜真实 DDL 而非信文档 | trading-engine |
+| 042 | [外部 API 时间字段必须防御性解析，不能直接 new Date()](./lesson-042-external-api-timestamp-defensive-parsing.md) | external-api-timestamp-defensive-parsing | DB 边界（所有进入 pg INSERT 的 Date 字段）必须经 Number() + isNaN 兜底，非法值置 NULL；new Date(unknown) 在 postgres.js 序列化阶段抛 RangeError 导致整批 INSERT 崩溃 | data-pipeline |
 
 
 ## 添加规则

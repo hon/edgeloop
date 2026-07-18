@@ -52,6 +52,23 @@ export class RateLimitError extends Error {
   }
 }
 
+/**
+ * 将 OKX 毫秒时间字段安全转为 `Date`，非法值（缺失/空串/非数字）返回 `null`。
+ *
+ * 直接 `new Date(o.cTime)` 在字段缺失或非法时产生 `Invalid Date`，
+ * postgres.js 序列化 `Date` 时 `toISOString()` 抛 `RangeError`，会导致整批 INSERT 崩溃。
+ * 此处显式兜底，保证单条脏数据不中断批量同步。
+ *
+ * @param value - OKX 返回的 Unix 毫秒（number 或数字字符串）
+ * @returns 对应 `Date`，或 `null`（当值缺失/无法解析时）
+ */
+function toSafeTimestamp(value: unknown): Date | null {
+  if (value === undefined || value === null || value === '') return null
+  const ms = Number(value)
+  if (Number.isNaN(ms)) return null
+  return new Date(ms)
+}
+
 /** trade_orders 单行列数（用于分批写入，避免超 PG 参数上限，见 lesson-026）。 */
 const ORDERS_COLUMNS_PER_ROW = 18
 
@@ -241,7 +258,7 @@ export class ArchiveService {
       pos_side: f.posSide,
       fill_px: f.fillPx,
       fill_qty: f.fillQty,
-      fill_time: new Date(Number(f.fillTime)), // ponytail: proto 返回 string 时间戳，new Date(string) 对纯数字串解析失败，需显式转 number
+      fill_time: toSafeTimestamp(f.fillTime), // ponytail: 复用 syncOrders 的防御性解析，脏 fillTime 置 NULL 而非崩溃/静默写 epoch
       fee: f.fee,
       fee_ccy: f.feeCcy,
       pnl: f.pnl,
@@ -299,8 +316,8 @@ export class ArchiveService {
       avg_px: o.avgPx || null,
       state: o.state,
       category: o.category || null,
-      c_time: new Date(o.cTime),
-      u_time: o.uTime ? new Date(o.uTime) : null,
+      c_time: toSafeTimestamp(o.cTime),
+      u_time: toSafeTimestamp(o.uTime),
       pnl: o.pnl,
       fill_fee: o.fillFee,
       fill_fee_ccy: o.fillFeeCcy,

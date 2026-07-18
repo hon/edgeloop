@@ -230,6 +230,8 @@ trading-engine(gRPC) ──→ sync-engine archive ──→ PG trade_* 表 ─�
 - [lesson-037](./lessons/lesson-index.md#lesson-037vitest-mock-postgresjs-双形态调用-thenable-挂起)：vitest mock postgres.js 须区分 `sql(rows,...cols)` 函数式调用与模板标签两形态；结果对象绝不能挂 `.then`（会被 await 永久挂起）
 - [lesson-038](./lessons/lesson-index.md#lesson-038归档路由响应结构须与实时路由对齐降级状态须在使用处复位)：归档路由响应 shape 须与实时路由一致否则两套映射函数；降级到实时 API 后 syncing 状态必须显式复位避免指示器滞留
 - [lesson-036](./lessons/lesson-index.md#lesson-036迁移执行机制应扫描目录而非硬编码单文件)：迁移/批量执行机制不要硬编码单文件或文件清单，改为扫描目录 + NNN- 零填充前缀排序，新增文件自动纳入
+- [lesson-042](./lessons/lesson-index.md#lesson-042外部-api-时间字段必须防御性解析不能直接-new-date)：外部 API 时间字段（cTime/uTime/fillTime）必须经 Number() + isNaN 兜底后再 new Date()，postgres.js 序列化阶段 Invalid Date.toISOString() 抛 RangeError 导致整批 INSERT 崩溃
+- [BUG-008](./bugs/pattern-index.md#bug-008脏时间字段导致-postgresjs-批量插入崩溃)：脏时间字段导致 postgres.js 批量插入崩溃，防御性解析必须在 mapper 层而非 writer 层完成
 - PG 迁移四阶段计划见 [postgresql-timescaledb-migration.md](../openspec/specs/global/postgresql-timescaledb-migration.md)
 
 ### 代码入口

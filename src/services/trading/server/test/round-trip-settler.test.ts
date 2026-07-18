@@ -13,20 +13,34 @@ function makeOrder(over: Record<string, unknown> = {}): Record<string, unknown> 
   }
 }
 
-/** 构造 mock sql：按 settler 的查询模式分流返回 */
+/**
+ * 构造 mock sql：按 settler 的查询模式分流返回。
+ * 真实实现里主查询会 LEFT JOIN trade_fills 取 SUM(fill_qty) 作为权威成交量，
+ * 这里由 `fills` 映射模拟该 JOIN 修正：每个 order_id 的 fill_sz 被替换为对应成交之和。
+ */
 function makeSql(orders: unknown[], opts: {
   existingRoundTrips?: unknown[]
   fillDetails?: unknown[]
+  // order_id → 该订单在 trade_fills 中的成交明细（模拟拆单）
+  fills?: Record<string, number[]>
   onInsert?: (values: unknown[]) => void
 } = {}): AnySql {
   return async (strings: TemplateStringsArray, ...values: unknown[]) => {
     const q = strings.join('?')
-    // 主聚合查询：读 trade_orders
-    if (q.includes('FROM trade_orders')) return orders as AnySql
+    // 主聚合查询：含 LEFT JOIN + GROUP BY order_id 子查询 → 模拟 trade_fills 修正
+    if (q.includes('FROM trade_orders') && q.includes('GROUP BY order_id')) {
+      const corrected = (orders as Record<string, unknown>[]).map((o) => {
+        const oid = String(o.order_id)
+        const real = opts.fills?.[oid]
+        const fillSz = real ? real.reduce((s, x) => s + x, 0) : Number(o.fill_sz)
+        return { ...o, fill_sz: String(fillSz) }
+      })
+      return corrected as AnySql
+    }
     // 已结算幂等检查：读 round_trips
     if (q.includes('FROM round_trips')) return (opts.existingRoundTrips ?? []) as AnySql
-    // 复盘细节关联：读 trade_fills
-    if (q.includes('FROM trade_fills')) return (opts.fillDetails ?? []) as AnySql
+    // 复盘细节关联：读 trade_fills（带 fill_time 区间过滤）
+    if (q.includes('FROM trade_fills') && q.includes('fill_time')) return (opts.fillDetails ?? []) as AnySql
     if (q.includes('INSERT INTO round_trips')) {
       opts.onInsert?.(values)
       return [] as AnySql
@@ -183,5 +197,36 @@ describe('RoundTripSettler 聚合（数据源 trade_orders）', () => {
     await s.runOnce()
     const inserted = onInsert.mock.calls[0][0] as unknown[]
     expect(inserted).toContainEqual([])
+  })
+
+  it('OKX 拆单：trade_orders.fill_sz 不全时以 trade_fills 为准归零', async () => {
+    // 复现 VIRTUAL-USDT 真实 bug：sell 订单 orders.fill_sz=156，
+    // 但 trade_fills 中该 order_id 有 5 笔成交合计 170。
+    const orders = [
+      makeOrder({ order_id: 'o1', fill_sz: '170', c_time: new Date('2026-07-16T10:00:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o2', fill_sz: '156', pnl: '10',
+        c_time: new Date('2026-07-16T11:00:00Z'), u_time: new Date('2026-07-16T11:00:00Z') }),
+    ]
+    const onInsert = vi.fn()
+    // 模拟拆单：o2 在 trade_fills 中实际成交 170（2+8+2+2+156）
+    const sql = makeSql(orders, { fills: { o2: [2, 8, 2, 2, 156] }, onInsert })
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    // 修正前：156 < 170 → 净 +14 → 不结算；修正后：净 0 → 切出 1 条
+    expect(n).toBe(1)
+    expect(onInsert).toHaveBeenCalledOnce()
+  })
+
+  it('trade_fills 无该订单明细时回落 0，不破坏累加', async () => {
+    // o2 在 trade_fills 中无明细 → real_fill 回落 0 → 视为未成交，net = +1（o1 开仓）
+    const orders = [
+      makeOrder({ order_id: 'o1', fill_sz: '1' }),
+      makeOrder({ side: 'sell', order_id: 'o2', fill_sz: '0', u_time: new Date('2026-07-16T12:00:00Z') }),
+    ]
+    const sql = makeSql(orders, { fills: {} }) // o2 无 fills → 回落 0
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    // net = 1 - 0 = +1（未归零）→ 不结算
+    expect(n).toBe(0)
   })
 })

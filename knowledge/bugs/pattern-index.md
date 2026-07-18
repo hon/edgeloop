@@ -2,7 +2,7 @@
 
 > **目的**：按根因模式分类已知 Bug，让 AI 在排查时能识别同类问题。
 >
-> 最后更新: 2026-07-18（BUG-008 追加：脏时间字段 → postgres.js RangeError → 整批 INSERT 崩溃；关联 lesson-042）
+> 最后更新: 2026-07-19（BUG-009 追加：OKX 拆单时订单层 fill_sz 汇总不全 → 净持仓误判未归零 → RoundTrip 缺失；关联 lesson-043）
 
 ## 模式索引
 
@@ -16,6 +16,7 @@
 | 006 | [状态真相源与持久化层分离导致漂移](#bug-006状态真相源与持久化层分离导致漂移) | 增量同步"正常运行"但 PG 中大部分标的数据缺失 | state 文件与 DB 平行作为进度真相源，无事务性保证（PG 重置、中断、个别失败后漂移） | 数据管道、编排与AI → ✅ 已根本修复（db-driven-sync-state） |
 | 007 | [postgres.js 多行 INSERT 超过 PG 参数上限](#bug-007postgres-js-多行-insert-超过-pg-参数上限) | `MAX_PARAMETERS_EXCEEDED: Max number of parameters (65534) exceeded`，同步流程正常但写入 PG 失败 | postgres.js 将每行每列转为 SQL 参数，大批量数据 × 列数 > 65534 触发 PG 硬限制 | 数据管道 |
 | 008 | [脏时间字段导致 postgres.js 批量插入崩溃](#bug-008脏时间字段导致-postgresjs-批量插入崩溃) | `RangeError: Invalid time value`，整批 INSERT 失败（订单路径）/ 静默写 epoch 0（fills 路径） | 外部 API 时间字段缺失/空串/非数字 → `new Date(unknown)` 静默返回 `Invalid Date` → postgres.js 序列化 `Date.toISOString()` 抛 RangeError | 数据管道 → ✅ 已修复（fix-sync-orders-invalid-time） |
+| 009 | [OKX 拆单时订单层 fill_sz 汇总不全导致 RoundTrip 缺失](#bug-009okx-拆单时订单层-fill_sz-汇总不全导致-roundtrip-缺失) | RoundTrip 结算器不生成已平仓单的 RoundTrip（OKX 后台显示已平仓，但 round_trips 表无记录） | OKX `/trade/orders-history` 的订单层 `fillSz` 在拆单时汇总不全（实测 16:05 sell 真实成交 170，订单层只记 156）→ 净持仓算成 +43 未归零 → 不切分 | 交易域 → ✅ 已修复（fix-roundtrip-fills-based-qty） |
 
 ### BUG-007：postgres.js 多行 INSERT 超过 PG 参数上限
 
@@ -158,5 +159,19 @@
   新增 `toSafeTimestamp()` 辅助函数（line 65-70），
   `syncFills`（line 261）和 `syncOrders`（line 319-320）的 3 个时间字段统一替换
 - **关联经验**：[lesson-042](../lessons/lesson-042-external-api-timestamp-defensive-parsing.md)
-- **关联修复变更**：[fix-sync-orders-invalid-time](../../openspec/changes/fix-sync-orders-invalid-time/)
+ - **关联修复变更**：[fix-sync-orders-invalid-time](../../openspec/changes/fix-sync-orders-invalid-time/)
 - **影响领域**：[数据管道](../INDEX.md#领域数据管道-data-pipeline)
+
+### BUG-009：OKX 拆单时订单层 fill_sz 汇总不全导致 RoundTrip 缺失
+
+- **症状**：用户在 OKX 后台确认某笔订单已平仓（如 VIRTUAL-USDT 北京时间 7/18 00:04 开仓 → 00:05 平仓），但 `round_trips` 表无对应 RoundTrip。settler 运行正常、无报错。
+- **根因**：`round-trip-settler` 用 `trade_orders.fill_sz`（来自 OKX `/trade/orders-history` 的订单层 `fillSz`）累加算净持仓。当 OKX 把一笔订单拆成多笔成交时，订单层 `fillSz` 汇总不全——实测 16:05 的 sell 订单真实成交 170（trade_fills 明细 2+8+2+2+156），但 `trade_orders.fill_sz` 只记 156。净持仓算成 +43（未归零），settler 判定"仍持仓"正确不切分，但真实持仓已归零。
+- **修复原则**：
+  1. 净持仓的权威成交量来源必须是 `trade_fills.fill_qty`（成交明细，每行一笔成交），而非订单层汇总字段。
+  2. `runOnce` 主查询用 `LEFT JOIN (SELECT order_id, SUM(fill_qty) FROM trade_fills GROUP BY order_id)` 替换 `fill_sz`，取 `COALESCE(real_fill, 0)` 兜底。
+  3. `trade_orders` 仍提供定价/时间/复盘字段（avg_px/pnl/fee/c_time/u_time/order_id），仅成交量被修正。
+  4. 此模式具通用性——任何依赖交易所"订单层汇总字段"算量的逻辑都可能因拆单失真，应一律以成交流水为准。
+- **关联修复**：`src/services/trading/server/round-trip-settler.ts` — `runOnce` SQL 改为 JOIN trade_fills 汇总；`src/services/trading/server/test/round-trip-settler.test.ts` 新增 2 个拆单用例。
+- **关联经验**：[lesson-043](../lessons/lesson-043-exchange-order-fill-qty-authoritative.md)
+- **关联修复变更**：[fix-roundtrip-fills-based-qty](../../openspec/changes/fix-roundtrip-fills-based-qty/)
+- **影响领域**：[交易域](../INDEX.md#领域交易域-trading)

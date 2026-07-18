@@ -2,7 +2,8 @@
  * RoundTrip 结算器 — trading 聚合进程内后台任务（Phase A）。
  *
  * 主数据源为 `trade_orders`（OKX `/trade/orders-history`，无 2~3 天窗口限制），
- * 替代首版的 `trade_fills`（OKX `/trade/fills` 硬限 2~3 天，导致历史 RoundTrip 缺失）。
+ * 提供时间序、定价（`avg_px`/`pnl`/`fee`）与复盘字段；净持仓所需的**成交量**以
+ * `trade_fills.fill_qty` 按 `order_id` 汇总为准（OKX 拆单时 `trade_orders.fill_sz` 汇总不全）。
  *
  * RoundTrip 定义（交易逻辑，非个人偏好）：同一 `instrument_id + pos_side`，
  * 从开仓（中间可加仓/减仓）到**持仓全部平仓归零**，构成一个完整 RoundTrip。
@@ -10,8 +11,9 @@
  * 即切出一个 RoundTrip（exit_time = 触发归零那笔的 u_time）。归零后下一笔若再开仓则开启新 RoundTrip。
  * 剩余未平仓持仓（net 始终未归零）不结算——对应真实仍持仓的头寸。
  *
- * `trade_fills` 仅作复盘细节：每个 RoundTrip 按 (instrument_id, pos_side) + 时间区间关联
- * `trade_fills.trade_id` 写入 `round_trips.fill_detail_ids`，不参与净持仓计算。
+ * `trade_fills` 双重角色：(1) 按 `order_id` 汇总 `fill_qty` 作为净持仓计算的权威成交量；
+ * (2) 按 (instrument_id, pos_side) + 时间区间关联 `trade_fills.trade_id` 写入
+ * `round_trips.fill_detail_ids` 作复盘细节。
  *
  * @example
  * ```ts
@@ -69,11 +71,21 @@ export class RoundTripSettler {
    * @returns 本次新结算的 round_trip 数量
    */
   async runOnce(): Promise<number> {
+    // ponytail: trade_orders.fill_sz 在 OKX 拆单时汇总不全，净持仓判定以
+    // trade_fills.fill_qty 按 order_id 求和的权威成交量为准；无明细回落 0。
     const orders = await this.sql<OrderRow[]>`
-      SELECT instrument_id, pos_side, side, order_id, fill_sz, avg_px, c_time, u_time, pnl, fill_fee
-      FROM trade_orders
-      WHERE fill_sz > 0
-      ORDER BY instrument_id, pos_side, c_time ASC
+      SELECT
+        t.instrument_id, t.pos_side, t.side, t.order_id,
+        COALESCE(f.real_fill, 0)::text AS fill_sz,
+        t.avg_px, t.c_time, t.u_time, t.pnl, t.fill_fee
+      FROM trade_orders t
+      LEFT JOIN (
+        SELECT order_id, SUM(fill_qty::numeric) AS real_fill
+        FROM trade_fills
+        GROUP BY order_id
+      ) f ON f.order_id = t.order_id
+      WHERE COALESCE(f.real_fill, 0) > 0
+      ORDER BY t.instrument_id, t.pos_side, t.c_time ASC
     `
 
     // 按 (instrument_id, pos_side) 分组

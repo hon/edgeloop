@@ -80,6 +80,81 @@ describe('RoundTripSettler 聚合（数据源 trade_orders）', () => {
     expect(n).toBe(0)
   })
 
+  it('同一标的多次开平 按归零边界切分多个 RoundTrip', async () => {
+    // 第一回合：buy1 → sell1（归零）；第二回合：buy1 → sell1（归零）
+    const orders = [
+      makeOrder({ order_id: 'o1', c_time: new Date('2026-07-16T10:00:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o2', fill_sz: '1', pnl: '10', c_time: new Date('2026-07-16T11:00:00Z'), u_time: new Date('2026-07-16T11:00:00Z') }),
+      makeOrder({ order_id: 'o3', c_time: new Date('2026-07-16T12:00:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o4', fill_sz: '1', pnl: '20', c_time: new Date('2026-07-16T13:00:00Z'), u_time: new Date('2026-07-16T13:00:00Z') }),
+    ]
+    const onInsert = vi.fn()
+    const sql = makeSql(orders, { onInsert })
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    expect(n).toBe(2)
+    expect(onInsert).toHaveBeenCalledTimes(2)
+  })
+
+  it('加仓后全平 + 再开仓全平 切分两个 RoundTrip', async () => {
+    // 回合1：buy1, buy1, sell2（归零）；回合2：buy1, sell1（归零）
+    const orders = [
+      makeOrder({ order_id: 'o1', c_time: new Date('2026-07-16T10:00:00Z') }),
+      makeOrder({ order_id: 'o2', fill_sz: '1', c_time: new Date('2026-07-16T10:30:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o3', fill_sz: '2', pnl: '30', c_time: new Date('2026-07-16T11:00:00Z'), u_time: new Date('2026-07-16T11:00:00Z') }),
+      makeOrder({ order_id: 'o4', c_time: new Date('2026-07-16T12:00:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o5', fill_sz: '1', pnl: '40', c_time: new Date('2026-07-16T13:00:00Z'), u_time: new Date('2026-07-16T13:00:00Z') }),
+    ]
+    const onInsert = vi.fn()
+    const sql = makeSql(orders, { onInsert })
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    expect(n).toBe(2)
+  })
+
+  it('净持仓未归零（仍持仓）不结算', async () => {
+    // buy1, sell1（归零，RT#1）, buy2（开仓未平）→ 只结算 1 条
+    const orders = [
+      makeOrder({ order_id: 'o1', c_time: new Date('2026-07-16T10:00:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o2', fill_sz: '1', pnl: '5', c_time: new Date('2026-07-16T11:00:00Z'), u_time: new Date('2026-07-16T11:00:00Z') }),
+      makeOrder({ order_id: 'o3', fill_sz: '2', c_time: new Date('2026-07-16T12:00:00Z') }),
+    ]
+    const onInsert = vi.fn()
+    const sql = makeSql(orders, { onInsert })
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    expect(n).toBe(1)
+  })
+
+  it('浮点累加误差下仍能正确识别归零边界', async () => {
+    // 模拟真实 OKX 累加误差：0.1+0.2+0.3-0.6 严格 === 0 会失败（≈4.4e-17）
+    // 用近似 fill_sz 值触发浮点误差，验证容差判定切出 RoundTrip
+    const orders = [
+      makeOrder({ order_id: 'o1', fill_sz: '0.1', c_time: new Date('2026-07-16T10:00:00Z') }),
+      makeOrder({ order_id: 'o2', fill_sz: '0.2', c_time: new Date('2026-07-16T10:10:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o3', fill_sz: '0.3', pnl: '1', c_time: new Date('2026-07-16T11:00:00Z'), u_time: new Date('2026-07-16T11:00:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o4', fill_sz: '0.3', pnl: '1', c_time: new Date('2026-07-16T11:10:00Z'), u_time: new Date('2026-07-16T11:10:00Z') }),
+    ]
+    const onInsert = vi.fn()
+    const sql = makeSql(orders, { onInsert })
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    // 0.1+0.2 开仓，0.3+0.3 平仓 → 净 0（浮点误差下容差判定仍归零）→ 1 条
+    expect(n).toBe(1)
+  })
+
+  it('真实未平持仓（净 +0.09）不误判为归零', async () => {
+    // buy 0.1, sell 0.01 → 净 +0.09（远大于 EPSILON），不结算
+    const orders = [
+      makeOrder({ order_id: 'o1', fill_sz: '0.1', c_time: new Date('2026-07-16T10:00:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o2', fill_sz: '0.01', pnl: '1', c_time: new Date('2026-07-16T11:00:00Z'), u_time: new Date('2026-07-16T11:00:00Z') }),
+    ]
+    const sql = makeSql(orders)
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    expect(n).toBe(0)
+  })
+
   it('插入 round_trips 含 fill_detail_ids 字段', async () => {
     const orders = [
       makeOrder(),

@@ -61,15 +61,18 @@ const RoundTripSummaryFormPage = () => {
   }, [editSummaryId])
 
   useEffect(() => {
-    if (selectedTplId && !editSummaryId) {
+    if (selectedTplId) {
       setTemplateDetail(null)
-      setAnswers({})
+      // 编辑模式：answers 已在加载 summary 时设好，沿用已填值，不重置
+      const resetAnswers = !editSummaryId
       fetchTemplate(selectedTplId)
         .then((t) => {
           setTemplateDetail(t)
-          const init: Record<string, unknown> = {}
-          for (const f of t.fields) init[f.id] = defaultValueFor(f.type)
-          setAnswers(init)
+          if (resetAnswers) {
+            const init: Record<string, unknown> = {}
+            for (const f of t.fields) init[f.id] = defaultValueFor(f.type)
+            setAnswers(init)
+          }
         })
         .catch(() => setError('加载模板失败'))
     }
@@ -127,19 +130,32 @@ const RoundTripSummaryFormPage = () => {
             <p className="text-[var(--muted)]">暂无已结算交易（RoundTrip）</p>
           </div>
         ) : (
-          <>
-            <div className="rounded-lg bg-[var(--surface)]">
-              <label className="text-sm font-medium block mb-2">选择交易 <span className="text-[oklch(0.55_0.23_25)]">*</span></label>
-              <select value={selectedRtId} onChange={(e) => setSelectedRtId(e.target.value)}
-                className="w-full px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[var(--brand)]">
-                <option value="">请选择</option>
-                {roundTrips.map((rt) => (
-                  <option key={rt.id} value={rt.id}>
-                    {rt.symbol || rt.instrument_name} · {rt.side === 'long' ? '多' : '空'} · PnL {rt.net_pnl ?? '—'}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <>
+              {editSummaryId ? (
+                <div className="rounded-lg bg-[var(--surface)]">
+                  <label className="text-sm font-medium block mb-2">交易</label>
+                  <p className="text-sm text-[var(--foreground)]">
+                    {(() => {
+                      const rt = roundTrips.find((r) => r.id === selectedRtId)
+                      if (!rt) return '—'
+                      return `${rt.symbol || rt.instrument_name} · ${rt.side === 'long' ? '多' : '空'} · PnL ${rt.net_pnl ?? '—'}`
+                    })()}
+                  </p>
+                </div>
+              ) : (
+                <div className="rounded-lg bg-[var(--surface)]">
+                  <label className="text-sm font-medium block mb-2">选择交易 <span className="text-[oklch(0.55_0.23_25)]">*</span></label>
+                  <select value={selectedRtId} onChange={(e) => setSelectedRtId(e.target.value)}
+                    className="w-full px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[var(--brand)]">
+                    <option value="">请选择</option>
+                    {roundTrips.map((rt) => (
+                      <option key={rt.id} value={rt.id}>
+                        {rt.symbol || rt.instrument_name} · {rt.side === 'long' ? '多' : '空'} · PnL {rt.net_pnl ?? '—'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             <div className="rounded-lg bg-[var(--surface)]">
               <label className="text-sm font-medium block mb-2">选择模板 <span className="text-[oklch(0.55_0.23_25)]">*</span></label>
               <select value={selectedTplId} onChange={(e) => setSelectedTplId(e.target.value)}

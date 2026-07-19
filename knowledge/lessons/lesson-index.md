@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-07-19（新增 lesson-045：持仓匹配 LIFO/FIFO；lesson-046：GridEngine 自定义列类型跨页单例冲突，同名复用会被加载顺序劫持，须注册独立类型名）
+> 最后更新: 2026-07-19（新增 lesson-045：持仓匹配 LIFO/FIFO；lesson-046：GridEngine 自定义列类型跨页单例冲突；lesson-047：前端标的名应优先用 getSymbolName(symbol) 而非 instruments 表 JOIN 字段）
 
 ## 经验索引
 
@@ -57,6 +57,7 @@
 | 044 | [RoundTrip 方向须按 pos_side 推导；fills 无匹配须回落 fill_sz 本身](./lesson-044-roundtrip-direction-by-posside-and-fills-fallback.md) | roundtrip-direction-posside | short 组 (sell 开空/buy 平空) 与 long 相反；开平仓方向 SHALL 由 pos_side 推导不得写死；fills LEFT JOIN 无匹配须回落订单层 fill_sz 本身（回落 0 会丢窗口外旧单） | trading |
 | 045 | [持仓匹配 LIFO/FIFO 选择须用设计例子手推，以 OKX 逐行展示为真相源](./lesson-045-lifo-vs-fifo-position-matching.md) | position-matching-semantics | spec/design 写的 FIFO 可能经实例推演是自相矛盾的；对账类需求以交易所历史页逐行口径为准选 LIFO/FIFO，并反向修正 spec 保持一致 | trading |
 | 046 | [GridEngine 列类型跨页单例冲突](./lesson-046-grid-engine-column-type-singleton-conflict.md) | grid-engine-column-type | 同名列类型 = 同 renderer 且跨页共享，复用会被加载顺序劫持，须注册独立类型名 | crypto-ui |
+| 047 | [前端标的名应优先用 getSymbolName(symbol)](./lesson-047-frontend-target-name-derivation.md) | frontend-target-name-derivation | 列表标的名若取自后端 LEFT JOIN instruments 的 instrument_name，instrument_id 无匹配时为 NULL 显示「—」；改用 getSymbolName(symbol) 与 ledger 页一致，零外部表依赖 | crypto-ui |
 
 
 ## 添加规则

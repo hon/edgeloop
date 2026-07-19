@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-07-19（新增 lesson-044：RoundTrip 方向须按 pos_side 推导；fills LEFT JOIN 无匹配须回落 fill_sz 本身，回落 0 会丢窗口外旧单）
+> 最后更新: 2026-07-19（新增 lesson-045：持仓匹配 LIFO/FIFO 选择须用设计给的具体例子手推，以 OKX 逐行展示为真相源，spec 写 FIFO 可能是错的）
 
 ## 经验索引
 
@@ -53,6 +53,9 @@
 | 040 | [crypto/web 交易日志页多数已真实化，mock 替换范围需实测确认](./lesson-040-crypto-web-mock-data-already-real.md) | frontend-data-source-clarification | 设计文档说"替换 TradeRecord mock"但 ledger/history 已接真实 /api/archive/*，仅 journal 看板用 mock | architecture |
 | 041 | [dev 下 UUID 列写入失败：DEFAULT_USER_ID 须匹配列类型 + seed 须产出 UUID dev 用户](./lesson-041-trading-authz-uuid-seed-mismatch.md) | dev-seed-uuid-column-mismatch | UUID 列写入非 UUID 字符串静默失败；seed 须 RETURNING id 回显 UUID；评审须先深潜真实 DDL 而非信文档 | trading-engine |
 | 042 | [外部 API 时间字段必须防御性解析，不能直接 new Date()](./lesson-042-external-api-timestamp-defensive-parsing.md) | external-api-timestamp-defensive-parsing | DB 边界（所有进入 pg INSERT 的 Date 字段）必须经 Number() + isNaN 兜底，非法值置 NULL；new Date(unknown) 在 postgres.js 序列化阶段抛 RangeError 导致整批 INSERT 崩溃 | data-pipeline |
+| 043 | [OKX 拆单：订单层 fillSz 汇总不全，成交量须以 trade_fills 为准](./lesson-043-exchange-order-fill-qty-authoritative.md) | exchange-fill-qty-authoritative | OKX `/trade/orders-history` 的订单层 fillSz 在拆单时汇总不全；净持仓/成交量判定须以 `trade_fills.fillQty` 按 order_id 汇总为准，orders 层仅作 fallback | data-pipeline |
+| 044 | [RoundTrip 方向须按 pos_side 推导；fills 无匹配须回落 fill_sz 本身](./lesson-044-roundtrip-direction-by-posside-and-fills-fallback.md) | roundtrip-direction-posside | short 组 (sell 开空/buy 平空) 与 long 相反；开平仓方向 SHALL 由 pos_side 推导不得写死；fills LEFT JOIN 无匹配须回落订单层 fill_sz 本身（回落 0 会丢窗口外旧单） | trading |
+| 045 | [持仓匹配 LIFO/FIFO 选择须用设计例子手推，以 OKX 逐行展示为真相源](./lesson-045-lifo-vs-fifo-position-matching.md) | position-matching-semantics | spec/design 写的 FIFO 可能经实例推演是自相矛盾的；对账类需求以交易所历史页逐行口径为准选 LIFO/FIFO，并反向修正 spec 保持一致 | trading |
 
 
 ## 添加规则

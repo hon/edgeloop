@@ -105,6 +105,8 @@ Scanner 获取标的列表：
 ### 已知陷阱
 
 - [lesson-003](./lessons/lesson-index.md#lesson-003瞬态网络错误应重试而非直接失败)：单个合约网络错误不应终止整个扫描流程
+- [BUG-011](./bugs/pattern-index.md#bug-011单一净值游标无法处理交错开平仓--fill_sz-回退不可靠--浮点残差阻断归零)：`round-trip-settler` 单一净值游标无法处理交错开平仓 + fill_sz 回退不可靠 + 浮点残差阻断归零 → 改用 LIFO 持仓账本 + 1e-9 容差 + fills 缺失回落 fill_sz 本身
+- [lesson-045](./lessons/lesson-index.md#lesson-045持仓匹配-lifofifo-选择须用设计例子手推以-okx-逐行展示为真相源)：持仓匹配 LIFO/FIFO 选择须用设计给的具体例子手推，以 OKX 逐行展示为真相源，spec 写 FIFO 可能是错的
 
 ### 代码入口
 

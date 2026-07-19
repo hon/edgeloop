@@ -2,7 +2,7 @@
 
 > **目的**：按根因模式分类已知 Bug，让 AI 在排查时能识别同类问题。
 >
-> 最后更新: 2026-07-19（BUG-010 追加：settleOneRoundTrip 方向写反 → short 组 pnl=0 + 时间颠倒；另补 BUG-009 回归：fills 无匹配回落 0 丢旧单 → 回落 fill_sz；关联 lesson-044）
+> 最后更新: 2026-07-19（BUG-011 追加：单一净值游标无法处理交错开平仓 + fill_sz 回退不可靠 + 浮点残差阻断归零；关联 lesson-045）
 
 ## 模式索引
 
@@ -18,6 +18,7 @@
 | 008 | [脏时间字段导致 postgres.js 批量插入崩溃](#bug-008脏时间字段导致-postgresjs-批量插入崩溃) | `RangeError: Invalid time value`，整批 INSERT 失败（订单路径）/ 静默写 epoch 0（fills 路径） | 外部 API 时间字段缺失/空串/非数字 → `new Date(unknown)` 静默返回 `Invalid Date` → postgres.js 序列化 `Date.toISOString()` 抛 RangeError | 数据管道 → ✅ 已修复（fix-sync-orders-invalid-time） |
 | 009 | [OKX 拆单时订单层 fill_sz 汇总不全导致 RoundTrip 缺失](#bug-009okx-拆单时订单层-fill_sz-汇总不全导致-roundtrip-缺失) | RoundTrip 结算器不生成已平仓单的 RoundTrip（OKX 后台显示已平仓，但 round_trips 表无记录） | OKX `/trade/orders-history` 的订单层 `fillSz` 在拆单时汇总不全（实测 16:05 sell 真实成交 170，订单层只记 156）→ 净持仓算成 +43 未归零 → 不切分 | 交易域 → ✅ 已修复（fix-roundtrip-fills-based-qty） |
 | 010 | [settleOneRoundTrip 方向写反导致 short 组 pnl=0 + 时间颠倒](#bug-010settleroundtrip-方向写反导致-short-组-pnl0--时间颠倒) | short 组 RoundTrip 的 net_pnl=0 且 entry_time > exit_time（时间倒挂） | `settleOneRoundTrip` 写死 `entryOrders = side==='buy'`、`exitOrders = side==='sell'`，仅对 long 正确；short 相反（sell 开空/buy 平空）→ entry/exit 颠倒、pnl 取错单（sell 单 pnl=0）→ 走回退公式得 0 | 交易域 → ✅ 已修复（fix-roundtrip-short-direction） |
+| 011 | [单一净值游标无法处理交错开平仓 + fill_sz 回退不可靠 + 浮点残差阻断归零](#bug-011单一净值游标无法处理交错开平仓--fill_sz-回退不可靠--浮点残差阻断归零) | round_trips 比 OKX 历史订单页少若干笔（VIRTUAL×2 / PUMP×2 / BTC / BNB 缺失），前端「选择交易」列表与平台不一致 | (1) 单一累计净值游标遇交错开平仓（开A→开B→平B→平A）会合并为多笔中的一笔、丢弃其余；(2) 2 天窗口外 trade_fills 缺失时回退 fill_sz，BNB 94/125 使净持仓算成未归零 → 整组丢失；(3) 浮点累加残差（如 0.09）使 Math.abs(remaining)===0 严格判定永不归零 → 本应闭合的交易不结算 | 交易域 → ✅ 已修复（fix-roundtrip-settler-missing-trades，改用 LIFO 持仓账本 + 1e-9 容差 + fills 缺失回落 fill_sz 本身） |
 
 ### BUG-007：postgres.js 多行 INSERT 超过 PG 参数上限
 
@@ -189,6 +190,24 @@
 - **关联修复**：`src/services/trading/server/round-trip-settler.ts` — `settleOneRoundTrip` 按 `posSide` 推导 `openSide`/`closeSide`；`runOnce` 的 fills 兜底从 `0` 改回 `t.fill_sz::numeric`。`src/services/trading/server/test/round-trip-settler.test.ts` — 新增 short/long 方向用例 + 修正 fills 回落用例。
 - **关联经验**：[lesson-044](../lessons/lesson-044-roundtrip-direction-by-posside-and-fills-fallback.md)
 - **关联修复变更**：[fix-roundtrip-short-direction](../../openspec/changes/fix-roundtrip-short-direction/)
+- **影响领域**：[交易域](../INDEX.md#领域交易域-trading)
+
+### BUG-011：单一净值游标无法处理交错开平仓 + fill_sz 回退不可靠 + 浮点残差阻断归零
+
+- **症状**：`/api/summary/round-trips` 返回的笔数比 OKX 历史订单页少——实测缺失 VIRTUAL×2 / PUMP×2 / BTC / BNB 共 6 笔已平仓记录。前端「选择交易」下拉与平台对账不一致。
+- **根因（三处叠加）**：
+  1. `runOnce` 用单一「累计净值游标 + 精确归零」判断 RoundTrip 边界，遇交错开平仓（开A→开B→平B→平A）会把多笔合并为 1 笔、丢弃其余。VIRTUAL 7/18「开181→开170→平170→平181」即被合并，16:05 那笔丢失。
+  2. 净值计算依赖 `trade_orders.fill_sz`，但 OKX 拆单时 orders 层 `fillSz` 汇总不全（BNB 实际 125/125，orders 记 94/125）→ 净持仓算成未归零 → 整组丢失。
+  3. 归零判定用 `Math.abs(remaining) === 0` 严格相等，浮点累加残差（BTC 净 +0.09 量级）使本应闭合的交易永不归零 → 不结算。
+- **修复原则**：
+  1. 改用 **LIFO 持仓账本**：按 `(instrument_id, pos_side)` 分组、按 `c_time` 升序扫描，维护未平开仓栈（栈顶=最近开仓）；平仓单从栈顶依次冲抵，某开仓被完全冲抵（弹栈）即计入 `consumed`，该平仓单量耗尽且 `consumed` 非空时切出一个独立 RoundTrip。天然支持交错开平仓。
+  2. **为何 LIFO 而非 FIFO**：复现 VIRTUAL 7/18「开181→开170→平170→平181」，LIFO 下平170 冲抵近期开仓 o2(170) 完整闭合 → RT#1 exit=16:05；平181 冲抵 o1(181) 闭合 → RT#2 exit=21:41，与 OKX 逐行 2 笔一致。FIFO 会把平170 冲抵最早开仓 o1(181)，残留 o1(11)+o2(170)，后续平181 合并为 1 笔（exit=21:41），**正是本次 bug 的表现**——故 FIFO 错、LIFO 对。
+  3. 成交量权威来源 `trade_fills.fill_qty` 按 `order_id` 汇总（`real_fill`）；仅当某订单完全无 fills 时回退 `trade_orders.fill_sz` 本身（**不得回退 0**，否则窗口外旧单整组丢失）。冲抵量取 `real_fill ?? fill_sz` 与对手方实际量中**较小且非零**者，剩余量继续挂账。
+  4. 归零/完全冲抵判定统一用 `Math.abs(remaining) < 1e-9` 容差；1e-9 远小于 OKX 最小变动单位 0.001，不会把真实未平持仓误判为归零。
+  5. `exit_time` 兜底链 `u_time ?? c_time(平仓单)`，插入前 `::timestamptz` 强转，禁止 NULL。
+- **关联修复**：`src/services/trading/server/round-trip-settler.ts` 全量重写为 LIFO 账本 + `settleOneRoundTrip`（接收 `consumed`/`entryTime`/`exitTime`，幂等键 `(instrument_id, side, exit_time)`）；`src/services/trading/server/test/round-trip-settler.test.ts` 新增 5 用例（交错拆 2 笔 / BNB fill_sz 偏小 / BTC 容差归零 / u_time NULL / 幂等）。
+- **关联经验**：[lesson-045](../lessons/lesson-045-lifo-vs-fifo-position-matching.md)
+- **关联修复变更**：[fix-roundtrip-settler-missing-trades](../../openspec/changes/fix-roundtrip-settler-missing-trades/)
 - **影响领域**：[交易域](../INDEX.md#领域交易域-trading)
 
 ## 添加规则

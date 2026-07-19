@@ -6,6 +6,7 @@ import {
   isColumnTypeRegistered,
   type ColumnSchema,
   type CellRenderer,
+  type CellFormatter,
 } from '@hon/edgeloop/grid-engine'
 import {
   fetchSummaries,
@@ -60,7 +61,7 @@ const SummaryListPage = () => {
         )
       }) as CellRenderer,
       editor: () => null,
-      formatter: (() => '') as never,
+      formatter: (() => '') as CellFormatter,
     })
   }
 

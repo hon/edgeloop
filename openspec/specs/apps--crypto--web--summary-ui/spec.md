@@ -47,8 +47,8 @@ TBD - created by archiving change dynamic-trade-summary-phase-b. Update Purpose 
 
 #### Scenario: 列表展示 RoundTrip symbol
 - **WHEN** 列表渲染某行总结，且 `round_trip_id` 能关联到已结算 RoundTrip
-- **THEN** symbol 列显示该 RoundTrip 的 `symbol`（关联 `GET /api/summary/round-trips` 映射）
-- **AND** 若关联失败（如请求降级），symbol 列显示「—」，不影响其余列渲染
+- **THEN** 该列标题为「标的」，单元格以双行展示：上行「标的名」（`instrument_name`）、下行等宽小字「标的id」（`symbol`，如 `VIRTUAL-USDT`），格式对齐 `trading-journal/ledger` 页的 `target-asset` 列
+- **AND** 若关联失败（如请求降级），标的名与标的id均显示「—」，不影响其余列渲染
 
 #### Scenario: 详情按快照展示
 - **WHEN** 交易员打开某总结详情，且原模板已被修改

@@ -128,7 +128,7 @@ const RoundTripSummaryFormPage = () => {
           </div>
         ) : (
           <>
-            <div className="rounded-lg bg-[var(--surface)] p-4">
+            <div className="rounded-lg bg-[var(--surface)]">
               <label className="text-sm font-medium block mb-2">选择交易 <span className="text-[oklch(0.55_0.23_25)]">*</span></label>
               <select value={selectedRtId} onChange={(e) => setSelectedRtId(e.target.value)}
                 className="w-full px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[var(--brand)]">

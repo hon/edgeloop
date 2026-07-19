@@ -25,6 +25,16 @@ describe('Sidebar', () => {
     expect(screen.getByText('交易记录')).toBeInTheDocument()
   })
 
+  it('导航顺序：扫描器紧跟首页之下', () => {
+    renderSidebar()
+    const topItems = Array.from(document.querySelectorAll('.sidebar-list > li')).map(li => li.textContent?.trim() ?? '')
+    const homeIdx = topItems.findIndex(t => t.includes('首页'))
+    const scannerIdx = topItems.findIndex(t => t.includes('扫描器'))
+    const strategyIdx = topItems.findIndex(t => t.includes('策略管理'))
+    expect(homeIdx).toBeLessThan(scannerIdx)
+    expect(scannerIdx).toBeLessThan(strategyIdx)
+  })
+
   it('首页路径高亮首页', () => {
     renderSidebar('/')
     expect(linkByName('首页')).toHaveClass('active')

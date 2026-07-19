@@ -39,7 +39,7 @@ const SummaryListPage = () => {
       <header className="app-header">
         <div className="flex items-center justify-between w-full">
           <h1>交易总结</h1>
-          <Link to="/summary/write" className="px-4 py-2 rounded bg-[var(--brand)] text-white text-sm font-medium no-underline hover:opacity-90 transition-opacity">
+          <Link to="/summary/create" className="px-4 py-2 rounded bg-[var(--brand)] text-white text-sm font-medium no-underline hover:opacity-90 transition-opacity">
             写总结
           </Link>
         </div>
@@ -64,7 +64,7 @@ const SummaryListPage = () => {
                   <Link to={`/summary/${s.id}`} className="px-3 py-1.5 rounded text-xs bg-[var(--surface-alt)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--brand)] no-underline">
                     查看
                   </Link>
-                  <Link to={`/summary/write?summaryId=${s.id}`} className="px-3 py-1.5 rounded text-xs bg-[var(--surface-alt)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--brand)] no-underline">
+                  <Link to={`/summary/${s.id}/edit`} className="px-3 py-1.5 rounded text-xs bg-[var(--surface-alt)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--brand)] no-underline">
                     编辑
                   </Link>
                 </div>

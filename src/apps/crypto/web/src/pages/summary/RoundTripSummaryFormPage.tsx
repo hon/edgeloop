@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
-import { useSearchParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
   fetchRoundTrips,
   fetchTemplates,
@@ -27,8 +27,7 @@ const defaultValueFor = (type: string): unknown =>
  * 交易员选择已结算 RoundTrip + 模板，按字段作答并提交（后端 upsert）。
  */
 const RoundTripSummaryFormPage = () => {
-  const [params] = useSearchParams()
-  const editSummaryId = params.get('summaryId')
+  const { id: editSummaryId } = useParams<{ id?: string }>()
   const navigate = useNavigate()
 
   const [roundTrips, setRoundTrips] = useState<RoundTrip[]>([])

@@ -118,6 +118,22 @@
 - 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/edgeloop/market-data-tickflow-plugin`
 - **app 内部目录命名：** 后端用 `server/`，前端用 `web/`。如 `src/apps/scanner/server/` + `src/apps/crypto/web/`
 
+### 前端路由 URL 约定
+所有 `crypto/web` 的路由必须遵循 **resource / action** 范式，编辑态用 path segment 而非 query param（避免 `/xxx?summaryId=` 这类不一致）：
+
+| 操作 | 格式 | 示例 |
+|------|------|------|
+| 列表 | `/{资源}` | `/summary`、`/pretrade-check/templates` |
+| 新建 | `/{资源}/create` | `/summary/create` |
+| 编辑 | `/{资源}/:id/edit` | `/summary/:id/edit`、`/strategies/:id/edit` |
+| 详情 | `/{资源}/:id` | `/summary/:id`、`/pretrade-check/checks/:id` |
+
+**硬规则**：
+- 禁止用 query param 表达编辑态（如 `?summaryId=` `?edit=`）。编辑/详情的 id 一律走 path segment `:id`。
+- 页面内读取编辑对象 id 用 `useParams<{ id?: string }>()`，不用 `useSearchParams().get('xxx')`。
+- 跳转链接用 `<Link to={`/${资源}/${id}/edit`}>` 形式。
+- **回归防护**：总结列表页的「写总结」「编辑」链接格式由 `src/apps/crypto/web/src/pages/summary/test/SummaryListPage.test.tsx` 钉死，改动后必须保持绿。
+
 ### Spec 命名规约
 `openspec/specs/` 下的 spec 名称使用 `{module}--{submodule}--{name}` 前缀规约与 `src/` 模块层级对齐：
 - `market-interface--{name}` — 对应 `src/market-interface/`

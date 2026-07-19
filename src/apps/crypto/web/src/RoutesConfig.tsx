@@ -38,7 +38,8 @@ const RoutesConfig = () => (
     <Route path="/summary/templates" element={<SummaryTemplateListPage />} />
     <Route path="/summary/templates/create" element={<SummaryTemplateEditorPage />} />
     <Route path="/summary/templates/:id/edit" element={<SummaryTemplateEditorPage />} />
-    <Route path="/summary/write" element={<RoundTripSummaryFormPage />} />
+    <Route path="/summary/create" element={<RoundTripSummaryFormPage />} />
+    <Route path="/summary/:id/edit" element={<RoundTripSummaryFormPage />} />
     <Route path="/summary" element={<SummaryListPage />} />
     <Route path="/summary/:id" element={<SummaryDetailPage />} />
     <Route path="*" element={<Navigate to="/scanner" replace />} />

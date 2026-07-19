@@ -113,7 +113,7 @@ const SummaryTemplateEditorPage = () => {
           </div>
           {fields.map((f) => (
             <div key={f.id} className="rounded-lg bg-[var(--surface)] space-y-2">
-              <div className="flex gap-2">
+              <div className="flex gap-2 mt-2">
                 <div className="flex flex-col gap-1.5 flex-1">
                   <label className="text-sm font-medium text-[var(--foreground)]">
                     {f.required ? '字段名 *' : '字段名'}

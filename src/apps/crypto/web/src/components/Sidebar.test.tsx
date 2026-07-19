@@ -79,4 +79,16 @@ describe('Sidebar', () => {
     renderSidebar('/trading-journal/ledger')
     expect(linkByName('新增')).toHaveAttribute('href', '/trading-journal/ledger')
   })
+
+  it('总结复盘组：/summary/templates 仅高亮模版列表', () => {
+    renderSidebar('/summary/templates')
+    expect(linkByName('模版列表')).toHaveClass('active')
+    expect(linkByName('总结列表')).not.toHaveClass('active')
+  })
+
+  it('总结复盘组：/summary 仅高亮总结列表（含子路径不误判）', () => {
+    renderSidebar('/summary')
+    expect(linkByName('总结列表')).toHaveClass('active')
+    expect(linkByName('模版列表')).not.toHaveClass('active')
+  })
 })

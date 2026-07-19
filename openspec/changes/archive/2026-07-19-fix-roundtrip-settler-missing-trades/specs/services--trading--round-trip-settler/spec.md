@@ -1,4 +1,4 @@
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: 同一 (instrument, pos_side) 组内多笔 RoundTrip 按 LIFO 账本拆分
 `round-trip-settler` SHALL 按时间升序维护未平开仓栈（LIFO——后进先出，与 OKX 历史订单页「每笔平仓对应最近开仓」展示口径一致），每笔平仓单从栈顶依次冲抵最近的开仓；当某一开仓被完全冲抵（弹栈）即计入本笔平仓的 `consumed` 列表，该平仓单量耗尽且 `consumed` 非空时切出一个独立 RoundTrip（entry 取 `consumed` 中最早被冲抵开仓的 `c_time`，exit 取触发闭合的平仓单 `u_time`/`c_time`）。此机制 SHALL 支持交错开平仓（如 开A→开B→平B→平A 拆为独立两笔），而非合并为单笔。

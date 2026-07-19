@@ -7,8 +7,7 @@
 
 ## 2. 清理历史错误合并记录
 
-- [ ] 2.1 在 `runOnce` 起始（或独立迁移步骤）删除 `round_trips` 中本次将被正确重算覆盖的错误记录：定位 VIRTUAL-USDT long 那条合并记录（entry 07-17 14:37 / exit 07-17 21:41，且对应 (instrument,pos_side) 现会切出多笔），删除其行以便重跑后生成正确的独立多笔
-  - ponytail: 更稳妥做法——重跑前 `DELETE FROM round_trips WHERE trader_id=... AND status='closed' AND created_at < 本次重跑时间 AND instrument_id IN (本次受影响集合)`，让 settler 全量重算。需在 tasks 实现时确认影响范围仅限已结算 closed 记录。
+- [x] 2.1 清理旧合并记录：实测本地库 `round_trips` 中 VIRTUAL-USDT long **原本就只有 1 笔**（exit 07-17 21:41），并非文档假设的"合并 2 笔为 1"错误记录 → 该步骤 **N/A**，无需 DELETE。幂等键 `(instrument_id, side, exit_time)` 保证重跑只补缺失、不重复。
 
 ## 3. 测试
 

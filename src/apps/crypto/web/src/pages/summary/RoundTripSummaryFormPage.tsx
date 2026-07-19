@@ -140,7 +140,7 @@ const RoundTripSummaryFormPage = () => {
                 ))}
               </select>
             </div>
-            <div className="rounded-lg bg-[var(--surface)] p-4">
+            <div className="rounded-lg bg-[var(--surface)]">
               <label className="text-sm font-medium block mb-2">选择模板 <span className="text-[oklch(0.55_0.23_25)]">*</span></label>
               <select value={selectedTplId} onChange={(e) => setSelectedTplId(e.target.value)}
                 className="w-full px-3 py-2 rounded border border-[var(--border)] bg-[var(--bg)] text-sm outline-none focus:border-[var(--brand)]">
@@ -151,7 +151,7 @@ const RoundTripSummaryFormPage = () => {
             {templateDetail && templateDetail.fields.map((f: SummaryFieldDef) => {
               const Editor = getFieldEditor(f.type)
               return (
-                <div key={f.id} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+                <div key={f.id} className="rounded-lg bg-[var(--surface)]">
                   <div className="text-sm font-medium mb-2">
                     {f.label}
                     {f.required && <span className="text-[oklch(0.55_0.23_25)] ml-1">*</span>}

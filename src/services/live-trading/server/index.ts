@@ -17,6 +17,18 @@ import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
 import { TradingEngineClient } from './engine-client'
 import { LiveTradingService } from './live-trading-service'
 import liveTradingRoutes, { archiveReadRoutes } from './live-trading-routes'
+import { readFileSync, existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+// ponytail: 轻量读取仓库根 .env，避免为这一个变量引入 dotenv 依赖
+function loadDotEnv(): void {
+  const p = resolve(process.cwd(), '../../../.env')
+  if (!existsSync(p)) return
+  for (const line of readFileSync(p, 'utf8').split('\n')) {
+    const m = line.match(/^\s*([\w.]+)\s*=\s*(.*)\s*$/)
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2]
+  }
+}
+loadDotEnv()
 
 const PORT = Number(process.env.LIVE_TRADING_PORT) || 3010
 const HOST = process.env.HOST || '0.0.0.0'

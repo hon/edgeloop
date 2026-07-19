@@ -189,7 +189,7 @@ export async function archiveReadRoutes(
 
   // ── 归档读取：成交明细（读本地 PG trade_fills） ──
   app.get<{ Querystring: { exchange?: string; begin?: string; end?: string; limit?: string } }>(
-    '/archive/fills',
+    '/fills',
     async (request, reply) => {
       if (!sql) {
         reply.code(503)
@@ -235,7 +235,7 @@ export async function archiveReadRoutes(
 
   // ── 归档读取：历史订单（读本地 PG trade_orders） ──
   app.get<{ Querystring: { exchange?: string; begin?: string; end?: string; limit?: string } }>(
-    '/archive/orders',
+    '/orders',
     async (request, reply) => {
       if (!sql) {
         reply.code(503)

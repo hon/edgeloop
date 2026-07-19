@@ -16,6 +16,7 @@ import {
   type SummaryTemplate,
   type RoundTrip,
 } from './summary-api'
+import { getSymbolName } from '../../data/symbol-map'
 
 /**
  * 历史总结列表页。
@@ -90,7 +91,7 @@ const SummaryListPage = () => {
         return {
           ...s,
           symbol: rt?.symbol || '—',
-          name: rt?.instrument_name || '—',
+          name: getSymbolName(rt?.symbol ?? ''),
           template_name: templateName(s.template_id),
           created_at_display: s.created_at ? new Date(s.created_at).toLocaleString() : '—',
         }

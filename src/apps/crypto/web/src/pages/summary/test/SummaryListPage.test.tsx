@@ -13,8 +13,8 @@ vi.mock('../summary-api', () => {
     { id: 't2', name: '复盘模板B', strategy_id: null, description: '', fields: [] },
   ]
   const roundTrips = [
-    { id: 'rt-1', symbol: 'VIRTUAL-USDT', instrument_name: 'VIRTUAL/USDT 永续', side: 'long', net_pnl: '12.5', status: 'closed' },
-    { id: 'rt-2', symbol: 'BTC-USDT', instrument_name: 'BTC/USDT 永续', side: 'short', net_pnl: '-3.2', status: 'closed' },
+    { id: 'rt-1', symbol: 'VIRTUAL-USDT', side: 'long', net_pnl: '12.5', status: 'closed' },
+    { id: 'rt-2', symbol: 'BTC-USDT', side: 'short', net_pnl: '-3.2', status: 'closed' },
   ]
   return {
     fetchSummaries: vi.fn().mockResolvedValue(summaries),
@@ -42,9 +42,9 @@ describe('SummaryListPage 表格渲染', () => {
 
   it('标的列显示关联到的标的名 + 标的id（对齐 ledger 页格式）', async () => {
     renderPage()
-    // 标的名
-    expect(await screen.findByText('VIRTUAL/USDT 永续')).toBeTruthy()
-    expect(await screen.findByText('BTC/USDT 永续')).toBeTruthy()
+    // 标的名由 getSymbolName(symbol) 派生（不依赖 instruments 表）
+    expect(await screen.findByText('VIRTUAL/USDT')).toBeTruthy()
+    expect(await screen.findByText('BTC/USDT')).toBeTruthy()
     // 标的id（等宽小字，仍在 DOM 中）
     expect(await screen.findByText('VIRTUAL-USDT')).toBeTruthy()
     expect(await screen.findByText('BTC-USDT')).toBeTruthy()

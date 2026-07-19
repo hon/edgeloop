@@ -1,23 +1,45 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchSummaries, fetchTemplates, type SummaryRecord, type SummaryTemplate } from './summary-api'
+import {
+  TableView,
+  registerColumnType,
+  isColumnTypeRegistered,
+  type ColumnSchema,
+  type CellRenderer,
+  type CellFormatter,
+} from '@hon/edgeloop/grid-engine'
+import {
+  fetchSummaries,
+  fetchTemplates,
+  fetchRoundTrips,
+  type SummaryRecord,
+  type SummaryTemplate,
+  type RoundTrip,
+} from './summary-api'
 
 /**
  * 历史总结列表页。
  *
- * 展示所有总结（模板名 + RoundTrip symbol + 提交时间），提供查看/编辑入口。
+ * 以 GridEngine TableView 表格呈现交易员所有总结（对齐模版列表页范式），
+ * 列为 RoundTrip symbol / 模板名 / 提交时间 / 操作（查看+编辑）。
  */
 const SummaryListPage = () => {
   const [summaries, setSummaries] = useState<SummaryRecord[]>([])
   const [templates, setTemplates] = useState<SummaryTemplate[]>([])
+  const [roundTripMap, setRoundTripMap] = useState<Map<string, RoundTrip>>(new Map())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    Promise.all([fetchSummaries().catch(() => []), fetchTemplates().catch(() => [])])
-      .then(([sums, tmpls]) => {
+    Promise.all([
+      fetchSummaries().catch(() => []),
+      fetchTemplates().catch(() => []),
+      fetchRoundTrips().catch(() => []),
+    ])
+      .then(([sums, tmpls, rts]) => {
         setSummaries(sums)
         setTemplates(tmpls)
+        setRoundTripMap(new Map(rts.map((r) => [r.id, r])))
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
@@ -25,6 +47,44 @@ const SummaryListPage = () => {
 
   const templateName = (tplId?: string | null) =>
     templates.find((t) => t.id === tplId)?.name ?? '未知模板'
+
+  if (!isColumnTypeRegistered('summary-list-actions')) {
+    registerColumnType({
+      type: 'summary-list-actions',
+      renderer: ((_value, row) => {
+        const id = row.id as string
+        return (
+          <div className="flex gap-3">
+            <Link to={`/summary/${id}`} className="text-[oklch(0.55_0.25_280)] hover:underline text-xs">查看</Link>
+            <Link to={`/summary/${id}/edit`} className="text-[oklch(0.55_0.25_280)] hover:underline text-xs">编辑</Link>
+          </div>
+        )
+      }) as CellRenderer,
+      editor: () => null,
+      formatter: (() => '') as CellFormatter,
+    })
+  }
+
+  const enrichedSummaries = useMemo(
+    () =>
+      summaries.map((s) => {
+        const rt = roundTripMap.get(s.round_trip_id)
+        return {
+          ...s,
+          symbol: rt?.symbol || '—',
+          template_name: templateName(s.template_id),
+          created_at_display: s.created_at ? new Date(s.created_at).toLocaleString() : '—',
+        }
+      }),
+    [summaries, roundTripMap],
+  )
+
+  const columns: ColumnSchema[] = [
+    { id: 'symbol', title: 'RoundTrip symbol', type: 'text', width: 200, sortable: true },
+    { id: 'template_name', title: '模板名', type: 'text', width: 200, sortable: true },
+    { id: 'created_at_display', title: '提交时间', type: 'datetime', width: 200, sortable: true },
+    { id: 'actions', title: '操作', type: 'summary-list-actions', width: 140, sortable: false, filterable: false },
+  ]
 
   if (loading) {
     return (
@@ -46,31 +106,19 @@ const SummaryListPage = () => {
       </header>
       <main className="app-main">
         {error && <p className="text-sm text-[oklch(0.55_0.23_25)] mb-3">{error}</p>}
-        {summaries.length === 0 ? (
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
-            <p className="text-[var(--muted)]">暂无总结，点击右上角写总结</p>
+        {enrichedSummaries.length === 0 ? (
+          <div className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+            <p className="text-[var(--muted)] mb-4">暂无总结，点击右上角写总结</p>
+            <Link to="/summary/create" className="px-4 py-2 rounded bg-[var(--brand)] text-white text-sm no-underline hover:opacity-90 transition-opacity">
+              写总结
+            </Link>
           </div>
         ) : (
-          <div className="grid gap-3">
-            {summaries.map((s) => (
-              <div key={s.id} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 flex items-center justify-between">
-                <div>
-                  <div className="text-sm font-medium text-[var(--foreground)]">{templateName(s.template_id)}</div>
-                  <div className="text-xs text-[var(--muted)] mt-0.5">
-                    提交于 {s.created_at ? new Date(s.created_at).toLocaleString() : '—'}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Link to={`/summary/${s.id}`} className="px-3 py-1.5 rounded text-xs bg-[var(--surface-alt)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--brand)] no-underline">
-                    查看
-                  </Link>
-                  <Link to={`/summary/${s.id}/edit`} className="px-3 py-1.5 rounded text-xs bg-[var(--surface-alt)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--brand)] no-underline">
-                    编辑
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
+          <TableView<SummaryRecord & { symbol: string; template_name: string; created_at_display: string }>
+            rows={enrichedSummaries}
+            columns={columns}
+            className="w-full"
+          />
         )}
       </main>
     </div>

@@ -13,6 +13,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { label: '首页', path: '/' },
+  { label: '扫描器', path: '/scanner' },
   { label: '策略管理', path: '/strategies' },
   {
     label: '盘前检查',
@@ -22,7 +23,6 @@ const navItems: NavItem[] = [
       { label: '检查列表', path: '/pretrade-check/checks' },
     ],
   },
-  { label: '扫描器', path: '/scanner' },
   {
     label: '交易记录',
     path: '/trading-journal',

@@ -12,9 +12,14 @@ vi.mock('../summary-api', () => {
     { id: 't1', name: '复盘模板A', strategy_id: 's1', description: '', fields: [] },
     { id: 't2', name: '复盘模板B', strategy_id: null, description: '', fields: [] },
   ]
+  const roundTrips = [
+    { id: 'rt-1', symbol: 'VIRTUAL-USDT', side: 'long', net_pnl: '12.5', status: 'closed' },
+    { id: 'rt-2', symbol: 'BTC-USDT', side: 'short', net_pnl: '-3.2', status: 'closed' },
+  ]
   return {
     fetchSummaries: vi.fn().mockResolvedValue(summaries),
     fetchTemplates: vi.fn().mockResolvedValue(templates),
+    fetchRoundTrips: vi.fn().mockResolvedValue(roundTrips),
   }
 })
 
@@ -27,6 +32,21 @@ const renderPage = () =>
     </MemoryRouter>,
   )
 
+describe('SummaryListPage 表格渲染', () => {
+  it('以 GridEngine TableView 渲染，列头含 symbol/模板名/提交时间/操作', async () => {
+    renderPage()
+    for (const h of ['RoundTrip symbol', '模板名', '提交时间', '操作']) {
+      expect(await screen.findByText(h)).toBeTruthy()
+    }
+  })
+
+  it('symbol 列显示关联到的 RoundTrip symbol', async () => {
+    renderPage()
+    expect(await screen.findByText('VIRTUAL-USDT')).toBeTruthy()
+    expect(await screen.findByText('BTC-USDT')).toBeTruthy()
+  })
+})
+
 describe('SummaryListPage URL 约定', () => {
   it('“写总结”按钮链接到 /summary/create（新建范式）', async () => {
     renderPage()
@@ -34,18 +54,23 @@ describe('SummaryListPage URL 约定', () => {
     expect(link.getAttribute('href')).toBe('/summary/create')
   })
 
-  it('每行“编辑”链接到 /summary/:id/edit（path segment 范式，非 query param）', async () => {
+  it('每行“查看/编辑”链接到 /summary/:id 与 /summary/:id/edit（path segment 范式）', async () => {
     renderPage()
+    const viewLinks = await screen.findAllByText('查看')
     const editLinks = await screen.findAllByText('编辑')
-    // 两行总结 → 两个编辑链接
+    expect(viewLinks).toHaveLength(2)
     expect(editLinks).toHaveLength(2)
+    // 查看 → /summary/:id
+    expect(viewLinks[0].getAttribute('href')).toBe('/summary/sum-001')
+    expect(viewLinks[1].getAttribute('href')).toBe('/summary/sum-002')
+    // 编辑 → /summary/:id/edit，非 query param
     for (const el of editLinks) {
       const href = el.getAttribute('href')
       expect(href).toMatch(/^\/summary\/.+\/edit$/)
       expect(href).not.toContain('summaryId=')
     }
-    // 具体 id 钉死
     expect(editLinks[0].getAttribute('href')).toBe('/summary/sum-001/edit')
     expect(editLinks[1].getAttribute('href')).toBe('/summary/sum-002/edit')
   })
 })
+

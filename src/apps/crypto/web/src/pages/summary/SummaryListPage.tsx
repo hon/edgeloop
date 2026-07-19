@@ -17,6 +17,7 @@ import {
   type RoundTrip,
 } from './summary-api'
 import { getSymbolName } from '../../data/symbol-map'
+import { formatExchangeTimeStr } from '../../data/exchange-time'
 
 /**
  * 历史总结列表页。
@@ -93,7 +94,7 @@ const SummaryListPage = () => {
           symbol: rt?.symbol || '—',
           name: getSymbolName(rt?.symbol ?? ''),
           template_name: templateName(s.template_id),
-          created_at_display: s.created_at ? new Date(s.created_at).toLocaleString() : '—',
+          created_at_display: s.created_at ? formatExchangeTimeStr(s.created_at) : '—',
         }
       }),
     [summaries, roundTripMap],

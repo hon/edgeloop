@@ -7,6 +7,7 @@ import {
   type SummaryFieldDef,
 } from './summary-api'
 import { getFieldViewer } from './fieldTypeRegistry'
+import { formatExchangeTimeStr } from '../../data/exchange-time'
 
 /**
  * 总结详情页。
@@ -72,7 +73,7 @@ const SummaryDetailPage = () => {
       </header>
       <main className="app-main space-y-3">
         <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-xs text-[var(--muted)]">
-          提交于 {summary?.created_at ? new Date(summary.created_at).toLocaleString() : '—'}
+          提交于 {summary?.created_at ? formatExchangeTimeStr(summary.created_at) : '—'}
           {summary?.template_snapshot ? ' · 按模板快照展示（防漂移）' : ' · 按当前模板展示'}
         </div>
         {fields.length === 0 ? (

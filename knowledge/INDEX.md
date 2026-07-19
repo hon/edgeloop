@@ -162,6 +162,7 @@ Scanner 获取标的列表：
 ### 已知陷阱
 
 - [lesson-041](./lessons/lesson-index.md#lesson-041dev-下-uuid-列写入失败default_user_id-须匹配列类型--seed-须产出-uuid-dev-用户)：dev 下 UUID 列写入失败根因——DEFAULT_USER_ID 须匹配列类型，seed 须产出 UUID dev 用户并回显；评审须先深潜真实 DDL
+- [lesson-044](./lessons/lesson-index.md#lesson-044roundtrip-direction-by-posside-and-fills-fallback)：`round-trip-settler` 的 `settleOneRoundTrip` 不得写死 `side==='buy'` 开仓——`short` 是 sell 开空 / buy 平空；`runOnce` 的 fills LEFT JOIN 无匹配时须回落 `trade_orders.fill_sz` 本身，回落 0 会令 OKX 窗口外旧单整组丢失
 
 ### 代码入口
 

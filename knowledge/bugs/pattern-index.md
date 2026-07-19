@@ -2,7 +2,7 @@
 
 > **目的**：按根因模式分类已知 Bug，让 AI 在排查时能识别同类问题。
 >
-> 最后更新: 2026-07-19（BUG-009 追加：OKX 拆单时订单层 fill_sz 汇总不全 → 净持仓误判未归零 → RoundTrip 缺失；关联 lesson-043）
+> 最后更新: 2026-07-19（BUG-010 追加：settleOneRoundTrip 方向写反 → short 组 pnl=0 + 时间颠倒；另补 BUG-009 回归：fills 无匹配回落 0 丢旧单 → 回落 fill_sz；关联 lesson-044）
 
 ## 模式索引
 
@@ -17,6 +17,7 @@
 | 007 | [postgres.js 多行 INSERT 超过 PG 参数上限](#bug-007postgres-js-多行-insert-超过-pg-参数上限) | `MAX_PARAMETERS_EXCEEDED: Max number of parameters (65534) exceeded`，同步流程正常但写入 PG 失败 | postgres.js 将每行每列转为 SQL 参数，大批量数据 × 列数 > 65534 触发 PG 硬限制 | 数据管道 |
 | 008 | [脏时间字段导致 postgres.js 批量插入崩溃](#bug-008脏时间字段导致-postgresjs-批量插入崩溃) | `RangeError: Invalid time value`，整批 INSERT 失败（订单路径）/ 静默写 epoch 0（fills 路径） | 外部 API 时间字段缺失/空串/非数字 → `new Date(unknown)` 静默返回 `Invalid Date` → postgres.js 序列化 `Date.toISOString()` 抛 RangeError | 数据管道 → ✅ 已修复（fix-sync-orders-invalid-time） |
 | 009 | [OKX 拆单时订单层 fill_sz 汇总不全导致 RoundTrip 缺失](#bug-009okx-拆单时订单层-fill_sz-汇总不全导致-roundtrip-缺失) | RoundTrip 结算器不生成已平仓单的 RoundTrip（OKX 后台显示已平仓，但 round_trips 表无记录） | OKX `/trade/orders-history` 的订单层 `fillSz` 在拆单时汇总不全（实测 16:05 sell 真实成交 170，订单层只记 156）→ 净持仓算成 +43 未归零 → 不切分 | 交易域 → ✅ 已修复（fix-roundtrip-fills-based-qty） |
+| 010 | [settleOneRoundTrip 方向写反导致 short 组 pnl=0 + 时间颠倒](#bug-010settleroundtrip-方向写反导致-short-组-pnl0--时间颠倒) | short 组 RoundTrip 的 net_pnl=0 且 entry_time > exit_time（时间倒挂） | `settleOneRoundTrip` 写死 `entryOrders = side==='buy'`、`exitOrders = side==='sell'`，仅对 long 正确；short 相反（sell 开空/buy 平空）→ entry/exit 颠倒、pnl 取错单（sell 单 pnl=0）→ 走回退公式得 0 | 交易域 → ✅ 已修复（fix-roundtrip-short-direction） |
 
 ### BUG-007：postgres.js 多行 INSERT 超过 PG 参数上限
 
@@ -175,3 +176,29 @@
 - **关联经验**：[lesson-043](../lessons/lesson-043-exchange-order-fill-qty-authoritative.md)
 - **关联修复变更**：[fix-roundtrip-fills-based-qty](../../openspec/changes/fix-roundtrip-fills-based-qty/)
 - **影响领域**：[交易域](../INDEX.md#领域交易域-trading)
+
+### BUG-010：settleOneRoundTrip 方向写反导致 short 组 pnl=0 + 时间颠倒
+
+- **症状**：`round_trips` 中 short 组（BTC/SOL/PUMP 等）的 `net_pnl=0`、`entry_time > exit_time`（时间倒挂，钻取明细时顺序错乱），而 OKX 后台显示这些单已平仓且有盈亏。long 组完全正常。
+- **根因**：`round-trip-settler.ts` 的 `settleOneRoundTrip` 写死 `entryOrders = side==='buy'`、`exitOrders = side==='sell'`，仅对 `pos_side='long'` 正确。`pos_side='short'` 方向相反（sell 开空 / buy 平空）→ entry/exit 颠倒，`net_pnl` 误取写死的 sell 单（`pnl` 恒为 0，真实盈亏在 buy 平仓单上）→ 走 `closeNotional - openNotional - fees` 回退公式仍得 0；`entry_time`/`exit_time` 也跟随写反的方向取错。
+- **修复原则**：
+  1. 开平仓方向 SHALL 由 `pos_side` 推导：`long` → (openSide=buy, closeSide=sell)；`short` → (openSide=sell, closeSide=buy)。不得写死 `side`。
+  2. `entryOrders`/`exitOrders` 过滤、`entry_time`(openSide 单 c_time)、`exit_time`(closeSide 单 u_time)、`net_pnl`(closeSide 单 pnl) 全部跟随推导方向。
+  3. notional 回退公式 `closeNotional - openNotional - fees` 的 `open`/`close` 取数也跟随方向（openSide 单算 openNotional，closeSide 单算 closeNotional）。
+  4. **回归警示**：本 bug 的修复与 BUG-009(fills 汇总) 同一文件同一 `runOnce` 查询——BUG-009 修复时误把 `COALESCE(f.real_fill, 0)`，导致 OKX `trade_fills` 窗口外旧单（无匹配）净持仓算成未归零 → 整组丢失。正确兜底必须是 `COALESCE(f.real_fill, t.fill_sz::numeric)`：有成交明细以明细为准，无明细回落**订单层 fill_sz 本身**（旧算法数据源），绝不能回落 0。
+- **关联修复**：`src/services/trading/server/round-trip-settler.ts` — `settleOneRoundTrip` 按 `posSide` 推导 `openSide`/`closeSide`；`runOnce` 的 fills 兜底从 `0` 改回 `t.fill_sz::numeric`。`src/services/trading/server/test/round-trip-settler.test.ts` — 新增 short/long 方向用例 + 修正 fills 回落用例。
+- **关联经验**：[lesson-044](../lessons/lesson-044-roundtrip-direction-by-posside-and-fills-fallback.md)
+- **关联修复变更**：[fix-roundtrip-short-direction](../../openspec/changes/fix-roundtrip-short-direction/)
+- **影响领域**：[交易域](../INDEX.md#领域交易域-trading)
+
+## 添加规则
+
+当修复一个 Bug 后发现根因属于**可复现的模式**：
+
+1. 在本文档的「模式索引」表中追加一行
+2. 在下面按编号展开详细描述
+3. 在 `knowledge/INDEX.md` 中对应领域的「已知陷阱」小节追加链接
+
+## 模式详情
+
+> 注：模式详情中各 BUG-00X 的详细条目见上方「## 模式详情」对应小节；本节仅作添加规则占位，实际详情已在上方展开。

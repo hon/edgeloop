@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-07-19（新增 lesson-043：交易所订单层 fillSz 在拆单时汇总不全，净持仓/归零判定必须以成交流水 trade_fills.fill_qty 按 order_id 汇总为准）
+> 最后更新: 2026-07-19（新增 lesson-044：RoundTrip 方向须按 pos_side 推导；fills LEFT JOIN 无匹配须回落 fill_sz 本身，回落 0 会丢窗口外旧单）
 
 ## 经验索引
 
@@ -39,6 +39,7 @@
 | 029 | [单资源路由 owner 过滤不可与存在性检查合并返回 404](./lesson-029-ownership-403-not-404.md) | api-authz-ownership | WHERE id AND owner_id 统一返回 404 掩盖越权，必须拆为 404(不存在)+403(非owner) | trading-auth |
 | 029 | [mootdx API 与线上文档存在差距必须实测验证](./lesson-029-mootdx-api-vs-docs-gap.md) | python-library-integration | frequency 不支持字符串、返回 DataFrame、参数名差异；子进程集成模式隔离了 API 差异 | data-pipeline |
 | 043 | [交易所订单层 fillSz 不可信，净持仓必须以成交流水为准](./lesson-043-exchange-order-fill-qty-authoritative.md) | exchange-fill-qty-authoritative | OKX /trade/orders-history 的 fillSz 在拆单时汇总不全，算净持仓/归零必须用 /trade/fills 的 fill_qty 按 order_id 求和 | trading |
+| 044 | [RoundTrip 方向按 pos_side 判定 + fills 缺失须回落 fill_sz](./lesson-044-roundtrip-direction-by-posside-and-fills-fallback.md) | roundtrip-direction-and-fills-fallback | settleOneRoundTrip 不得写死 side==='buy' 开仓（short 是 sell 开/buy 平）；fills LEFT JOIN 无匹配须回落 trade_orders.fill_sz 本身，回落 0 令窗口外旧单整组丢失 | trading |
 | 030 | [新增数据源需跨 6 文件注册 + NULL 字节防御](./lesson-030-data-source-registration-checklist.md) | data-source-integration-checklist | 写 adapter+fetcher 只是第一步，还必须 barrel export / orchestrator 注册 / .env 开关 / tsup 复制 / 配置块 / Python NULL 字节清理，缺一不可 | data-pipeline |
 | 031 | [闭包引用共享导致跨测试数据污染 + useEffect 内联函数引用截断异步流程](./lesson-031-test-isolation-closure-mutation.md) | test-isolation | 引擎闭包 rows = data 引用共享导致跨测试 splice 污染；useEffect 依赖内联函数引用触发 cleanup 截断异步 load() | shared-infra |
 | 032 | [Lexical 编辑器功能扩展应使用插件组件模式](./lesson-032-lexical-plugin-extension-pattern.md) | lexical-plugin-pattern | 独立插件组件 + useLexicalComposerContext + React Context，Props 下传是反模式 | architecture |

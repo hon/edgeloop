@@ -217,16 +217,78 @@ describe('RoundTripSettler 聚合（数据源 trade_orders）', () => {
     expect(onInsert).toHaveBeenCalledOnce()
   })
 
-  it('trade_fills 无该订单明细时回落 0，不破坏累加', async () => {
-    // o2 在 trade_fills 中无明细 → real_fill 回落 0 → 视为未成交，net = +1（o1 开仓）
+  it('trade_fills 无明细时回落 trade_orders.fill_sz（非 0），不丢旧单', async () => {
+    // o2 在 trade_fills 中无匹配 → 回落 trade_orders.fill_sz（此处 0） → net = +1（o1 开仓）
     const orders = [
       makeOrder({ order_id: 'o1', fill_sz: '1' }),
       makeOrder({ side: 'sell', order_id: 'o2', fill_sz: '0', u_time: new Date('2026-07-16T12:00:00Z') }),
     ]
-    const sql = makeSql(orders, { fills: {} }) // o2 无 fills → 回落 0
+    const sql = makeSql(orders, { fills: {} }) // o2 无 fills → 回落原 fill_sz
     const s = new RoundTripSettler(sql, 999999)
     const n = await s.runOnce()
     // net = 1 - 0 = +1（未归零）→ 不结算
     expect(n).toBe(0)
+  })
+
+  it('trade_fills 窗口外旧单：回落 fill_sz 后净持仓仍归零并结算', async () => {
+    // 复现清表重算丢数据 regression：OKX 窗口外的旧单 trade_fills 无匹配，
+    // 必须回落 trade_orders.fill_sz（此处 1），否则整组丢失。
+    const orders = [
+      makeOrder({ order_id: 'o1', fill_sz: '1', avg_px: '100',
+        c_time: new Date('2026-06-22T10:00:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o2', fill_sz: '1', pnl: '3', avg_px: '103',
+        c_time: new Date('2026-06-22T11:00:00Z'), u_time: new Date('2026-06-22T11:00:00Z') }),
+    ]
+    const onInsert = vi.fn()
+    const sql = makeSql(orders, { fills: {}, onInsert }) // 无 fills 匹配
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    // 回落 fill_sz=1 → net=0 归零 → 切出 1 条（不再因回落 0 而丢失）
+    expect(n).toBe(1)
+    expect(onInsert).toHaveBeenCalledOnce()
+  })
+
+  it('short 组方向：sell 开空 + buy 平空，entry/exit/pnl 取反', async () => {
+    // 复现 BTC/SOL/PUMP short RoundTrip 的 pnl=0 + 时间颠倒 bug
+    // pos_side=short：sell 开仓(entry)、buy 平仓(exit) 且 pnl 在平仓单(buy)上
+    const orders = [
+      makeOrder({ pos_side: 'short', side: 'sell', order_id: 'o1', fill_sz: '1', avg_px: '100',
+        c_time: new Date('2026-07-16T10:00:00Z') }),
+      makeOrder({ pos_side: 'short', side: 'buy', order_id: 'o2', fill_sz: '1', avg_px: '105', pnl: '-5',
+        c_time: new Date('2026-07-16T11:00:00Z'), u_time: new Date('2026-07-16T11:00:00Z') }),
+    ]
+    const onInsert = vi.fn()
+    const sql = makeSql(orders, { onInsert })
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    expect(n).toBe(1)
+    // 断言插入的 (entry_time, exit_time, net_pnl) 顺序正确：
+    // values = [trader, inst, side, entry_ids, exit_ids, entry_time, exit_time, net_pnl, status, fills]
+    const vals = onInsert.mock.calls[0][0] as unknown[]
+    const entryTime = vals[5] as Date
+    const exitTime = vals[6] as Date
+    const netPnl = vals[7] as number
+    // entry 取自 sell(o1 @10:00)，exit 取自 buy(o2 @11:00) → entry < exit（修复前颠倒）
+    expect(entryTime.getTime()).toBeLessThan(exitTime.getTime())
+    // pnl 取平仓单(buy)的 -5，而非回退公式（closeNotional-openNotional-fee = 105-100-0.1 = 4.9）
+    expect(netPnl).toBe(-5)
+  })
+
+  it('long 组方向回归：buy 开仓 + sell 平仓行为不变', async () => {
+    const orders = [
+      makeOrder({ order_id: 'o1', fill_sz: '1', avg_px: '100', c_time: new Date('2026-07-16T10:00:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o2', fill_sz: '1', avg_px: '105', pnl: '5',
+        c_time: new Date('2026-07-16T11:00:00Z'), u_time: new Date('2026-07-16T11:00:00Z') }),
+    ]
+    const onInsert = vi.fn()
+    const sql = makeSql(orders, { onInsert })
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    expect(n).toBe(1)
+    const vals = onInsert.mock.calls[0][0] as unknown[]
+    const entryTime = vals[5] as Date
+    const exitTime = vals[6] as Date
+    expect(entryTime.getTime()).toBeLessThan(exitTime.getTime())
+    expect(vals[7]).toBe(5) // pnl 取 sell 平仓单
   })
 })

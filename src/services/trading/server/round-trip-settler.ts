@@ -72,11 +72,13 @@ export class RoundTripSettler {
    */
   async runOnce(): Promise<number> {
     // ponytail: trade_orders.fill_sz 在 OKX 拆单时汇总不全，净持仓判定以
-    // trade_fills.fill_qty 按 order_id 求和的权威成交量为准；无明细回落 0。
+    // trade_fills.fill_qty 按 order_id 求和的权威成交量为准；但 trade_fills 有
+    // OKX 窗口限制（早期满则无匹配），无匹配时必须回落 trade_orders.fill_sz
+    // 本身（旧算法数据源），不能回落 0 —— 否则旧单整组丢失（净持仓算成未归零）。
     const orders = await this.sql<OrderRow[]>`
       SELECT
         t.instrument_id, t.pos_side, t.side, t.order_id,
-        COALESCE(f.real_fill, 0)::text AS fill_sz,
+        COALESCE(f.real_fill, t.fill_sz::numeric)::text AS fill_sz,
         t.avg_px, t.c_time, t.u_time, t.pnl, t.fill_fee
       FROM trade_orders t
       LEFT JOIN (
@@ -84,7 +86,7 @@ export class RoundTripSettler {
         FROM trade_fills
         GROUP BY order_id
       ) f ON f.order_id = t.order_id
-      WHERE COALESCE(f.real_fill, 0) > 0
+      WHERE COALESCE(f.real_fill, t.fill_sz::numeric) > 0
       ORDER BY t.instrument_id, t.pos_side, t.c_time ASC
     `
 
@@ -146,8 +148,14 @@ export class RoundTripSettler {
     posSide: string,
     rtOrders: OrderRow[],
   ): Promise<number> {
-    const entryOrders = rtOrders.filter((r) => r.side === 'buy')
-    const exitOrders = rtOrders.filter((r) => r.side === 'sell')
+    // 开/平仓方向按 pos_side 推导（禁止写死 side）：
+    //   long  : buy=开仓(entry) / sell=平仓(exit)
+    //   short : sell=开仓(entry) / buy =平仓(exit)
+    const isLong = posSide === 'long'
+    const openSide = isLong ? 'buy' : 'sell'
+    const closeSide = isLong ? 'sell' : 'buy'
+    const entryOrders = rtOrders.filter((r) => r.side === openSide)
+    const exitOrders = rtOrders.filter((r) => r.side === closeSide)
     const entryTime = entryOrders[0]?.c_time ?? rtOrders[0].c_time
     const exitTime = exitOrders.length > 0
       ? (exitOrders[exitOrders.length - 1].u_time ?? exitOrders[exitOrders.length - 1].c_time)
@@ -164,16 +172,16 @@ export class RoundTripSettler {
     const entryOrderIds = entryOrders.map((r) => r.order_id)
     const exitOrderIds = exitOrders.map((r) => r.order_id)
 
-    // net_pnl：优先平仓单 pnl 之和，否则回退 卖出额 - 买入额 - 手续费
+    // net_pnl：优先平仓单 pnl 之和，否则回退 平仓额 - 开仓额 - 手续费
     const closedOrders = exitOrders.filter((r) => r.pnl != null && r.pnl !== '')
     let netPnl: number | null = null
     if (closedOrders.length > 0) {
       netPnl = closedOrders.reduce((s, r) => s + Number(r.pnl), 0)
     } else {
-      const buyNotional = entryOrders.reduce((s, r) => s + Number(r.fill_sz) * Number(r.avg_px), 0)
-      const sellNotional = exitOrders.reduce((s, r) => s + Number(r.fill_sz) * Number(r.avg_px), 0)
+      const openNotional = entryOrders.reduce((s, r) => s + Number(r.fill_sz) * Number(r.avg_px), 0)
+      const closeNotional = exitOrders.reduce((s, r) => s + Number(r.fill_sz) * Number(r.avg_px), 0)
       const fees = rtOrders.reduce((s, r) => s + Number(r.fill_fee ?? 0), 0)
-      netPnl = sellNotional - buyNotional - fees
+      netPnl = closeNotional - openNotional - fees
     }
 
     // 关联 trade_fills 细节（仅作复盘，不影响聚合）：同 (instrument_id, pos_side) 落在

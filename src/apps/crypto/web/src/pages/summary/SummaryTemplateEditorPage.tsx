@@ -112,7 +112,7 @@ const SummaryTemplateEditorPage = () => {
             </select>
           </div>
           {fields.map((f) => (
-            <div key={f.id} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 space-y-2">
+            <div key={f.id} className="rounded-lg bg-[var(--surface)] space-y-2">
               <div className="flex gap-2">
                 <div className="flex flex-col gap-1.5 flex-1">
                   <label className="text-sm font-medium text-[var(--foreground)]">

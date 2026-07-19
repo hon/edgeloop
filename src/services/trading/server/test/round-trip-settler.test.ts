@@ -291,4 +291,98 @@ describe('RoundTripSettler 聚合（数据源 trade_orders）', () => {
     expect(entryTime.getTime()).toBeLessThan(exitTime.getTime())
     expect(vals[7]).toBe(5) // pnl 取 sell 平仓单
   })
+
+  it('交错开平仓（开181→开170→平170→平181）拆为 2 笔独立 RoundTrip', async () => {
+    // 复现用户 OKX 真实数据 VIRTUAL-USDT 7/18：两笔独立平仓（exit 16:05 与 21:41）
+    // 旧算法单一净值游标会把两笔合并为 1 笔并丢弃 16:05 那笔。
+    const orders = [
+      makeOrder({ order_id: 'o1', fill_sz: '181', c_time: new Date('2026-07-17T14:37:00Z') }),
+      makeOrder({ order_id: 'o2', fill_sz: '170', c_time: new Date('2026-07-17T16:04:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o3', fill_sz: '170', pnl: '-0.28',
+        c_time: new Date('2026-07-17T16:05:00Z'), u_time: new Date('2026-07-17T16:05:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o4', fill_sz: '181', pnl: '-1.22',
+        c_time: new Date('2026-07-17T21:41:00Z'), u_time: new Date('2026-07-17T21:41:00Z') }),
+    ]
+    const onInsert = vi.fn()
+    const sql = makeSql(orders, { onInsert })
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    expect(n).toBe(2)
+    // 两笔 RT 的 exit_time 应分别等于两次平仓的 u_time（16:05 与 21:41），不合并
+    const exitTimes = onInsert.mock.calls.map((c) => (c[0] as unknown[])[6] as Date)
+      .map((d) => d.getTime()).sort()
+    expect(exitTimes).toContain(new Date('2026-07-17T16:05:00Z').getTime())
+    expect(exitTimes).toContain(new Date('2026-07-17T21:41:00Z').getTime())
+  })
+
+  it('平仓单 u_time 为 NULL 时 exit_time 回落 c_time，入库非 NULL', async () => {
+    const orders = [
+      makeOrder({ order_id: 'o1', fill_sz: '1', c_time: new Date('2026-07-16T10:00:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o2', fill_sz: '1', pnl: '5',
+        c_time: new Date('2026-07-16T11:00:00Z'), u_time: null }), // u_time NULL
+    ]
+    const onInsert = vi.fn()
+    const sql = makeSql(orders, { onInsert })
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    expect(n).toBe(1)
+    const vals = onInsert.mock.calls[0][0] as unknown[]
+    const exitTime = vals[6] as Date
+    expect(exitTime).toBeInstanceOf(Date)
+    expect(exitTime.getTime()).toBe(new Date('2026-07-16T11:00:00Z').getTime())
+  })
+
+  it('整组 trade_fills 缺失但 fill_sz 相等（如 BTC 0.5/0.5）以 1e-9 容差归零结算', async () => {
+    // 复现 BTC 7/16：旧算法因浮点残差（0.09 量级，实际为 double 累加误差）阻断结算
+    const orders = [
+      makeOrder({ order_id: 'o1', fill_sz: '0.5', avg_px: '64610', pos_side: 'short', side: 'sell',
+        c_time: new Date('2026-07-16T14:57:00Z') }),
+      makeOrder({ order_id: 'o2', fill_sz: '0.5', avg_px: '64820.1', pos_side: 'short', side: 'buy',
+        pnl: '-1.28', c_time: new Date('2026-07-16T15:26:00Z'), u_time: new Date('2026-07-16T15:26:00Z') }),
+    ]
+    const onInsert = vi.fn()
+    const sql = makeSql(orders, { fills: {}, onInsert }) // 无 fills 匹配 → 回落 fill_sz
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    expect(n).toBe(1)
+    const vals = onInsert.mock.calls[0][0] as unknown[]
+    // short：entry 取自 sell(o1 @14:57)，exit 取自 buy(o2 @15:26)
+    expect((vals[5] as Date).getTime()).toBeLessThan((vals[6] as Date).getTime())
+    expect(vals[7]).toBe(-1.28) // pnl 取平仓单 buy
+  })
+
+  it('BNB 类 fill_sz 偏小但有 trade_fills 时仍正确归零并结算', async () => {
+    // 复现 BNB 7/13：orders.fill_sz 显示 94/125（拆单不全），实际 trade_fills 合计 125/125
+    const orders = [
+      makeOrder({ order_id: 'o1', fill_sz: '125', avg_px: '568.7', pos_side: 'short', side: 'sell',
+        c_time: new Date('2026-07-13T12:46:00Z') }),
+      makeOrder({ order_id: 'o2', fill_sz: '94', avg_px: '566.1', pos_side: 'short', side: 'buy',
+        pnl: '2.75', c_time: new Date('2026-07-13T13:51:00Z'), u_time: new Date('2026-07-13T13:51:00Z') }),
+    ]
+    const onInsert = vi.fn()
+    // 模拟拆单：o1 实际 125（fill_sz 已对），o2 实际 125（fill_sz 94 偏小 → 以 fills 为准）
+    const sql = makeSql(orders, { fills: { o2: [94, 31] }, onInsert })
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    expect(n).toBe(1)
+    const vals = onInsert.mock.calls[0][0] as unknown[]
+    expect((vals[5] as Date).getTime()).toBeLessThan((vals[6] as Date).getTime())
+  })
+
+  it('同一组数据重跑不产生重复 RoundTrip（幂等）', async () => {
+    const orders = [
+      makeOrder({ order_id: 'o1', fill_sz: '1', c_time: new Date('2026-07-16T10:00:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o2', fill_sz: '1', pnl: '5',
+        c_time: new Date('2026-07-16T11:00:00Z'), u_time: new Date('2026-07-16T11:00:00Z') }),
+      makeOrder({ order_id: 'o3', fill_sz: '1', c_time: new Date('2026-07-16T12:00:00Z') }),
+      makeOrder({ side: 'sell', order_id: 'o4', fill_sz: '1', pnl: '6',
+        c_time: new Date('2026-07-16T13:00:00Z'), u_time: new Date('2026-07-16T13:00:00Z') }),
+    ]
+    const onInsert = vi.fn()
+    const sql = makeSql(orders, { existingRoundTrips: [{ id: 'rt-1' }, { id: 'rt-2' }], onInsert })
+    const s = new RoundTripSettler(sql, 999999)
+    const n = await s.runOnce()
+    expect(n).toBe(0) // 两笔 RT 已存在（按 exit_time 去重），不重复插入
+    expect(onInsert).not.toHaveBeenCalled()
+  })
 })

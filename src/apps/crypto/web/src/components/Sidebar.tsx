@@ -65,12 +65,17 @@ const Sidebar = () => {
     })
   }
 
-  const isActive = (path: string) => {
+  // 段边界匹配：/summary 匹配 /summary、/summary/create，但不匹配 /summary/templates。
+  // siblings 用于排除被更具体的兄弟项劫持（如 /summary 不被 /summary/templates 触发）。
+  const isActive = (path: string, siblings: string[] = []) => {
     if (path === '/') return location.pathname === '/'
-    return location.pathname.startsWith(path)
+    const matches = (p: string) =>
+      location.pathname === p || location.pathname.startsWith(`${p}/`)
+    if (!matches(path)) return false
+    return !siblings.some(s => s !== path && s.length > path.length && matches(s))
   }
   const hasActiveChild = (children: { path: string }[]) =>
-    children.some(c => isActive(c.path))
+    children.some(c => isActive(c.path, children.map(ch => ch.path)))
 
   return (
     <nav className="sidebar">
@@ -95,7 +100,7 @@ const Sidebar = () => {
                     {item.children.map(child => (
                       <li key={child.path}>
                         <Link
-                          className={`sidebar-item sidebar-child ${isActive(child.path) ? 'active' : ''}`}
+                          className={`sidebar-item sidebar-child ${isActive(child.path, item.children!.map(c => c.path)) ? 'active' : ''}`}
                           to={child.path}
                         >
                           {child.label}

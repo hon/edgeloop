@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { fetchCheck, type PretradeCheck, type CheckResultItem } from './pretrade-api'
+import { formatExchangeTimeStr } from '../../data/exchange-time'
 
 const statusLabel: Record<string, string> = { passed: '通过', failed: '未通过', pending: '待检查' }
 const statusColor: Record<string, string> = {
@@ -81,7 +82,7 @@ const PretradeCheckDetailPage = () => {
             <span className="text-[11px] text-[var(--muted)] uppercase tracking-[0.05em]">通过/总检查</span>
           </div>
           <div className="flex-1 text-right text-xs text-[var(--muted)]">
-            检查时间: {new Date(check.checked_at).toLocaleString('zh-CN')}
+            检查时间: {formatExchangeTimeStr(check.checked_at)}
           </div>
         </div>
 

@@ -11,6 +11,8 @@ import {
   type CellSorter,
 } from '@hon/edgeloop/grid-engine'
 import { getSymbolName } from '../../data/symbol-map'
+import { formatExchangeTime } from '../../data/exchange-time'
+import { useTimePref } from '../../data/useTimePref'
 import type { TradeRecord } from '../../data/types'
 import { triggerArchiveSync } from '../../api/archive-sync'
 
@@ -148,12 +150,9 @@ const schema: GridSchema = {
 const PAGE_SIZE = 10
 
 function fmtTime(ts: number | string) {
-  const d = new Date(Number(ts))
-  const p2 = (n: number) => String(n).padStart(2, '0')
-  return {
-    time: `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`,
-    date: `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`,
-  }
+  const { date, time, suffix } = formatExchangeTime(ts)
+  // 时间列带时区后缀（如 14:37:21 UTC），与交易所 UTC 基准对齐
+  return { date, time: suffix ? `${time} ${suffix}` : time }
 }
 
 const OKX_STATUS_LABELS: Record<string, string> = {
@@ -249,9 +248,15 @@ function cancelReasonLabel(state: string): string {
 
 const TradingHistoryPage = () => {
   const [syncing, setSyncing] = useState(false)
+  const { pref, setPref } = useTimePref()
   const { engine, rows } = useGridEngine<TradeRecord>(schema, {
     dataFetcher: () => fetchOrdersHistory(setSyncing),
   })
+
+  const handleTimePrefChange = useCallback((next: 'utc' | 'local') => {
+    setPref(next)
+    void engine.reload()
+  }, [engine, setPref])
 
   const [search, setSearch] = useState('')
   const [sideFilter, setSideFilter] = useState<'all' | '多' | '空'>('all')
@@ -313,21 +318,43 @@ const TradingHistoryPage = () => {
             </div>
           </div>
 
-          {/* 方向筛选 */}
-          <div className="flex gap-2">
-            {(['all', '多', '空'] as const).map(s => (
-              <button
-                key={s}
-                onClick={() => handleSideFilter(s)}
-                className={`px-3 py-1.5 text-xs rounded border cursor-pointer transition-all ${
-                  sideFilter === s
-                    ? 'border-[oklch(0.55_0.20_280_/0.3)] bg-[oklch(0.55_0.20_280_/0.12)] text-[var(--brand)]'
-                    : 'border-[var(--border)] bg-transparent text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--muted-foreground)]'
-                }`}
-              >
-                {s === 'all' ? '全部' : s === '多' ? '做多' : '做空'}
-              </button>
-            ))}
+          {/* 右侧：时间基准切换 + 方向筛选 */}
+          <div className="flex items-center gap-4">
+            <span className="text-xs text-[var(--muted)] hidden lg:inline">
+              时间以交易所 UTC 基准显示，与 OKX 客户端一致
+            </span>
+            <div className="flex gap-1">
+              {(['utc', 'local'] as const).map(p => (
+                <button
+                  key={p}
+                  onClick={() => handleTimePrefChange(p)}
+                  className={`px-3 py-1.5 text-xs rounded border cursor-pointer transition-all ${
+                    pref === p
+                      ? 'border-[oklch(0.55_0.20_280_/0.3)] bg-[oklch(0.55_0.20_280_/0.12)] text-[var(--brand)]'
+                      : 'border-[var(--border)] bg-transparent text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--muted-foreground)]'
+                  }`}
+                >
+                  {p === 'utc' ? 'UTC' : '本地'}
+                </button>
+              ))}
+            </div>
+
+            {/* 方向筛选 */}
+            <div className="flex gap-2">
+              {(['all', '多', '空'] as const).map(s => (
+                <button
+                  key={s}
+                  onClick={() => handleSideFilter(s)}
+                  className={`px-3 py-1.5 text-xs rounded border cursor-pointer transition-all ${
+                    sideFilter === s
+                      ? 'border-[oklch(0.55_0.20_280_/0.3)] bg-[oklch(0.55_0.20_280_/0.12)] text-[var(--brand)]'
+                      : 'border-[var(--border)] bg-transparent text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--muted-foreground)]'
+                  }`}
+                >
+                  {s === 'all' ? '全部' : s === '多' ? '做多' : '做空'}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

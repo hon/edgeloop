@@ -9,6 +9,7 @@ import {
   type CellFormatter,
 } from '@hon/edgeloop/grid-engine'
 import { fetchChecks, deleteCheck, type PretradeCheck } from './pretrade-api'
+import { formatExchangeTimeStr } from '../../data/exchange-time'
 
 const statusColor: Record<string, string> = {
   passed: 'text-[oklch(0.50_0.20_150)] bg-[oklch(0.50_0.20_150/0.1)]',
@@ -78,10 +79,10 @@ const PretradeCheckListPage = () => {
       type: 'check-date',
       renderer: ((value) => {
         const ts = value as number
-        return <span className="text-[var(--muted)] text-xs">{new Date(ts).toLocaleString('zh-CN')}</span>
+        return <span className="text-[var(--muted)] text-xs">{formatExchangeTimeStr(ts)}</span>
       }) as CellRenderer,
       editor: () => null,
-      formatter: ((value) => value ? new Date(value as number).toLocaleString('zh-CN') : '') as CellFormatter,
+      formatter: ((value) => value ? formatExchangeTimeStr(value as number) : '') as CellFormatter,
     })
   }
 

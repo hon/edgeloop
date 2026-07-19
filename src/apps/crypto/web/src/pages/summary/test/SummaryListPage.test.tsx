@@ -13,8 +13,8 @@ vi.mock('../summary-api', () => {
     { id: 't2', name: '复盘模板B', strategy_id: null, description: '', fields: [] },
   ]
   const roundTrips = [
-    { id: 'rt-1', symbol: 'VIRTUAL-USDT', side: 'long', net_pnl: '12.5', status: 'closed' },
-    { id: 'rt-2', symbol: 'BTC-USDT', side: 'short', net_pnl: '-3.2', status: 'closed' },
+    { id: 'rt-1', symbol: 'VIRTUAL-USDT', instrument_name: 'VIRTUAL/USDT 永续', side: 'long', net_pnl: '12.5', status: 'closed' },
+    { id: 'rt-2', symbol: 'BTC-USDT', instrument_name: 'BTC/USDT 永续', side: 'short', net_pnl: '-3.2', status: 'closed' },
   ]
   return {
     fetchSummaries: vi.fn().mockResolvedValue(summaries),
@@ -33,15 +33,19 @@ const renderPage = () =>
   )
 
 describe('SummaryListPage 表格渲染', () => {
-  it('以 GridEngine TableView 渲染，列头含 symbol/模板名/提交时间/操作', async () => {
+  it('以 GridEngine TableView 渲染，列头含 标的/模板名/提交时间/操作', async () => {
     renderPage()
-    for (const h of ['RoundTrip symbol', '模板名', '提交时间', '操作']) {
+    for (const h of ['标的', '模板名', '提交时间', '操作']) {
       expect(await screen.findByText(h)).toBeTruthy()
     }
   })
 
-  it('symbol 列显示关联到的 RoundTrip symbol', async () => {
+  it('标的列显示关联到的标的名 + 标的id（对齐 ledger 页格式）', async () => {
     renderPage()
+    // 标的名
+    expect(await screen.findByText('VIRTUAL/USDT 永续')).toBeTruthy()
+    expect(await screen.findByText('BTC/USDT 永续')).toBeTruthy()
+    // 标的id（等宽小字，仍在 DOM 中）
     expect(await screen.findByText('VIRTUAL-USDT')).toBeTruthy()
     expect(await screen.findByText('BTC-USDT')).toBeTruthy()
   })

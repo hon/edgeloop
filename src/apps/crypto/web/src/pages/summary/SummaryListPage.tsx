@@ -48,6 +48,24 @@ const SummaryListPage = () => {
   const templateName = (tplId?: string | null) =>
     templates.find((t) => t.id === tplId)?.name ?? '未知模板'
 
+  // ponytail: target-asset 已在 ledger 页注册(模块级单例); 此处守卫确保独立访问 /summary 也能渲染。
+  // 后续若有第 3 个使用者, 应提取到共享注册模块避免两处复制。
+  if (!isColumnTypeRegistered('target-asset')) {
+    registerColumnType({
+      type: 'target-asset',
+      renderer: ((_value, row) => (
+        <div style={{ lineHeight: '1.4' }}>
+          <div>{row.name as string}</div>
+          <div style={{ fontSize: 11, color: 'var(--muted)', fontFamily: "'SF Mono','Fira Code',monospace" }}>
+            {row.symbol as string}
+          </div>
+        </div>
+      )) as CellRenderer,
+      editor: () => null,
+      formatter: ((_value, row) => `${row!.name} ${row!.symbol}`) as CellFormatter,
+    })
+  }
+
   if (!isColumnTypeRegistered('summary-list-actions')) {
     registerColumnType({
       type: 'summary-list-actions',
@@ -72,6 +90,7 @@ const SummaryListPage = () => {
         return {
           ...s,
           symbol: rt?.symbol || '—',
+          name: rt?.instrument_name || '—',
           template_name: templateName(s.template_id),
           created_at_display: s.created_at ? new Date(s.created_at).toLocaleString() : '—',
         }
@@ -80,7 +99,7 @@ const SummaryListPage = () => {
   )
 
   const columns: ColumnSchema[] = [
-    { id: 'symbol', title: 'RoundTrip symbol', type: 'text', width: 200, sortable: true },
+    { id: 'target', title: '标的', type: 'target-asset', width: 200, sortable: true },
     { id: 'template_name', title: '模板名', type: 'text', width: 200, sortable: true },
     { id: 'created_at_display', title: '提交时间', type: 'datetime', width: 200, sortable: true },
     { id: 'actions', title: '操作', type: 'summary-list-actions', width: 140, sortable: false, filterable: false },

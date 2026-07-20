@@ -110,6 +110,8 @@ const columns: ColumnSchema[] = [
     description: '交易执行的日期和具体时间' },
   { id: 'target',    title: '标的',    type: 'target-asset', width: 130, sortable: true,
     description: '交易品种的股票名称和代码' },
+  { id: 'orderId',   title: '平台ID',  type: 'string',    width: 170, sortable: true,
+    description: '交易所订单 ID' },
   { id: 'side',      title: '方向',    type: 'history-direction', width: 100, sortable: true,
     description: '操作方向（买入开多/卖出平多/卖出开空/买入平空）' },
   { id: 'price',     title: '成交价',  type: 'crypto-price', width: 120, sortable: true,
@@ -130,12 +132,8 @@ const columns: ColumnSchema[] = [
     description: '订单类别，如 normal / twap / adl / mmp' },
   { id: 'lever',     title: '杠杆',    type: 'number',    width: 80,  sortable: true,
     description: '杠杆倍数（字符串解析）' },
-  { id: 'exchange',  title: '交易所',  type: 'string',    width: 90,  sortable: true,
-    description: '订单来源交易所，固定为 OKX' },
   { id: 'cancelReason', title: '撤单原因', type: 'string',  width: 120, sortable: true,
     description: '撤单原因（仅撤单类状态展示，其余为空）' },
-  { id: 'orderId',   title: '平台ID',  type: 'string',    width: 170, sortable: true,
-    description: '交易所订单 ID' },
 ]
 
 const schema: GridSchema = {
@@ -195,7 +193,7 @@ async function fetchOrdersHistory(onSyncing?: (syncing: boolean) => void): Promi
     sz: string; fillSz: string; avgPx: string; state: string
     cTime: number; fillTime?: number; uTime?: number
     pnl: string; fillFee: string; fillFeeCcy: string
-    px: string; category: string; lever: string; exchange: string
+    px: string; category: string; lever: string
   }): TradeRecord => {
     // OKX 平台列表展示成交时间（fillTime > uTime），与平台对齐；未成交回退创建时间 cTime
     const t = fmtTime(resolveOrderDisplayTs(o))
@@ -218,7 +216,7 @@ async function fetchOrdersHistory(onSyncing?: (syncing: boolean) => void): Promi
       px: parseFloat(o.px) || 0,
       category: o.category || '—',
       lever: Number(o.lever) || 0,
-      exchange: o.exchange || '—',
+
       cancelReason: cancelReasonLabel(o.state),
     }
   }
@@ -230,7 +228,7 @@ async function fetchOrdersHistory(onSyncing?: (syncing: boolean) => void): Promi
       sz: string; fillSz: string; avgPx: string; state: string
       cTime: number; fillTime?: number; uTime?: number
       pnl: string; fillFee: string; fillFeeCcy: string
-      px: string; category: string; lever: string; exchange: string
+      px: string; category: string; lever: string
     }> }
     if (data.orders.length > 0) {
       return data.orders.map(mapOrder)
@@ -245,7 +243,7 @@ async function fetchOrdersHistory(onSyncing?: (syncing: boolean) => void): Promi
     sz: string; fillSz: string; avgPx: string; state: string
     cTime: number; fillTime?: number; uTime?: number
     pnl: string; fillFee: string; fillFeeCcy: string
-    px: string; category: string; lever: string; exchange: string
+    px: string; category: string; lever: string
   }> }
   onSyncing?.(false) // 降级成功，清除"同步中"提示
   return liveData.orders.map(mapOrder)

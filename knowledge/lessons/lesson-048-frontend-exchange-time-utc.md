@@ -1,47 +1,57 @@
 ---
-title: 前端渲染交易所时间戳必须走 UTC 基准工具，禁止本地时区拼串
+title: 前端渲染 OKX 时间戳必须对齐 OKX 客户端时区（UTC+8），而非真实 UTC
 topic: frontend-exchange-time-utc
 related_skills: [cto-orchestrate]
-gotcha: 交易所返回的时间戳（如 OKX cTime/fillTime）恒为 UTC 毫秒；前端若用 new Date(ts).toLocaleString() 或 getHours()/getMonth() 本地拼串，会与 OKX 客户端相差本地时区偏移，导致开平仓时间对不上、复盘错乱。统一走 formatExchangeTime(ts)（默认 UTC 基准 + 'UTC' 后缀），偏好存 localStorage
+gotcha: OKX cTime/fillTime 是 UTC 毫秒 epoch，但 **OKX 客户端（中文用户默认）以 UTC+8（北京时间）展示**。若前端按真实 UTC（getUTC*）渲染，会比 OKX 客户端早 8 小时，导致对账错位。统一走 formatExchangeTime(ts)，其 'utc' 模式按 OKX 展示时区 UTC+8 计算、后缀标 'UTC+8'。
 date: 2026-07-19
+updated: 2026-07-20
 ---
 
-# 前端渲染交易所时间戳必须走 UTC 基准工具，禁止本地时区拼串
+# 前端渲染 OKX 时间戳必须对齐 OKX 客户端时区（UTC+8）
+
+> ⚠️ **本经验于 2026-07-20 修正**：初版（同编号）错误地假设「OKX 客户端是 UTC 基准」，导致按真实 UTC 渲染——这正是交易历史/台账页时间与 OKX 客户端差 8 小时的 bug 根源。以下为修正后的正确认知。
 
 ## 上下文
 
-edgeloop 交易日志页（历史记录、台账、盘前检查、总结）展示 OKX 返回的交易时间。OKX 的 `cTime` / `fillTime` 字段恒为 **UTC 毫秒 epoch**，PG 归档层 `c_time`(timestamptz) 也以 UTC 存储（已实测：`3751272820435247104` 的 PG ctime = `2026-07-17 14:37:21 UTC`，与 OKX 原始值一致）。
+edgeloop 交易日志页（历史记录、台账、盘前检查、总结）展示 OKX 返回的交易时间。OKX 的 `cTime` / `fillTime` 字段 API 返回的是 **UTC 毫秒 epoch**（客观绝对时刻），PG 归档层 `c_time`(timestamptz) 也以 UTC 存储。
 
-## 问题
+**但 OKX 客户端（中文用户默认、且绝大多数沿用）以 UTC+8（北京时间）展示这些时间**，而非真实 UTC。OKX 的 K 线/时间展示基准默认即 UTC+8（可在偏好中切 UTC，但罕见，已 websearch 确认官方文档）。
 
-此前各页面用 `new Date(ts).getHours()` / `getMonth()` / `toLocaleString('zh-CN')` 等**本地时区**渲染。在 UTC+8 环境，交易历史页的"买入开多"时间被 +8 小时显示为 `22:37:21`，与 OKX 客户端（UTC 基准）的 `14:37:21` 对不上；用户复盘时开仓/平仓时间错位。
+## 问题（2026-07-20 发现）
+
+初版实现按「真实 UTC」渲染（`getUTC*` + `'UTC'` 后缀）。在 UTC+8 环境，交易历史页对订单 `3751486712994258944`（PG ctime 真实 UTC = `2026-07-17 16:23:36`）显示为 `16:23:36 UTC`，但 OKX 客户端显示 `2026/07/18 00:23:36`（北京时间）——**差 8 小时，用户无法对账**。
+
+PG 实测佐证（`extract(epoch from c_time)*1000` 与 `AT TIME ZONE` 对比）：订单 `3751272820435247104` 的真实 UTC = `2026-07-17 14:37:21`，其北京时间（OKX 客户端所见）= `2026-07-17 22:37:21`。用户抄录的 OKX 时间全部等于 PG 的 `bj_time`（UTC+8）列。
 
 ## 根因
 
-- OKX 时间戳是 UTC，但浏览器 `Date` 实例的 `getHours()` 等方法返回**运行环境本地时区**分量；`toLocaleString()` 同样受本地时区/语言环境影响。
-- 散落在多个页面的本地拼串逻辑没有统一的"交易所 UTC 基准"语义，每个页面各自偏移。
-- OKX 无返回用户时区设置的 API（实测 `GET /api/v5/account/config` 不含时区字段），无法从接口自动对齐本地偏好——只能前端约定"默认 UTC 基准"。
+- OKX API 时间字段是 UTC 绝对时刻，但**客户端展示层转成了 UTC+8**。初版把「与 OKX 客户端一致」误实现为「显示真实 UTC」，语义错配。
+- 注释与 spec 错误断言「OKX 客户端是 UTC 基准」，使维护者持续误用 `getUTC*`。
 
-## 方案
+## 方案（修正后）
 
-新增 `src/apps/crypto/web/src/data/exchange-time.ts` 统一工具：
+`src/apps/crypto/web/src/data/exchange-time.ts` 统一工具：
 
-- `formatExchangeTime(ts, pref?)` → `{ date, time, suffix }`：`utc`（默认）取 `getUTC*`，后缀 `'UTC'`；`local` 取本地分量，后缀 `±HH:MM`（由 `getTimezoneOffset` 计算）。
-- `formatExchangeTimeStr(ts, pref?)` → 完整字符串如 `2026-07-17 14:37:22 UTC`。
-- 偏好 `getTimeDisplayPref()/setTimeDisplayPref()` 持久化于 `localStorage('edgeloop.timezone-pref')`，默认 `'utc'`；含运行时兜底校验阻止非法值污染存储。
-- `useTimePref()` hook 供页面读取 pref + 切换触发重渲染（history 页走 `engine.reload()`，ledger 页走 `fetchFills` 重拉）。
+- `formatExchangeTime(ts, pref?)` → `{ date, time, suffix }`：
+  - `utc`（默认，**对齐 OKX 客户端**）：取「真实 UTC 分量 + `OKX_DISPLAY_OFFSET_MS`(8h) 偏移」后的 UTC 分量，后缀 `'UTC+8'`。即 `base = new Date(d.getTime() + OKX_DISPLAY_OFFSET_MS)` 后取 `getUTC*`。
+  - `local`：取浏览器本地分量，后缀 `±HH:MM`（由 `getTimezoneOffset` 计算）。
+- `formatExchangeTimeStr(ts, pref?)` → 完整字符串如 `2026-07-17 22:37:22 UTC+8`。
+- 偏好 `getTimeDisplayPref()/setTimeDisplayPref()` 持久化于 `localStorage('edgeloop.timezone-pref')`，默认 `'utc'`（= 对齐 OKX）。
+- 页面 UI 按钮标签由「UTC」改为「OKX (UTC+8)」，提示文案改为「时间以 OKX 客户端时区（UTC+8）显示，与 OKX 客户端一致」。
+- 时区后缀单独经 `tzSuffix` 字段传递，避免被 `time.slice(0,5)` 等截断逻辑吞掉。
 
-6 个页面（trading-history、trading-ledger、pretrade×2、summary×2）的本地拼串/ `toLocaleString` 全部替换为该工具。非交易所语义的本地时间（ledger 录入回显、查询窗口 `currentMonth`、mock 图表标签）**保留**不改。
+6 个页面（trading-history、trading-ledger、pretrade×2、summary×2）统一走该工具。非交易所语义的本地时间（ledger 录入回显、查询窗口 `currentMonth`、mock 图表标签）**保留**不改。
 
 ## 经验
 
-- 渲染**交易所/外部 API 返回的时间戳**时，前端默认应以**该平台的时区基准**展示（大多为 UTC），而非运行环境的本地时区——否则同一笔交易在不同用户机器上显示不同时间，无法与平台客户端对账。
-- 不要在每个页面各自 `new Date(ts).getHours()` 拼串。统一一个工具函数（带时区后缀标注），让"基准"成为显式、可切换、可审计的语义。
-- 偏好（UTC/local）存 `localStorage` 即可，无需进后端——这是纯展示层关注点。
-- 区分"交易所时间戳"与"本地录入/查询/演示时间"：前者强制 UTC 基准，后者（如用户手填的开仓日期、图表 mock 标签）保持本地语义，不能一刀切套 UTC 工具，否则引入错误偏移。
+- **渲染交易所时间戳前，先确认该交易所客户端的真实展示时区，而非想当然等于 API 的 UTC epoch。** OKX 是 UTC+8；其他平台可能不同。用 PG `AT TIME ZONE 'Asia/Shanghai'` 与用户抄录的客户端时间交叉验证，是定位此类时区 bug 的铁证手段。
+- 不要在每个页面各自 `new Date(ts).getHours()` 拼串。统一一个工具函数（带时区后缀标注），让「基准」成为显式、可切换、可审计的语义。
+- 偏好（对齐 OKX / 本地）存 `localStorage` 即可，无需进后端——纯展示层关注点。
+- 区分「交易所时间戳」与「本地录入/查询/演示时间」：前者按交易所客户端时区，后者（用户手填开仓日期、图表 mock 标签）保持本地语义，不能一刀切。
+- **时区后缀不要拼进时间字符串再被 `slice` 截断**——独立字段传递，renderer 末尾拼接。
 
 ## 关联
 
 - lesson-014（后端同步调度层需考虑市场本地规则）——本经验是其前端展示层的对应实践。
 - lesson-042（外部 API 时间字段必须防御性解析）——侧重后端 DB 边界，本经验侧重前端展示基准。
-- 变更：`openspec/changes/exchange-time-display/`
+- 变更：`openspec/changes/exchange-time-display/`（初版）、`fix/okx-timezone-utc8`（2026-07-20 修正）

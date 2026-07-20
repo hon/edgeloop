@@ -34,6 +34,8 @@ export interface TradeRecord {
   status: string
   /** 平台订单 ID（历史页使用） */
   orderId?: string
+  /** 时间列时区后缀（如 `UTC+8`），由 formatExchangeTime 计算得出，renderer 拼接展示 */
+  tzSuffix?: string
   /** 允许索引访问（grid-engine TableView 需要 Record<string, unknown>） */
   [key: string]: unknown
 }

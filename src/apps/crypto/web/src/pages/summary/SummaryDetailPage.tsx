@@ -3,11 +3,13 @@ import { useParams, Link } from 'react-router-dom'
 import {
   fetchSummary,
   fetchTemplate,
+  fetchRoundTrips,
   type SummaryRecord,
   type SummaryFieldDef,
+  type RoundTrip,
 } from './summary-api'
 import { getFieldViewer } from './fieldTypeRegistry'
-import { formatExchangeTimeStr } from '../../data/exchange-time'
+import { getSymbolName } from '../../data/symbol-map'
 
 /**
  * 总结详情页。
@@ -18,6 +20,7 @@ const SummaryDetailPage = () => {
   const { id } = useParams<{ id: string }>()
   const [summary, setSummary] = useState<SummaryRecord | null>(null)
   const [fields, setFields] = useState<SummaryFieldDef[]>([])
+  const [roundTrip, setRoundTrip] = useState<RoundTrip | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -36,6 +39,11 @@ const SummaryDetailPage = () => {
           setFields(tpl?.fields ?? [])
         } else {
           setFields([])
+        }
+        // 关联 RoundTrip 标的
+        if (s.round_trip_id) {
+          const rts = await fetchRoundTrips().catch(() => [])
+          setRoundTrip(rts.find((r) => r.id === s.round_trip_id) ?? null)
         }
       })
       .catch((e) => setError(e.message))
@@ -72,9 +80,9 @@ const SummaryDetailPage = () => {
         </div>
       </header>
       <main className="app-main space-y-3">
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-xs text-[var(--muted)]">
-          提交于 {summary?.created_at ? formatExchangeTimeStr(summary.created_at) : '—'}
-          {summary?.template_snapshot ? ' · 按模板快照展示（防漂移）' : ' · 按当前模板展示'}
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+          <div className="text-sm font-medium mb-1">{roundTrip?.instrument_name ?? getSymbolName(roundTrip?.symbol ?? '')}</div>
+          <div className="text-xs text-[var(--muted)] font-['SF_Mono','Fira_Code',monospace]">{roundTrip?.symbol ?? '—'}</div>
         </div>
         {fields.length === 0 ? (
           <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-8 text-center">

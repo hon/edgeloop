@@ -19,6 +19,12 @@ describe('exchange-time', () => {
       expect(r.time).toBe('22:37:22')
     })
 
+    it('ISO 日期字符串也能解析（如 2026-07-19T07:41:40.776Z → 北京时间）', () => {
+      const r = formatExchangeTime('2026-07-19T07:41:40.776Z')
+      expect(r.date).toBe('2026-07-19')
+      expect(r.time).toBe('15:41:40')
+    })
+
     it('非法输入返回空字段且不抛错', () => {
       expect(() => formatExchangeTime(undefined)).not.toThrow()
       expect(() => formatExchangeTime('not-a-number' as unknown as string)).not.toThrow()

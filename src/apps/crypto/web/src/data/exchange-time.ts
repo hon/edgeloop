@@ -24,17 +24,23 @@ const pad2 = (n: number): string => String(n).padStart(2, '0')
  *
  * 取「真实 UTC 分量 + 固定 +8 偏移」后的 UTC 分量，时间串即北京时间，不再附加时区后缀。
  *
- * @param ts - Unix 毫秒时间戳（number）或可解析为毫秒的字符串；非法值返回空结构不抛错。
+ * @param ts - Unix 毫秒时间戳（number）或可解析为毫秒的字符串；也接受 ISO 日期字符串（如 `2026-07-19T07:41:40.776Z`）；非法值返回空结构不抛错。
  * @returns 含 `date`、`time`、`suffix` 的结构，可直接用于表格列渲染（`suffix` 恒为空串，保留字段仅为兼容调用方拼串）。
  */
 export function formatExchangeTime(
   ts: number | string | undefined | null,
 ): { date: string; time: string; suffix: string } {
-  const ms = typeof ts === 'string' ? Number(ts) : ts
-  if (ms === undefined || ms === null || Number.isNaN(ms as number)) {
+  let ms: number | undefined | null
+  if (typeof ts === 'string') {
+    const n = Number(ts)
+    ms = Number.isNaN(n) ? new Date(ts).getTime() : n
+  } else {
+    ms = ts
+  }
+  if (ms === undefined || ms === null || Number.isNaN(ms)) {
     return { date: '', time: '', suffix: '' }
   }
-  const d = new Date(ms as number)
+  const d = new Date(ms)
   if (Number.isNaN(d.getTime())) {
     return { date: '', time: '', suffix: '' }
   }

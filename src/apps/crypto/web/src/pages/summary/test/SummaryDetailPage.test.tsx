@@ -18,6 +18,9 @@ vi.mock('../summary-api', () => ({
     name: '模板',
     fields: [{ id: 'f1', type: 'text', label: '新名' }],
   }),
+  fetchRoundTrips: vi.fn().mockResolvedValue([
+    { id: 'rt1', symbol: 'BTC-USDT-SWAP', instrument_name: '比特币' },
+  ]),
 }))
 
 beforeEach(() => cleanup())
@@ -40,8 +43,9 @@ describe('SummaryDetailPage 快照防漂移', () => {
     expect(screen.queryByText('新名')).toBeNull()
   })
 
-  it('展示按快照展示提示', async () => {
+  it('展示关联标的（symbol + 名称）', async () => {
     renderPage()
-    await waitFor(() => expect(screen.getByText(/按模板快照展示/)).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('比特币')).toBeTruthy())
+    expect(screen.getByText('BTC-USDT-SWAP')).toBeTruthy()
   })
 })

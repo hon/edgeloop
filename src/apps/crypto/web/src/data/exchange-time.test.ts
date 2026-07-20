@@ -6,11 +6,11 @@ const FIXED_TS = 1784299042000
 
 describe('exchange-time', () => {
   describe('formatExchangeTime', () => {
-    it('默认按 OKX 展示时区（UTC+8）渲染并带 UTC+8 后缀', () => {
+    it('默认按 OKX 展示时区（UTC+8）渲染，不附加时区后缀', () => {
       const r = formatExchangeTime(FIXED_TS)
       expect(r.date).toBe('2026-07-17')
       expect(r.time).toBe('22:37:22')
-      expect(r.suffix).toBe('UTC+8')
+      expect(r.suffix).toBe('')
     })
 
     it('字符串时间戳也能解析', () => {
@@ -32,7 +32,7 @@ describe('exchange-time', () => {
       const r = formatExchangeTime(0)
       expect(r.date).toBe('1970-01-01')
       expect(r.time).toBe('08:00:00')
-      expect(r.suffix).toBe('UTC+8')
+      expect(r.suffix).toBe('')
     })
 
     it('真实订单 3751486712994258944 对齐 OKX 客户端北京时间', () => {
@@ -40,13 +40,13 @@ describe('exchange-time', () => {
       const r = formatExchangeTime(1784305416000)
       expect(r.date).toBe('2026-07-18')
       expect(r.time).toBe('00:23:36')
-      expect(r.suffix).toBe('UTC+8')
+      expect(r.suffix).toBe('')
     })
   })
 
   describe('formatExchangeTimeStr', () => {
-    it('返回 "YYYY-MM-DD HH:MM:SS UTC+8"', () => {
-      expect(formatExchangeTimeStr(FIXED_TS)).toBe('2026-07-17 22:37:22 UTC+8')
+    it('返回 "YYYY-MM-DD HH:MM:SS"（无时区后缀）', () => {
+      expect(formatExchangeTimeStr(FIXED_TS)).toBe('2026-07-17 22:37:22')
     })
 
     it('非法输入返回空串且不抛错', () => {

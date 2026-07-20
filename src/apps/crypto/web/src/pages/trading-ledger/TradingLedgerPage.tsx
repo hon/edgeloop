@@ -353,9 +353,6 @@ const TradingLedgerPage = () => {
             </button>
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-xs text-[var(--muted)] hidden lg:inline">
-              时间以北京时间（UTC+8）显示，与 OKX 客户端一致
-            </span>
             <span className="text-xs text-[var(--muted)] font-['SF_Mono','Fira_Code',monospace]">
               {rows.length} 笔交易
             </span>

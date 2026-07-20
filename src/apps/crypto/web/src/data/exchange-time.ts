@@ -22,10 +22,10 @@ const pad2 = (n: number): string => String(n).padStart(2, '0')
 /**
  * 将时间戳格式化为交易所时间展示结构（固定 UTC+8 / 北京时间，与 OKX 客户端一致）。
  *
- * 取「真实 UTC 分量 + 固定 +8 偏移」后的 UTC 分量，后缀 `UTC+8`，如 `22:37:21` + `UTC+8`。
+ * 取「真实 UTC 分量 + 固定 +8 偏移」后的 UTC 分量，时间串即北京时间，不再附加时区后缀。
  *
  * @param ts - Unix 毫秒时间戳（number）或可解析为毫秒的字符串；非法值返回空结构不抛错。
- * @returns 含 `date`、`time`、`suffix` 的结构，可直接用于表格列渲染。
+ * @returns 含 `date`、`time`、`suffix` 的结构，可直接用于表格列渲染（`suffix` 恒为空串，保留字段仅为兼容调用方拼串）。
  */
 export function formatExchangeTime(
   ts: number | string | undefined | null,
@@ -38,7 +38,7 @@ export function formatExchangeTime(
   if (Number.isNaN(d.getTime())) {
     return { date: '', time: '', suffix: '' }
   }
-  // OKX 展示时区固定 UTC+8：真实 UTC 分量叠加 +8 偏移得到 OKX 客户端所见时间
+  // OKX 展示时区固定 UTC+8：真实 UTC 分量叠加 +8 偏移得到 OKX 客户端所见时间（北京时间）
   const base = new Date(d.getTime() + OKX_DISPLAY_OFFSET_MS)
   const y = base.getUTCFullYear()
   const mo = base.getUTCMonth() + 1
@@ -48,7 +48,7 @@ export function formatExchangeTime(
   const s = base.getUTCSeconds()
   const date = `${y}-${pad2(mo)}-${pad2(da)}`
   const time = `${pad2(h)}:${pad2(mi)}:${pad2(s)}`
-  return { date, time, suffix: 'UTC+8' }
+  return { date, time, suffix: '' }
 }
 
 /**

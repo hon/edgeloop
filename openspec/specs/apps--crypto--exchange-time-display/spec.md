@@ -3,9 +3,9 @@
 ### Requirement: 交易所时间格式化（对齐 OKX 客户端 UTC+8 展示）
 所有交易相关页面的时间展示必须统一通过 `formatExchangeTime` / `formatExchangeTimeStr` 工具输出，禁止再用浏览器本地时区隐式格式化（如 `getHours()`/`toLocaleString()` 不带时区参数）。时间固定按 **OKX 客户端展示时区（UTC+8，北京时间）** 渲染，使页面显示与 OKX 客户端一致。中文用户本地时区本即北京时间，故不再提供"本地/UTC"切换。
 
-#### Scenario: 固定 UTC+8（北京时间）展示带后缀
+#### Scenario: 固定 UTC+8（北京时间）展示
 - **WHEN** 调用 `formatExchangeTime(ts)`（无需传 pref 参数）
-- **THEN** 返回 OKX 展示时区（UTC+8）格式化结果，时间字符串以 ` UTC+8` 后缀结尾（如 `2026-07-17 22:37:21 UTC+8`），且与 OKX 客户端显示的时间一致
+- **THEN** 返回 OKX 展示时区（UTC+8，北京时间）格式化结果，如 `2026-07-17 22:37:21`，**不附加时区后缀**，且与 OKX 客户端显示的时间一致
 
 #### Scenario: 非法/缺失输入兜底
 - **WHEN** 传入 `ts` 为非数字、空串或 `undefined`

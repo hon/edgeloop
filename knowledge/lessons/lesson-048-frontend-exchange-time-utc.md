@@ -2,7 +2,7 @@
 title: 前端渲染 OKX 时间戳必须对齐 OKX 客户端时区（UTC+8），而非真实 UTC
 topic: frontend-exchange-time-utc
 related_skills: [cto-orchestrate]
-gotcha: OKX cTime/fillTime 是 UTC 毫秒 epoch，但 **OKX 客户端（中文用户默认）以 UTC+8（北京时间）展示**。若前端按真实 UTC（getUTC*）渲染，会比 OKX 客户端早 8 小时，导致对账错位。统一走 formatExchangeTime(ts)，固定按 OKX 展示时区 UTC+8 计算、后缀标 'UTC+8'，不再提供"本地/UTC"切换（中文用户本地本即北京时间，切换无实义）。
+gotcha: OKX cTime/fillTime 是 UTC 毫秒 epoch，但 **OKX 客户端（中文用户默认）以 UTC+8（北京时间）展示**。若前端按真实 UTC（getUTC*）渲染，会比 OKX 客户端早 8 小时，导致对账错位。统一走 formatExchangeTime(ts)，固定按 OKX 展示时区 UTC+8 计算（时间串本身即北京时间，不附加时区后缀），不再提供"本地/UTC"切换（中文用户本地本即北京时间，切换无实义）。
 date: 2026-07-19
 updated: 2026-07-20
 ---
@@ -32,10 +32,10 @@ PG 实测佐证（`extract(epoch from c_time)*1000` 与 `AT TIME ZONE` 对比）
 
 `src/apps/crypto/web/src/data/exchange-time.ts` 统一工具：
 
-- `formatExchangeTime(ts)` → `{ date, time, suffix }`：**固定对齐 OKX 客户端**，取「真实 UTC 分量 + `OKX_DISPLAY_OFFSET_MS`(8h) 偏移」后的 UTC 分量，后缀 `'UTC+8'`。即 `base = new Date(d.getTime() + OKX_DISPLAY_OFFSET_MS)` 后取 `getUTC*`。无 pref 参数、无切换分支。
-- `formatExchangeTimeStr(ts)` → 完整字符串如 `2026-07-17 22:37:22 UTC+8`。
-- 页面提示文案统一为「时间以北京时间（UTC+8）显示，与 OKX 客户端一致」。
-- 时区后缀随 `formatExchangeTime` 的 `suffix` 字段返回，renderer 末尾拼接，避免被 `time.slice(0,5)` 等截断逻辑吞掉。
+- `formatExchangeTime(ts)` → `{ date, time, suffix }`：**固定对齐 OKX 客户端（UTC+8/北京时间）**，取「真实 UTC 分量 + `OKX_DISPLAY_OFFSET_MS`(8h) 偏移」后的 UTC 分量。时间串本身即北京时间；`suffix` 恒为空串（历史上曾标 `UTC+8`，后为简洁去掉），保留字段仅为兼容调用方拼串。即 `base = new Date(d.getTime() + OKX_DISPLAY_OFFSET_MS)` 后取 `getUTC*`。无 pref 参数、无切换分支。
+- `formatExchangeTimeStr(ts)` → 完整字符串如 `2026-07-17 22:37:22`（无时区后缀）。
+- 页面不再显示时区提示文案（UTC+8=北京时间对中文用户是显然的）。
+- 时区后缀（现为空白）随 `formatExchangeTime` 的 `suffix` 字段返回，renderer 末尾拼接，避免被 `time.slice(0,5)` 等截断逻辑吞掉。
 
 6 个页面（trading-history、trading-ledger、pretrade×2、summary×2）统一走该工具。非交易所语义的本地时间（ledger 录入回显、查询窗口 `currentMonth`、mock 图表标签）**保留**不改。
 

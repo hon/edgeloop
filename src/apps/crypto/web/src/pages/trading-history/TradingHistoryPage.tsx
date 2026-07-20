@@ -312,12 +312,8 @@ const TradingHistoryPage = () => {
             </div>
           </div>
 
-          {/* 右侧：提示 + 方向筛选 */}
+          {/* 右侧：方向筛选 */}
           <div className="flex items-center gap-4">
-            <span className="text-xs text-[var(--muted)] hidden lg:inline">
-              时间以北京时间（UTC+8）显示，与 OKX 客户端一致
-            </span>
-
             {/* 方向筛选 */}
             <div className="flex gap-2">
               {(['all', '多', '空'] as const).map(s => (

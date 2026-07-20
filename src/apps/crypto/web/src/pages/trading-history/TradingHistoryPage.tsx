@@ -12,7 +12,6 @@ import {
 } from '@hon/edgeloop/grid-engine'
 import { getSymbolName } from '../../data/symbol-map'
 import { formatExchangeTime } from '../../data/exchange-time'
-import { useTimePref } from '../../data/useTimePref'
 import type { TradeRecord } from '../../data/types'
 import { triggerArchiveSync } from '../../api/archive-sync'
 
@@ -249,15 +248,9 @@ function cancelReasonLabel(state: string): string {
 
 const TradingHistoryPage = () => {
   const [syncing, setSyncing] = useState(false)
-  const { pref, setPref } = useTimePref()
   const { engine, rows } = useGridEngine<TradeRecord>(schema, {
     dataFetcher: () => fetchOrdersHistory(setSyncing),
   })
-
-  const handleTimePrefChange = useCallback((next: 'utc' | 'local') => {
-    setPref(next)
-    void engine.reload()
-  }, [engine, setPref])
 
   const [search, setSearch] = useState('')
   const [sideFilter, setSideFilter] = useState<'all' | '多' | '空'>('all')
@@ -319,26 +312,11 @@ const TradingHistoryPage = () => {
             </div>
           </div>
 
-          {/* 右侧：时间基准切换 + 方向筛选 */}
+          {/* 右侧：提示 + 方向筛选 */}
           <div className="flex items-center gap-4">
             <span className="text-xs text-[var(--muted)] hidden lg:inline">
-              时间以 OKX 客户端时区（UTC+8）显示，与 OKX 客户端一致
+              时间以北京时间（UTC+8）显示，与 OKX 客户端一致
             </span>
-            <div className="flex gap-1">
-              {(['utc', 'local'] as const).map(p => (
-                <button
-                  key={p}
-                  onClick={() => handleTimePrefChange(p)}
-                  className={`px-3 py-1.5 text-xs rounded border cursor-pointer transition-all ${
-                    pref === p
-                      ? 'border-[oklch(0.55_0.20_280_/0.3)] bg-[oklch(0.55_0.20_280_/0.12)] text-[var(--brand)]'
-                      : 'border-[var(--border)] bg-transparent text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--muted-foreground)]'
-                  }`}
-                >
-                  {p === 'utc' ? 'OKX (UTC+8)' : '本地'}
-                </button>
-              ))}
-            </div>
 
             {/* 方向筛选 */}
             <div className="flex gap-2">

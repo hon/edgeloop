@@ -12,7 +12,6 @@ import {
 import { Popover, PopoverTrigger, PopoverContent, Calendar } from '@hon/edgeloop/shared-ui'
 import { getSymbolName } from '../../data/symbol-map'
 import { formatExchangeTime } from '../../data/exchange-time'
-import { useTimePref } from '../../data/useTimePref'
 import type { TradeRecord } from '../../data/types'
 import { triggerArchiveSync } from '../../api/archive-sync'
 import { ToggleGroup, ToggleGroupItem } from '../../components/ui/toggle-group'
@@ -224,7 +223,6 @@ const TradingLedgerPage = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
-  const { pref, setPref } = useTimePref()
 
   const goPrev = useCallback(() => {
     if (month === 1) { setYear(y => y - 1); setMonth(12) }
@@ -294,11 +292,6 @@ const TradingLedgerPage = () => {
     }
   }, [])
 
-  const handleTimePrefChange = useCallback((next: 'utc' | 'local') => {
-    setPref(next)
-    void fetchFills(year, month)
-  }, [fetchFills, setPref, year, month])
-
   useEffect(() => {
     fetchFills(year, month)
   }, [year, month, fetchFills])
@@ -361,23 +354,8 @@ const TradingLedgerPage = () => {
           </div>
           <div className="flex items-center gap-4">
             <span className="text-xs text-[var(--muted)] hidden lg:inline">
-              时间以 OKX 客户端时区（UTC+8）显示，与 OKX 客户端一致
+              时间以北京时间（UTC+8）显示，与 OKX 客户端一致
             </span>
-            <div className="flex gap-1">
-              {(['utc', 'local'] as const).map(p => (
-                <button
-                  key={p}
-                  onClick={() => handleTimePrefChange(p)}
-                  className={`px-3 py-1.5 text-xs rounded border cursor-pointer transition-all ${
-                    pref === p
-                      ? 'border-[oklch(0.55_0.20_280_/0.3)] bg-[oklch(0.55_0.20_280_/0.12)] text-[var(--brand)]'
-                      : 'border-[var(--border)] bg-transparent text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--muted-foreground)]'
-                  }`}
-                >
-                  {p === 'utc' ? 'OKX (UTC+8)' : '本地'}
-                </button>
-              ))}
-            </div>
             <span className="text-xs text-[var(--muted)] font-['SF_Mono','Fira_Code',monospace]">
               {rows.length} 笔交易
             </span>

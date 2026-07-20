@@ -2,7 +2,7 @@
 title: 前端渲染 OKX 时间戳必须对齐 OKX 客户端时区（UTC+8），而非真实 UTC
 topic: frontend-exchange-time-utc
 related_skills: [cto-orchestrate]
-gotcha: OKX cTime/fillTime 是 UTC 毫秒 epoch，但 **OKX 客户端（中文用户默认）以 UTC+8（北京时间）展示**。若前端按真实 UTC（getUTC*）渲染，会比 OKX 客户端早 8 小时，导致对账错位。统一走 formatExchangeTime(ts)，其 'utc' 模式按 OKX 展示时区 UTC+8 计算、后缀标 'UTC+8'。
+gotcha: OKX cTime/fillTime 是 UTC 毫秒 epoch，但 **OKX 客户端（中文用户默认）以 UTC+8（北京时间）展示**。若前端按真实 UTC（getUTC*）渲染，会比 OKX 客户端早 8 小时，导致对账错位。统一走 formatExchangeTime(ts)，固定按 OKX 展示时区 UTC+8 计算、后缀标 'UTC+8'，不再提供"本地/UTC"切换（中文用户本地本即北京时间，切换无实义）。
 date: 2026-07-19
 updated: 2026-07-20
 ---
@@ -32,23 +32,22 @@ PG 实测佐证（`extract(epoch from c_time)*1000` 与 `AT TIME ZONE` 对比）
 
 `src/apps/crypto/web/src/data/exchange-time.ts` 统一工具：
 
-- `formatExchangeTime(ts, pref?)` → `{ date, time, suffix }`：
-  - `utc`（默认，**对齐 OKX 客户端**）：取「真实 UTC 分量 + `OKX_DISPLAY_OFFSET_MS`(8h) 偏移」后的 UTC 分量，后缀 `'UTC+8'`。即 `base = new Date(d.getTime() + OKX_DISPLAY_OFFSET_MS)` 后取 `getUTC*`。
-  - `local`：取浏览器本地分量，后缀 `±HH:MM`（由 `getTimezoneOffset` 计算）。
-- `formatExchangeTimeStr(ts, pref?)` → 完整字符串如 `2026-07-17 22:37:22 UTC+8`。
-- 偏好 `getTimeDisplayPref()/setTimeDisplayPref()` 持久化于 `localStorage('edgeloop.timezone-pref')`，默认 `'utc'`（= 对齐 OKX）。
-- 页面 UI 按钮标签由「UTC」改为「OKX (UTC+8)」，提示文案改为「时间以 OKX 客户端时区（UTC+8）显示，与 OKX 客户端一致」。
-- 时区后缀单独经 `tzSuffix` 字段传递，避免被 `time.slice(0,5)` 等截断逻辑吞掉。
+- `formatExchangeTime(ts)` → `{ date, time, suffix }`：**固定对齐 OKX 客户端**，取「真实 UTC 分量 + `OKX_DISPLAY_OFFSET_MS`(8h) 偏移」后的 UTC 分量，后缀 `'UTC+8'`。即 `base = new Date(d.getTime() + OKX_DISPLAY_OFFSET_MS)` 后取 `getUTC*`。无 pref 参数、无切换分支。
+- `formatExchangeTimeStr(ts)` → 完整字符串如 `2026-07-17 22:37:22 UTC+8`。
+- 页面提示文案统一为「时间以北京时间（UTC+8）显示，与 OKX 客户端一致」。
+- 时区后缀随 `formatExchangeTime` 的 `suffix` 字段返回，renderer 末尾拼接，避免被 `time.slice(0,5)` 等截断逻辑吞掉。
 
 6 个页面（trading-history、trading-ledger、pretrade×2、summary×2）统一走该工具。非交易所语义的本地时间（ledger 录入回显、查询窗口 `currentMonth`、mock 图表标签）**保留**不改。
+
+> **2026-07-20 追加**：曾提供"OKX(UTC+8)/本地"切换（`useTimePref` + localStorage 偏好）。后确认中文用户本地时区本即北京时间，该切换为伪选择，已移除——`exchange-time.ts` 删 `local` 分支与偏好持久化，删除 `useTimePref.ts`，history/ledger 页去掉切换按钮。`tzSuffix` 字段（当初为切换额外传递）现由 `formatExchangeTime` 的 `suffix` 覆盖，无需页面单独维护。
 
 ## 经验
 
 - **渲染交易所时间戳前，先确认该交易所客户端的真实展示时区，而非想当然等于 API 的 UTC epoch。** OKX 是 UTC+8；其他平台可能不同。用 PG `AT TIME ZONE 'Asia/Shanghai'` 与用户抄录的客户端时间交叉验证，是定位此类时区 bug 的铁证手段。
-- 不要在每个页面各自 `new Date(ts).getHours()` 拼串。统一一个工具函数（带时区后缀标注），让「基准」成为显式、可切换、可审计的语义。
-- 偏好（对齐 OKX / 本地）存 `localStorage` 即可，无需进后端——纯展示层关注点。
+- 不要在每个页面各自 `new Date(ts).getHours()` 拼串。统一一个工具函数（带时区后缀标注），让「基准」成为显式、可审计的语义。
 - 区分「交易所时间戳」与「本地录入/查询/演示时间」：前者按交易所客户端时区，后者（用户手填开仓日期、图表 mock 标签）保持本地语义，不能一刀切。
 - **时区后缀不要拼进时间字符串再被 `slice` 截断**——独立字段传递，renderer 末尾拼接。
+- **伪选择陷阱**：当"可切换选项"在目标用户群中数值恒等（如 OKX UTC+8 vs 中文用户本地北京时间），切换是无意义负担，应直接删除而非保留"以防万一"。
 
 ## 关联
 

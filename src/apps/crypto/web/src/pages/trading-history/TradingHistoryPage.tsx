@@ -26,9 +26,10 @@ if (!isColumnTypeRegistered('trade-time')) {
     renderer: ((_value, row) => {
       const d = row.date as string
       const t = row.time as string
+      const suffix = (row.tzSuffix as string) || ''
       if (!d || !t) return ''
       const [y, m, day] = d.split('-')
-      const entry = `${Number(y)}/${Number(m)}/${Number(day)} ${t}`
+      const entry = `${Number(y)}/${Number(m)}/${Number(day)} ${t}${suffix ? ` ${suffix}` : ''}`
       const exitDate = row.exitDate as string | undefined
       const exitTime = row.exitTime as string | undefined
       if (!exitDate || !exitTime) return `${entry} ↔ —`
@@ -151,8 +152,8 @@ const PAGE_SIZE = 10
 
 function fmtTime(ts: number | string) {
   const { date, time, suffix } = formatExchangeTime(ts)
-  // 时间列带时区后缀（如 14:37:21 UTC），与交易所 UTC 基准对齐
-  return { date, time: suffix ? `${time} ${suffix}` : time }
+  // 时间列数值与时区后缀分离：time 保持 HH:MM:SS，suffix 单独落 tzSuffix 字段由 renderer 拼接
+  return { date, time, tzSuffix: suffix }
 }
 
 const OKX_STATUS_LABELS: Record<string, string> = {
@@ -321,7 +322,7 @@ const TradingHistoryPage = () => {
           {/* 右侧：时间基准切换 + 方向筛选 */}
           <div className="flex items-center gap-4">
             <span className="text-xs text-[var(--muted)] hidden lg:inline">
-              时间以交易所 UTC 基准显示，与 OKX 客户端一致
+              时间以 OKX 客户端时区（UTC+8）显示，与 OKX 客户端一致
             </span>
             <div className="flex gap-1">
               {(['utc', 'local'] as const).map(p => (
@@ -334,7 +335,7 @@ const TradingHistoryPage = () => {
                       : 'border-[var(--border)] bg-transparent text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--muted-foreground)]'
                   }`}
                 >
-                  {p === 'utc' ? 'UTC' : '本地'}
+                  {p === 'utc' ? 'OKX (UTC+8)' : '本地'}
                 </button>
               ))}
             </div>

@@ -58,7 +58,7 @@
 | 045 | [持仓匹配 LIFO/FIFO 选择须用设计例子手推，以 OKX 逐行展示为真相源](./lesson-045-lifo-vs-fifo-position-matching.md) | position-matching-semantics | spec/design 写的 FIFO 可能经实例推演是自相矛盾的；对账类需求以交易所历史页逐行口径为准选 LIFO/FIFO，并反向修正 spec 保持一致 | trading |
 | 046 | [GridEngine 列类型跨页单例冲突](./lesson-046-grid-engine-column-type-singleton-conflict.md) | grid-engine-column-type | 同名列类型 = 同 renderer 且跨页共享，复用会被加载顺序劫持，须注册独立类型名 | crypto-ui |
 | 047 | [前端标的名应优先用 getSymbolName(symbol)](./lesson-047-frontend-target-name-derivation.md) | frontend-target-name-derivation | 列表标的名若取自后端 LEFT JOIN instruments 的 instrument_name，instrument_id 无匹配时为 NULL 显示「—」；改用 getSymbolName(symbol) 与 ledger 页一致，零外部表依赖 | crypto-ui |
-| 048 | [前端渲染交易所时间戳必须走 UTC 基准工具](./lesson-048-frontend-exchange-time-utc.md) | frontend-exchange-time-utc | OKX cTime/fillTime 恒为 UTC 毫秒；前端用 toLocaleString()/getHours() 本地拼串会与 OKX 客户端差时区偏移；统一 formatExchangeTime(ts) 默认 UTC 基准 + 'UTC' 后缀，偏好存 localStorage | crypto-ui |
+| 048 | [前端渲染 OKX 时间戳须对齐 OKX 客户端时区 UTC+8，非真实 UTC](./lesson-048-frontend-exchange-time-utc.md) | frontend-exchange-time-utc | OKX cTime/fillTime 是 UTC 毫秒，但 OKX 客户端（中文默认）以 UTC+8 展示；按真实 UTC 渲染会差 8 小时。formatExchangeTime 的 'utc' 模式须按 OKX 展示时区 UTC+8 计算、后缀 'UTC+8'（2026-07-20 修正初版错误） | crypto-ui |
 
 
 ## 添加规则

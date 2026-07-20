@@ -159,13 +159,14 @@ if (!isColumnTypeRegistered('trade-time')) {
     renderer: ((_value, row) => {
       const d = row.date as string
       const t = row.time as string
+      const suffix = (row.tzSuffix as string) || ''
       if (!d || !t) return ''
-      const entry = `${d} ${t.slice(0, 5)}`
+      const entry = `${d} ${t}${suffix ? ` ${suffix}` : ''}`
       const xd = row.exitDate as string | undefined
       const xt = row.exitTime as string | undefined
       if (!xd || !xt) return entry
-      if (xd === d) return `${entry} ↔ ${xt.slice(0, 5)}`
-      return `${entry} ↔ ${xd} ${xt.slice(0, 5)}`
+      if (xd === d) return `${entry} ↔ ${xt}${suffix ? ` ${suffix}` : ''}`
+      return `${entry} ↔ ${xd} ${xt}${suffix ? ` ${suffix}` : ''}`
     }) as CellRenderer,
     editor: (({ row, onChange }) => {
       const initEntryDate = row.date as string
@@ -248,7 +249,8 @@ const TradingLedgerPage = () => {
     }): TradeRecord => {
       const { date, time, suffix } = formatExchangeTime(f.fillTime)
       return {
-        time: suffix ? `${time} ${suffix}` : time,
+        time,
+        tzSuffix: suffix,
         date,
         symbol: f.instId,
         name: getSymbolName(f.instId),
@@ -359,7 +361,7 @@ const TradingLedgerPage = () => {
           </div>
           <div className="flex items-center gap-4">
             <span className="text-xs text-[var(--muted)] hidden lg:inline">
-              时间以交易所 UTC 基准显示，与 OKX 客户端一致
+              时间以 OKX 客户端时区（UTC+8）显示，与 OKX 客户端一致
             </span>
             <div className="flex gap-1">
               {(['utc', 'local'] as const).map(p => (
@@ -372,7 +374,7 @@ const TradingLedgerPage = () => {
                       : 'border-[var(--border)] bg-transparent text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--muted-foreground)]'
                   }`}
                 >
-                  {p === 'utc' ? 'UTC' : '本地'}
+                  {p === 'utc' ? 'OKX (UTC+8)' : '本地'}
                 </button>
               ))}
             </div>

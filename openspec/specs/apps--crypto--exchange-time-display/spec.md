@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
-### Requirement: 交易所 UTC 基准时间格式化
-所有交易相关页面的时间展示必须基于交易所 UTC 基准，禁止再用浏览器本地时区隐式格式化（如 `getHours()`/`toLocaleString()` 不带时区参数）。统一通过 `formatExchangeTime` / `formatExchangeTimeStr` 工具输出。
+### Requirement: 交易所时间格式化（对齐 OKX 客户端 UTC+8 展示）
+所有交易相关页面的时间展示必须统一通过 `formatExchangeTime` / `formatExchangeTimeStr` 工具输出，禁止再用浏览器本地时区隐式格式化（如 `getHours()`/`toLocaleString()` 不带时区参数）。默认的 `utc` 模式按 **OKX 客户端展示时区（UTC+8，北京时间）** 渲染，使页面默认显示与 OKX 客户端一致。
 
-#### Scenario: 默认 UTC 展示带后缀
+#### Scenario: 默认 UTC 展示带 UTC+8 后缀
 - **WHEN** 调用 `formatExchangeTime(ts)` 不传 pref（或 pref 为 `'utc'`）
-- **THEN** 返回 UTC 分量格式化结果，时间字符串以 ` UTC` 后缀结尾（如 `2026-07-17 14:37:21 UTC`），且与 OKX 客户端显示的 UTC 时间一致
+- **THEN** 返回 OKX 展示时区（UTC+8）格式化结果，时间字符串以 ` UTC+8` 后缀结尾（如 `2026-07-17 22:37:21 UTC+8`），且与 OKX 客户端显示的时间一致
 
 #### Scenario: 本地时区展示带偏移后缀
 - **WHEN** 调用 `formatExchangeTime(ts, 'local')`
@@ -50,8 +50,10 @@
 - `pages/summary/SummaryDetailPage.tsx`、`SummaryListPage.tsx`
 
 #### Scenario: 交易历史页时间对齐 OKX
-- **WHEN** 在交易历史页查看某订单（如 VIRTUAL-USDT-SWAP 买入开多 `3751272820435247104`，UTC `2026-07-17 14:37:21`）
-- **THEN** 默认 UTC 模式下显示的日期时间为 `2026-07-17 14:37:21 UTC`，与 OKX 客户端 UTC 时间一致
+- **WHEN** 在交易历史页查看某订单（如订单 `3751272820435247104`，OKX `cTime` epoch 对应 UTC `2026-07-17 14:37:21`）
+- **THEN** 默认 UTC 模式下显示的日期时间为 `2026-07-17 22:37:21 UTC+8`（OKX 客户端默认以 UTC+8/北京时间展示），与 OKX 客户端所见时间一致
+
+> ⚠️ **时区语义修正**：OKX API 的 `cTime`/`uTime` 是 UTC 毫秒 epoch（客观绝对时刻），但 OKX 客户端（中文用户默认、且绝大多数沿用）以 **UTC+8（北京时间）** 展示订单/成交时间，而非真实 UTC。故"UTC"模式渲染基准为 OKX 展示时区 UTC+8，后缀标注 `UTC+8`；若误按真实 UTC（`getUTC*`）渲染，会与 OKX 客户端相差 8 小时。
 
 #### Scenario: 无残留本地时区格式化
 - **WHEN** 全局搜索上述文件

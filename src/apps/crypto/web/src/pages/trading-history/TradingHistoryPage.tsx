@@ -155,6 +155,14 @@ function fmtTime(ts: number | string) {
   return { date, time, tzSuffix: suffix }
 }
 
+/**
+ * 选择订单展示用的时间戳：优先成交时间（fillTime > uTime），与 OKX 平台列表一致；
+ * 未成交订单无成交时间时回退创建时间 cTime。
+ */
+export function resolveOrderDisplayTs(o: { cTime: number; fillTime?: number | null; uTime?: number | null }): number {
+  return (o.fillTime ?? o.uTime ?? o.cTime) as number
+}
+
 const OKX_STATUS_LABELS: Record<string, string> = {
   'live': '挂单中',
   'partially_filled': '部分成交',
@@ -185,10 +193,12 @@ async function fetchOrdersHistory(onSyncing?: (syncing: boolean) => void): Promi
   const mapOrder = (o: {
     instId: string; side: string; posSide: string; orderId: string
     sz: string; fillSz: string; avgPx: string; state: string
-    cTime: number; pnl: string; fillFee: string; fillFeeCcy: string
+    cTime: number; fillTime?: number; uTime?: number
+    pnl: string; fillFee: string; fillFeeCcy: string
     px: string; category: string; lever: string; exchange: string
   }): TradeRecord => {
-    const t = fmtTime(o.cTime)
+    // OKX 平台列表展示成交时间（fillTime > uTime），与平台对齐；未成交回退创建时间 cTime
+    const t = fmtTime(resolveOrderDisplayTs(o))
     const sz = parseFloat(o.sz) || 0
     const qty = parseFloat(o.fillSz) || 0
     // OKX 将部分成交后剩余自动撤单也标记为 filled，需额外判断
@@ -232,7 +242,8 @@ async function fetchOrdersHistory(onSyncing?: (syncing: boolean) => void): Promi
   const liveData = await liveRes.json() as { orders: Array<{
     instId: string; side: string; posSide: string; orderId: string
     sz: string; fillSz: string; avgPx: string; state: string
-    cTime: number; pnl: string; fillFee: string; fillFeeCcy: string
+    cTime: number; fillTime?: number; uTime?: number
+    pnl: string; fillFee: string; fillFeeCcy: string
     px: string; category: string; lever: string; exchange: string
   }> }
   onSyncing?.(false) // 降级成功，清除"同步中"提示

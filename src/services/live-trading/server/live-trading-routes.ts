@@ -249,7 +249,7 @@ export async function archiveReadRoutes(
         const rows = await sql<Array<{
           instId: string; side: string; posSide: string; orderId: string
           sz: string; fillSz: string; avgPx: string; state: string
-          cTime: number; pnl: string; fillFee: string; fillFeeCcy: string
+          cTime: number; uTime: number; pnl: string; fillFee: string; fillFeeCcy: string
           px: string; category: string; lever: string; exchange: string
         }>>`
           SELECT
@@ -262,6 +262,7 @@ export async function archiveReadRoutes(
             o.avg_px AS "avgPx",
             o.state,
             extract(epoch from o.c_time)::bigint * 1000 AS "cTime",
+            extract(epoch from o.u_time)::bigint * 1000 AS "uTime",
             o.pnl,
             o.fill_fee AS "fillFee",
             o.fill_fee_ccy AS "fillFeeCcy",

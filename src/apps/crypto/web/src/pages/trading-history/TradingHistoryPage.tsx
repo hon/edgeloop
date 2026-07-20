@@ -228,7 +228,8 @@ async function fetchOrdersHistory(onSyncing?: (syncing: boolean) => void): Promi
     const data = await archiveRes.json() as { orders: Array<{
       instId: string; side: string; posSide: string; orderId: string
       sz: string; fillSz: string; avgPx: string; state: string
-      cTime: number; pnl: string; fillFee: string; fillFeeCcy: string
+      cTime: number; fillTime?: number; uTime?: number
+      pnl: string; fillFee: string; fillFeeCcy: string
       px: string; category: string; lever: string; exchange: string
     }> }
     if (data.orders.length > 0) {

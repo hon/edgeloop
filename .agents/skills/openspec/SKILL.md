@@ -8,6 +8,10 @@ metadata:
   author: openspec
   version: "1.0"
   references: "0d38a532e6f8"
+category: code-scaffolding
+status: active
+created: unknown
+updated: 2026-12-28
 ---
 
 OpenSpec helps people and coding agents agree on what software should do, and keeps that agreement true as the code changes. Each change is planned as an update to the specs, reviewed before code is written, and merged into them once it is built.
@@ -66,3 +70,7 @@ When the user asks for work, find the row that matches, then use that skill and 
 **Several steps at once**
 
 For requests with several steps, such as "implement this change, then archive it", run them in order, one skill at a time. Follow each skill's instructions and finish it before starting the next. Stop if a skill needs user input or is unavailable, and explain what remains. If you know a later skill is unavailable, mention it before starting.
+
+## Gotchas
+
+<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->

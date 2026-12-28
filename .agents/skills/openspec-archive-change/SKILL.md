@@ -7,6 +7,10 @@ compatibility: Requires openspec CLI.
 metadata:
   author: openspec
   version: "1.0"
+category: code-scaffolding
+status: active
+created: unknown
+updated: 2026-12-28
 ---
 
 Archive a completed change in the experimental workflow.
@@ -205,13 +209,51 @@ In both branches, never create the root as a side effect: do not run `openspec i
 
    After the move, if `lifecycle.completed` is present, handle it once following `lifecycle.handling`, whether or not specs were synced. The change now lives at its archive path.
 
-6. **Display summary**
+6. **Clean up residual artifacts**
+
+   After successful archive, perform cleanup operations:
+
+   a. **Delete local opsx/ feature branch**
+
+      ```bash
+      if git branch --list "opsx/<name>" | grep -q "opsx/<name>"; then
+        git branch -d "opsx/<name>" && echo "🧹 Deleted local branch opsx/<name>"
+      else
+        echo "ℹ️  No local branch opsx/<name> to clean up"
+      fi
+      ```
+
+   b. **Check and offer to delete remote opsx/ branch**
+
+      Check if remote branch exists:
+      ```bash
+      git ls-remote --heads origin "opsx/<name>" 2>/dev/null
+      ```
+
+      If the remote branch exists, use **AskUserQuestion tool**:
+      > Remote branch \`opsx/<name>\` exists on origin. Delete it? (y/N)
+
+      If user confirms:
+      ```bash
+      git push origin --delete "opsx/<name>"
+      echo "🧹 Deleted remote branch opsx/<name>"
+      ```
+
+   c. **Prune stale worktree references**
+
+      ```bash
+      git worktree prune
+      echo "🧹 Worktree references pruned"
+      ```
+
+7. **Display summary**
 
    Show archive completion summary including:
    - Change name
    - Schema that was used
    - Archive location
    - Whether specs were synced (if applicable)
+   - Cleanup results (local branch / remote branch / worktree)
    - Note about any warnings (incomplete artifacts/tasks)
 
 **Output On Success**
@@ -223,6 +265,7 @@ In both branches, never create the root as a side effect: do not run `openspec i
 **Schema:** <schema-name>
 **Archived to:** the archive path derived from `planningHome.changesDir`/<target-name>/
 **Specs:** <"✓ Synced to main specs" only if the step 4 verification passed; otherwise "No delta specs" or "Sync skipped">
+**Cleanup:** ✓ Local branch deleted | ✓ Remote branch deleted | ✓ Worktree pruned
 
 <"All artifacts complete. All tasks complete." — or, if archived with warnings, list them instead (e.g. "Archived with 2 incomplete tasks")>
 ```
@@ -243,3 +286,7 @@ In both branches, never create the root as a side effect: do not run `openspec i
 - Artifact rules constrain only the specs being written and are never operation guidance
 - Never copy runtime context, operation guidance, or artifact-rule text verbatim into output files
 - Take lifecycle actions only from the step 1 archive-inputs read, never from `openspec lifecycle actions`. What an action does, including pausing for input, comes from its own `instructions`
+
+## Gotchas
+
+<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->

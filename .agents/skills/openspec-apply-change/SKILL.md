@@ -7,6 +7,10 @@ compatibility: Requires openspec CLI.
 metadata:
   author: openspec
   version: "1.0"
+category: code-scaffolding
+status: active
+created: unknown
+updated: 2026-12-28
 ---
 
 Implement tasks from an OpenSpec change.
@@ -40,6 +44,15 @@ In both branches, never create the root as a side effect: do not run `openspec i
    - If ambiguous, run `openspec list --json` to get available changes and ask the user to select one
 
    Always announce: "Using change: <name>" and how to override (e.g., `openspec-apply-change <other>`).
+
+1.b **Create isolated worktree (superpowers:using-git-worktrees)**
+
+   Load the `using-git-worktrees` skill to set up an isolated workspace:
+   - Run step 0 detection: if already in a linked worktree, skip creation
+   - If not isolated, create worktree at `.worktrees/opsx-<change-name>/` on branch `opsx/<change-name>`
+   - Verify `.worktrees/` is gitignored; add if not
+   - Run `pnpm install` and baseline tests in worktree
+   - Announce worktree path and continue execution in the worktree directory
 
 2. **Check status to understand the schema**
    ```bash
@@ -135,7 +148,20 @@ In both branches, never create the root as a side effect: do not run `openspec i
    Display:
    - Tasks completed this session
    - Overall progress: "N/M tasks complete"
-   - If all done (the latest apply response has `state: "all_done"` on tracked schemas, or implementation finished without pausing on schemas without task tracking): report completion and suggest review or verification as appropriate before archiving. Then, if `lifecycle.completed` from Step 3 is present, handle it once following `lifecycle.handling`. If `lifecycleError` is present, report it and finish.
+   - If all done (the latest apply response has `state: "all_done"` on tracked schemas, or implementation finished without pausing on schemas without task tracking):
+     1. Load `verification-before-completion` once more for a full project-wide build/test
+     2. **⛔ 合并阻断检查** — 逐项确认审查链已完整执行：
+        - `arch-guardian` 已运行？
+        - `security-scanner` 已运行？
+        - `code-reviewer` 已运行？Critical + Important 已修复？
+        - `knowledge-curator` 已运行？
+        - **若变更涉及 `.opencode/skills/` 文件**：`skill-reviewer` 已运行？
+        - 以上全部 ✅ → 继续步骤 3。任意一项 ❌ → 禁止提示合并，改为显示：
+          `"## ⛔ 合并被阻断 — 审查未完成。请先补齐 arch-guardian → security-scanner → code-reviewer → [skill-reviewer] → knowledge-curator。"`
+     3. Ask user: merge `opsx/<change-name>` → `main` and delete worktree, or keep worktree for review
+     4. If merge confirmed: `git checkout main && git merge opsx/<change-name> && git push origin main && git worktree remove .worktrees/opsx-<change-name>/`
+     5. Then suggest archive with `openspec-archive-change`
+     Then, if `lifecycle.completed` from Step 3 is present, handle it once following `lifecycle.handling`. If `lifecycleError` is present, report it and finish.
    - If paused: explain why and wait for guidance. Do not handle `lifecycle.completed`.
 
 **Output During Implementation**
@@ -217,3 +243,7 @@ This skill supports the "actions on a change" model:
 
 - **Can be invoked anytime**: Before all artifacts are done (if tasks exist), after partial implementation, interleaved with other actions
 - **Allows artifact updates**: If implementation reveals design issues, suggest updating artifacts - not phase-locked, work fluidly
+
+## Gotchas
+
+- 合并前必须确认审查链（arch-guardian → security-scanner → code-reviewer → knowledge-curator）已完整执行。跳过审查直接提示合并是违规操作，必须显示阻断信息而非合并选项。<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->

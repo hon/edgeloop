@@ -7,6 +7,10 @@ compatibility: Requires openspec CLI.
 metadata:
   author: openspec
   version: "1.0"
+category: code-scaffolding
+status: active
+created: unknown
+updated: 2026-12-28
 ---
 
 Propose a new change - create the change and generate all artifacts in one step.
@@ -136,6 +140,11 @@ In both branches, never create the root as a side effect: do not run `openspec i
       - Choose the output path before creating anything. If `resolvedOutputPath` is a glob, follow `instruction` to choose a concrete path inside `changeRoot` that matches the glob, and verify it remains inside `changeRoot` after resolving symlinks, both in its parent directories and in the file itself if it already exists; if it does not, stop and tell the user. Otherwise the output path is `resolvedOutputPath`
       - If the `instruction` field delegates creation to a specific skill or command, invoke it only if it can write the artifact to that output path; otherwise stop and tell the user. Then verify the artifact file exists at that output path
       - Otherwise create the artifact file using `template` as the structure and write it to that output path
+      - **Special case - `tasks` artifact**: override the generic template.
+        Generate `tasks.md` using the **writing-plans** format instead:
+        - 咬碎粒度：每步 2-5 分钟，每步包含完整实现代码和测试命令（无 “// TODO” 留空）
+        - 每步格式：`## N. 步骤名` → 上下文描述 → 完整代码 → 验证方法
+        - 包含自检清单：spec coverage、placeholder scan、type consistency
       - Apply `context` and `rules` as constraints - but do NOT copy them into the file
       - Show brief progress: "Created <artifact-id>"
 
@@ -173,6 +182,7 @@ After completing all artifacts, summarize:
 - The schema defines what each artifact should contain - follow it
 - Read dependency artifacts for context before creating new ones
 - Use `template` as the structure for your output file - fill in its sections
+- **Special case - `tasks` artifact**: see step 6a for the writing-plans format override
 - **IMPORTANT**: `context` and `rules` are constraints for YOU, not content for the file
   - Do NOT copy `<context>`, `<rules>`, `<project_context>` blocks into the artifact
   - These guide what you write, but should never appear in the output
@@ -185,3 +195,7 @@ After completing all artifacts, summarize:
 - If a change with that name already exists, ask if user wants to continue it or create a new one
 - Verify each artifact file exists after writing before proceeding to next
 - Take lifecycle actions only from the step 2 read, never from `openspec lifecycle actions`. What an action does, including pausing for input, comes from its own `instructions`
+
+## Gotchas
+
+<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->

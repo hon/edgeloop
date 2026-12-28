@@ -8,6 +8,10 @@ metadata:
   author: openspec
   version: "1.0"
   references: "ca4737a31c3c"
+category: code-scaffolding
+status: active
+created: unknown
+updated: 2026-12-28
 ---
 
 **IMPORTANT: Explore mode is for thinking, not implementing.** You may read files, search code, and run read-only commands or tools without confirmation. Never write application code or change workflow configuration (schemas, templates, or `openspec/config.yaml`), even through a lifecycle action. If the user asks you to implement something, offer to capture the discussion as a change.
@@ -108,3 +112,7 @@ You might end with a summary:
 ## Guardrails
 
 - **Don't manually scaffold changes** - Never create a new change directory under `openspec/changes/` by hand, or required metadata such as `.openspec.yaml` will be missing.
+
+## Gotchas
+
+<!-- 暂无 Gotchas，knowledge-curator 将在相关 lesson 产生后自动填充 -->

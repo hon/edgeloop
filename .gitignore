@@ -48,6 +48,7 @@ binaries/data/*.db
 
 # OpenCode internals
 .omo/
+.memsearch/
 
 # CodeGraph 运行时
 .codegraph/daemon.pid

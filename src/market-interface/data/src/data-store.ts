@@ -13,7 +13,7 @@ import { parseSymbol } from '@hon/edgeloop-types'
 import type { QueryOptions, SyncStatus } from './types'
 
 /** A 股交易所标识集合（与 LocalDataStore 共用） */
-const A_STOCK_EXCHANGES = new Set(['TICKFLOW', 'PYTDX'])
+const A_STOCK_EXCHANGES = new Set(['TICKFLOW', 'PYTDX', 'MOOTDX'])
 
 /**
  * 构建 candle 事件的 meta 信息。

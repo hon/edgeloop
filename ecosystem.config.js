@@ -21,10 +21,30 @@ module.exports = {
       autorestart: true,
     },
     {
+      name: 'strategy-runner',
+      cwd: './src/strategy-signal/strategy-runner',
+      script: 'dist/server/index.cjs',
+      env: {
+        STRATEGY_RUNNER_PORT: '3001',
+        HOST: '0.0.0.0',
+      },
+      watch: false,
+      max_restarts: 10,
+      restart_delay: 3000,
+      max_memory_restart: '500M',
+      error_file: './logs/strategy-runner-error.log',
+      out_file: './logs/strategy-runner-out.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+      autorestart: true,
+    },
+    {
       name: 'orchestrator',
       cwd: './src/ai-orchestrator/server',
-      script: 'src/index.ts',
-      interpreter: 'node_modules/.bin/tsx',
+      // 使用 tsup 构建产物（CJS）而非 tsx 源码模式：
+      // 1) 项目 workspace 包名为三段 scoped（@hon/edgeloop/shared-auth），
+      //    Node ESM resolver 不解析其 exports（只支持两段 scoped），tsx 文件模式同样受影响；
+      // 2) CJS require 可正常解析三段 scoped 包。
+      script: 'dist/index.cjs',
       env: {
         PORT: '4000',
         HOST: '0.0.0.0',
@@ -55,7 +75,9 @@ module.exports = {
       args: '--port 50051 --log-format json',
       env: {
         RUST_LOG: 'info',
-        DATABASE_URL: '',
+        // DATABASE_URL 由项目根 .env 提供（server.rs 内 dotenvy 加载）。
+        // 注意：勿在此设为空字符串——clap 会把 '' 解析为 Some("")，
+        // 导致 PgPool::connect("") 抛 RelativeUrlWithoutBase 崩溃。
       },
       watch: false,
       max_restarts: 10,
@@ -85,6 +107,58 @@ module.exports = {
       log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
       autorestart: true,
       kill_timeout: 5000,
+    },
+    {
+      name: 'crypto-server',
+      cwd: './src/apps/crypto/server',
+      script: 'dist/index.cjs',
+      env: {
+        CRYPTO_SERVER_PORT: '3002',
+        HOST: '0.0.0.0',
+      },
+      watch: false,
+      max_restarts: 10,
+      restart_delay: 3000,
+      max_memory_restart: '300M',
+      error_file: './logs/crypto-server-error.log',
+      out_file: './logs/crypto-server-out.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+      autorestart: true,
+    },
+    {
+      name: 'a-shares-server',
+      cwd: './src/apps/a-shares/server',
+      script: 'dist/index.cjs',
+      env: {
+        A_SHARES_SERVER_PORT: '3004',
+        HOST: '0.0.0.0',
+      },
+      watch: false,
+      max_restarts: 10,
+      restart_delay: 3000,
+      max_memory_restart: '300M',
+      error_file: './logs/a-shares-server-error.log',
+      out_file: './logs/a-shares-server-out.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+      autorestart: true,
+    },
+    {
+      name: 'a-shares-web',
+      cwd: './src/apps/a-shares/web',
+      script: 'pnpm',
+      args: 'dev',
+      env: {
+        PORT: '5175',
+        HOST: '0.0.0.0',
+      },
+      watch: false,
+      max_restarts: 10,
+      restart_delay: 3000,
+      max_memory_restart: '500M',
+      error_file: './logs/a-shares-web-error.log',
+      out_file: './logs/a-shares-web-out.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+      autorestart: true,
     },
   ],
 }

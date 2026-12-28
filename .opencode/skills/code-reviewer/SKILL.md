@@ -15,8 +15,8 @@ updated: 2026-06-18
 
 ## 触发时机
 
-- `/opsx-apply` 全部任务完成后，合并到 main 之前
-- `/opsx-archive` 归档前强制运行
+- `/openspec-apply-change` 全部任务完成后，合并到 main 之前
+- `/openspec-archive-change` 归档前强制运行
 - 手动：用户说"代码审查"或"review"时
 
 ## 审查流程
@@ -122,13 +122,13 @@ git diff --stat main...HEAD 2>/dev/null || git diff --stat --cached
 
 ## 集成方式
 
-在 `/opsx-apply` 的步骤 8（全部任务完成后）中插入：
+在 `/openspec-apply-change` 的步骤 8（全部任务完成后）中插入：
 
 ```
 全部任务完成 → pnpm build + pnpm test + pnpm lint → security-scanner → code-reviewer → 合并到 main
 ```
 
-在 `/opsx-archive` 的步骤 2（检查 artifact 完成度）后插入最终审查：
+在 `/openspec-archive-change` 的步骤 2（检查 artifact 完成度）后插入最终审查：
 
 ```
 openspec status → 安全扫描 → 代码审查 → 检查 task 完成度 → ...

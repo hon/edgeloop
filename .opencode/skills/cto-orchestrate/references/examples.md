@@ -5,7 +5,7 @@
 | 用户原话 | 任务类型 | 执行流程 |
 |---------|---------|---------|
 | "扫描 OKX 永续合约中途报 TLS 握手失败" | Bug | Bug 标准流程（阶段〇.五加载行情数据域 → systematic-debugging 根因调查） |
-| "新增东方财富数据源插件" | 功能需求 | 功能完整流程（阶段二查数据管道域已知陷阱 → /opsx-propose → apply → archive） |
+| "新增东方财富数据源插件" | 功能需求 | 功能完整流程（阶段二查数据管道域已知陷阱 → /openspec-propose → apply → archive） |
 | "`TypeError: Cannot read property 'dataSource' of undefined`，之前 pytdx 同步是正常的" | Bug（回归）| Bug 标准流程（完整 systematic-debugging） |
 | "把 Scanner 的扫描超时从 30s 改成 60s" | 功能需求（配置值）| 若为 .env / config.json 等配置文件值则属非代码修改例外；若为业务逻辑常量需走完整流程 |
 | "合并 worktree 后前端构建产物丢失" | Bug | Bug 完整流程（涉及 git/worktree 领域，查架构总览域已知陷阱） |

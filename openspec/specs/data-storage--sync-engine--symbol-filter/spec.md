@@ -1,4 +1,10 @@
-## MODIFIED Requirements
+
+
+## Purpose
+
+CLI 全量回填模式的标的过滤行为。
+
+## Requirements
 
 ### Requirement: CLI 支持全量回填模式
 

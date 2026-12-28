@@ -1,6 +1,6 @@
 # 统一错误码规范
 
-## 概述
+## Purpose
 
 为整个 monorepo 提供分层编码的统一错误码系统和业务错误类。AI Agent 可根据错误码范围决定重试或降级策略。
 
@@ -54,9 +54,9 @@ class AppError extends Error {
 }
 ```
 
-## 需求
+## Requirements
 
-### 需求: 错误码定义
+### Requirement: 错误码定义
 
 系统 SHALL 定义统一错误码常量集，按层级编码。
 
@@ -68,7 +68,7 @@ class AppError extends Error {
 - **WHEN** 使用任意错误码常量
 - **THEN** 其结构为 `{ code: number, message: string }`
 
-### 需求: AppError 错误类
+### Requirement: AppError 错误类
 
 系统 SHALL 提供 `AppError` 错误类。
 
@@ -84,7 +84,7 @@ class AppError extends Error {
 - **WHEN** `new AppError(99999)`
 - **THEN** `error.message` 包含 `'未知错误'` 和 `'99999'`
 
-### 需求: 错误码用途说明
+### Requirement: 错误码用途说明
 
 系统 SHALL 为 AI Agent 提供错误码分层决策依据。
 

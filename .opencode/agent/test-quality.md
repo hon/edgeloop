@@ -1,5 +1,5 @@
 ---
-description: 测试质量守护者 — 评估测试的边界条件覆盖、flaky 风险、mock 质量、断言强度和 RxJS 订阅管理。在 /opsx-apply 的 code-reviewer 之后运行，或定期全量扫描。
+description: 测试质量守护者 — 评估测试的边界条件覆盖、flaky 风险、mock 质量、断言强度和 RxJS 订阅管理。在 /openspec-apply-change 的 code-reviewer 之后运行，或定期全量扫描。
 mode: subagent
 ---
 

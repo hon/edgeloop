@@ -26,3 +26,21 @@ A 股 Scanner 目前已支持 `price-gain-range`（涨幅区间）规则，按�
 ## Risks / Trade-offs
 
 无——纯新增规则，不改变任何现有行为。风险仅限于规则本身的正确性，通过测试覆盖。
+
+## 接口契约
+
+`price-range` 规则完全复用现有的 `Rule` 接口（定义于 `src/strategy-signal/strategy-runner/src/rules/types.ts`），无独立 spec 文件。
+
+该规则实现了标准的 `Rule` 接口：
+
+```typescript
+interface Rule {
+  id: string
+  name: string
+  description: string
+  paramsSchema: ParamSchema[]
+  evaluate(candles: Candle[], params: Record<string, unknown>, ctx: RuleContext): RuleJudgement | null
+}
+```
+
+参数通过 `paramsSchema` 声明，由 `RulePicker` 自动渲染为 UI 控件。

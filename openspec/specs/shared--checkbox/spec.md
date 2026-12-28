@@ -1,4 +1,10 @@
-## ADDED Requirements
+
+
+## Purpose
+
+Checkbox UI 组件及其导出契约。
+
+## Requirements
 
 ### Requirement: Checkbox 组件
 

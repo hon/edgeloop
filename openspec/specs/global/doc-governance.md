@@ -280,11 +280,11 @@ spec orphan 检测直接复用 `skill-governance.md` §9.2 定义的 **CRITICAL 
 
 ## §6 knowledge-curator 集成
 
-> ⚠️ **依赖状态**：本节的集成依赖 knowledge-curator 全量模式。当前 knowledge-curator 仅实现了轻型模式（每次 `/opsx-apply` 后运行），全量模式（含 governance 报告、orphan 检测等）属于 `skill-governance.md` §11 第三批规划，尚未实施。本文档描述的集成逻辑将在全量模式落地时生效。
+> ⚠️ **依赖状态**：本节的集成依赖 knowledge-curator 全量模式。当前 knowledge-curator 仅实现了轻型模式（每次 `/openspec-apply-change` 后运行），全量模式（含 governance 报告、orphan 检测等）属于 `skill-governance.md` §11 第三批规划，尚未实施。本文档描述的集成逻辑将在全量模式落地时生效。
 
 ### 6.1 集成定位
 
-仅集成到 **全量模式**（规范定义见 `skill-governance.md` §8.3），**不修改轻型模式**。理由是 spec orphan 检测是全局扫描，每次 `/opsx-apply` 都跑成本高且大部分时候无产出。
+仅集成到 **全量模式**（规范定义见 `skill-governance.md` §8.3），**不修改轻型模式**。理由是 spec orphan 检测是全局扫描，每次 `/openspec-apply-change` 都跑成本高且大部分时候无产出。
 
 ### 6.2 全量模式新增步骤
 
@@ -322,7 +322,7 @@ Spec Orphan 检测
 
 | 触发方式 | 条件 |
 |---------|------|
-| 自动 | 每 10 个 `/opsx-archive` 归档变更 |
+| 自动 | 每 10 个 `/openspec-archive-change` 归档变更 |
 | 手动 | `/knowledge-govern` 命令 |
 
 无需特殊加速——spec orphan 不是紧急问题，全量扫描的现有节奏足够。
@@ -333,7 +333,7 @@ Spec Orphan 检测
 
 | 维度 | 轻型模式 | 全量模式 |
 |------|---------|---------|
-| 触发时机 | 每次 `/opsx-apply` 后 | 每 10 个归档 / 手动 |
+| 触发时机 | 每次 `/openspec-apply-change` 后 | 每 10 个归档 / 手动 |
 | 含 Spec Orphan 检测？ | ❌ 否 | ✅ 是 |
 | 理由 | — | spec 生命周期变化慢，每次变更都扫成本高 |
 

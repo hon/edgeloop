@@ -29,7 +29,7 @@ updated: 2026-06-18
 ## 总体原则
 
 1. **能力文档是唯一真相源** —— 所有创建/修改必须以 `openspec/specs/global/ai-coding-capability.md` 为准
-2. **走 OpenSpec 流程** —— 新建 agent 属于系统变更，必须走 `/opsx-propose → apply → archive`
+2. **走 OpenSpec 流程** —— 新建 agent 属于系统变更，必须走 `/openspec-propose → apply → archive`
 3. **关注点分离** —— agent（角色）+ skill（能力）+ command（界面），职责不重叠
 4. **先查再建** —— 先检查能力文档中是否已有规划，避免重复定义
 
@@ -103,7 +103,7 @@ cat openspec/specs/global/ai-coding-capability.md
 
 1. **将要创建的文件清单**（agent.md / SKILL.md / command.md）
 2. **将要修改的文档章节**（能力文档 §2.1 / §2.2 / §2.3 / §3.x + §2.5 拓扑图）
-3. **OpenSpec 变更范围**（将走 `/opsx-propose` 创建 change）
+3. **OpenSpec 变更范围**（将走 `/openspec-propose` 创建 change）
 
 用户确认后，再进入下一步。
 
@@ -127,19 +127,19 @@ cat openspec/specs/global/ai-coding-capability.md
 
 > **所有 agent 和 skill 的新增/修改必须走 OpenSpec 工作流。**
 
-1. **创建变更**：`/opsx-propose add-{name}-agent`（或 `add-{name}-skill`）
+1. **创建变更**：`/openspec-propose add-{name}-agent`（或 `add-{name}-skill`）
    - proposal.md 中引用能力文档的缺口分析或新需求说明
    - design.md 中引用本 skill 步骤 3 生成的文件模板
    - tasks.md 中包含：创建 agent 文件 → 创建 skill 文件 → 创建 command 文件 → 更新能力文档 → 验证
 
-2. **实施**：`/opsx-apply add-{name}-agent`
+2. **实施**：`/openspec-apply-change add-{name}-agent`
    - 在隔离 worktree 中创建文件
    - 按 tasks.md 逐步执行
    - 每步完成后 verification-before-completion
 
 3. **审查归档**：
    - code-reviewer + test-quality 自动运行
-   - 通过后 `/opsx-archive` 归档
+   - 通过后 `/openspec-archive-change` 归档
 
 #### 5-a. 【强制】深度质量审查
 
@@ -156,7 +156,7 @@ cat openspec/specs/global/ai-coding-capability.md
 
 ### 步骤 6：更新能力文档
 
-在 `/opsx-apply` 实施过程中，按 §6.1 维护规则更新 `ai-coding-capability.md`：
+在 `/openspec-apply-change` 实施过程中，按 §6.1 维护规则更新 `ai-coding-capability.md`：
 
 | 创建类型 | 需更新章节 |
 |----------|-----------|

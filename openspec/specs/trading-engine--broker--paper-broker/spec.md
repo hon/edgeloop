@@ -2,7 +2,11 @@
 
 > 内存撮合的模拟 Broker Adapter，用于模拟盘、回测验证和策略调试。
 
-## ADDED Requirements
+## Purpose
+
+PaperBroker 模拟交易所的 BrokerGateway 实现、T+1 结算与工厂注册。
+
+## Requirements
 
 ### Requirement: PaperBroker implements BrokerGateway trait
 

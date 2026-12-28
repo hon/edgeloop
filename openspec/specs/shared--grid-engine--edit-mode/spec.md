@@ -2,7 +2,11 @@
 
 > Cell 编辑模式、CellEditorScheduler 调度器、9 种内建 CellEditor、校验管道执行。
 
-## ADDED Requirements
+## Purpose
+
+Grid Engine 单元格编辑模式、编辑器实现与校验管线。
+
+## Requirements
 
 ### Requirement: Cell click enters edit mode
 

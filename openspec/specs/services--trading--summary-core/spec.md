@@ -1,4 +1,10 @@
-## ADDED Requirements
+
+
+## Purpose
+
+交易总结后端的数据表、模板/总结 CRUD、RoundTrip 结算与鉴权。
+
+## Requirements
 
 ### Requirement: 三表幂等建表
 `services/trading` 聚合进程在启动时（summary 路由模块注册时）SHALL 通过 `CREATE TABLE IF NOT EXISTS` 幂等创建 3 张表：`round_trips`、`summary_templates`、`summaries`。重复启动不得报错或重复建表。

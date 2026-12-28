@@ -4,7 +4,7 @@
 
 ---
 
-## 1. 概述
+## Purpose
 
 对 `src/apps/admin/web/` 的前端布局进行三项改进：
 
@@ -295,6 +295,36 @@ function renderMenuItems(items: MenuItem[], depth: number) {
 - 响应式/移动端适配
 
 ---
+
+## Requirements
+
+### Requirement: 树形导航菜单交互
+
+Admin 侧边栏 SHALL 由 `MENU_CONFIG` 渲染树形菜单：点击一级菜单导航到其 `page` 并切换展开/收起状态，点击二级菜单导航到对应页面且父菜单保持展开；当前页面所在菜单项 SHALL 高亮。首次加载时 SHALL 默认展开"数据同步"菜单并选中 `overview` 页面。Header 标题 SHALL 根据当前 `page` 从 `PAGE_TITLES` 映射获取。
+
+#### Scenario: 点击一级菜单
+- **WHEN** 管理员点击"数据同步"一级菜单
+- **THEN** 页面导航到 `overview` 并切换菜单展开/收起状态
+
+#### Scenario: 点击子菜单
+- **WHEN** 管理员点击"配置"子菜单
+- **THEN** 页面导航到 `sync-config`，父菜单保持展开，Header 显示"配置管理"
+
+### Requirement: 菜单配置数据驱动
+
+菜单结构 SHALL 定义在独立配置文件 `menu-config.ts` 的 `MENU_CONFIG: MenuItem[]` 中，`MenuItem` SHALL 支持通过 `children` 无限嵌套；新增菜单项 SHALL 只需编辑该配置并映射 `page` 到对应组件。
+
+#### Scenario: 新增菜单项
+- **WHEN** 在 `MENU_CONFIG` 中为父菜单添加带 `children` 的新项并补充对应页面映射
+- **THEN** Sidebar 渲染新菜单项且可导航到对应页面
+
+### Requirement: 页面全局样式重置
+
+Admin 前端 SHALL 引入独立的全局 CSS reset 文件以消除浏览器默认 `body { margin: 8px }` 造成的页面白边。
+
+#### Scenario: 渲染页面
+- **WHEN** Admin 前端挂载
+- **THEN** body 默认 margin 被重置为 0，页面四周无白边
 
 ## 10. 关联文档
 

@@ -1,4 +1,10 @@
-## ADDED Requirements
+
+
+## Purpose
+
+同步日志的时间戳可读性与标的名展示。
+
+## Requirements
 
 ### Requirement: 时间戳格式可读性
 

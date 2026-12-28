@@ -1,8 +1,12 @@
 # pytdx 数据源接入与多源数据架构设计
 
-> 最后更新: 2026-06-13 | 状态: 已评审，待进入 `/opsx-propose`
+> 最后更新: 2026-06-13 | 状态: 已评审，待进入 `/openspec-propose`
 
 ---
+
+## Purpose
+
+定义 pytdx 数据源接入与多源数据架构：通过 PytdxAdapter + Python CLI 从通达信获取 A 股数据，并以两层 schema 统一 TickFlow（现有）与 pytdx 两个数据源的数据写入、映射和查询。
 
 ## 1. 背景与问题
 
@@ -74,7 +78,7 @@ TickFlow 免费版对数据请求有严格限制，批量同步全量 A 股数�
 | **加新源成本** | 写 mapper 映射到统一格式 | 直接建表写入 |
 | **跨源对比** | `WHERE data_source = 'PYTDX'` | DuckDB cross-table JOIN |
 
-### 2.3 Requirement: 两层 schema 定义
+### 2.3 两层 schema 定义
 
 `sink/schema.ts` SHALL 同时定义 Layer 1 和 Layer 2 的建表 SQL，按职责分离维护。
 
@@ -232,7 +236,7 @@ TickFlow ── mapper ──►│  stock_info      │             │  pytdx_
                      (只读 Layer 1)
 ```
 
-### 2.5 Requirement: `ARawRow` 类型扩展
+### 2.5 `ARawRow` 类型扩展
 
 为支持 `data_source` 列的写入链路，`base.ts` 中的 `ARawRow` 接口 SHALL 新增 `dataSource` 字段。
 
@@ -287,7 +291,7 @@ pytdx-fetcher.py (Python)
 stdout JSON → PytdxAdapter.parseJSON() → ARawRow[]
 ```
 
-### 3.2 Requirement: PytdxAdapter 实现 SyncSource 接口
+### 3.2 PytdxAdapter 实现 SyncSource 接口
 
 系统 SHALL 提供 `PytdxAdapter` 类，实现 `SyncSource` 接口，通过 Python 子进程间接调用 pytdx 获取 A 股数据。
 
@@ -367,7 +371,7 @@ export class PytdxProcessError extends PytdxFetchError {
 
 PytdxAdapter 在 `fetchKlines()` 内部应对 `PytdxConnectionError` 和 `PytdxTimeoutError` 执行自动重试（参照 `sync-engine-resilience.md` 的 `withRetry` 模式），重试次数通过 `sync.config.json` 的 `request.maxRetries` 配置。
 
-### 3.3 Requirement: pytdx-fetcher.py Python CLI 脚本
+### 3.3 pytdx-fetcher.py Python CLI 脚本
 
 系统 SHALL 提供一个独立 Python CLI 脚本，封装 pytdx 调用，通过命令行参数控制行为，通过 stdout 输出 JSON。
 
@@ -414,7 +418,7 @@ Python 依赖声明在项目根目录的 `requirements.txt` 中（或 `pyproject
 - **THEN** 退出码为 1
 - **AND** stderr 包含可读的错误消息
 
-### 3.4 Requirement: mapper 从 pytdx 格式映射到 Canonical 层
+### 3.4 mapper 从 pytdx 格式映射到 Canonical 层
 
 系统 SHALL 提供 mapper 函数，将 pytdx JSON 输出转换为 `ARawRow`（Canonical 层格式）。
 
@@ -470,7 +474,7 @@ src/data-storage/sync-engine/src/
 
 ## 4. LocalDataStore 变更
 
-### 4.1 Requirement: QueryOptions 支持按 dataSource 过滤
+### 4.1 QueryOptions 支持按 dataSource 过滤
 
 `LocalDataStore` SHALL 扩展 `QueryOptions`，支持可选的 `dataSource` 过滤参数。
 
@@ -501,7 +505,7 @@ export interface QueryOptions {
 - **WHEN** 调用 `store.query({ symbol: 'TICKFLOW:600519', interval: '1d', from, to, dataSource: 'PYTDX' })`
 - **THEN** 仅返回 `data_source = 'PYTDX'` 的行
 
-### 4.2 Requirement: `query()` 路由逻辑扩展
+### 4.2 `query()` 路由逻辑扩展
 
 当前 `query()` 通过 `parseSymbol` 提取交易所前缀，硬编码 `if (exchange === 'TICKFLOW')` 路由到 `queryAKline`。引入 pytdx 后，`PYTDX` 前缀也应路由到 A 股查询路径。
 
@@ -522,7 +526,7 @@ async query(options: QueryOptions): Promise<MarketDataEvent[]> {
 }
 ```
 
-### 4.3 Requirement: `queryAKline` SQL 支持 dataSource 过滤
+### 4.3 `queryAKline` SQL 支持 dataSource 过滤
 
 `queryAKline` 方法 SHALL 在 SQL 的 WHERE 子句中增加可选的 `data_source` 过滤：
 
@@ -555,7 +559,7 @@ private async queryAKline(
 }
 ```
 
-### 4.4 Requirement: `getAvailableSymbols` 支持按 dataSource 过滤
+### 4.4 `getAvailableSymbols` 支持按 dataSource 过滤
 
 `getAvailableSymbols` 的 A 股路径当前只查 `SELECT DISTINCT instrument_id FROM kline_a`。多源共存后同一个股票代码可能出现多次，应扩展 `filter.source` 参数支持 `data_source` 过滤：
 
@@ -723,3 +727,41 @@ if (!filter?.kind || filter.kind === 'a-stock') {
 | `data-pipeline-restructure.md` | 补充多源数据路径描述；更新 sync-engine 架构图 |
 | `sync-engine-resilience.md` | PytdxAdapter 的子进程重试策略对齐 `withRetry` 范式；PYTDX 配置块增加 `request` 字段 |
 | `shared--core-types/` | 如需 `DataSource` 联合类型可扩展 |
+
+## Requirements
+
+### Requirement: 两层数据 schema
+
+`sink/schema.ts` SHALL 同时定义 Layer 1 Canonical schema 与 Layer 2 Provider-Native schema。所有现有 A 股相关表 SHALL 新增 `data_source` 列用于追溯数据来源，`A_STOCK_COLUMNS` 常量 SHALL 同步更新；各数据源的独特数据 SHALL 以 `{source}_{category}` 命名独立建表。`ARawRow` 接口 SHALL 新增 `dataSource` 字段。
+
+#### Scenario: 写入多源 A 股 K 线
+- **WHEN** TICKFLOW 和 PYTDX 分别写入同一标的同一周期的 K 线
+- **THEN** 数据行通过 `data_source` 区分来源，唯一约束允许两源数据共存
+
+#### Scenario: 查询时按数据源过滤
+- **WHEN** 调用 `store.query({ ..., dataSource: 'PYTDX' })`
+- **THEN** 仅返回 `data_source = 'PYTDX'` 的行
+
+### Requirement: PytdxAdapter 数据拉取
+
+系统 SHALL 提供实现 `SyncSource` 接口的 `PytdxAdapter`，通过 Python 子进程调用 `pytdx-fetcher.py` 获取数据，并将输出经 mapper 转换为 `ARawRow[]`（`data_source = 'PYTDX'`）。`1h` 周期 SHALL 映射为 pytdx 的 `60min`。子进程非零退出、超时（默认 60s）、非法 NDJSON 和连接失败 SHALL 分别抛出 `PytdxProcessError`、`PytdxTimeoutError`、`PytdxDataError`、`PytdxConnectionError`。
+
+#### Scenario: 拉取 1h K 线
+- **WHEN** 调用 `adapter.fetchKlines('600519', '1h', from, to)`
+- **THEN** adapter 以 `--period 60min` 执行 Python 脚本并返回 `ARawRow[]`
+
+#### Scenario: 子进程失败
+- **WHEN** Python 子进程退出码非零
+- **THEN** adapter 抛出包含 exit code 和 stderr 的 `PytdxProcessError`
+
+### Requirement: 多源查询路由
+
+`LocalDataStore` SHALL 扩展 `QueryOptions` 支持可选 `dataSource` 过滤参数，不传时保持向后兼容返回所有源数据。`query()` SHALL 通过交易所映射表将 `TICKFLOW` 和 `PYTDX` 前缀路由到 A 股查询路径，`queryAKline`、`getAvailableSymbols` SHALL 支持按 `dataSource` 过滤。
+
+#### Scenario: 不传 dataSource 保持向后兼容
+- **WHEN** 调用 `store.query({ symbol: 'TICKFLOW:600519', interval: '1d', from, to })`
+- **THEN** 返回该 symbol 的所有数据，不按数据源过滤
+
+#### Scenario: PYTDX 前缀路由
+- **WHEN** 调用 `store.query({ symbol: 'PYTDX:600519', interval: '1d', from, to })`
+- **THEN** 请求路由到 `queryAKline` 并返回 A 股 K 线数据

@@ -1,4 +1,10 @@
-## ADDED Requirements
+
+
+## Purpose
+
+syncSymbol 分页拉取全量历史数据与跨页会话状态汇总。
+
+## Requirements
 
 ### Requirement: syncSymbol 支持分页拉取全量历史数据
 

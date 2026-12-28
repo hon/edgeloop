@@ -1,6 +1,6 @@
 ---
 name: security-scanner
-description: Use when code changes need security review before merging. Use during /opsx-apply task completion or before PR merge.
+description: Use when code changes need security review before merging. Use during /openspec-apply-change task completion or before PR merge.
 category: code-quality-review
 status: active
 created: 2026-06-11
@@ -15,8 +15,8 @@ updated: 2026-06-18
 
 ## 触发时机
 
-- `/opsx-apply` 每个任务完成后自动运行
-- `/opsx-archive` 归档前强制运行
+- `/openspec-apply-change` 每个任务完成后自动运行
+- `/openspec-archive-change` 归档前强制运行
 - 手动：用户说"安全扫描"或"检查安全问题"时
 
 ## 扫描流程
@@ -179,20 +179,20 @@ git diff --name-only HEAD~1 2>/dev/null || git diff --name-only --cached
 
 | 扫描结果 | 行为 |
 |----------|------|
-| 存在 CRITICAL | 阻断 `/opsx-apply` 继续，要求修复后重新扫描 |
-| 存在 HIGH（无 CRITICAL） | 允许继续，但在 `/opsx-archive` 前再次提醒 |
+| 存在 CRITICAL | 阻断 `/openspec-apply-change` 继续，要求修复后重新扫描 |
+| 存在 HIGH（无 CRITICAL） | 允许继续，但在 `/openspec-archive-change` 前再次提醒 |
 | 仅 MEDIUM | 允许继续，在报告中列出 |
 | 全部通过 | 静默通过 |
 
 ## 集成方式
 
-在 `/opsx-apply` 的 `verification-before-completion` 步骤后，加入安全扫描：
+在 `/openspec-apply-change` 的 `verification-before-completion` 步骤后，加入安全扫描：
 
 ```
 每个任务完成 → pnpm build + pnpm test + pnpm lint → 安全扫描 → 下一任务
 ```
 
-在 `/opsx-archive` 的步骤 2（检查 artifact 完成度）后，加入最终安全扫描：
+在 `/openspec-archive-change` 的步骤 2（检查 artifact 完成度）后，加入最终安全扫描：
 
 ```
 openspec status → 安全扫描 → 检查 task 完成度 → ...

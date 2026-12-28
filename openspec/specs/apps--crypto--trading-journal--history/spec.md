@@ -1,4 +1,10 @@
-## MODIFIED Requirements
+
+
+## Purpose
+
+历史交易记录的数据源与成交数量来源规范。
+
+## Requirements
 
 ### Requirement: 历史交易记录数据源
 历史交易记录页 SHALL 从本地 PG 归档（`GET /api/archive/orders`）读取历史订单，而非实时调用 `EngineClient` 的 OKX API。

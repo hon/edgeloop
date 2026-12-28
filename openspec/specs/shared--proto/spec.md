@@ -2,6 +2,28 @@
 
 > gRPC 服务契约定义，记录 `src/shared/proto/` 包的设计与架构决策。proto 文件作为跨层/跨语言通信的契约标准，当前 HTTP 做传输（Phase 2），计划 Phase 3+ 升级为真正的 gRPC。
 
+## Purpose
+
+定义 `src/shared/proto/` 的 gRPC 服务契约、消息类型与格式约定，作为跨层/跨语言通信的权威契约标准。当前 Phase 2 使用 HTTP 手动映射，计划 Phase 3+ 升级为 gRPC。
+
+## Requirements
+
+### Requirement: gRPC 服务与消息契约
+
+`engine.proto`（包 `edgeloop.engine`）SHALL 定义 `ExecuteOrder` 和 `GetPositions` RPC；`scan.proto`（包 `edgeloop.scanner`）SHALL 定义 `Scan` RPC。所有金额/数量 SHALL 使用 `string` decimal 格式，交易对格式为 `EXCHANGE:BASE/QUOTE`，时间戳使用 Unix 毫秒 `int64`。
+
+#### Scenario: 下单契约字段映射
+- **WHEN** TypeScript 侧调用 `ExecuteOrder` 契约对应的接口
+- **THEN** 请求与响应字段与 `OrderRequest` / `OrderResponse` 消息一一对应（snake_case → camelCase）
+
+### Requirement: proto 格式规范
+
+所有 `.proto` 文件 SHALL 使用 `syntax = "proto3"`，无外部 import（自包含），字段使用 `snake_case` 且编号从 1 开始连续递增，仅使用 protobuf 原语：`string`、`int64`、`bytes`、`repeated`、`map`、`optional`。
+
+#### Scenario: 定义新消息字段
+- **WHEN** 向 `.proto` 文件新增消息字段
+- **THEN** 字段使用 `snake_case`、编号连续递增，且不引入外部 import
+
 ## 服务定义
 
 ### TradingEngine 服务

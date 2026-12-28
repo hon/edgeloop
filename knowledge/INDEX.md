@@ -374,4 +374,4 @@ npx tsx .opencode/skills/knowledge-curator/scripts/spec-orphan-detector.ts --dry
 npx tsx .opencode/skills/knowledge-curator/scripts/spec-orphan-detector.ts
 ```
 
-> **触发节奏**：Spec Orphan 检测集成在 knowledge-curator 全量模式中（每 10 个 /opsx-archive 或手动 `/knowledge-govern`），不参与轻型模式（每次变更后）。全量模式尚未实施前，可手动运行上述命令。
+> **触发节奏**：Spec Orphan 检测集成在 knowledge-curator 全量模式中（每 10 个 /openspec-archive-change 或手动 `/knowledge-govern`），不参与轻型模式（每次变更后）。全量模式尚未实施前，可手动运行上述命令。

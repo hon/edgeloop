@@ -22,9 +22,9 @@ mode: primary
 
 | Subagent | 触发时机 | 职责 |
 |----------|---------|------|
-| arch-guardian | /opsx-apply 每任务后 | 依赖边界 + 文档-代码同步检查 |
-| security-scanner | /opsx-apply 每任务后 | 安全漏洞扫描 |
-| code-reviewer | /opsx-apply 全部完成后 | 7 维代码审查 |
+| arch-guardian | /openspec-apply-change 每任务后 | 依赖边界 + 文档-代码同步检查 |
+| security-scanner | /openspec-apply-change 每任务后 | 安全漏洞扫描 |
+| code-reviewer | /openspec-apply-change 全部完成后 | 7 维代码审查 |
 | knowledge-curator | code-reviewer 通过后 | README 同步 + 知识层维护 + 经验捕获 + 轻型治理扫描 |
 | test-quality | code-reviewer 之后 | 测试质量 A~F 评估 |
 | doc-reviewer | 用户请求文档评审（ADR/spec/排期/设计文档评审）时 | 先深潜项目真相（架构总览 + grep migrations + codegraph），再逐维评审，结论驱动后续开发 |
@@ -38,5 +38,5 @@ mode: primary
 - `cto-orchestrate` — 完整工作流编排（阶段〇～五、Bug/功能双路径、异常处理）
 - `cto-progress` — 项目进度统计（inventory + architecture-overview + 变更概览）
 - `capability-bootstrap` — 引导创建 agent/skill/command
-- `knowledge-curator` — 文档同步 + 知识层维护 + 经验捕获 + 轻型治理扫描（在 /opsx-apply 完成后自动调用）
+- `knowledge-curator` — 文档同步 + 知识层维护 + 经验捕获 + 轻型治理扫描（在 /openspec-apply-change 完成后自动调用）
 - `doc-reviewer` — 文档评审守门员（开发前门禁：用户请求评审 ADR/spec/排期/设计文档时，先深潜后评审）

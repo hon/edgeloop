@@ -1,6 +1,10 @@
 # Schema 集中管理规范
 
-## ADDED Requirements
+## Purpose
+
+DuckDB schema 定义的集中管理。
+
+## Requirements
 
 ### Requirement: Schema 定义集成为一个模块
 

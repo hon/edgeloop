@@ -4,7 +4,7 @@
 
 ---
 
-## 1. 概述
+## Purpose
 
 为系统添加面向管理员的 Web 后台界面，让管理员通过浏览器完成数据同步管理、系统配置等运维操作。第一期聚焦数据同步管理，后续迭代扩展系统配置、用户管理等功能。
 
@@ -25,6 +25,40 @@
 5. **契约先行** — 同步引擎的操作接口在 proto 中定义，但 Phase 2 通过 import 实现，Phase 3 再切 gRPC
 
 ---
+
+## Requirements
+
+### Requirement: Admin 同步管理路由
+
+orchestrator SHALL 在 `/api/v1/admin` 下提供同步管理路由：`POST /sync/run`、`POST /sync/run-auto`、`GET /sync/status`、`GET /sync/status/:exchange`、`GET /sync/sources`、`GET /sync/config`、`PUT /sync/config`、`POST /sync/reset`、`GET /sync/logs`、`GET /sync/logs/:filename`、`GET /sync/health`；所有路由 SHALL 通过 `requireAuth` 校验 `X-API-Key`。运行中的同步任务 SHALL 由并发锁保护，重复触发返回 409。
+
+#### Scenario: 未认证访问管理路由
+- **WHEN** 请求缺少有效的 `X-API-Key` 访问 `/api/v1/admin/sync/*`
+- **THEN** 返回 401 未认证错误
+
+#### Scenario: 同步任务运行中重复触发
+- **WHEN** 已有同步任务正在执行且管理员再次调用 `POST /api/v1/admin/sync/run`
+- **THEN** 返回 409 冲突
+
+### Requirement: 配置写入与日志访问安全
+
+`PUT /api/v1/admin/sync/config` SHALL 校验配置后原子写入 `data/market-data-sync/sync.config.json`。`GET /api/v1/admin/sync/logs/:filename` SHALL 仅允许匹配 `/^[a-zA-Z0-9._-]+$/` 的文件名，并校验 `path.resolve` 后的路径仍位于 `data/market-data-sync/logs/` 目录内，防止路径遍历。
+
+#### Scenario: 路径遍历文件名
+- **WHEN** 请求 `GET /api/v1/admin/sync/logs/..%2F..%2Fetc%2Fpasswd`
+- **THEN** 服务拒绝请求，不读取日志目录外的文件
+
+#### Scenario: 更新同步配置
+- **WHEN** 管理员通过 `PUT /api/v1/admin/sync/config` 提交合法配置
+- **THEN** 校验通过后原子写入配置文件并返回成功
+
+### Requirement: Admin 前端页面
+
+Admin 前端 SHALL 位于 `src/apps/admin/web/`，不创建独立后端，所有请求经 orchestrator 管理面路由转发。前端 SHALL 提供总览、同步详情、配置和日志四个页面。
+
+#### Scenario: 查看同步总览
+- **WHEN** 管理员打开 Admin 后台默认页
+- **THEN** 展示各交易所同步状态概览与快速同步入口
 
 ## 2. 架构决策记录
 

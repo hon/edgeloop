@@ -1,5 +1,5 @@
 ---
-description: 安全扫描器 — 检测代码变更中的硬编码凭证、敏感日志泄露、未认证路由、SQL注入等安全漏洞。在 /opsx-apply 每个任务完成后自动运行。
+description: 安全扫描器 — 检测代码变更中的硬编码凭证、敏感日志泄露、未认证路由、SQL注入等安全漏洞。在 /openspec-apply-change 每个任务完成后自动运行。
 mode: subagent
 ---
 

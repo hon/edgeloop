@@ -1,6 +1,10 @@
 # sync-interval-status
 
-## ADDED Requirements
+## Purpose
+
+Admin 同步总览页的周期标签展示与单周期统计视图切换。
+
+## Requirements
 
 ### Requirement: Overview 卡片显示已同步周期标签
 

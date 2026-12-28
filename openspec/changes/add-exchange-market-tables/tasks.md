@@ -18,4 +18,4 @@
 - [ ] 4.2 security-scanner 安全扫描
 - [ ] 4.3 code-reviewer 代码审查
 - [ ] 4.4 knowledge-curator 文档同步
-- [ ] 4.5 /opsx-archive 归档
+- [ ] 4.5 /openspec-archive-change 归档

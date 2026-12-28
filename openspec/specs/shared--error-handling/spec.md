@@ -6,7 +6,7 @@
 
 # 基础设施层错误处理规范
 
-## 概述
+## Purpose
 
 为 `data-storage/sync-engine/src/http/` 提供通用错误处理能力，包括 HTTP 请求的自动重试装饰器 `withRetry`，
 以及流式订阅的重连接口蓝图 `ReconnectionConfig`。目标是让数据同步适配器（OKX、TickFlow 等）的消费者
@@ -206,6 +206,28 @@ subscribe(symbol): Observable<MarketDataEvent> {
 ### 前端独立重试
 
 `src/apps/dashboard/web/src/api/scan.ts` 中有独立的前端 `withRetry` 实现，与后端无关，保持独立。
+
+## Requirements
+
+### Requirement: HTTP 请求指数退避重试
+
+`withRetry(requestFn, config)` SHALL 对可重试错误自动重试：`HttpError` 的 429/5xx 与网络层错误可重试，4xx（除 429）直接抛出。每次重试延迟 SHALL 为 `baseDelay × 2^attempt` 并叠加 ±25% 随机抖动，上限 `maxDelayMs`（默认 30000ms）；`maxRetries` 默认 3（0 表示不重试），429 SHALL 优先读取 `Retry-After` 响应头。重试耗尽后 SHALL 抛出最后一次错误。
+
+#### Scenario: 可重试错误后成功
+- **WHEN** 请求前 n-1 次失败且第 n 次成功，且失败为 429/5xx 或网络错误
+- **THEN** `withRetry` 按指数退避等待后返回成功结果
+
+#### Scenario: 不可重试的 4xx 错误
+- **WHEN** 请求返回状态码 400/404 等不可重试的 4xx
+- **THEN** `withRetry` 不重试并直接抛出该错误
+
+#### Scenario: 重试耗尽
+- **WHEN** 连续失败次数超过 `maxRetries`
+- **THEN** `withRetry` 抛出最后一次错误
+
+#### Scenario: maxRetries 为 0
+- **WHEN** 配置 `maxRetries: 0`
+- **THEN** 仅尝试一次，不重试
 
 ## 未完成项
 

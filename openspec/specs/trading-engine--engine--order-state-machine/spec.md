@@ -1,4 +1,10 @@
-## ADDED Requirements
+
+
+## Purpose
+
+订单状态机创建、合法/非法转换与快照。
+
+## Requirements
 
 ### Requirement: OrderStateMachine 创建
 

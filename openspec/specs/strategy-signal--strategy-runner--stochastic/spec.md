@@ -1,6 +1,6 @@
 # 随机指标规则规范
 
-## 概述
+## Purpose
 
 随机指标（Stochastic Oscillator）规则用于检测 %K 线的超买超卖区域以及 %K 线与 %D 线的交叉信号。基于 wickra 库的 Stochastic 计算实现，支持自定义周期和阈值。
 
@@ -11,7 +11,7 @@
 - 最低数据长度需大于 %K 周期（默认 14）
 - wickra Stochastic 输出格式为平坦数组：`[k, d]` 重复
 
-## 需求
+## Requirements
 
 ### Requirement: 随机指标超买超卖检测
 该系统 SHALL 利用 Stochastic 指标检测 %K 线进入超买或超卖区域。

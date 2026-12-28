@@ -47,7 +47,7 @@ updated: 2026-06-24
 | “修复/修一个 Bug / 出错了” | Bug 修复 | **Bug 标准流程** |
 | “创建/新建/增加 智能体/agent/skill/技能/command/命令” | AI 能力变更 | 加载 `capability-bootstrap` skill → 引导完成后走功能标准流程 |
 | “增加/实现/改动/优化/新功能/重构” | 功能需求 | **功能标准流程** |
-| “评审/看看这份 ADR/规范/排期/设计文档” 或 “这份文档有没有问题” | 文档评审 | **加载 `doc-reviewer` skill**，先深潜（架构总览 + grep migrations + codegraph）后评审。结论将驱动后续 `/opsx-propose` |
+| “评审/看看这份 ADR/规范/排期/设计文档” 或 “这份文档有没有问题” | 文档评审 | **加载 `doc-reviewer` skill**，先深潜（架构总览 + grep migrations + codegraph）后评审。结论将驱动后续 `/openspec-propose` |
 | 描述模糊，无法判断 | 先澄清 | 澄清后再判定 |
 
 **关键原则**：
@@ -167,7 +167,7 @@ updated: 2026-06-24
    - 合入修复：`git merge <branch-name> --no-ff`
    - 删除临时分支：`git branch -d <branch-name>`
    - 如果使用了 worktree，确认 worktree 已清理
-   - 如果变更涉及 OpenSpec 记录的 Bug 追踪条目，使用 `/opsx-archive` 归档
+   - 如果变更涉及 OpenSpec 记录的 Bug 追踪条目，使用 `/openspec-archive-change` 归档
 
 6. **编译与部署**（归档后或合并后执行）
 
@@ -214,7 +214,7 @@ updated: 2026-06-24
 
 **只有明确判定为功能缺失时才切换流程**，且切换后必须：
 1. 关闭当前 bug 记录（标记为“设计期望”或“功能增强”）
-2. 走功能流程的 `/opsx-propose` 创建新变更
+2. 走功能流程的 `/openspec-propose` 创建新变更
 3. 不能“顺便”在 Bug 流程里实现缺失的功能
 
 ---
@@ -248,7 +248,7 @@ updated: 2026-06-24
    - 确认用户认可计划
    - **关键交接**：writing-plans 生成计划后，可能会询问"Subagent-Driven 还是 Inline 执行"。
      **不要选择任一执行方式**，直接进入阶段二（代码影响分析）。计划将在阶段三通过
-     `/opsx-propose` 转换为 OpenSpec 变更。
+     `/openspec-propose` 转换为 OpenSpec 变更。
 
 3. **如果需求简单明确**
    - 进入阶段二（代码影响分析），由影响范围确认是否涉及多个模块
@@ -256,25 +256,25 @@ updated: 2026-06-24
 
 ## 功能流程阶段二：代码影响分析（在创建变更前）
 
-在执行 `/opsx-propose` 之前：
+在执行 `/openspec-propose` 之前：
 - 使用 `codegraph_impact <symbol>` 评估主要涉及的符号的引用链路
 - 如果影响范围超出预期（波及未预料的模块），重新评估是否需要回阶段一补充设计
 - **查询 `knowledge/INDEX.md`**：根据影响的模块确认所属领域，检查该领域的「已知陷阱」和「关键决策」是否有相关约束。如果领域条目中有相关记录 → 在 design.md 中标注风险
 - **前端设计合规检查**：如果影响分析显示变更涉及 UI 文件（`src/**/web/**`、`src/shared/ui/**`、`.tsx`/`.css`/`.html` 或用户已明确描述为前端需求），则：
   1. 加载 `frontend-design` skill
   2. 基于 DESIGN.md 产出一份简短的设计计划（配色用法、排版角色、布局结构、签名元素）
-  3. 在 `/opsx-propose` 生成的 design.md 中记录设计决策
+  3. 在 `/openspec-propose` 生成的 design.md 中记录设计决策
 
 ## 功能流程阶段三：创建变更（仅完整工作流）
 
-1. 使用 `/opsx-propose <change-name>` 创建变更
+1. 使用 `/openspec-propose <change-name>` 创建变更
    - 包含 proposal（为什么做）、design（怎么做）、specs（具体要求）
 2. 确认 artifacts 已生成
    - `openspec status --change "<name>" --json` 检查是否状态正常
 
 ## 功能流程阶段四：启动实现
 
-1. 引导用户使用 `/opsx-apply <change-name>`
+1. 引导用户使用 `/openspec-apply-change <change-name>`
 2. 确认 worktree 已创建在 `.worktrees/opsx-<name>/`
 3. 使用 `codegraph_explore` 深入理解要改动的模块
    - 查看关键接口、类型定义和调用链路
@@ -371,9 +371,9 @@ updated: 2026-06-24
    > | 7 | post-merge 清理扫描已完成？ | knowledge-curator 报告中的残留已全部清理 |
 
 5. **归档**
-   - 使用 `/opsx-archive` 归档变更（归档时会自动清理本地/远程分支和 worktree）
+   - 使用 `/openspec-archive-change` 归档变更（归档时会自动清理本地/远程分支和 worktree）
    
-   > **注意**：`/opsx-archive` 现在包含自动清理步骤 — 删除本地 `opsx/` 分支、询问删除远程分支、清理 worktree 残留。归档完成后无需手动清理。
+   > **注意**：`/openspec-archive-change` 现在包含自动清理步骤 — 删除本地 `opsx/` 分支、询问删除远程分支、清理 worktree 残留。归档完成后无需手动清理。
 
 6. **编译与部署**（归档后执行）
 
@@ -491,7 +491,7 @@ updated: 2026-06-24
 - pause/resume 竞态导致两个 DuckDB 连接并发打开同一文件，索引损坏（DuckDB 单写入者模型）（from lesson-012）
 - 阶段五审查链未完整执行就合并，导致文档过期、问题后补。5 项必检清单缺一不可合（arch-guardian → security-scanner → code-reviewer → knowledge-curator）（from Phase 2-3 review gap）
 - PG 迁移实施中常见的 3 个配置/环境陷阱：docker-compose 端口冲突、ESM 中 __dirname 不可用、TimescaleDB chunk_time_interval 整数溢出、postgres.js 模板字符串类型不兼容（from lesson-017）
-- brainstorming 产出设计文档后直接跳到 writing-plans → subagent-driven，跳过 /opsx-propose，导致设计文档停在 superpowers/specs/ 而 openspec/specs/ 缺失正式规范。修复：功能流程阶段一新增强制衔接规则——brainstorming 产出设计文档后，下一步必须是 /opsx-propose（from strategy-runner design gap）
+- brainstorming 产出设计文档后直接跳到 writing-plans → subagent-driven，跳过 /openspec-propose，导致设计文档停在 superpowers/specs/ 而 openspec/specs/ 缺失正式规范。修复：功能流程阶段一新增强制衔接规则——brainstorming 产出设计文档后，下一步必须是 /openspec-propose（from strategy-runner design gap）
 - 代码修复合并到 main 后必须重建所有受影响 workspace 包的 dist/；tsx 源码运行（入口应用）与 package main 加载编译产物（workspace 包）形成两套加载机制，单测通过 ≠ 实际环境修复生效（from lesson-028）
 - 第三方 Python 库（如 mootdx）线上文档与实测 API 存在差距——字符串参数被映射为分钟线，日线/周线/月线的 frequency 码与同类库完全不同。子进程集成模式使 API 差异的影响面被限制在单一 Python 脚本中（from lesson-029）
 - 新增一个数据源不止是写 adapter + fetcher。必须跨 6 个文件连锁注册：barrel export / orchestrator 注册 / .env 开关 / tsup 复制 Python 脚本 / 配置块 / Python NULL 字节清理。缺任何一步，admin 后台看不到该源或同步直接报错（from lesson-030）

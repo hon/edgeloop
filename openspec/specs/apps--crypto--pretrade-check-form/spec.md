@@ -1,4 +1,10 @@
-## ADDED Requirements
+
+
+## Purpose
+
+盘前检查表的前端表单交互与检查记录 API 契约。
+
+## Requirements
 
 ### Requirement: 创建检查表页面
 

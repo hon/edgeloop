@@ -1,6 +1,6 @@
 # 布林带规则规范
 
-## 概述
+## Purpose
 
 布林带规则用于检测价格突破布林带上下轨以及带宽收窄（squeeze）现象。基于 wickra 库的 BollingerBands 计算实现，支持自定义周期和标准差倍数。
 
@@ -11,7 +11,7 @@
 - 最低数据长度需大于布林带周期（默认 20）
 - wickra BollingerBands 输出格式为平坦数组：`[upper, middle, lower, bandwidth]` 重复
 
-## 需求
+## Requirements
 
 ### Requirement: 布林带突破检测
 该系统 SHALL 检测价格突破布林带上下轨。

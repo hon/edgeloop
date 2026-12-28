@@ -2,6 +2,36 @@
 
 > 基于 OpenTelemetry SDK + Prometheus 的可观测性基础设施，记录 `src/shared/telemetry/`（`@hon/edgeloop/telemetry`）的设计与公共 API 契约。被 Scanner、AI Orchestrator、Strategy Runner 三个服务使用。
 
+## Purpose
+
+定义 `src/shared/telemetry/`（`@hon/edgeloop/telemetry`）基于 OpenTelemetry SDK + Prometheus 的可观测性基础设施及公共 API 契约，被 Scanner、AI Orchestrator、Strategy Runner 三个服务使用。
+
+## Requirements
+
+### Requirement: 遥测初始化
+
+`initialize(opts)` SHALL 注册全局 NodeTracerProvider 且幂等；`TelemetryOptions.serviceName` 必填，可选 `exporterEndpoint`、`samplingRatio`（默认 1.0）和 `systemMetrics`（默认 false）。`getMetrics()` SHALL 返回 Prometheus 文本格式指标。
+
+#### Scenario: 重复初始化
+- **WHEN** 多次调用 `initialize({ serviceName: 'scanner' })`
+- **THEN** 仅首次生效，后续调用直接跳过
+
+#### Scenario: 读取指标
+- **WHEN** 调用 `getMetrics()`
+- **THEN** 返回 Prometheus 文本格式指标，内容类型为 `text/plain; version=0.0.4`
+
+### Requirement: 追踪上下文与请求集成
+
+`runInSpan` / `runInSpanAsync` SHALL 将操作包装为 Span，`getTraceId` SHALL 从 AsyncLocalStorage 上下文读取当前 traceId；`setupTelemetry(fastify)` SHALL 在 `onRequest` 创建 Span、注入上下文并设置 `x-trace-id` 响应头，在 `onResponse` 记录指标并结束 Span，在 `onError` 记录异常，并注册 `GET /metrics` 路由。
+
+#### Scenario: HTTP 请求追踪
+- **WHEN** Fastify 处理一次请求
+- **THEN** `onRequest` 创建 Span 并设置 `x-trace-id` 响应头，`onResponse` 记录请求指标并结束 Span
+
+#### Scenario: gRPC 上下文传播
+- **WHEN** 通过 `createGrpcClientInterceptor` / `createGrpcServerInterceptor` 发起或接收 gRPC 调用
+- **THEN** 拦截器在 metadata 中注入或解析 `x-trace-id` 与 `traceparent`，缺失时生成新 traceId
+
 ## 公共 API
 
 `@hon/edgeloop/telemetry` 导出 17 个公共符号：

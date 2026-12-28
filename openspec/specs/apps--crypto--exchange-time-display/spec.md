@@ -1,4 +1,10 @@
-## ADDED Requirements
+
+
+## Purpose
+
+交易相关页面统一按交易所时区（UTC+8，北京时间）展示时间。
+
+## Requirements
 
 ### Requirement: 交易所时间格式化（对齐 OKX 客户端 UTC+8 展示）
 所有交易相关页面的时间展示必须统一通过 `formatExchangeTime` / `formatExchangeTimeStr` 工具输出，禁止再用浏览器本地时区隐式格式化（如 `getHours()`/`toLocaleString()` 不带时区参数）。时间固定按 **OKX 客户端展示时区（UTC+8，北京时间）** 渲染，使页面显示与 OKX 客户端一致。中文用户本地时区本即北京时间，故不再提供"本地/UTC"切换。

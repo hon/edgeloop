@@ -1,6 +1,6 @@
 # 数据类型规范
 
-## 概述
+## Purpose
 所有包共享的核心类型定义。发布为 `@hon/edgeloop-types`。
 
 ## 时间戳
@@ -105,9 +105,9 @@ type MarketDataEvent =
 
 扩展方式：向 union 添加新条目，无需修改已有接口。
 
-## 新增需求
+## Requirements
 
-### 需求: 包导出结构
+### Requirement: 包导出结构
 
 包 `@hon/edgeloop-types` SHALL 通过单一入口 `index.ts` 导出所有公开类型。
 
@@ -118,7 +118,11 @@ type MarketDataEvent =
 - SHALL 导出 `Interval` 类型及 `interval()` 工厂函数
 - SHOULD 导出 `parseSymbol()` 工具函数（string → SymbolDescriptor）
 
-### 需求: Interval 校验
+#### Scenario: 从包入口导入公开类型
+- **WHEN** `import { MarketDataEvent, Interval, interval, parseSymbol } from '@hon/edgeloop-types'`
+- **THEN** 所有公开类型与工具函数均可正常导入使用
+
+### Requirement: Interval 校验
 
 `interval()` 函数 SHALL 在运行时校验输入格式。
 
@@ -130,7 +134,7 @@ type MarketDataEvent =
 - **WHEN** 传入 `'abc'`、`'1'`、`'1x'`、`''` 等非法值
 - **THEN** 抛出 `Error('无效的周期格式')`
 
-### 需求: ToolDefinition 接口
+### Requirement: ToolDefinition 接口
 
 系统 SHALL 在 `shared/core-types/` 中定义 `ToolDefinition` 接口和 `JSONSchema` 类型，作为所有层工具调用的统一契约。无论调用者是硬编码路由（Phase 2）还是 LLM（Phase 4），使用同一套接口定义。
 
@@ -170,7 +174,7 @@ interface ToolDefinition {
 - **WHEN** 设置 `requiredRole`
 - **THEN** 仅允许 `'user' | 'analyst' | 'trader' | 'admin'` 四个值
 
-### 需求: 包导出
+### Requirement: 包导出
 
 `@hon/edgeloop-types` SHALL 从入口导出 `ToolDefinition` 和 `JSONSchema`。
 

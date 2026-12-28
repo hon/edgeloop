@@ -1,4 +1,10 @@
-## MODIFIED Requirements
+
+
+## Purpose
+
+UI Kit 组件（MarketSelector/ScanButton/RulePicker/ScanResult）接入 shadcn 组件库。
+
+## Requirements
 
 ### Requirement: MarketSelector 接入 shadcn Button
 

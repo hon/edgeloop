@@ -1,4 +1,10 @@
-## ADDED Requirements
+
+
+## Purpose
+
+trading-engine 核心订单、持仓、账户与市场类型定义。
+
+## Requirements
 
 ### Requirement: OrderStatus 枚举
 

@@ -1,4 +1,10 @@
-## ADDED Requirements
+
+
+## Purpose
+
+OrderManager 的订单创建、提交、状态更新与活跃订单枚举。
+
+## Requirements
 
 ### Requirement: OrderManager 创建与配置
 

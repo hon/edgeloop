@@ -44,7 +44,7 @@
 - **修复措施**：`pnpm --filter @hon/edgeloop/market-data-sync build` 重建 dist + 重启 orchestrator
 - **关联经验**：[lesson-028](../lessons/lesson-028-dist-rebuild-required-after-fix.md) — 修复合并到 main 后必须重建 workspace 包的 dist/
 - **预防措施**：
-  1. 把"重建所有受影响包的 dist"加入 `/opsx-archive` / `finishing-a-development-branch` skill 的合并后 checklist
+  1. 把"重建所有受影响包的 dist"加入 `/openspec-archive-change` / `finishing-a-development-branch` skill 的合并后 checklist
   2. 长期方向：统一加载机制（要么全 tsx 跑源码，要么全 dist 编译产物）
   3. 端到端验证必须包含"重建 + 重启 + 触发真实路径"三步
 - **状态说明**：BUG-007 主根因（postgres.js 参数膨胀）代码层面已修，但**不应轻率标记 ✅ 已根本修复**——本次事件证明"代码修复"与"运行环境修复"之间存在 dist 同步鸿沟，需结合 lesson-028 的部署流程一起完成才能算彻底闭环

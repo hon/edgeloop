@@ -167,13 +167,13 @@ apps → ai-orchestrator → services → strategy-signal → trading-engine →
 
 ```bash
 # 1. 提案
-pnpm openspec-propose   # 或 /opsx-propose
+pnpm openspec-propose   # 或 /openspec-propose
 
 # 2. 实施（在隔离 worktree）
-pnpm openspec-apply     # 或 /opsx-apply
+pnpm openspec-apply     # 或 /openspec-apply-change
 
 # 3. 归档
-pnpm openspec-archive   # 或 /opsx-archive
+pnpm openspec-archive   # 或 /openspec-archive-change
 ```
 
 > **例外**：仅修改配置值或纯 UI 展示调整（文案、间距、导航顺序）可直接修改。详见 `AGENTS.md` 工作流规则。

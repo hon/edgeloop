@@ -1,6 +1,6 @@
 ---
 name: test-quality
-description: Use when test files exist and need quality evaluation beyond pass/fail — checking boundary condition coverage, flaky test risks, mock quality, assertion strength, and RxJS subscription hygiene. Use after /opsx-apply task completion or periodically on the full test suite.
+description: Use when test files exist and need quality evaluation beyond pass/fail — checking boundary condition coverage, flaky test risks, mock quality, assertion strength, and RxJS subscription hygiene. Use after /openspec-apply-change task completion or periodically on the full test suite.
 category: code-quality-review
 status: active
 created: 2026-06-11
@@ -15,7 +15,7 @@ updated: 2026-06-18
 
 ## 触发时机
 
-- `/opsx-apply` 全部任务完成后（在 code-reviewer 之后运行）
+- `/openspec-apply-change` 全部任务完成后（在 code-reviewer 之后运行）
 - 定期：每 5 个归档变更后跑一次全量测试质量扫描
 - 手动：用户说"评估测试质量"或"检查测试覆盖"时
 
@@ -186,7 +186,7 @@ find src -name "*.test.ts" -o -name "*.spec.ts" -o -name "*.test.tsx"
 
 ## 集成方式
 
-在 `/opsx-apply` 的 code-reviewer 之后插入：
+在 `/openspec-apply-change` 的 code-reviewer 之后插入：
 
 ```
 全部任务完成 → security-scanner → code-reviewer → test-quality → 合并到 main

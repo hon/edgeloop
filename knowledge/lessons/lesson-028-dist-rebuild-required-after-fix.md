@@ -67,7 +67,7 @@ edgeloop 仓库中**消费 workspace 包的两种入口**使用了不同加载�
 
 ### 预防措施
 
-1. **修复合并后强制重建 dist**：把"重建 dist"加入 `/opsx-archive` 流程或 `finishing-a-development-branch` skill 的合并后 checklist
+1. **修复合并后强制重建 dist**：把"重建 dist"加入 `/openspec-archive-change` 流程或 `finishing-a-development-branch` skill 的合并后 checklist
 2. **统一加载机制（架构演进方向）**：
    - 短期：消费 workspace 包时显式指向源码（如 `"main": "./src/index.ts"` + 全链路 tsx）；或使用 `"exports"` 区分 dev/prod
    - 长期：考虑所有包统一通过 tsx 运行（orchestrator-style），避免 dist 同步风险

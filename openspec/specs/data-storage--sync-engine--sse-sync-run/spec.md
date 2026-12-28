@@ -1,10 +1,10 @@
 # SSE 流式同步运行
 
-## 概述
+## Purpose
 
 后端 SSE 流式同步端点规范，支持通过 Server-Sent Events 实时推送同步进度日志和完成状态。
 
-## 需求
+## Requirements
 
 ### Requirement: SSE 流式同步端点
 

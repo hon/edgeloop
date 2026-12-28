@@ -1,6 +1,6 @@
 # 多市场扫描器规范
 
-## 概述
+## Purpose
 
 Scanner 是 `services/` 共享服务层的第一个服务。它接收用户的扫描条件，通过 `ai-orchestrator` HTTP API 获取标的列表，通过 `strategy-runner` HTTP API 执行规则扫描（AND 逻辑），返回所有条件全部满足的标的列表。
 
@@ -11,6 +11,40 @@ Scanner 是**市场无关**的——通过 `source` 参数区分数据源（`okx
 **端口**：3000（Fastify）
 
 详见 [系统架构总览 v8](../global/architecture-overview.md)。
+
+## Requirements
+
+### Requirement: 市场无关的扫描服务
+
+Scanner SHALL 作为 `src/services/scanner/` 的 Fastify 服务运行在端口 3000，通过 `source` 参数区分数据源，不内置任何市场假设。标的列表 SHALL 通过 `ai-orchestrator` 的 `GET /api/v1/market/symbols?source=<source>` 获取，规则执行 SHALL 委托 `strategy-runner`。
+
+#### Scenario: 扫描指定标的
+- **WHEN** 客户端调用 `POST /scan` 传入 `source`、`symbols`、`interval`、`from`、`to` 和 `rules`
+- **THEN** Scanner 委托 `strategy-runner` 执行规则并返回 `{ matched: MatchedSymbol[] }`
+
+#### Scenario: 全市场扫描
+- **WHEN** 客户端调用 `POST /api/scan-all` 或 `POST /api/scan-all/stream`
+- **THEN** Scanner 通过 orchestrator 获取该 `source` 的全部标的并执行扫描，流式端点以 SSE 推送进度
+
+### Requirement: 规则 AND 执行语义
+
+Scanner SHALL 将请求中的规则视为 AND 条件：一个标的必须全部规则都返回非 null 才算匹配；规则按顺序执行，遇到不匹配即跳过该标的（短路优化）。
+
+#### Scenario: 所有规则命中
+- **WHEN** 某个标的对请求中所有规则都返回匹配摘要
+- **THEN** 该标的出现在 `matched` 列表中，`evidence` 包含每条规则的匹配摘要
+
+#### Scenario: 任一规则不匹配
+- **WHEN** 某个标的任一规则返回 null
+- **THEN** 该标的不出现在结果中
+
+### Requirement: 规则元数据端点
+
+Scanner SHALL 提供 `GET /api/rules` 返回所有已注册规则的类型、名称、参数元数据，供前端 RulePicker 渲染。
+
+#### Scenario: 查询规则列表
+- **WHEN** 客户端调用 `GET /api/rules`
+- **THEN** 返回所有已注册规则的元数据
 
 ## 架构
 

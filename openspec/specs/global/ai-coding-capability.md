@@ -36,9 +36,9 @@
 |-------|------|------|------|----------|
 | **CTO** | primary | `.opencode/agent/cto.md` | 工作流编排（OpenSpec + Superpowers）、项目进度统计 | 每次会话启动、新需求/Bug 到来 |
 | **Arch Guardian** | subagent | `.opencode/agent/arch-guardian.md` | 跨技术栈依赖边界 + 文档-代码结构同步（4 层扫描），延缓架构熵增 | 代码变更时（apply 阶段自动触发） |
-| **Security Scanner** | subagent | `.opencode/agent/security-scanner.md` | 硬编码凭证、敏感日志、未认证路由、SQL 注入等安全漏洞检测 | `/opsx-apply` 每任务完成后自动运行 |
-| **Code Reviewer** | subagent | `.opencode/agent/code-reviewer.md` | 聚合安全+架构报告，执行 TSDoc/类型安全/错误处理/性能/风格 7 维审查 | `/opsx-apply` 全部任务完成后自动运行 |
-| **Test Quality** | subagent | `.opencode/agent/test-quality.md` | 测试边界覆盖/flaky风险/mock质量/断言强度/RxJS规范 5 维评估 + A~F 评分 | `/opsx-apply` 全部任务完成后运行，或定期全量扫描 |
+| **Security Scanner** | subagent | `.opencode/agent/security-scanner.md` | 硬编码凭证、敏感日志、未认证路由、SQL 注入等安全漏洞检测 | `/openspec-apply-change` 每任务完成后自动运行 |
+| **Code Reviewer** | subagent | `.opencode/agent/code-reviewer.md` | 聚合安全+架构报告，执行 TSDoc/类型安全/错误处理/性能/风格 7 维审查 | `/openspec-apply-change` 全部任务完成后自动运行 |
+| **Test Quality** | subagent | `.opencode/agent/test-quality.md` | 测试边界覆盖/flaky风险/mock质量/断言强度/RxJS规范 5 维评估 + A~F 评分 | `/openspec-apply-change` 全部任务完成后运行，或定期全量扫描 |
 | **Knowledge Curator** | subagent | `.opencode/agent/knowledge-curator.md` | 变更后文档同步 + knowledge/ 层维护 + 经验捕获 + 轻型治理扫描，输出结构化维护报告 | code-reviewer 通过后、archive 前由 CTO 自动调用 |
 
 ### 2.2 Skill（可加载技能）
@@ -85,10 +85,10 @@
 
 | 命令 | 映射 Skill | 作用 |
 |------|-----------|------|
-| `/opsx-propose` | openspec-propose | 创建变更提案（proposal + design + tasks） |
-| `/opsx-apply` | openspec-apply-change | 在隔离 worktree 中逐任务实施变更 |
-| `/opsx-archive` | openspec-archive-change | 归档变更：同步 spec → 移动到 archive/ |
-| `/opsx-explore` | openspec-explore | 进入探索模式（自由思考，不写代码） |
+| `/openspec-propose` | openspec-propose | 创建变更提案（proposal + design + tasks） |
+| `/openspec-apply-change` | openspec-apply-change | 在隔离 worktree 中逐任务实施变更 |
+| `/openspec-archive-change` | openspec-archive-change | 归档变更：同步 spec → 移动到 archive/ |
+| `/openspec-explore` | openspec-explore | 进入探索模式（自由思考，不写代码） |
 | `/knowledge-govern` 🆕 | knowledge-curator（全量模式） | 手动触发全量知识体系治理扫描，输出 governance 报告（规划中） |
 | `/knowledge-govern --light <change-name>` 🆕 | knowledge-curator（轻型模式） | CTO 在变更后自动调用，输出轻型报告嵌入完工报告（规划中） |
 | `/knowledge-govern --check <skill-name>` 🆕 | knowledge-curator | 手动检查单个 Skill 的健康状况（规划中） |
@@ -132,9 +132,9 @@
     │   ├─ 功能流程
     │   │  ├─ brainstorming
     │   │  ├─ codegraph_impact
-    │   │  ├─ /opsx-propose ── openspec-propose
+    │   │  ├─ /openspec-propose ── openspec-propose
     │   │  │                   └─ writing-plans (tasks 格式)
-    │   │  ├─ /opsx-apply ──── openspec-apply-change
+    │   │  ├─ /openspec-apply-change ──── openspec-apply-change
     │   │  │   ├─ using-git-worktrees
     │   │  │   ├─ test-driven-development
     │   │  │   ├─ verification-before-completion
@@ -144,7 +144,7 @@
       │   │  │   ├─ knowledge-curator ←← 全部完成后文档同步+知识层+轻型治理
      │   │  │   └─ test-quality ←← 全部完成后测试质量评估 (P0 ✅)
     │   │  ├─ requesting-code-review
-    │   │  └─ /opsx-archive ── openspec-archive-change
+    │   │  └─ /openspec-archive-change ── openspec-archive-change
     │   └─ capability-bootstrap ←← 创建 agent/skill/command 时加载
     │
     └─ cto-progress ── inventory.json
@@ -153,9 +153,9 @@
 **关键数据流**：
 - CTO 是唯一入口，通过 `cto-orchestrate` 做阶段〇判定后分发
 - 创建 agent/skill/command 时，CTO 加载 `capability-bootstrap` 引导完成能力文档查阅 → 类型判定 → 文件生成 → OpenSpec 提交
-- Arch Guardian 在 `/opsx-apply` 实施阶段自动运行（4 层扫描：依赖边界 + 文档-代码同步）
-- Security Scanner 在 `/opsx-apply` 每任务完成后的 `verification-before-completion` 步骤中运行
-- Code Reviewer 在 `/opsx-apply` 全部任务完成后聚合 security-scanner + arch-guardian 报告，加独立 7 维审查
+- Arch Guardian 在 `/openspec-apply-change` 实施阶段自动运行（4 层扫描：依赖边界 + 文档-代码同步）
+- Security Scanner 在 `/openspec-apply-change` 每任务完成后的 `verification-before-completion` 步骤中运行
+- Code Reviewer 在 `/openspec-apply-change` 全部任务完成后聚合 security-scanner + arch-guardian 报告，加独立 7 维审查
 - Test Quality 在 code-reviewer 之后运行，对变更关联的测试文件执行 5 维质量评估
 - Knowledge Curator 在 code-reviewer 通过后运行，执行 README 同步、architecture-overview 检查、knowledge/ 层维护、经验捕获、轻型治理扫描，输出结构化报告
 - 经验捕获在 Bug 修复完成或功能归档前统一执行（已整合到 Knowledge Curator 流程中）
@@ -175,7 +175,7 @@
 | **职责** | 检测代码变更中的安全隐患：API key/私钥硬编码、SQL/NoSQL 注入风险、Fastify 路由未认证参数、敏感日志输出（`console.log` 中的私密数据） |
 | **输入** | git diff 变更文件列表 |
 | **输出** | 按严重级别（CRITICAL / HIGH / MEDIUM）分类的安全报告 |
-| **触发时机** | `/opsx-apply` 每任务完成后自动运行；PR 前强制运行 |
+| **触发时机** | `/openspec-apply-change` 每任务完成后自动运行；PR 前强制运行 |
 | **设计草案** | 加载 `security-scanner` skill → 对变更文件执行 6 类扫描（凭证/日志/路由/环境变量/SQL/其他）→ 领域特化规则（交易路由升级 CRITICAL 等）。CRITICAL 项阻断 apply 继续。 |
 
 #### 3.1.2 `code-reviewer` agent（代码审查守门员） ✅ 已构建
@@ -187,7 +187,7 @@
 | **职责** | 自动化审查：TSDoc 完整性（所有导出符号）、架构边界合规（聚合 Arch Guardian 输出）、测试覆盖合理性、性能影响评估、代码风格一致性 |
 | **输入** | git diff 变更文件 + Arch Guardian 报告 + Security Scanner 报告 |
 | **输出** | 结构化审查报告（Critical / Important / Minor 分级），含维度概要表、逐文件维度网格、阻断规则判定 |
-| **触发时机** | `/opsx-apply` 全部任务完成后自动触发（替代手动 `requesting-code-review`） |
+| **触发时机** | `/openspec-apply-change` 全部任务完成后自动触发（替代手动 `requesting-code-review`） |
 | **设计草案** | 聚合 security-scanner + arch-guardian 报告 → 7 维逐项审查（安全/架构/TSDoc/类型安全/错误处理/性能/风格）→ 项目专属约定检查（时间戳/交易对/K线周期等）→ 输出分级报告。Critical 项阻断合并。 |
 
 #### 3.1.3 `test-quality` agent（测试质量守护者） ✅ 已构建
@@ -199,7 +199,7 @@
 | **职责** | 评估测试质量而非仅"有没有测试"：边界条件覆盖率、flaky test 检测、mock 合理性、断言强度、RxJS subscription 清理验证 |
 | **输入** | 变更文件 + 对应测试文件 |
 | **输出** | 每文件 A~F 评分 + 维度明细 + 阻断规则判定 |
-| **触发时机** | `/opsx-apply` 全部任务完成后自动触发；定期全量扫描 |
+| **触发时机** | `/openspec-apply-change` 全部任务完成后自动触发；定期全量扫描 |
 | **设计草案** | 5 维逐项评估（边界/Flaky/Mock/断言/RxJS）→ 评分（A~F）→ F 级阻断、D 级 ≥3 阻断。等价边界不重复标记，常见误报有对策。 |
 
 ### 3.2 运维层缺口（P2 — 运维自动化）
@@ -352,29 +352,29 @@
 ### 5.1 当前流程中的 agent 触发点
 
 ```
-/opsx-propose
+/openspec-propose
      │
      ▼
-/opsx-apply ──────┬── 每任务完成 → [arch-guardian]（已有）
+/openspec-apply-change ──────┬── 每任务完成 → [arch-guardian]（已有）
                   ├── 每任务完成 → [security-scanner]（✅ P0 已构建）
                   ├── 全部完成   → [code-reviewer]（✅ P0 已构建）
                   ├── 全部完成   → [knowledge-curator]（🆕 文档同步 + 知识层维护 + 轻型治理）
                   └── 全部完成   → [test-quality]（✅ P0 已构建）
      │
      ▼
-/opsx-archive ────┬── 归档后     → [release-manager]（计划新增 P2 — 手动触发）
+/openspec-archive-change ────┬── 归档后     → [release-manager]（计划新增 P2 — 手动触发）
 ```
 
 ### 5.2 推荐集成方式
 
 | 集成点 | Agent | 方式 |
 |--------|-------|------|
-| `/opsx-apply` 每个任务后 | arch-guardian | 现有集成，保持不变 |
-| `/opsx-apply` 每个任务后 | security-scanner | 在 verification-before-completion 步骤中插入安全扫描 ✅ |
-| `/opsx-apply` 全部完成后 | code-reviewer | 在合并到 main 前自动运行 ✅ |
-| `/opsx-apply` 全部完成后 | knowledge-curator | 在 code-reviewer 通过后自动运行，同步文档 + 维护知识层 + 轻型治理扫描 ✅ |
-| `/opsx-apply` 全部完成后 | test-quality | 在 code-reviewer 之后运行 ✅ |
-| `/opsx-archive` 完成后 | release-manager | 新增：通过 `/opsx-release` 手动触发（不自动运行） |
+| `/openspec-apply-change` 每个任务后 | arch-guardian | 现有集成，保持不变 |
+| `/openspec-apply-change` 每个任务后 | security-scanner | 在 verification-before-completion 步骤中插入安全扫描 ✅ |
+| `/openspec-apply-change` 全部完成后 | code-reviewer | 在合并到 main 前自动运行 ✅ |
+| `/openspec-apply-change` 全部完成后 | knowledge-curator | 在 code-reviewer 通过后自动运行，同步文档 + 维护知识层 + 轻型治理扫描 ✅ |
+| `/openspec-apply-change` 全部完成后 | test-quality | 在 code-reviewer 之后运行 ✅ |
+| `/openspec-archive-change` 完成后 | release-manager | 新增：通过 `/opsx-release` 手动触发（不自动运行） |
 
 ---
 
@@ -399,4 +399,4 @@
 
 ### 6.3 升格规则（经验 → Skill → Agent）
 
-> 详见 [`skill-governance.md` §5 知识升格链](./skill-governance.md)。升格必须走完整 OpenSpec 流程（`/opsx-propose → apply → archive`），升格后原资产保留。
+> 详见 [`skill-governance.md` §5 知识升格链](./skill-governance.md)。升格必须走完整 OpenSpec 流程（`/openspec-propose → apply → archive`），升格后原资产保留。

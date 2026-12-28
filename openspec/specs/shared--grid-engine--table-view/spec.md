@@ -2,7 +2,11 @@
 
 > TableView React 组件规范：将 GridEngine 与 TanStack Table v8 集成。
 
-## ADDED Requirements
+## Purpose
+
+Grid Engine TableView 的状态渲染、列控制、排序与无障碍集成。
+
+## Requirements
 
 ### Requirement: TableView renders loading state
 
@@ -103,8 +107,6 @@ The TableView SHALL configure TanStack Table with `manualSorting: true` to deleg
 
 - **WHEN** user clicks a column header in TableView
 - **THEN** TanStack does not re-sort rows internally (sorting is handled by GridEngine)
-
-## MODIFIED Requirements
 
 ### Requirement: Cell click enters edit mode (replaces noopEditor)
 

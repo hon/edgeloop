@@ -366,12 +366,12 @@ AI 在排查前已获得该领域的完整上下文（specs、设计决策、已
 
 | 步骤 | 内容 | 状态 |
 |------|------|------|
-| `/opsx-propose integrate-knowledge-layer` | 创建变更提案 | ✅ |
+| `/openspec-propose integrate-knowledge-layer` | 创建变更提案 | ✅ |
 | 改动点 1 | Bug 流程新增阶段〇.五「知识层加载」 | ✅ |
 | 改动点 2 | 功能流程阶段二新增 INDEX.md 查询 | ✅ |
 | 改动点 3 | AGENTS.md 会话启动新增第 5 步 | ✅ |
 | 附带修复 | ADR-000-template.md 状态枚举标准化 | ✅ |
-| `/opsx-apply` + `/opsx-archive` | 实施、归档 | ✅ |
+| `/openspec-apply-change` + `/openspec-archive-change` | 实施、归档 | ✅ |
 
 ### 11.2 随工作流自然积累（v1.1） ✅ 已完成
 

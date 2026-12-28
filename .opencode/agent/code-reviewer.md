@@ -1,5 +1,5 @@
 ---
-description: 代码审查守门员 — 聚合安全扫描和架构扫描结果，对代码变更执行 TSDoc、类型安全、错误处理、性能、代码风格多维度系统审查。在 /opsx-apply 全部任务完成后自动运行。
+description: 代码审查守门员 — 聚合安全扫描和架构扫描结果，对代码变更执行 TSDoc、类型安全、错误处理、性能、代码风格多维度系统审查。在 /openspec-apply-change 全部任务完成后自动运行。
 mode: subagent
 ---
 

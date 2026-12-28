@@ -16,9 +16,9 @@ updated: 2026-06-22
 ## 何时加载
 
 由 CTO agent 在以下时机通过 `Task` 工具调用：
-- `/opsx-apply` 全部任务完成后
+- `/openspec-apply-change` 全部任务完成后
 - code-reviewer subagent 返回无阻断问题后
-- `/opsx-archive` 之前
+- `/openspec-archive-change` 之前
 - **手动触发**：CTO 说「检查文档治理」「扫描 orphan spec」「文档健康检查」时，执行步骤 9
 
 ## 输入
@@ -240,7 +240,7 @@ error-handling-guide/SKILL.md:
 2. 对每个 Skill：
    - `status != active` → 跳过
    - **Subagent Skill 豁免**：\`arch-guardian\`、\`code-reviewer\`、\`security-scanner\`、\`test-quality\`、\`knowledge-curator\`、\`skill-reviewer\`（由 knowledge-curator agent 加载，引用计数不反映实际使用） → 跳过（由 agent 自动加载，引用计数不反映实际使用）
-   - **命令映射 Skill 豁免**：`openspec-propose`、`openspec-apply-change`、`openspec-archive-change`、`openspec-explore` → 跳过（通过 `/opsx-*` 命令间接触发）
+   - **命令映射 Skill 豁免**：`openspec-propose`、`openspec-apply-change`、`openspec-archive-change`、`openspec-explore` → 跳过（通过 `/openspec-*` 命令间接触发）
    - **Advisory Skill**：`error-handling-guide`、`cto-orchestrate`、`cto-progress`、`capability-bootstrap` → 正常判定
    - 计算天数：`today - updated`
    - 若 > 90 天 → `WARN: stale-skill <name> — last updated <N> days ago`
@@ -387,7 +387,7 @@ error-handling-guide/SKILL.md:
 
 ### 步骤 9：手动文档治理检查（Spec Orphan 检测）🆕
 
-> **触发方式**：仅 **CTO 手动调用**。不加入轻型模式（每次 /opsx-apply 后），不加入步骤 8 的自动报告。
+> **触发方式**：仅 **CTO 手动调用**。不加入轻型模式（每次 /openspec-apply-change 后），不加入步骤 8 的自动报告。
 >
 > CTO 在需要时通过 Task 工具调用 knowledge-curator，明确指定「执行文档治理检查」。
 
@@ -451,7 +451,7 @@ Spec 总数: 38
 ⚠️  CRITICAL 项合计: 2
 ```
 
-**与轻型模式的关系**：本文档治理检测**明确不加入**轻型模式（`doc-governance.md` §6.4）。理由是 spec 生命周期变化慢（数月级别），每次 /opsx-apply 都扫描成本高且大部分时候无产出。CTO 按需手动触发即可。
+**与轻型模式的关系**：本文档治理检测**明确不加入**轻型模式（`doc-governance.md` §6.4）。理由是 spec 生命周期变化慢（数月级别），每次 /openspec-apply-change 都扫描成本高且大部分时候无产出。CTO 按需手动触发即可。
 
 ---
 

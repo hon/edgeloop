@@ -1,4 +1,10 @@
-## ADDED Requirements
+
+
+## Purpose
+
+已归档成交与订单的读取 API 契约。
+
+## Requirements
 
 ### Requirement: 归档成交读取 API
 `live-trading` 服务 SHALL 提供 `GET /api/archive/fills`，从本地 PG 的 `trade_fills` 表读取成交明细，JOIN `instruments` 还原 OKX `instId`，返回与现有 `FillsReply`（`{ fills: [...] }`）兼容的结构。

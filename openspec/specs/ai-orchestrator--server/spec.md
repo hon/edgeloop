@@ -1,6 +1,6 @@
 # AI 编排层服务器规范
 
-## 概述
+## Purpose
 
 编排层是 monorepo 的统一入口网关，对外暴露 HTTP API，对内协调 Scanner（策略扫描）和 Trading Engine（交易执行）的下游调用。
 
@@ -43,9 +43,9 @@
 | POST | `/api/v1/order` | API Key | 执行交易（Phase 2.3 前返回 mock） |
 | GET | `/api/v1/positions` | API Key | 查询持仓（Phase 2.3 前返回空数组） |
 
-## 需求
+## Requirements
 
-### 需求: Fastify 服务骨架
+### Requirement: Fastify 服务骨架
 
 编排层 SHALL 基于 Fastify 构建，初始化时调用 `shared/telemetry` 的 `initialize()` 和 `setupTelemetry(app)`。启动时注册健康检查端点。
 
@@ -57,7 +57,7 @@
 - **WHEN** GET `/health`
 - **THEN** 返回 `{ status: 'ok', timestamp: <Unix ms> }`
 
-### 需求: Scanner API 代理
+### Requirement: Scanner API 代理
 
 编排层 SHALL 通过 HTTP Client 对接现有 Scanner 服务，提供统一的扫描入口。
 
@@ -85,7 +85,7 @@
 - **WHEN** Scanner 返回错误事件
 - **THEN** 编排层转发 `event: error` 到客户端并关闭流
 
-### 需求: Trading Engine Stub
+### Requirement: Trading Engine Stub
 
 编排层 SHALL 提供 `executeOrder` 和 `getPositions` 的 mock 实现，接口签名与 proto 定义一致。
 
@@ -97,7 +97,7 @@
 - **WHEN** GET `/api/v1/positions`
 - **THEN** 返回空数组 `[]`
 
-### 需求: 参数校验
+### Requirement: 参数校验
 
 编排层 SHALL 在路由处理函数中对请求参数进行校验，缺失必填字段时返回 400。
 
@@ -109,7 +109,7 @@
 - **WHEN** POST `/api/v1/order` 缺少 `symbol`/`side`/`type`/`quantity`
 - **THEN** HTTP 400，响应中包含错误描述
 
-### 需求: 错误码映射
+### Requirement: 错误码映射
 
 下游服务返回错误时，编排层 SHALL 将其映射为统一格式 `{ code: number, message: string }`。
 
@@ -117,7 +117,7 @@
 - **WHEN** Scanner 或 Engine 返回 503
 - **THEN** 编排层返回 `{ code: 40003, message: '下游服务不可用' }`
 
-### 需求: 路由认证
+### Requirement: 路由认证
 
 交易相关路由 SHALL 受 API Key 认证保护。未认证请求返回 401。
 

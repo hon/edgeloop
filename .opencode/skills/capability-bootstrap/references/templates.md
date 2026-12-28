@@ -114,4 +114,4 @@ description: {一句话英文描述}
 
 **注意事项**：
 - Command 文件名即用户输入的命令名（如 `opsx-release` → `/opsx-release`）
-- 内容参考 `commands/opsx-propose.md` 的结构
+- 内容参考 `commands/openspec-propose.md` 的结构

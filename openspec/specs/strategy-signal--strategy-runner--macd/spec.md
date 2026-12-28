@@ -1,6 +1,6 @@
 # MACD 规则规范
 
-## 概述
+## Purpose
 
 MACD 规则用于检测快线（DIF）与慢线（DEA）的交叉信号以及柱线（histogram）方向变化。基于 wickra 库的 MACD 计算实现，支持自定义周期参数。
 
@@ -10,7 +10,7 @@ MACD 规则用于检测快线（DIF）与慢线（DEA）的交叉信号以及柱
 - 输入数据需包含完整的 `close` 价格序列
 - 最低数据长度需大于慢线周期（默认 26）
 
-## 需求
+## Requirements
 
 ### Requirement: MACD 金叉死叉检测
 该系统 SHALL 利用 MACD 指标检测 DIF 与 DEA 线的交叉信号。

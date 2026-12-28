@@ -9,7 +9,11 @@ reason: "DuckDB 已移除，LocalDataStore 已被 PgDataStore 取代，代码入
 
 > ⚠️ **已废弃** — DuckDB 已移除，LocalDataStore 已被 `PgDataStore` 取代，详见 [market-interface--data](../market-interface--data/spec.md)。
 
-## ADDED Requirements
+## Purpose
+
+DuckDB LocalDataStore 的查询、批量查询与生命周期规范（已废弃，由 PgDataStore 取代）。
+
+## Requirements
 
 ### Requirement: 消费者通过 LocalDataStore 读取 DuckDB 数据
 

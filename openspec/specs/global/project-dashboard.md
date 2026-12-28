@@ -63,22 +63,22 @@ dashboard/
 | Agent | Mode | 职责 | 触发时机 |
 |-------|------|------|---------|
 | CTO | primary | 架构治理、工作流编排、进度统计 | 用户主动对话 |
-| arch-guardian | subagent | Monorepo 依赖边界合规检查 | /opsx-apply 期间 |
-| security-scanner | subagent | 硬编码凭证、敏感日志、未认证路由检测 | /opsx-apply 每个任务完成后 |
-| code-reviewer | subagent | 聚合安全+架构结果，多维度代码审查 | /opsx-apply 全部任务完成后 |
+| arch-guardian | subagent | Monorepo 依赖边界合规检查 | /openspec-apply-change 期间 |
+| security-scanner | subagent | 硬编码凭证、敏感日志、未认证路由检测 | /openspec-apply-change 每个任务完成后 |
+| code-reviewer | subagent | 聚合安全+架构结果，多维度代码审查 | /openspec-apply-change 全部任务完成后 |
 | test-quality | subagent | 测试 5 维质量评估 | code-reviewer 之后 |
 
 #### 工作流
 
 ```
 用户需求 → CTO (brainstorming → openspec-propose)
-         → /opsx-apply 创建 worktree
+         → /openspec-apply-change 创建 worktree
          → arch-guardian 检查边界
          → security-scanner 检查安全
          → [任务循环...]
          → code-reviewer 聚合审查
          → test-quality 评估质量
-         → /opsx-archive 归档
+         → /openspec-archive-change 归档
 ```
 
 #### Skill 索引

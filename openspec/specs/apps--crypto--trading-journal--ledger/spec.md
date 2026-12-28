@@ -1,4 +1,10 @@
-## MODIFIED Requirements
+
+
+## Purpose
+
+交易台账的数据源与成交明细字段规范。
+
+## Requirements
 
 ### Requirement: 交易台账数据源
 交易台账页 SHALL 从本地 PG 归档（`GET /api/archive/fills`）读取当月成交明细，而非实时调用 `EngineClient` 的 OKX API。

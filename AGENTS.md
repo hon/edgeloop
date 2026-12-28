@@ -24,8 +24,8 @@
 
 所有对项目代码的变更（新增、修改、删除功能/模块/文件）必须通过 OpenSpec 工作流：
 
-1. **创建变更记录** — 使用 `/opsx-propose` 创建 change，包含 proposal、design、specs
-2. **实施** — 使用 `/opsx-apply` 在隔离环境实现
+1. **创建变更记录** — 使用 `/openspec-propose` 创建 change，包含 proposal、design、specs
+2. **实施** — 使用 `/openspec-apply-change` 在隔离环境实现
 3. **审查归档** — 通过代码审查后归档变更
 
 > **例外**：以下改动不在此限，直接修改 + 测试 + 提交即可：
@@ -53,8 +53,8 @@
 本规则**仅**约束上述「等待人类决策」场景。**以下场景不算"用户沉默"，自动化续跑指令（`TODO CONTINUATION` / system 注入的续跑 prompt）是合法的继续信号，必须照常推进，不得据此暂停、不得输出 `No response requested.` 之类的中断语**：
 
 - 审查链执行（arch-guardian → security-scanner → code-reviewer → knowledge-curator）
-- `/opsx-apply` 任务实施、批量测试、构建
-- `/opsx-archive` 归档变更
+- `/openspec-apply-change` 任务实施、批量测试、构建
+- `/openspec-archive-change` 归档变更
 - 任何已明确目标、正在执行多步任务的中间步骤（todolist 中有 `in_progress` / `pending` 项）
 
 **判定口诀**：等的是「人的拍板」才暂停；等的是「机器把活干完」就继续。续跑指令在 HARD-GATE 场景保护人类决策，在执行场景只是催促进度——两者不可混淆。

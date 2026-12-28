@@ -210,7 +210,7 @@ Anthropic 方案通过 PreToolUse hook 统计 **Skill 被模型实际加载的�
 | Skill 类型 | 实际使用频率 | 变更引用计数 | 风险 |
 |-----------|------------|------------|------|
 | Subagent Skill（`code-reviewer`、`arch-guardian`、`security-scanner`、`test-quality`） | 每次变更自动加载 | **0** | 引用计数完全不反映实际使用 |
-| 命令映射 Skill（`openspec-propose`、`openspec-apply-change`） | 通过 `/opsx-*` 间接触发 | **0** | 同样 0 引用，但天天在用 |
+| 命令映射 Skill（`openspec-propose`、`openspec-apply-change`） | 通过 `/openspec-*` 间接触发 | **0** | 同样 0 引用，但天天在用 |
 | Advisory Skill（`error-handling-guide`、`cto-orchestrate`） | 手动按需加载 | 可被 lesson `related_skills` 引用 | 引用计数有一定参考价值 |
 
 ### 4.2 各阶段判定标准
@@ -235,7 +235,7 @@ Anthropic 方案通过 PreToolUse hook 统计 **Skill 被模型实际加载的�
 
 **Stale/自动废弃的 Subagent 豁免规则**（激活后生效）：
 - Subagent Skill（agent 自动加载）— 判定依据为 agent 文件中是否仍注册该 subagent
-- 命令映射 Skill（`/opsx-*` 触发）— 判定依据为 commands 配置中是否仍映射
+- 命令映射 Skill（`/openspec-*` 触发）— 判定依据为 commands 配置中是否仍映射
 - Advisory Skill — 正常流程，但 deprecated 判定需 CTO 确认
 
 ### 4.4 治理动作
@@ -271,8 +271,8 @@ Anthropic 方案通过 PreToolUse hook 统计 **Skill 被模型实际加载的�
 | 升格 | 触发条件 | 判定依据 | 执行者 |
 |------|---------|---------|--------|
 | **lesson → pattern** | 同一 `topic` 的 lesson ≥ 2 条 **+ 至少 1 个下游消费者**（Skill 引用 或 代码模块应用） | lesson frontmatter `topic` 字段聚合 + `consumers` 字段验证 | knowledge-curator 自动标记，CTO 确认 |
-| **pattern → skill** | pattern 被 ≥ 3 个模块引用 + 有明确的"遇到 X 场景就加载"价值 | lesson `related_skills` 反向引用 + 变更引用频次 | knowledge-curator 建议，CTO 决策，走 `/opsx-propose` |
-| **skill → agent** | Skill 触发频率高 + 需要自动执行（非手动加载） | 触发统计 + 自动触发需求 | CTO 判断，走 `/opsx-propose` |
+| **pattern → skill** | pattern 被 ≥ 3 个模块引用 + 有明确的"遇到 X 场景就加载"价值 | lesson `related_skills` 反向引用 + 变更引用频次 | knowledge-curator 建议，CTO 决策，走 `/openspec-propose` |
+| **skill → agent** | Skill 触发频率高 + 需要自动执行（非手动加载） | 触发统计 + 自动触发需求 | CTO 判断，走 `/openspec-propose` |
 
 ### 5.3 lesson frontmatter 规范
 
@@ -470,7 +470,7 @@ knowledge-curator 全量模式下的判定：
 
 | | 轻型模式 | 全量模式 |
 |---|---|---|
-| **触发时机** | `/opsx-apply` 完成后、code-reviewer 通过后 | 每 10 个归档变更 或 手动 `/knowledge-govern` |
+| **触发时机** | `/openspec-apply-change` 完成后、code-reviewer 通过后 | 每 10 个归档变更 或 手动 `/knowledge-govern` |
 | **执行范围** | ① Documentation + ② Experience Capture + ④ Evolution 触发式 | ③ Governance 全量 + ④ Evolution 全量 |
 | **输出** | 嵌入 CTO 完工报告 | 独立 governance 报告 |
 
@@ -647,7 +647,7 @@ knowledge-curator 全量模式下的判定：
 
 **CRITICAL 审查列表机制**：
 
-当执行 `/opsx-propose` 创建新 Skill 时，knowledge-curator 自动将当前所有 CRITICAL 项注入提案上下文：
+当执行 `/openspec-propose` 创建新 Skill 时，knowledge-curator 自动将当前所有 CRITICAL 项注入提案上下文：
 
 ```
 提案: 新增 rxjs-best-practices skill
@@ -726,17 +726,17 @@ code-reviewer    arch-guardian
 ### 10.5 与 OpenSpec 工作流集成
 
 ```
-/opsx-propose
+/openspec-propose
      │
      ▼
-/opsx-apply ──┬── 每任务后 → security-scanner
+/openspec-apply-change ──┬── 每任务后 → security-scanner
               ├── 每任务后 → arch-guardian
               ├── 全部完成 → code-reviewer
               ├── 全部完成 → knowledge-curator (轻型)   ← 🆕
               └── 全部完成 → test-quality
      │
      ▼
-/opsx-archive ──┬── 归档后 → 计数器 +1
+/openspec-archive-change ──┬── 归档后 → 计数器 +1
                 └── 每 10 个归档 → knowledge-curator (全量)  ← 🆕
 ```
 

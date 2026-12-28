@@ -1,4 +1,10 @@
-## ADDED Requirements
+
+
+## Purpose
+
+sync-engine 数据库迁移检测、自动增量迁移与数据源过滤。
+
+## Requirements
 
 ### Requirement: 数据库迁移检测
 

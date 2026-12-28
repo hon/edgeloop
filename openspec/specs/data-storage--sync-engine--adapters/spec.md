@@ -1,6 +1,10 @@
 # SyncSource 适配器规范
 
-## ADDED Requirements
+## Purpose
+
+sync-engine 的 SyncSource 适配器（OKX/TickFlow）实现与代理 fetch 模块。
+
+## Requirements
 
 ### Requirement: OkxAdapter 直连 OKX HTTP API
 

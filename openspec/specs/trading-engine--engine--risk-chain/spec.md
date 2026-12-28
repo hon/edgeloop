@@ -2,7 +2,11 @@
 
 > trading-engine/core 的风控预检链，定义 RiskRule trait、RiskChain 编排器、6 条内置规则及 OrderManager 集成。
 
-## ADDED Requirements
+## Purpose
+
+风控预检链 RiskRule、RiskContext、RiskChain、内置规则及 OrderManager 集成。
+
+## Requirements
 
 ### Requirement: RiskRule trait
 
@@ -33,6 +37,10 @@
 - `request_amount: Decimal` — 请求金额（quantity × price，市价单用 quantity）
 - `limits: HashMap<String, Decimal>` — 风控限值配置（max_order_amount / max_position / min_trade_qty 等）
 - `last_order_time: Option<i64>` — 上次下单 Unix 毫秒时间戳
+
+#### Scenario: 为订单构造风控上下文
+- **WHEN** `RiskChain.pre_check` 为订单构造 `RiskContext`
+- **THEN** 上下文包含 `market_type`、`symbol`、`order_side`、`request_amount`、`limits` 和 `last_order_time`
 
 ### Requirement: RiskChain
 

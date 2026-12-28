@@ -1,10 +1,10 @@
 # edgeloop
 
-**版本**: v0.4.2 · pnpm workspaces monorepo
+**版本**: v0.4.2 · 私有 monorepo · pnpm workspaces
 
 Edgeloop 是一个多市场、多语言的量化交易系统。从多源行情接入、历史数据同步、策略信号扫描，到订单执行与风控管理，再到 AI 编排层——一条从数据到交易指令的完整管线。
 
-> **项目名称来源**：取自 "edge"（市场边缘）+ "loop"（闭环），寓意把市场边缘的信号闭环回交易执行。
+> **项目名称来源**：取自 "edge"（优势）+ "loop"（不断优化），寓意“让优势生生不息”。
 
 ---
 
@@ -109,6 +109,7 @@ pnpm admin:dev        # Admin 前端 (Vite + React)
 | trading | 4002 | 聚合服务（strategies/journal/premarket） |
 | live-trading | 4003 | 实盘交易执行 |
 | PostgreSQL | 5433 | TimescaleDB (docker) |
+| Grafana | 3000 | 可观测性仪表盘 |
 
 ---
 
@@ -228,10 +229,6 @@ pnpm db:migrate  # 执行迁移（src/data-storage/sync-engine/migrations/*.sql�
 | pytdx | A 股 | Python 子进程（`execa` + NDJSON） |
 | mootdx | A 股 | Python 子进程（pytdx 继任者） |
 
-### 可观测性
-
-项目已集成 OpenTelemetry 埋点（`shared/telemetry` + `trading-engine/core`），并通过 `prom-client` / `prometheus crate` 暴露 `/metrics` 端点。**注意：目前 `docker-compose.yml` 仅运行 PostgreSQL，未包含 Prometheus/Grafana 服务端** — 架构设计中规划了 Prometheus + Grafana 聚合，但尚未在本地开发环境搭建。
-
 ### PM2 进程管理
 
 ```bash
@@ -303,4 +300,4 @@ pnpm lint                    # Biome 代码格式检查
 
 ## 许可证
 
-[MIT](./LICENSE) © 2026 edgeloop contributors
+私有项目，未公开许可。

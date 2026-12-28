@@ -1,6 +1,6 @@
 import Fastify from 'fastify'
 import fastifyStatic from '@fastify/static'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import dotenv from 'dotenv'
@@ -100,28 +100,13 @@ function createDbWriter(): DbWriter {
 }
 
 /**
- * 初始化数据库连接（PostgreSQL + TimescaleDB）并执行用户管理迁移。
+ * 初始化数据库连接（PostgreSQL + TimescaleDB）并执行全部迁移。
+ * users 表迁移已统一到 sync-engine 的 000-users.sql，由 Writer.initialize() 按序执行。
  */
 async function initDB(): Promise<void> {
   const instance = createDbWriter()
   setDb(instance)
   await instance.initialize()
-
-  // 执行用户管理迁移（002-users.sql）
-  if (isDbWriter()) {
-    const sql = getDbSql()
-    if (sql) {
-      const migrationsDir = resolve(currentDir, '..', 'migrations')
-      const usersMigration = join(migrationsDir, '002-users.sql')
-      if (existsSync(usersMigration)) {
-        const sqlContent = readFileSync(usersMigration, 'utf-8')
-        await sql.unsafe(sqlContent)
-        console.log('[orchestrator] 用户管理迁移已执行')
-      } else {
-        console.warn('[orchestrator] 002-users.sql 未找到，跳过用户管理迁移')
-      }
-    }
-  }
 }
 
 async function main(): Promise<void> {

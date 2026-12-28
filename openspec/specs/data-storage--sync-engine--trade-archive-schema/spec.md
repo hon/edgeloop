@@ -17,7 +17,7 @@
 
 #### Scenario: 三张表成功建表且 FK 引用 instruments
 
-- **WHEN** 依序执行 `001-init.sql` → `002-instruments.sql` → `003-add-trade-archive.sql`
+- **WHEN** 依序执行 `000-users.sql` → `001-init.sql` → `002-instruments.sql` → `003-add-trade-archive.sql`
 - **THEN** PG 中存在 `trade_fills` / `trade_orders` / `trade_position_snapshots` 三张空表，且 `trade_fills.instrument_id` / `trade_orders.instrument_id` / `trade_position_snapshots.instrument_id` 的外键指向 `instruments(id)`
 
 #### Scenario: 重复执行幂等

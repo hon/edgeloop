@@ -211,7 +211,7 @@ pnpm db:reset
 pnpm db:migrate
 ```
 
-迁移 SQL 位于 `migrations/` 目录，按文件名升序（`001-` → `002-` → `003-` → …）依次自动执行，`db:reset` 后全部表（含 `instruments` 真相源表）自动重建。完整迁移计划见关联文档。
+迁移 SQL 位于 `migrations/` 目录，按文件名升序（`000-users` → `001-` → `002-` → `003-` → …）依次自动执行，`db:reset` 后全部表（含 `users`、`instruments` 真相源表）自动重建。完整迁移计划见关联文档。
 
 ## 操作注意事项
 

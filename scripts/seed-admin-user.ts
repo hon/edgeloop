@@ -38,13 +38,14 @@ async function main(): Promise<void> {
     const path = await import('node:path')
     const migrationPath = path.resolve(
       process.cwd(),
-      'src/ai-orchestrator/server/migrations/002-users.sql'
+      'src/data-storage/sync-engine/migrations/000-users.sql'
     )
-    if (fs.existsSync(migrationPath)) {
-      const ddl = fs.readFileSync(migrationPath, 'utf-8')
-      await sql.unsafe(ddl)
-      console.log('✓ users 表迁移已执行')
+    if (!fs.existsSync(migrationPath)) {
+      throw new Error(`users 迁移文件不存在: ${migrationPath}`)
     }
+    const ddl = fs.readFileSync(migrationPath, 'utf-8')
+    await sql.unsafe(ddl)
+    console.log('✓ users 表迁移已执行')
 
     const passwordHash = await bcrypt.hash(PASSWORD, 12)
 

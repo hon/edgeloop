@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-07-19（新增 lesson-045：持仓匹配 LIFO/FIFO；lesson-046：GridEngine 自定义列类型跨页单例冲突；lesson-047：前端标的名应优先用 getSymbolName(symbol) 而非 instruments 表 JOIN 字段；lesson-048：前端渲染交易所时间戳必须走 UTC 基准工具）
+> 最后更新: 2026-12-28（新增 lesson-049：迁移 DDL 必须落在被扫描的唯一目录，跨目录 DDL 形成隐式顺序依赖）
 
 ## 经验索引
 
@@ -59,6 +59,7 @@
 | 046 | [GridEngine 列类型跨页单例冲突](./lesson-046-grid-engine-column-type-singleton-conflict.md) | grid-engine-column-type | 同名列类型 = 同 renderer 且跨页共享，复用会被加载顺序劫持，须注册独立类型名 | crypto-ui |
 | 047 | [前端标的名应优先用 getSymbolName(symbol)](./lesson-047-frontend-target-name-derivation.md) | frontend-target-name-derivation | 列表标的名若取自后端 LEFT JOIN instruments 的 instrument_name，instrument_id 无匹配时为 NULL 显示「—」；改用 getSymbolName(symbol) 与 ledger 页一致，零外部表依赖 | crypto-ui |
 | 048 | [前端渲染 OKX 时间戳须对齐 OKX 客户端时区 UTC+8，非真实 UTC](./lesson-048-frontend-exchange-time-utc.md) | frontend-exchange-time-utc | OKX cTime/fillTime 是 UTC 毫秒，但 OKX 客户端（中文默认）以 UTC+8 展示；按真实 UTC 渲染会差 8 小时。formatExchangeTime 的 'utc' 模式须按 OKX 展示时区 UTC+8 计算、后缀 'UTC+8'（2026-07-20 修正初版错误） | crypto-ui |
+| 049 | [所有迁移 DDL 必须落在被扫描的唯一目录](./lesson-049-migration-ddl-single-scanned-directory.md) | migration-mechanism-scans-directory | 迁移执行端扫描目录后，DDL 放置位置即契约：users DDL 留在 orchestrator 目录导致 001 的 strategies.user_id FK 在全新库报 `relation "users" does not exist`；应移到 sync-engine `000-users.sql` 并删重复拷贝 | data-pipeline |
 
 
 ## 添加规则

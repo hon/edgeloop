@@ -1,4 +1,4 @@
--- 002-users.sql: 编排层用户身份表
+-- 000-users.sql: 用户身份表（编排层与交易层共享）
 -- 幂等：所有 CREATE TABLE 使用 IF NOT EXISTS，索引使用 IF NOT EXISTS
 
 CREATE TABLE IF NOT EXISTS users (

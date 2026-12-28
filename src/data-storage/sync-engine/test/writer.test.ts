@@ -16,7 +16,7 @@ vi.mock('postgres', () => ({
 }))
 
 // 需要动态导入以触发 mock
-const { Writer } = await import('../src/sink/pg-writer')
+const { Writer } = await import('../src/sink/writer')
 
 describe('Writer', () => {
   beforeEach(() => {

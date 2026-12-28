@@ -233,6 +233,7 @@ trading-engine(gRPC) ──→ sync-engine archive ──→ PG trade_* 表 ─�
 - [lesson-037](./lessons/lesson-index.md#lesson-037vitest-mock-postgresjs-双形态调用-thenable-挂起)：vitest mock postgres.js 须区分 `sql(rows,...cols)` 函数式调用与模板标签两形态；结果对象绝不能挂 `.then`（会被 await 永久挂起）
 - [lesson-038](./lessons/lesson-index.md#lesson-038归档路由响应结构须与实时路由对齐降级状态须在使用处复位)：归档路由响应 shape 须与实时路由一致否则两套映射函数；降级到实时 API 后 syncing 状态必须显式复位避免指示器滞留
 - [lesson-036](./lessons/lesson-index.md#lesson-036迁移执行机制应扫描目录而非硬编码单文件)：迁移/批量执行机制不要硬编码单文件或文件清单，改为扫描目录 + NNN- 零填充前缀排序，新增文件自动纳入
+- [lesson-049](./lessons/lesson-index.md#lesson-049所有迁移-ddl-必须落在被扫描的唯一目录)：所有 DDL 必须落在被扫描的 `sync-engine/migrations/` 唯一目录并带 `NNN-` 前缀；跨目录 DDL 会形成隐式顺序依赖（`users` 表留在 orchestrator 目录 → 全新库 `strategies.user_id` 外键报 `relation "users" does not exist`）
 - [lesson-042](./lessons/lesson-index.md#lesson-042外部-api-时间字段必须防御性解析不能直接-new-date)：外部 API 时间字段（cTime/uTime/fillTime）必须经 Number() + isNaN 兜底后再 new Date()，postgres.js 序列化阶段 Invalid Date.toISOString() 抛 RangeError 导致整批 INSERT 崩溃
 - [BUG-008](./bugs/pattern-index.md#bug-008脏时间字段导致-postgresjs-批量插入崩溃)：脏时间字段导致 postgres.js 批量插入崩溃，防御性解析必须在 mapper 层而非 writer 层完成
 - PG 迁移四阶段计划见 [postgresql-timescaledb-migration.md](../openspec/specs/global/postgresql-timescaledb-migration.md)
@@ -243,7 +244,7 @@ trading-engine(gRPC) ──→ sync-engine archive ──→ PG trade_* 表 ─�
 |------|------|---------|
 | `src/data-storage/sync-engine/` | 同步引擎 | `SyncSource` 接口、各 adapter、`DbWriter` 接口 |
 | `src/data-storage/sync-engine/src/sink/` | 写入端 | `PgWriter`（postgres.js 批量写入） |
-| `src/data-storage/sync-engine/migrations/` | PG 迁移 DDL（按文件名升序执行） | `001-init.sql`（7 表 + Hypertable）、`002-instruments.sql`（标的真相源）、`003-add-trade-archive.sql`（trade_fills / trade_orders / trade_position_snapshots） |
+| `src/data-storage/sync-engine/migrations/` | PG 迁移 DDL（按文件名升序执行） | `000-users.sql`（users 表）、`001-init.sql`（7 表 + Hypertable）、`002-instruments.sql`（标的真相源）、`003-add-trade-archive.sql`（trade_fills / trade_orders / trade_position_snapshots） |
 | `src/market-interface/data/` | 读取端 | `PgDataStore`（PG 连接池查询） |
 | `src/ai-orchestrator/server/` | 编排层 | admin 路由通过 PgWriter 管理同步，health check PG 连通性 |
 | `src/services/scanner/server/` | Scanner | 通过 orchestrator HTTP API 获取标的列表（不再直接读取 PG）|
@@ -309,7 +310,7 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 | `src/shared/auth/src/middleware.ts` | 认证中间件 | `requireAuth()`（Bearer 解析）、`requireRole()`（RBAC 守卫），供 orchestrator/trading 复用 |
 | `src/ai-orchestrator/server/src/routes/auth.ts` | Auth 路由 | `POST /auth/login`、`/admin/users` CRUD |
 | `src/ai-orchestrator/server/src/routes/market.ts` | 市场数据路由 | `GET /api/v1/market/symbols` — 查询可用标的列表 |
-| `src/ai-orchestrator/server/migrations/002-users.sql` | users 表 DDL | UUID PK、username UNIQUE、password_hash、role CHECK |
+| `src/data-storage/sync-engine/migrations/000-users.sql` | users 表 DDL（先于 001-init.sql） | UUID PK、username UNIQUE、password_hash、role CHECK |
 | `src/apps/admin/web/` | Admin 前端 | `Login.tsx`、`Users.tsx`、`auth/token.ts` |
 | `src/ai-orchestrator/` | 编排层 | Phase 2.2 建设 `server/`；市场查询路由 `routes/market.ts` |
 

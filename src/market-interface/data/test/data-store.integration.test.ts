@@ -27,12 +27,17 @@ beforeAll(async () => {
   await adminSql.unsafe(`CREATE DATABASE ${TEST_DB}`)
   await adminSql.end()
 
-  // 连接测试库并执行迁移
+  // 连接测试库并按序执行全部迁移（与新库迁移机制保持一致）
   const testSql = postgres(TEST_DB_URL)
-  const migrationPath = path.resolve(__dirname, '..', '..', '..', 'data-storage', 'sync-engine', 'migrations', '001-init.sql')
-  const migrationSQL = fs.readFileSync(migrationPath, 'utf-8')
-  await testSql.unsafe(migrationSQL)
-  await testSql.end()
+  try {
+    const migrationsDir = path.resolve(__dirname, '..', '..', '..', 'data-storage', 'sync-engine', 'migrations')
+    const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort()
+    for (const file of files) {
+      await testSql.unsafe(fs.readFileSync(path.join(migrationsDir, file), 'utf-8'))
+    }
+  } finally {
+    await testSql.end()
+  }
 
   store = new DataStore(TEST_DB_URL)
 }, 30000)

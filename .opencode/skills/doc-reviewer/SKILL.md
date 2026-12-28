@@ -4,7 +4,7 @@ description: 文档评审守门员。当需要评审 ADR、OpenSpec 规范（spe
 category: doc-quality-review
 status: active
 created: 2026-07-16
-updated: 2026-07-16
+updated: 2026-12-28
 ---
 
 # 文档评审守门员
@@ -120,3 +120,4 @@ git diff --stat            # 本次随文档一起改了哪些代码/迁移
 - 文档写「复用现有 X 客户端/模块」时，必须 codegraph 确认那条 import 路径不违反分层——今天的 N1 就是这么抓出来的（sync-engine 不能 import live-trading）。
 - FK 设计永远追问一句「查不到父行怎么办」，否则 FK 会悬空；今天的 N2(a) 用 upsert 兜底解决。
 - 不要只评审单篇文档；ADR 与排期往往互相引用，必须成对评审。
+- 新表 DDL 必须放在 `src/data-storage/sync-engine/migrations/` 下并带 `NNN-` 前缀（如 `000-users.sql`）；散落在其它包目录（如 orchestrator 的 `migrations/`）的建表脚本不会被 `Writer.initialize()` / `db:migrate` 扫描，只会在全新数据库上以 `relation "xxx" does not exist` 的外键错误炸掉。（from lesson-049）

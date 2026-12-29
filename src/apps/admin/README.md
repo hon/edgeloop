@@ -6,13 +6,13 @@
 
 ```bash
 # 启动开发服务器（端口 5174，API 代理到 orchestrator :4000）
-pnpm --filter @hon/edgeloop/admin dev
+pnpm --filter @hon/edgeloop-admin dev
 
 # 构建生产版本
-pnpm --filter @hon/edgeloop/admin build
+pnpm --filter @hon/edgeloop-admin build
 
 # 运行测试
-pnpm --filter @hon/edgeloop/admin test
+pnpm --filter @hon/edgeloop-admin test
 ```
 
 ## API 概览

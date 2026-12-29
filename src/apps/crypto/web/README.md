@@ -1,4 +1,4 @@
-# @hon/edgeloop/crypto-ui
+# @hon/edgeloop-crypto-ui
 
 数字货币 Scanner 前端界面。基于 React 19 + Vite 构建的 SPA，专注于加密货币市场的扫描需求。
 
@@ -9,13 +9,13 @@
 pnpm install
 
 # 开发模式启动（需后端服务运行在 localhost:3000）
-pnpm --filter @hon/edgeloop/crypto-ui dev
+pnpm --filter @hon/edgeloop-crypto-ui dev
 
 # 构建生产版本
-pnpm --filter @hon/edgeloop/crypto-ui build
+pnpm --filter @hon/edgeloop-crypto-ui build
 
 # 运行测试
-pnpm --filter @hon/edgeloop/crypto-ui test
+pnpm --filter @hon/edgeloop-crypto-ui test
 ```
 
 前端开发服务器默认运行在 `http://localhost:5174`，通过 `vite.config.ts` 配置代理到后端 `localhost:3000`。
@@ -78,10 +78,10 @@ pnpm --filter @hon/edgeloop/crypto-ui test
 
 ```bash
 # 运行所有测试
-pnpm --filter @hon/edgeloop/crypto-ui test
+pnpm --filter @hon/edgeloop-crypto-ui test
 
 # Watch 模式
-pnpm --filter @hon/edgeloop/crypto-ui test:watch
+pnpm --filter @hon/edgeloop-crypto-ui test:watch
 ```
 
 ## 关联文档

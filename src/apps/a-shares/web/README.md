@@ -1,4 +1,4 @@
-# @hon/edgeloop/a-shares-ui
+# @hon/edgeloop-a-shares-ui
 
 A 股市场 Scanner 前端界面。基于 React 19 + Vite 构建的 SPA，专注于 A 股市场的技术指标扫描需求。
 
@@ -9,13 +9,13 @@ A 股市场 Scanner 前端界面。基于 React 19 + Vite 构建的 SPA，专注
 pnpm install
 
 # 开发模式启动（需后端服务运行在 localhost:3000）
-pnpm --filter @hon/edgeloop/a-shares-ui dev
+pnpm --filter @hon/edgeloop-a-shares-ui dev
 
 # 构建生产版本
-pnpm --filter @hon/edgeloop/a-shares-ui build
+pnpm --filter @hon/edgeloop-a-shares-ui build
 
 # 运行测试
-pnpm --filter @hon/edgeloop/a-shares-ui test
+pnpm --filter @hon/edgeloop-a-shares-ui test
 ```
 
 前端开发服务器运行在 `http://localhost:5175`，通过 `vite.config.ts` 配置代理到后端 `localhost:3000`。
@@ -44,10 +44,10 @@ pnpm --filter @hon/edgeloop/a-shares-ui test
 
 ```bash
 # 运行所有测试
-pnpm --filter @hon/edgeloop/a-shares-ui test
+pnpm --filter @hon/edgeloop-a-shares-ui test
 
 # Watch 模式
-pnpm --filter @hon/edgeloop/a-shares-ui test:watch
+pnpm --filter @hon/edgeloop-a-shares-ui test:watch
 ```
 
 ## 关联文档

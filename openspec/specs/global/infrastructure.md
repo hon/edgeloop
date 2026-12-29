@@ -45,7 +45,7 @@
 
 ### 需求: market-data 包发布
 
-`packages/market-data` SHALL 发布为 `@hon/edgeloop/market-data`。
+`packages/market-data` SHALL 发布为 `@hon/edgeloop-market-data`。
 
 - SHALL 导出 `DataSourcePlugin` 接口、`registry` 对象
 - SHALL 使用 RxJS `Observable` 作为流式数据类型

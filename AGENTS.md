@@ -118,7 +118,7 @@
   - 日线以上（含）（日/周/月）用大写: `'1D'`, `'1W'`, `'1M'`
 
 ### 目录与命名规范
-- 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/edgeloop/market-data-tickflow-plugin`
+- 数据源插件包命名规则: `market-data-{source}-plugin`，如 `@hon/edgeloop-market-data-tickflow-plugin`
 - **app 内部目录命名：** 后端用 `server/`，前端用 `web/`。如 `src/apps/scanner/server/` + `src/apps/crypto/web/`
 
 ### 前端路由 URL 约定

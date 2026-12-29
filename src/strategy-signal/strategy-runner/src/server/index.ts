@@ -6,8 +6,8 @@ const scriptDir = typeof __dirname !== 'undefined'
   : path.dirname(fileURLToPath(import.meta.url))
 config({ path: path.resolve(scriptDir, '../../../../../.env') })
 import Fastify from 'fastify'
-import { DataStore } from '@hon/edgeloop/market-data'
-import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
+import { DataStore } from '@hon/edgeloop-market-data'
+import { initialize, setupTelemetry } from '@hon/edgeloop-telemetry'
 import { registerBuiltinIndicators } from '../indicators'
 import { registerBuiltinRules } from '../rules'
 import { registerCryptoRules } from '../rules/custom/crypto'

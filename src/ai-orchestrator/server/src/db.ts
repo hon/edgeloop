@@ -4,8 +4,8 @@
  * 提供模块级数据库单例，供路由和服务共享使用，
  * 避免 index.ts 与 routes/ 之间的循环依赖。
  */
-import type { DbWriter } from '@hon/edgeloop/market-data-sync'
-import { Writer } from '@hon/edgeloop/market-data-sync'
+import type { DbWriter } from '@hon/edgeloop-market-data-sync'
+import { Writer } from '@hon/edgeloop-market-data-sync'
 
 /**
  * 模块级数据库实例，在 initDB() 中初始化后设置。

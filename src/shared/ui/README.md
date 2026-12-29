@@ -1,4 +1,4 @@
-# @hon/edgeloop/shared-ui
+# @hon/edgeloop-shared-ui
 
 前端共享 UI 组件库，为 Edgeloop 的多个前端应用（admin、dashboard、crypto）提供统一的可复用 hooks、工具函数和业务组件。
 
@@ -6,21 +6,21 @@
 
 ```bash
 # 安装依赖
-pnpm --filter @hon/edgeloop/shared-ui install
+pnpm --filter @hon/edgeloop-shared-ui install
 
 # 运行测试
-pnpm --filter @hon/edgeloop/shared-ui test
+pnpm --filter @hon/edgeloop-shared-ui test
 
 # 类型检查
-pnpm --filter @hon/edgeloop/shared-ui typecheck
+pnpm --filter @hon/edgeloop-shared-ui typecheck
 ```
 
 ### 在应用中使用
 
 ```tsx
-import { useApiCall, withRetry } from '@hon/edgeloop/shared-ui'
-import { MarketSelector, ScanButton } from '@hon/edgeloop/shared-ui'
-import { Button, Card, Dialog, Input, Select, Table, Tabs, Badge, Checkbox } from '@hon/edgeloop/shared-ui'
+import { useApiCall, withRetry } from '@hon/edgeloop-shared-ui'
+import { MarketSelector, ScanButton } from '@hon/edgeloop-shared-ui'
+import { Button, Card, Dialog, Input, Select, Table, Tabs, Badge, Checkbox } from '@hon/edgeloop-shared-ui'
 ```
 
 ## API 概览

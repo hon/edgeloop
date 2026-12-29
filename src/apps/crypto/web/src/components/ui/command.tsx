@@ -1,7 +1,7 @@
 import { type ComponentPropsWithoutRef, type ElementRef, forwardRef } from 'react'
 import { Search } from 'lucide-react'
 import { Command as CommandPrimitive } from 'cmdk'
-import { cn } from '@hon/edgeloop/shared-ui'
+import { cn } from '@hon/edgeloop-shared-ui'
 
 const Command = forwardRef<ElementRef<typeof CommandPrimitive>, ComponentPropsWithoutRef<typeof CommandPrimitive>>(
   ({ className, ...props }, ref) => (

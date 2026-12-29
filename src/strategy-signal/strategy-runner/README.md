@@ -1,11 +1,11 @@
-# @hon/edgeloop/strategy-runner
+# @hon/edgeloop-strategy-runner
 
 策略运行时框架。提供策略注册、事件驱动评估、Indicator/Rule 分层计算、Continuous/One-shot 双模式。
 
 ## 快速开始
 
 ```ts
-import { RunnerService, createLifecycle, createSymbolManager, createEventBus, createOutputEmitter } from '@hon/edgeloop/strategy-runner'
+import { RunnerService, createLifecycle, createSymbolManager, createEventBus, createOutputEmitter } from '@hon/edgeloop-strategy-runner'
 
 const runner = new RunnerService({
   lifecycle: createLifecycle(),
@@ -73,11 +73,11 @@ await runner.activate('my-strat')
 
 ## Library 入口
 
-通过 `@hon/edgeloop/strategy-runner/dist/lib` 导入纯类型、注册函数和域自定义规则：
+通过 `@hon/edgeloop-strategy-runner/dist/lib` 导入纯类型、注册函数和域自定义规则：
 
 ```ts
-import { registerRule, registerBuiltinIndicators, registerBuiltinRules, registerCryptoRules, registerASharesRules } from '@hon/edgeloop/strategy-runner/dist/lib'
-import type { Rule, RuleContext, RuleJudgement } from '@hon/edgeloop/strategy-runner/dist/lib'
+import { registerRule, registerBuiltinIndicators, registerBuiltinRules, registerCryptoRules, registerASharesRules } from '@hon/edgeloop-strategy-runner/dist/lib'
+import type { Rule, RuleContext, RuleJudgement } from '@hon/edgeloop-strategy-runner/dist/lib'
 
 // 注册内置指标和规则（幂等）
 registerBuiltinIndicators()

@@ -1,4 +1,4 @@
-# @hon/edgeloop/market-data-sync
+# @hon/edgeloop-market-data-sync
 
 历史数据同步引擎。通过 `OkxAdapter` / `TickFlowAdapter` / `PytdxAdapter` / `MootdxAdapter` 从各平台 API 拉取 K 线数据，通过 `Writer`（实现 `DbWriter` 接口）写入 PostgreSQL + TimescaleDB，供消费者（Scanner 等）通过 `PgDataStore` 读取。
 
@@ -28,7 +28,7 @@ npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --status
 ### 程序化使用
 
 ```ts
-import { SyncManager, SyncStateManager, Writer, loadConfig, OkxAdapter } from '@hon/edgeloop/market-data-sync'
+import { SyncManager, SyncStateManager, Writer, loadConfig, OkxAdapter } from '@hon/edgeloop-market-data-sync'
 
 SyncManager.registerSource('OKX', () => new OkxAdapter({
   apiKey: process.env.OKX_API_KEY,

@@ -28,7 +28,7 @@ const SPAN_KEY = Symbol('telemetry-span')
  * @example
  * ```ts
  * import Fastify from 'fastify'
- * import { setupTelemetry } from '@hon/edgeloop/telemetry'
+ * import { setupTelemetry } from '@hon/edgeloop-telemetry'
  *
  * const app = Fastify()
  * setupTelemetry(app)

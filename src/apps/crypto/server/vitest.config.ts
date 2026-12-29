@@ -4,7 +4,7 @@ import path from 'path'
 export default defineConfig({
   resolve: {
     alias: {
-      '@hon/edgeloop/strategy-runner/dist/lib': path.resolve(__dirname, '../../../strategy-signal/strategy-runner/dist/lib.js'),
+      '@hon/edgeloop-strategy-runner/dist/lib': path.resolve(__dirname, '../../../strategy-signal/strategy-runner/dist/lib.js'),
     },
   },
   test: {

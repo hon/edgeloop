@@ -88,7 +88,7 @@ All gRPC calls SHALL have a configurable timeout: 10 seconds for mutating operat
 
 ### Requirement: Trace context propagation
 
-Every gRPC call SHALL inject trace context via metadata headers (`traceparent`, `x-trace-id`) using `@hon/edgeloop/telemetry`'s `createGrpcClientInterceptor()`.
+Every gRPC call SHALL inject trace context via metadata headers (`traceparent`, `x-trace-id`) using `@hon/edgeloop-telemetry`'s `createGrpcClientInterceptor()`.
 
 #### Scenario: Trace headers injected
 - **WHEN** gRPC call is made

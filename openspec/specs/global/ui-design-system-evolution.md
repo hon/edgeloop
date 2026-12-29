@@ -23,7 +23,7 @@ Edgeloop 当前有 3 个前端应用（admin、crypto、a-shares），各自使�
 | CSS 方案 | 手写 CSS 变量 | Tailwind v4 + shadcn/ui | 手写 CSS 变量 |
 | 颜色体系 | `#0f1117` 暗色 + `#4f8cff` 蓝 | oklch 语义变量 | 同 crypto |
 | 字体 | 系统字体栈 | 系统字体栈 | 系统字体栈 |
-| 组件库 | @hon/edgeloop/shared-ui（4 组件） | Radix UI + shadcn/ui 独立副本 | shared-ui |
+| 组件库 | @hon/edgeloop-shared-ui（4 组件） | Radix UI + shadcn/ui 独立副本 | shared-ui |
 | DESIGN.md | ❌ 无 | ❌ 无 | ❌ 无 |
 | taste-skill | ❌ 无 | ❌ 无 | ❌ 无 |
 | 设计令牌 | 应用内独有 CSS 变量 | 应用内独有 CSS 变量 | 应用内独有 CSS 变量 |
@@ -65,7 +65,7 @@ Edgeloop 当前有 3 个前端应用（admin、crypto、a-shares），各自使�
                              │     shared/ 层       │
                              │                     │
               ┌──────────────┴──────────────┐      │
-              │  @hon/edgeloop/shared-ui     │      │
+              │  @hon/edgeloop-shared-ui     │      │
               │  ├─ tokens.css              │      │
               │  ├─ ui/ (shadcn 组件)        │      │
               │  ├─ components/ (业务组件)    │      │
@@ -73,7 +73,7 @@ Edgeloop 当前有 3 个前端应用（admin、crypto、a-shares），各自使�
               └──────────────┬──────────────┘      │
                              │ 消费 tokens + shadcn │
               ┌──────────────▼──────────────┐      │
-              │  @hon/edgeloop/grid-engine   │      │
+              │  @hon/edgeloop-grid-engine   │      │
               │  (独立大型组件包)             │      │
               │  ├─ schema/registry/        │      │
               │  ├─ TableView/BoardView/... │      │
@@ -226,7 +226,7 @@ ponytail: 不引入运行时、不造中间引擎。
 | # | 动作 | 产出 | 工作量 |
 |---|------|------|--------|
 | 2.1 | 将 admin 的 `components/ui/` 8 个 shadcn 组件 + `lib/utils.ts`（cn 工具函数）移到 `src/shared/ui/src/components/ui/`，并更新 import 路径 | shared shadcn/ui + cn utility | **中** |
-| 2.2 | 更新 admin 的组件 import 路径为 `@hon/edgeloop/shared-ui`（删除 `src/components/ui/` 本地副本） | admin import 一致 | 低 |
+| 2.2 | 更新 admin 的组件 import 路径为 `@hon/edgeloop-shared-ui`（删除 `src/components/ui/` 本地副本） | admin import 一致 | 低 |
 | 2.3 | crypto 和 a-shares 安装 shadcn 组件需要的全部依赖（见下） | 依赖就绪 | 低 |
 
 > **shared-ui 需要新增的依赖**（写在 shared-ui 的 `package.json` → `peerDependencies`，各 app 安装自己的副本）：
@@ -434,7 +434,7 @@ export const ScanButton = ({ status }: Props) => {
 | AI 品味调教 | taste-skill (SKILL.md) | 零依赖、框架无关、社区活跃（53k stars） |
 | AI 设计流程 | frontend-design (SKILL.md) | Anthropic 官方 skill，提供设计思考流程（brainstorm → critique → build），补充 taste-skill 的过程层面 |
 | 设计令牌格式 | oklch CSS 变量 | 比 HSL/RGB 更宽的色域 + 感知均匀，Tailwind v4 原生支持 |
-| 共享组件分发 | pnpm workspace 内部包 | 已有 @hon/edgeloop/shared-ui，不引入新发布机制 |
+| 共享组件分发 | pnpm workspace 内部包 | 已有 @hon/edgeloop-shared-ui，不引入新发布机制 |
 | 多语言（远期） | react-intl (FormatJS) | 交易项目日期/数字/货币格式化是刚需，react-intl 原生集成 Intl 系列 API |
 | 字符串预备模式 | `LABELS` 文件级常量 | 零运行时开销，后续迁移到 `defineMessages` 为一行替换 |
 

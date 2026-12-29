@@ -41,9 +41,9 @@ module.exports = {
       name: 'orchestrator',
       cwd: './src/ai-orchestrator/server',
       // 使用 tsup 构建产物（CJS）而非 tsx 源码模式：
-      // 1) 项目 workspace 包名为三段 scoped（@hon/edgeloop/shared-auth），
-      //    Node ESM resolver 不解析其 exports（只支持两段 scoped），tsx 文件模式同样受影响；
-      // 2) CJS require 可正常解析三段 scoped 包。
+      // 1) 旧三段 scoped 包名时代 Node ESM resolver 不解析其 exports（只支持两段 scoped），
+      //    tsx 文件模式同样受影响；
+      // 2) CJS require 可正常解析 workspace 包。
       script: 'dist/index.cjs',
       env: {
         PORT: '4000',

@@ -1,4 +1,4 @@
-# @hon/edgeloop/a-shares
+# @hon/edgeloop-a-shares
 
 A 股市场 Scanner 应用。包含后端服务（`server/`）和前端 SPA（`web/`），专注于 A 股市场的技术指标扫描。
 
@@ -6,10 +6,10 @@ A 股市场 Scanner 应用。包含后端服务（`server/`）和前端 SPA（`w
 
 ```bash
 # 启动后端（端口 3003）
-pnpm --filter @hon/edgeloop/a-shares-server start
+pnpm --filter @hon/edgeloop-a-shares-server start
 
 # 启动前端开发服务器（端口 5175）
-pnpm --filter @hon/edgeloop/a-shares-ui dev
+pnpm --filter @hon/edgeloop-a-shares-ui dev
 ```
 
 ## API 概览

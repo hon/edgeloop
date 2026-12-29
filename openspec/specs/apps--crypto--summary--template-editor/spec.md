@@ -41,10 +41,10 @@ TBD - created by archiving change align-summary-template-editor. Update Purpose 
 
 #### Scenario: 共享模块存在且被两页面引用
 - **WHEN** 检查 `src/apps/crypto/web/src/api/strategies.ts`
-- **THEN** 该文件导出 `fetchStrategies` 与 `StrategyOption`，且 `PretradeTemplateCreatePage` 与 `SummaryTemplateEditorPage` 均从 `@hon/edgeloop/crypto-ui` 的 api 路径或相对 `../api/strategies` 引用，无 `../pretrade-check/pretrade-api` 依赖
+- **THEN** 该文件导出 `fetchStrategies` 与 `StrategyOption`，且 `PretradeTemplateCreatePage` 与 `SummaryTemplateEditorPage` 均从 `@hon/edgeloop-crypto-ui` 的 api 路径或相对 `../api/strategies` 引用，无 `../pretrade-check/pretrade-api` 依赖
 
 ### Requirement: 列表页结构与 TableView 对齐
-系统 SHALL 使总结模板列表页（`/summary/templates`）采用与盘前检查模板列表页一致的 `TableView`（来自 `@hon/edgeloop/grid-engine`）表格呈现，而非手写卡片列表。列须包含：名称、策略、描述、字段数、操作。
+系统 SHALL 使总结模板列表页（`/summary/templates`）采用与盘前检查模板列表页一致的 `TableView`（来自 `@hon/edgeloop-grid-engine`）表格呈现，而非手写卡片列表。列须包含：名称、策略、描述、字段数、操作。
 
 #### Scenario: 渲染表格而非卡片
 - **WHEN** 用户打开 `/summary/templates` 且至少存在一个模板

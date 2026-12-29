@@ -15,7 +15,7 @@
  * ```
  */
 import type { FastifyInstance } from 'fastify'
-import { requireAuth } from '@hon/edgeloop/shared-auth'
+import { requireAuth } from '@hon/edgeloop-shared-auth'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { validateAnswer, type FieldDef } from './field-type-registry'
 

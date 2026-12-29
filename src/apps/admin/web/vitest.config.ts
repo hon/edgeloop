@@ -13,7 +13,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@hon/edgeloop/shared-ui': path.resolve(__dirname, '../../../shared/ui/src/index.ts'),
+      '@hon/edgeloop-shared-ui': path.resolve(__dirname, '../../../shared/ui/src/index.ts'),
     },
   },
 })

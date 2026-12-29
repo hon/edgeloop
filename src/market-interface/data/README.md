@@ -1,11 +1,11 @@
-# @hon/edgeloop/market-data
+# @hon/edgeloop-market-data
 
 市场数据核心包。提供 `DataStore`（PostgreSQL+TimescaleDB）数据查询，是消费者的统一数据入口。
 
 ## 快速开始
 
 ```ts
-import { DataStore } from '@hon/edgeloop/market-data'
+import { DataStore } from '@hon/edgeloop-market-data'
 
 const store = new DataStore('postgres://ta:ta_dev@localhost:5432/edgeloop')
 

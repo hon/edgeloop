@@ -13,7 +13,7 @@
  */
 import Fastify from 'fastify'
 import postgres from 'postgres'
-import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
+import { initialize, setupTelemetry } from '@hon/edgeloop-telemetry'
 import { TradingEngineClient } from './engine-client'
 import { LiveTradingService } from './live-trading-service'
 import liveTradingRoutes, { archiveReadRoutes } from './live-trading-routes'

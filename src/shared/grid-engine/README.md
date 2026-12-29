@@ -1,19 +1,19 @@
-# @hon/edgeloop/grid-engine
+# @hon/edgeloop-grid-engine
 
 Grid Engine — EdgeLoop 数据管理网格的统一抽象层。在 TanStack Table v8 之上提供自有 Schema/Registry/Adapter 体系，实现业务层声明列意图、引擎负责渲染的分离。
 
 ## 快速开始
 
 ```bash
-pnpm --filter @hon/edgeloop/grid-engine install
-pnpm --filter @hon/edgeloop/grid-engine test
-pnpm --filter @hon/edgeloop/grid-engine typecheck
+pnpm --filter @hon/edgeloop-grid-engine install
+pnpm --filter @hon/edgeloop-grid-engine test
+pnpm --filter @hon/edgeloop-grid-engine typecheck
 ```
 
 ### 声明 Grid Schema
 
 ```tsx
-import { createGridEngine, useGridEngine, type GridSchema } from '@hon/edgeloop/grid-engine'
+import { createGridEngine, useGridEngine, type GridSchema } from '@hon/edgeloop-grid-engine'
 
 const schema: GridSchema<TradeLog> = {
   id: 'trade-log',
@@ -53,7 +53,7 @@ function TradeLogGrid() {
 ### 注册自定义列类型
 
 ```tsx
-import { registerColumnType } from '@hon/edgeloop/grid-engine'
+import { registerColumnType } from '@hon/edgeloop-grid-engine'
 
 registerColumnType({
   type: 'emotion',

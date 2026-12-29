@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { fetchSyncConfig, updateSyncConfig } from '../../api/sync'
-import { useApiCall } from '@hon/edgeloop/shared-ui'
+import { useApiCall } from '@hon/edgeloop-shared-ui'
 
 /**
  * 同步配置管理页面。

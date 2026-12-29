@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
-import { ErrorCodes } from '@hon/edgeloop/errors'
-import { requireAuth } from '@hon/edgeloop/shared-auth'
+import { ErrorCodes } from '@hon/edgeloop-errors'
+import { requireAuth } from '@hon/edgeloop-shared-auth'
 import { tradingEngineStub } from '../stubs/trading-engine'
 
 /**

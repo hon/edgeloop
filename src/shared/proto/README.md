@@ -1,4 +1,4 @@
-# @hon/edgeloop/proto
+# @hon/edgeloop-proto
 
 gRPC 服务接口契约包。定义 Trading Engine 和 Scanner 服务的 protobuf 消息与 RPC 接口，作为跨语言服务间通信的契约标准。
 

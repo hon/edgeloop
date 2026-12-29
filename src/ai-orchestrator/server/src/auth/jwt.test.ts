@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest'
-import { signToken, verifyToken } from '@hon/edgeloop/shared-auth'
+import { signToken, verifyToken } from '@hon/edgeloop-shared-auth'
 import type { JwtPayload } from '@hon/edgeloop-types'
 
 describe('jwt', () => {

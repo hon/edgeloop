@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import Fastify from 'fastify'
-import { signToken } from '@hon/edgeloop/shared-auth'
+import { signToken } from '@hon/edgeloop-shared-auth'
 import summaryRoutes from '../summary'
 
 // 模块加载阶段即设好 JWT_SECRET，使下方 signToken 调用与 requireAuth 运行时校验可用

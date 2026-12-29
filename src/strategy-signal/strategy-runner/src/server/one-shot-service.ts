@@ -1,4 +1,4 @@
-import type { DataStore } from '@hon/edgeloop/market-data'
+import type { DataStore } from '@hon/edgeloop-market-data'
 import type { Interval, Candle } from '@hon/edgeloop-types'
 import type { OneShotRequest, OneShotResult, OneShotMatchedSymbol, SignalAssessment } from '../core/types'
 import { toSignal } from '../core/types'

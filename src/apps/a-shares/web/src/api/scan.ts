@@ -1,6 +1,6 @@
 import type { RuleMeta, ScanResponse, ScanProgressEvent, ScanCompleteEvent, MatchedSymbol } from '../types'
-import { withRetry } from '@hon/edgeloop/shared-ui'
-import type { RetryOptions } from '@hon/edgeloop/shared-ui'
+import { withRetry } from '@hon/edgeloop-shared-ui'
+import type { RetryOptions } from '@hon/edgeloop-shared-ui'
 
 const API_BASE = '/api'
 

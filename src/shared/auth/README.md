@@ -1,4 +1,4 @@
-# @hon/edgeloop/shared-auth
+# @hon/edgeloop-shared-auth
 
 跨层共享的 JWT 鉴权模块。提供 token 签发/校验与 Fastify 认证中间件，供 ai-orchestrator、services/trading 等上层服务复用，避免鉴权逻辑在多处重复实现。
 
@@ -6,7 +6,7 @@
 
 ```ts
 import Fastify from 'fastify'
-import { requireAuth, signToken } from '@hon/edgeloop/shared-auth'
+import { requireAuth, signToken } from '@hon/edgeloop-shared-auth'
 
 const app = Fastify()
 

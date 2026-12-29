@@ -9,7 +9,7 @@ import {
   type CellRenderer,
   type CellFormatter,
   type CellSorter,
-} from '@hon/edgeloop/grid-engine'
+} from '@hon/edgeloop-grid-engine'
 import { getSymbolName } from '../../data/symbol-map'
 import { formatExchangeTime } from '../../data/exchange-time'
 import type { TradeRecord } from '../../data/types'

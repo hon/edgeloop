@@ -77,7 +77,7 @@
 - **THEN** 后续调用抛出限流错误，调用方记日志但不退出/崩溃
 
 ### Requirement: 依赖边界合规
-触发机制实现 MUST NOT 使 `data-storage` 层 import `services/live-trading` 或 `@hon/edgeloop/live-trading` 任何模块；前端 MUST NOT import `sync-engine` 包，仅通过 HTTP 交互。
+触发机制实现 MUST NOT 使 `data-storage` 层 import `services/live-trading` 或 `@hon/edgeloop-live-trading` 任何模块；前端 MUST NOT import `sync-engine` 包，仅通过 HTTP 交互。
 
 #### Scenario: 静态依赖检查
 - **WHEN** 静态检查 sync-engine 与前端 import 图

@@ -92,7 +92,7 @@
 
 ### 数据表
 
-基于 `@hon/edgeloop/grid-engine`（TableView + useGridEngine），通用规则：
+基于 `@hon/edgeloop-grid-engine`（TableView + useGridEngine），通用规则：
 
 | 属性 | 规则 |
 |------|------|

@@ -7,8 +7,8 @@ export default defineConfig({
   plugins: [tailwindcss(), react()],
   resolve: {
     alias: {
-      '@hon/edgeloop/shared-ui': path.resolve(__dirname, '../../../shared/ui/src/index.ts'),
-      '@hon/edgeloop/grid-engine': path.resolve(__dirname, '../../../shared/grid-engine/src/index.ts'),
+      '@hon/edgeloop-shared-ui': path.resolve(__dirname, '../../../shared/ui/src/index.ts'),
+      '@hon/edgeloop-grid-engine': path.resolve(__dirname, '../../../shared/grid-engine/src/index.ts'),
     },
   },
   optimizeDeps: {

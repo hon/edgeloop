@@ -325,7 +325,9 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 | 时间戳 | Unix 毫秒 (`number`) |
 | 交易对格式 | `EXCHANGE:BASE/QUOTE` |
 | K线周期 | 日线以下小写 (`5m`)、日线以上大写 (`1D`) |
-| 包命名 | `market-data-{source}-plugin` |
+| 包命名 | workspace 包用两段式 scoped `@hon/edgeloop-<name>`；数据源插件 `market-data-{source}-plugin` |
+
+> workspace 包名必须是两段式 scoped（`@hon/edgeloop-<name>`），不能在 scope 下再套一段子包路径——非法包名会被 pnpm 链接成嵌套目录，Node ESM/Vite/Vitest 按「包 + 子路径」解析失败。见 [lesson-050](./lessons/lesson-index.md#lesson-050workspace-包名必须两段式-scoped-命名)
 
 ### 架构原则
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import IntervalPicker from '../components/IntervalPicker'
-import { RulePicker, ScanButton, ScanResult, useApiCall } from '@hon/edgeloop/shared-ui'
+import { RulePicker, ScanButton, ScanResult, useApiCall } from '@hon/edgeloop-shared-ui'
 import { fetchRules, scanAllStream } from '../api/scan'
 import type { RuleMeta, MatchedSymbol } from '../types'
 

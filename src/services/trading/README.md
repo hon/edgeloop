@@ -1,4 +1,4 @@
-# @hon/edgeloop/service-trading
+# @hon/edgeloop-service-trading
 
 交易域聚合后端服务（`services/` 共享服务层）。基于 Fastify，单进程承载策略 CRUD、交易日志、盘前评分等轻量路由模块。禁止 nanoservice 反模式——轻量功能不独立部署。
 
@@ -6,7 +6,7 @@
 
 ```bash
 # 开发模式
-pnpm --filter @hon/edgeloop/service-trading dev
+pnpm --filter @hon/edgeloop-service-trading dev
 
 # 列出所有策略
 curl http://localhost:3003/api/strategies

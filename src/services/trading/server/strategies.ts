@@ -17,7 +17,7 @@
  * ```
  */
 import type { FastifyInstance } from 'fastify'
-import { requireAuth } from '@hon/edgeloop/shared-auth'
+import { requireAuth } from '@hon/edgeloop-shared-auth'
 
 /**
  * SqlClient — postgres.js 模板字面量 SQL 客户端。

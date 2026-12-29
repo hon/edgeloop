@@ -1,4 +1,4 @@
-# @hon/edgeloop/service-live-trading
+# @hon/edgeloop-service-live-trading
 
 交易编排后端服务（`services/` 共享服务层）。基于 Fastify，通过 gRPC 与 Rust trading-engine 通信。负责策略信号接收、市场校验、风控叠加、交易执行。
 
@@ -6,7 +6,7 @@
 
 ```bash
 # 需要 Rust trading-engine 服务已在运行 (port 50051)
-pnpm --filter @hon/edgeloop/service-live-trading start
+pnpm --filter @hon/edgeloop-service-live-trading start
 
 # 通过 PaperBroker 测试下单
 curl -X POST http://localhost:3010/api/trade/execute \

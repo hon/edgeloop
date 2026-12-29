@@ -30,8 +30,8 @@ shared-ui 提供一个 shadcn 风格的 Checkbox 组件，基于 @radix-ui/react
 
 ### Requirement: Checkbox 导出
 
-Checkbox 组件从 `@hon/edgeloop/shared-ui` 的 barrel 导出。
+Checkbox 组件从 `@hon/edgeloop-shared-ui` 的 barrel 导出。
 
 #### Scenario: 从 barrel 导入
-- **WHEN** 使用 `import { Checkbox } from '@hon/edgeloop/shared-ui'`
+- **WHEN** 使用 `import { Checkbox } from '@hon/edgeloop-shared-ui'`
 - **THEN** 成功导入 Checkbox 组件，无 TypeScript 错误

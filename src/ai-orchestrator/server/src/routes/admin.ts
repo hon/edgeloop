@@ -18,16 +18,16 @@ import {
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ErrorCodes } from '@hon/edgeloop/errors'
-import { requireAuth } from '@hon/edgeloop/shared-auth'
+import { ErrorCodes } from '@hon/edgeloop-errors'
+import { requireAuth } from '@hon/edgeloop-shared-auth'
 import {
   SyncManager,
   SyncStateManager,
   Writer,
   loadConfig,
   loadConfigFromString,
-} from '@hon/edgeloop/market-data-sync'
-import type { SyncConfig, AutoSyncConfig } from '@hon/edgeloop/market-data-sync'
+} from '@hon/edgeloop-market-data-sync'
+import type { SyncConfig, AutoSyncConfig } from '@hon/edgeloop-market-data-sync'
 import { isWorkday } from 'chinese-workday'
 
 /**

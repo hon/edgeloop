@@ -525,7 +525,7 @@ src/
 │   │   │   ├── scanner-metadata-routes.ts
 │   │   │   ├── types.ts
 │   │   │   └── *.test.ts
-│   │   ├── package.json             ← @hon/edgeloop/service-scanner
+│   │   ├── package.json             ← @hon/edgeloop-service-scanner
 │   │   ├── tsconfig.json
 │   │   └── tsup.config.ts
 │   │
@@ -581,15 +581,15 @@ src/
 ### 10.3 包名映射
 
 ```
-@hon/edgeloop/scanner              →  @hon/edgeloop/service-scanner
-@hon/edgeloop/service-premarket    →  新建
-@hon/edgeloop/service-journal      →  新建
-@hon/edgeloop/service-trading      →  新建
-@hon/edgeloop/app-crypto           →  新建
-@hon/edgeloop/app-a-shares         →  新建
+@hon/edgeloop-scanner              →  @hon/edgeloop-service-scanner
+@hon/edgeloop-service-premarket    →  新建
+@hon/edgeloop-service-journal      →  新建
+@hon/edgeloop-service-trading      →  新建
+@hon/edgeloop-app-crypto           →  新建
+@hon/edgeloop-app-a-shares         →  新建
 ```
 
-> `@hon/edgeloop/scanner` 旧包名保留一个过渡期，下游引用逐步迁移。
+> `@hon/edgeloop-scanner` 旧包名保留一个过渡期，下游引用逐步迁移。
 
 ---
 

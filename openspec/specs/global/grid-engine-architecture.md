@@ -13,7 +13,7 @@
 >
 > **变更摘要（v2.1→v2.2）：** 评审修正 — 实时行情 Grid 降级为未来设计（移除 Askturret Grid 硬绑定）；统一 `GridStatus` discriminated union 替代 `isLoading`/`loadError`；删除 `ColumnSchema.hid`，列可见性仅由 `ViewSchema.hiddenColumns` 控制；删除 `GridSchema.initialData`；乐观更新标注待细化；A11y 提前至 Phase 4 内建；TanStack Table 锁定 v8。
 >
-> **变更摘要（v2.0→v2.1）：** Grid Engine 从 `src/shared/ui/` 内嵌组件提升为独立包 `src/shared/grid-engine/`，与通用组件库（`shared/ui`）并列，为未来独立 npm 发布做准备。包名从 `@hon/edgeloop/shared-ui/grid-engine` 改为 `@hon/edgeloop/grid-engine`。
+> **变更摘要（v2.0→v2.1）：** Grid Engine 从 `src/shared/ui/` 内嵌组件提升为独立包 `src/shared/grid-engine/`，与通用组件库（`shared/ui`）并列，为未来独立 npm 发布做准备。包名从 `@hon/edgeloop-shared-ui/grid-engine` 改为 `@hon/edgeloop-grid-engine`。
 >
 > **变更摘要（v1→v2.0）：** 重新命名为 Grid Engine；补齐核心 TypeScript 接口；明确数据流经由 orchestrator API；扩展渲染器/编辑器/校验器设计；新增 React 集成模式、错误与加载状态、可访问性规范。
 
@@ -123,9 +123,9 @@ Grid Engine 是**独立的前端大型组件包**，与通用组件库 `shared/u
 - Grid Engine **不直接** import `market-interface`、`data-storage`、PG 连接
 - Grid Engine 通过 **orchestrator HTTP API** 获取/写入数据
 - 业务 app（如 Dashboard）通过 Grid Engine API 声明 Schema 和操作数据
-- Grid Engine 内部可以使用 `@hon/edgeloop/shared-ui` 的通用组件（如 Button、Dialog）
+- Grid Engine 内部可以使用 `@hon/edgeloop-shared-ui` 的通用组件（如 Button、Dialog）
 
-**包名：** `@hon/edgeloop/grid-engine`（独立 workspace package）
+**包名：** `@hon/edgeloop-grid-engine`（独立 workspace package）
 
 ---
 
@@ -175,7 +175,7 @@ Application (Dashboard / Admin)
 
 ```
 src/shared/grid-engine/
-├── package.json              # @hon/edgeloop/grid-engine（独立 workspace package）
+├── package.json              # @hon/edgeloop-grid-engine（独立 workspace package）
 ├── tsconfig.json             # TypeScript 配置
 ├── vitest.config.ts          # 测试配置
 ├── README.md                 # 快速开始 + API 概览
@@ -492,7 +492,7 @@ interface ValidationError {
 ### 7.3 注册示例
 
 ```typescript
-import { registerColumnType } from '@hon/edgeloop/grid-engine'
+import { registerColumnType } from '@hon/edgeloop-grid-engine'
 
 registerColumnType({
   type: 'price',

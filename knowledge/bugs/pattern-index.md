@@ -41,7 +41,7 @@
   - orchestrator 自身用 tsx 跑源码（看不到 dist 过期），但 `import` workspace 包时仍走 package main
   - `pnpm build` 未执行，6月23日编译的旧 dist 仍在线上运行 → 不含 `chunkRows`
   - **代码已修 ≠ 运行环境已修**——双加载机制导致的隐性失效
-- **修复措施**：`pnpm --filter @hon/edgeloop/market-data-sync build` 重建 dist + 重启 orchestrator
+- **修复措施**：`pnpm --filter @hon/edgeloop-market-data-sync build` 重建 dist + 重启 orchestrator
 - **关联经验**：[lesson-028](../lessons/lesson-028-dist-rebuild-required-after-fix.md) — 修复合并到 main 后必须重建 workspace 包的 dist/
 - **预防措施**：
   1. 把"重建所有受影响包的 dist"加入 `/openspec-archive-change` / `finishing-a-development-branch` skill 的合并后 checklist

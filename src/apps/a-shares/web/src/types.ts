@@ -1,4 +1,4 @@
-import type { RuleMeta, MatchedSymbol, RetryOptions } from '@hon/edgeloop/shared-ui'
+import type { RuleMeta, MatchedSymbol, RetryOptions } from '@hon/edgeloop-shared-ui'
 
 export type { RuleMeta, MatchedSymbol, RetryOptions }
 

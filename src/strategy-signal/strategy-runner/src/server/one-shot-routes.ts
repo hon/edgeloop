@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import type { DataStore } from '@hon/edgeloop/market-data'
+import type { DataStore } from '@hon/edgeloop-market-data'
 import type { OneShotRequest } from '../core/types'
 import { runOneShot } from './one-shot-service'
 

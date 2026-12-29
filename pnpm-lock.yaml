@@ -48,21 +48,21 @@ importers:
       '@fastify/static':
         specifier: ^9.1.3
         version: 9.1.3
+      '@hon/edgeloop-errors':
+        specifier: workspace:*
+        version: link:../../shared/errors
+      '@hon/edgeloop-market-data-sync':
+        specifier: workspace:*
+        version: link:../../data-storage/sync-engine
+      '@hon/edgeloop-shared-auth':
+        specifier: workspace:*
+        version: link:../../shared/auth
+      '@hon/edgeloop-telemetry':
+        specifier: workspace:*
+        version: link:../../shared/telemetry
       '@hon/edgeloop-types':
         specifier: workspace:*
         version: link:../../shared/core-types
-      '@hon/edgeloop/errors':
-        specifier: workspace:*
-        version: link:../../shared/errors
-      '@hon/edgeloop/market-data-sync':
-        specifier: workspace:*
-        version: link:../../data-storage/sync-engine
-      '@hon/edgeloop/shared-auth':
-        specifier: workspace:*
-        version: link:../../shared/auth
-      '@hon/edgeloop/telemetry':
-        specifier: workspace:*
-        version: link:../../shared/telemetry
       bcrypt:
         specifier: ^6.0.0
         version: 6.0.0
@@ -94,7 +94,7 @@ importers:
 
   src/apps/a-shares/server:
     dependencies:
-      '@hon/edgeloop/strategy-runner':
+      '@hon/edgeloop-strategy-runner':
         specifier: workspace:*
         version: link:../../../strategy-signal/strategy-runner
       fastify:
@@ -116,7 +116,7 @@ importers:
 
   src/apps/a-shares/web:
     dependencies:
-      '@hon/edgeloop/shared-ui':
+      '@hon/edgeloop-shared-ui':
         specifier: workspace:*
         version: link:../../../shared/ui
       class-variance-authority:
@@ -180,7 +180,7 @@ importers:
 
   src/apps/admin/web:
     dependencies:
-      '@hon/edgeloop/shared-ui':
+      '@hon/edgeloop-shared-ui':
         specifier: workspace:*
         version: link:../../../shared/ui
       '@tailwindcss/vite':
@@ -253,7 +253,7 @@ importers:
 
   src/apps/crypto/server:
     dependencies:
-      '@hon/edgeloop/strategy-runner':
+      '@hon/edgeloop-strategy-runner':
         specifier: workspace:*
         version: link:../../../strategy-signal/strategy-runner
       fastify:
@@ -275,10 +275,10 @@ importers:
 
   src/apps/crypto/web:
     dependencies:
-      '@hon/edgeloop/grid-engine':
+      '@hon/edgeloop-grid-engine':
         specifier: workspace:*
         version: link:../../../shared/grid-engine
-      '@hon/edgeloop/shared-ui':
+      '@hon/edgeloop-shared-ui':
         specifier: workspace:*
         version: link:../../../shared/ui
       '@lexical/list':
@@ -440,7 +440,7 @@ importers:
       '@grpc/proto-loader':
         specifier: ^0.7.13
         version: 0.7.15
-      '@hon/edgeloop/telemetry':
+      '@hon/edgeloop-telemetry':
         specifier: workspace:*
         version: link:../../shared/telemetry
       fastify:
@@ -471,12 +471,12 @@ importers:
       '@fastify/static':
         specifier: ^9.1.3
         version: 9.1.3
+      '@hon/edgeloop-telemetry':
+        specifier: workspace:*
+        version: link:../../shared/telemetry
       '@hon/edgeloop-types':
         specifier: workspace:*
         version: link:../../shared/core-types
-      '@hon/edgeloop/telemetry':
-        specifier: workspace:*
-        version: link:../../shared/telemetry
       dotenv:
         specifier: ^17.4.2
         version: 17.4.2
@@ -502,7 +502,7 @@ importers:
 
   src/services/trading:
     dependencies:
-      '@hon/edgeloop/shared-auth':
+      '@hon/edgeloop-shared-auth':
         specifier: workspace:*
         version: link:../../shared/auth
       fastify:
@@ -711,15 +711,15 @@ importers:
 
   src/strategy-signal/strategy-runner:
     dependencies:
+      '@hon/edgeloop-market-data':
+        specifier: workspace:*
+        version: link:../../market-interface/data
+      '@hon/edgeloop-telemetry':
+        specifier: workspace:*
+        version: link:../../shared/telemetry
       '@hon/edgeloop-types':
         specifier: workspace:*
         version: link:../../shared/core-types
-      '@hon/edgeloop/market-data':
-        specifier: workspace:*
-        version: link:../../market-interface/data
-      '@hon/edgeloop/telemetry':
-        specifier: workspace:*
-        version: link:../../shared/telemetry
       dotenv:
         specifier: ^17.4.2
         version: 17.4.2

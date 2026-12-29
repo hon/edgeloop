@@ -21,7 +21,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as grpc from '@grpc/grpc-js'
 import * as protoLoader from '@grpc/proto-loader'
-import { createGrpcClientInterceptor } from '@hon/edgeloop/telemetry'
+import { createGrpcClientInterceptor } from '@hon/edgeloop-telemetry'
 import type {
   ExecuteOrderParams,
   OrderReply,

@@ -1,5 +1,5 @@
 {
-  "name": "@hon/edgeloop/crypto-ui",
+  "name": "@hon/edgeloop-crypto-ui",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -12,8 +12,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hon/edgeloop/grid-engine": "workspace:*",
-    "@hon/edgeloop/shared-ui": "workspace:*",
+    "@hon/edgeloop-grid-engine": "workspace:*",
+    "@hon/edgeloop-shared-ui": "workspace:*",
     "@lexical/list": "^0.46.0",
     "@lexical/markdown": "^0.46.0",
     "@lexical/react": "^0.46.0",

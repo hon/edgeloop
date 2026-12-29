@@ -1,5 +1,5 @@
 {
-  "name": "@hon/edgeloop/market-data-sync",
+  "name": "@hon/edgeloop-market-data-sync",
   "version": "0.1.0",
   "private": true,
   "type": "module",

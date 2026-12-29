@@ -1,4 +1,4 @@
-import { ErrorCodes, AppError } from '@hon/edgeloop/errors'
+import { ErrorCodes, AppError } from '@hon/edgeloop-errors'
 
 /**
  * Scanner 请求参数（Orchestrator 统一接口）。

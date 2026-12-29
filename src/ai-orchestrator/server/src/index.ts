@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import dotenv from 'dotenv'
-import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
+import { initialize, setupTelemetry } from '@hon/edgeloop-telemetry'
 import { registerScannerRoutes } from './routes/scan'
 import { registerEngineRoutes } from './routes/engine'
 import { registerAdminRoutes, DB_PATH } from './routes/admin'
@@ -17,9 +17,9 @@ import {
   TickFlowAdapter,
   PytdxAdapter,
   MootdxAdapter,
-} from '@hon/edgeloop/market-data-sync'
-import type { SyncSource } from '@hon/edgeloop/market-data-sync'
-import type { DbWriter } from '@hon/edgeloop/market-data-sync'
+} from '@hon/edgeloop-market-data-sync'
+import type { SyncSource } from '@hon/edgeloop-market-data-sync'
+import type { DbWriter } from '@hon/edgeloop-market-data-sync'
 import { setDb, isDbWriter, getDbSql } from './db'
 
 // 兼容 CJS/ESM 双模式：CJS 用 __dirname，ESM 用 import.meta.url

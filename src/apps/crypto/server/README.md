@@ -1,12 +1,12 @@
-# @hon/edgeloop/crypto-server
+# @hon/edgeloop-crypto-server
 
 加密货币应用专属后端服务。提供加密币市场的精选规则菜单。
 
 ## 快速开始
 
 ```bash
-pnpm --filter @hon/edgeloop/crypto-server build   # 构建
-pnpm --filter @hon/edgeloop/crypto-server start   # 启动（端口 3002）
+pnpm --filter @hon/edgeloop-crypto-server build   # 构建
+pnpm --filter @hon/edgeloop-crypto-server start   # 启动（端口 3002）
 ```
 
 ## 目录结构

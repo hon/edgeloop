@@ -7,7 +7,7 @@ import {
   type ColumnSchema,
   type CellRenderer,
   type CellFormatter,
-} from '@hon/edgeloop/grid-engine'
+} from '@hon/edgeloop-grid-engine'
 import { fetchTemplates, deleteTemplate, type SummaryTemplate } from './summary-api'
 import { fetchStrategies } from '../../api/strategies'
 

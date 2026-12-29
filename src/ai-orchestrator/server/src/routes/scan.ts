@@ -1,6 +1,6 @@
 import { PassThrough } from 'node:stream'
 import type { FastifyInstance } from 'fastify'
-import { AppError, ErrorCodes } from '@hon/edgeloop/errors'
+import { AppError, ErrorCodes } from '@hon/edgeloop-errors'
 import { scannerClient } from '../clients/scanner-client'
 import type { ScanRequestBody } from '../clients/scanner-client'
 

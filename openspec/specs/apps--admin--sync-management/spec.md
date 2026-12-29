@@ -257,7 +257,7 @@ orchestrator 新增以下路由，统一前缀 `/api/v1/admin`。设计基于 sy
 
 ## 4. API 设计
 
-> 以下类型标记为"复用 sync-engine"的，直接引用 `@hon/edgeloop/market-data-sync` 的导出类型，
+> 以下类型标记为"复用 sync-engine"的，直接引用 `@hon/edgeloop-market-data-sync` 的导出类型，
 > 无需重复定义。其他类型在 orchestrator 侧定义。
 
 ### 4.1 POST /api/v1/admin/sync/run
@@ -299,7 +299,7 @@ orchestrator 新增以下路由，统一前缀 `/api/v1/admin`。设计基于 sy
 其中 `SyncReport` 和 `SyncError` 复用 sync-engine 现有类型：
 
 ```typescript
-// 来自 @hon/edgeloop/market-data-sync
+// 来自 @hon/edgeloop-market-data-sync
 interface SyncReport {
   exchange: string
   symbolCount: number
@@ -319,7 +319,7 @@ interface SyncError {
 
 ```typescript
 // orchestrator 侧伪代码
-import { SyncManager, SyncStateManager, DuckDBWriter, loadConfig } from '@hon/edgeloop/market-data-sync'
+import { SyncManager, SyncStateManager, DuckDBWriter, loadConfig } from '@hon/edgeloop-market-data-sync'
 
 // 路径约定（与 sync-engine CLI 共用）
 const SYNC_CONFIG_PATH = 'data/market-data-sync/sync.config.json'
@@ -481,7 +481,7 @@ interface IntervalSyncStatus {
 **响应：** `SyncConfig`（复用 sync-engine 现有类型）。
 
 ```typescript
-// @hon/edgeloop/market-data-sync 导出的类型
+// @hon/edgeloop-market-data-sync 导出的类型
 interface SyncConfig {
   exchanges: Record<string, ExchangeConfig>
 }
@@ -810,7 +810,7 @@ src/apps/admin/
 | 1.2 | 创建 `src/apps/admin/README.md`，描述包职责和快速开始 | 0.5h |
 | 1.3 | 在 `pnpm-workspace.yaml` 中添加 `src/apps/admin/web` 路径 | 0.2h |
 | 1.4 | 在 orchestrator 中新增管理面路由文件 `src/ai-orchestrator/server/src/routes/admin.ts` | 1h |
-| 1.5 | 在 orchestrator 中添加同步引擎依赖 `@hon/edgeloop/market-data-sync` | 0.3h |
+| 1.5 | 在 orchestrator 中添加同步引擎依赖 `@hon/edgeloop-market-data-sync` | 0.3h |
 | 1.6 | orchestrator 启动时注册数据源工厂（`SyncManager.registerSource`），并初始化 DuckDB | 1h |
 
 ### Phase 2 — 后端 API

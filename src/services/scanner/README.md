@@ -1,4 +1,4 @@
-# @hon/edgeloop/service-scanner
+# @hon/edgeloop-service-scanner
 
 交易扫描器后端服务（`services/` 共享服务层）。基于 Fastify，通过 `ai-orchestrator` HTTP API 获取标的列表，通过 `Strategy Runner` HTTP API 执行规则扫描（AND 逻辑），返回全部规则通过的标的列表。
 
@@ -6,7 +6,7 @@
 
 ```bash
 # 开发模式（需先启动 PG 容器：pnpm db:up）
-pnpm --filter @hon/edgeloop/service-scanner dev
+pnpm --filter @hon/edgeloop-service-scanner dev
 
 # 执行扫描（需服务运行中）
 curl -X POST http://localhost:3000/scan \
@@ -32,7 +32,7 @@ curl http://localhost:3000/api/rules
 ### 程序化使用
 
 ```ts
-import { performScan } from '@hon/edgeloop/service-scanner'
+import { performScan } from '@hon/edgeloop-service-scanner'
 
 const result = await performScan(undefined, {
   symbols: ['OKX:BTC-USDT-SWAP', 'OKX:ETH-USDT-SWAP'],
@@ -86,7 +86,7 @@ console.log(`匹配 ${result.matched.length} 个标的`)
 ### 规则注册
 
 ```ts
-import { registerRule, getRule, ruleRegistry } from '@hon/edgeloop/service-scanner'
+import { registerRule, getRule, ruleRegistry } from '@hon/edgeloop-service-scanner'
 ```
 
 内置 7 条规则：

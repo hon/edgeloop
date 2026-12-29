@@ -8,7 +8,7 @@ export default defineConfig({
     preserveSymlinks: true,
     alias: {
       // 新建包首次被 vite 解析时需显式指向源码，避免软链跟随偶发失败。
-      '@hon/edgeloop/shared-auth': fileURLToPath(
+      '@hon/edgeloop-shared-auth': fileURLToPath(
         new URL('../../shared/auth/src/index.ts', import.meta.url),
       ),
     },

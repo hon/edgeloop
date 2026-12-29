@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 
 // engine-client.ts 导入 telemetry，在单元测试中 mock 掉
-vi.mock('@hon/edgeloop/telemetry', () => ({
+vi.mock('@hon/edgeloop-telemetry', () => ({
   createGrpcClientInterceptor: () => ({
     injectMetadata: () => ({ 'x-trace-id': 'mock-trace', traceparent: '00-mock-01' }),
   }),

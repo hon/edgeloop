@@ -9,11 +9,11 @@
  *
  * @example
  * ```bash
- * pnpm --filter @hon/edgeloop/crypto-server start
+ * pnpm --filter @hon/edgeloop-crypto-server start
  * ```
  */
 import Fastify from 'fastify'
-import { registerBuiltinIndicators, registerBuiltinRules, registerCryptoRules, ruleRegistry } from '@hon/edgeloop/strategy-runner/dist/lib'
+import { registerBuiltinIndicators, registerBuiltinRules, registerCryptoRules, ruleRegistry } from '@hon/edgeloop-strategy-runner/dist/lib'
 
 const PORT = Number(process.env.CRYPTO_SERVER_PORT) || 3002
 const HOST = process.env.HOST || '0.0.0.0'

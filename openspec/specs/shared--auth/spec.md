@@ -7,7 +7,7 @@
 ## Requirements
 
 ### Requirement: 跨层 JWT 鉴权中间件
-系统 SHALL 在 `@hon/edgeloop/shared-auth` 包中提供 `requireAuth` Fastify 中间件，从 `Authorization: Bearer <token>` 头提取并校验 JWT，校验通过后注入 `request.user = { userId, role }`。该中间件 SHALL 可被 `ai-orchestrator` 与 `services/trading` 等任意层复用，消除上层 auth 代码被下层反向 import 的分层违规。
+系统 SHALL 在 `@hon/edgeloop-shared-auth` 包中提供 `requireAuth` Fastify 中间件，从 `Authorization: Bearer <token>` 头提取并校验 JWT，校验通过后注入 `request.user = { userId, role }`。该中间件 SHALL 可被 `ai-orchestrator` 与 `services/trading` 等任意层复用，消除上层 auth 代码被下层反向 import 的分层违规。
 
 #### Scenario: 合法 token 注入 user
 - **WHEN** 请求携带有效的 `Authorization: Bearer <jwt>`

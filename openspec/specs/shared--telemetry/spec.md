@@ -1,10 +1,10 @@
 # 共享层 — 可观测性基础设施
 
-> 基于 OpenTelemetry SDK + Prometheus 的可观测性基础设施，记录 `src/shared/telemetry/`（`@hon/edgeloop/telemetry`）的设计与公共 API 契约。被 Scanner、AI Orchestrator、Strategy Runner 三个服务使用。
+> 基于 OpenTelemetry SDK + Prometheus 的可观测性基础设施，记录 `src/shared/telemetry/`（`@hon/edgeloop-telemetry`）的设计与公共 API 契约。被 Scanner、AI Orchestrator、Strategy Runner 三个服务使用。
 
 ## Purpose
 
-定义 `src/shared/telemetry/`（`@hon/edgeloop/telemetry`）基于 OpenTelemetry SDK + Prometheus 的可观测性基础设施及公共 API 契约，被 Scanner、AI Orchestrator、Strategy Runner 三个服务使用。
+定义 `src/shared/telemetry/`（`@hon/edgeloop-telemetry`）基于 OpenTelemetry SDK + Prometheus 的可观测性基础设施及公共 API 契约，被 Scanner、AI Orchestrator、Strategy Runner 三个服务使用。
 
 ## Requirements
 
@@ -34,7 +34,7 @@
 
 ## 公共 API
 
-`@hon/edgeloop/telemetry` 导出 17 个公共符号：
+`@hon/edgeloop-telemetry` 导出 17 个公共符号：
 
 ### 初始化
 

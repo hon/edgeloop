@@ -1,4 +1,4 @@
-# @hon/trading-agents/admin-web
+# @hon/edgeloop-admin
 
 > Edgeloop 运维管理后台前端应用。提供 JWT 登录、数据同步管理、用户管理等运维界面。
 
@@ -9,7 +9,7 @@
 pnpm admin:dev
 
 # 构建生产版本
-pnpm --filter @hon/trading-agents/admin-web build
+pnpm --filter @hon/edgeloop-admin build
 ```
 
 ### 使用

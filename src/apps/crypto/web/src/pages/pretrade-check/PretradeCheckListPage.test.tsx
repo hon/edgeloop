@@ -7,7 +7,7 @@ import { errorHandlers } from '../../test/mocks/handlers'
 
 import PretradeCheckListPage from './PretradeCheckListPage'
 
-vi.mock('@hon/edgeloop/grid-engine', () => {
+vi.mock('@hon/edgeloop-grid-engine', () => {
   return {
     TableView: function MockTableView({ rows, columns }: { rows?: Record<string, unknown>[]; columns?: { id: string }[] }) {
       return createElement('div', { 'data-testid': 'mock-table', 'data-rows': rows?.length ?? 0 },

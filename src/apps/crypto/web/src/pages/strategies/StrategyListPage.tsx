@@ -7,7 +7,7 @@ import {
   type ColumnSchema,
   type CellRenderer,
   type CellFormatter,
-} from '@hon/edgeloop/grid-engine'
+} from '@hon/edgeloop-grid-engine'
 import { fetchStrategies, type Strategy } from './strategies-api'
 
 /** 状态标签配色 */

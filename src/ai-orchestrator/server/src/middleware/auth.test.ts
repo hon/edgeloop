@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import Fastify from 'fastify'
-import { requireAuth, requireRole, signToken } from '@hon/edgeloop/shared-auth'
+import { requireAuth, requireRole, signToken } from '@hon/edgeloop-shared-auth'
 
 describe('auth middleware', () => {
   const validSecret = 'test-secret-at-least-256-bits-long-enough!!'

@@ -1,7 +1,7 @@
 /**
  * Strategy Runner Library 入口。
  *
- * 供应用层通过 `@hon/edgeloop/strategy-runner/lib` 导入纯类型和注册函数，
+ * 供应用层通过 `@hon/edgeloop-strategy-runner/lib` 导入纯类型和注册函数，
  * 在应用层实现自定义规则（Rule）和策略（Strategy）。
  *
  * 不含服务端启动逻辑（`main()`、`RunnerService`、`runOneShot()`、`DataStore` 等），
@@ -10,7 +10,7 @@
  * @example
  * ```ts
  * // 在 apps/crypto/server/src/rules/my-rule.ts 中
- * import type { Rule, RuleContext, FactorValue } from '@hon/edgeloop/strategy-runner/lib'
+ * import type { Rule, RuleContext, FactorValue } from '@hon/edgeloop-strategy-runner/lib'
  * import type { Candle } from '@hon/edgeloop-types'
  *
  * export const myRule: Rule = {

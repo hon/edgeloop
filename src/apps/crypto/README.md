@@ -1,4 +1,4 @@
-# @hon/edgeloop/crypto
+# @hon/edgeloop-crypto
 
 数字货币 Scanner 应用。包含后端服务（`server/`）和前端 SPA（`web/`），专注于加密货币市场的技术指标扫描。
 
@@ -6,10 +6,10 @@
 
 ```bash
 # 启动后端（端口 3002）
-pnpm --filter @hon/edgeloop/crypto-server start
+pnpm --filter @hon/edgeloop-crypto-server start
 
 # 启动前端开发服务器（端口 5174）
-pnpm --filter @hon/edgeloop/crypto-ui dev
+pnpm --filter @hon/edgeloop-crypto-ui dev
 ```
 
 ## API 概览

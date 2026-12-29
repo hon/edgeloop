@@ -10,7 +10,7 @@
  * `services/live-trading/server/engine-client.ts` 的 `EngineClient`
  * （loadProto / withTimeout / fromSnake 模式），但作为 sync-engine 自有
  * 客户端，避免把上层拉进依赖图。调用以空 Metadata 进行，不引入
- * `@hon/edgeloop/telemetry` 依赖（见 design.md D1 的 ponytail 简化）。
+ * `@hon/edgeloop-telemetry` 依赖（见 design.md D1 的 ponytail 简化）。
  *
  * @example
  * ```ts

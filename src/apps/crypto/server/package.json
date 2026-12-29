@@ -1,5 +1,5 @@
 {
-  "name": "@hon/edgeloop/crypto-server",
+  "name": "@hon/edgeloop-crypto-server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -23,7 +23,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hon/edgeloop/strategy-runner": "workspace:*",
+    "@hon/edgeloop-strategy-runner": "workspace:*",
     "fastify": "^5.3.2"
   },
   "devDependencies": {

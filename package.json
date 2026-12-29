@@ -15,11 +15,11 @@
     "scanner:stop": "pm2 stop scanner",
     "scanner:restart": "pm2 restart scanner && sleep 1 && pm2 logs scanner --lines 5 --nostream",
     "scanner:logs": "pm2 logs scanner",
-    "scanner:build": "pnpm --filter @hon/edgeloop/scanner build",
+    "scanner:build": "pnpm --filter @hon/edgeloop-service-scanner build",
     "orchestrator": "pnpm orchestrator:start",
-    "orchestrator:start": "pnpm --filter @hon/edgeloop/orchestrator start",
-    "orchestrator:dev": "pnpm --filter @hon/edgeloop/orchestrator dev",
-    "orchestrator:build": "pnpm --filter @hon/edgeloop/orchestrator build",
+    "orchestrator:start": "pnpm --filter @hon/edgeloop-orchestrator start",
+    "orchestrator:dev": "pnpm --filter @hon/edgeloop-orchestrator dev",
+    "orchestrator:build": "pnpm --filter @hon/edgeloop-orchestrator build",
     "pm2": "pm2",
     "pm2:start": "pm2 start ecosystem.config.js",
     "pm2:stop": "pm2 stop ecosystem.config.js",
@@ -37,8 +37,8 @@
     "db:migrate": "for f in $(ls src/data-storage/sync-engine/migrations/*.sql | sort); do echo \"-- 执行迁移: $(basename \"$f\")\"; docker compose exec -T postgres psql -U ta -d edgeloop < \"$f\"; done",
     "dashboard": "npx serve . -l 4000",
     "setup-hooks": "bash scripts/git-hooks/install-hooks.sh",
-    "admin:dev": "pnpm --filter @hon/edgeloop/admin dev",
-    "admin:build": "pnpm --filter @hon/edgeloop/admin build"
+    "admin:dev": "pnpm --filter @hon/edgeloop-admin dev",
+    "admin:build": "pnpm --filter @hon/edgeloop-admin build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.16",

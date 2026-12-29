@@ -6,7 +6,7 @@ Scanner 是 `services/` 共享服务层的第一个服务。它接收用户的�
 
 Scanner 是**市场无关**的——通过 `source` 参数区分数据源（`okx`、`tickflow`、`pytdx` 等），自身不做任何市场假设。数字货币、A 股、外汇等市场共用同一个 Scanner 后端。
 
-**包名**：`@hon/edgeloop/service-scanner`
+**包名**：`@hon/edgeloop-service-scanner`
 **位置**：`src/services/scanner/`
 **端口**：3000（Fastify）
 
@@ -50,7 +50,7 @@ Scanner SHALL 提供 `GET /api/rules` 返回所有已注册规则的类型、名
 
 ```
 services/scanner/
-├── package.json             ← @hon/edgeloop/service-scanner
+├── package.json             ← @hon/edgeloop-service-scanner
 ├── tsconfig.json
 ├── tsup.config.ts
 ├── vitest.config.ts
@@ -95,8 +95,8 @@ Scanner 位于 `services/` 层（共享服务），上层通过 orchestrator HTT
 
 | 日期 | 变更 |
 |------|------|
-| 2026-06-23 | Scanner 从 `apps/scanner/` 迁移至 `services/scanner/`，包名变更为 `@hon/edgeloop/service-scanner`。代码零变更，仅物理移动。旧包名保留过渡别名（后续移除）|
-| 2026-06-22 | 移除对 `@hon/edgeloop/market-data` 的直接依赖。标的列表从 `PgDataStore.getAvailableSymbols()` 改为 `GET /api/v1/market/symbols?source=<source>` |
+| 2026-06-23 | Scanner 从 `apps/scanner/` 迁移至 `services/scanner/`，包名变更为 `@hon/edgeloop-service-scanner`。代码零变更，仅物理移动。旧包名保留过渡别名（后续移除）|
+| 2026-06-22 | 移除对 `@hon/edgeloop-market-data` 的直接依赖。标的列表从 `PgDataStore.getAvailableSymbols()` 改为 `GET /api/v1/market/symbols?source=<source>` |
 | 2026-06-22 | 新增 `orchestrator-client.ts`：封装 HTTP 调用；新增 orchestrator 市场查询路由 |
 
 ## API 设计
@@ -146,7 +146,7 @@ interface MatchedSymbol {
 ### 程序化使用
 
 ```ts
-import { performScan } from '@hon/edgeloop/service-scanner'
+import { performScan } from '@hon/edgeloop-service-scanner'
 
 const result = await performScan(undefined, {
   symbols: ['OKX:BTC-USDT-SWAP', 'OKX:ETH-USDT-SWAP'],
@@ -207,7 +207,7 @@ interface ScanRule {
   "dependencies": {
     "@fastify/static": "^9.1.3",
     "@hon/edgeloop-types": "workspace:*",
-    "@hon/edgeloop/telemetry": "workspace:*",
+    "@hon/edgeloop-telemetry": "workspace:*",
     "dotenv": "^17.4.2",
     "fastify": "^5.3.2",
     "wickra": "^0.5.8"

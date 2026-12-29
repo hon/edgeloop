@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import type { DataStore } from '@hon/edgeloop/market-data'
+import type { DataStore } from '@hon/edgeloop-market-data'
 import type { Interval, Candle } from '@hon/edgeloop-types'
 import {
   computeZigzagAtr, zigzag, buildStructure, detectState,

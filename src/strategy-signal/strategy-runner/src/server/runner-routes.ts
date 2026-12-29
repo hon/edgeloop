@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import type { RunnerService } from './runner-service'
-import type { DataStore } from '@hon/edgeloop/market-data'
+import type { DataStore } from '@hon/edgeloop-market-data'
 import { ruleRegistry } from '../rules/registry'
 
 export async function registerRunnerRoutes(app: FastifyInstance, runner: RunnerService, _store?: DataStore) {

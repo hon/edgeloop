@@ -1,4 +1,4 @@
-import type { DataStore } from '@hon/edgeloop/market-data'
+import type { DataStore } from '@hon/edgeloop-market-data'
 import type { Candle, Interval } from '@hon/edgeloop-types'
 import type { CandleEvent } from '../core/types'
 import type { EventBus } from '../core/event-bus'

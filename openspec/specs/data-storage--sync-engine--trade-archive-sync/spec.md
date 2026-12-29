@@ -20,7 +20,7 @@ sync-engine 的 `archive` 模块 SHALL 提供 `TradingEngineArchiveClient`，通
 
 #### Scenario: 不依赖上层模块
 - **WHEN** 静态检查 sync-engine 的 import 图
-- **THEN** `archive/engine-client.ts` 不出现对 `@hon/edgeloop/live-trading` 或 `services/live-trading` 的引用
+- **THEN** `archive/engine-client.ts` 不出现对 `@hon/edgeloop-live-trading` 或 `services/live-trading` 的引用
 
 ### Requirement: ArchiveService 解析 instId 为标的维度
 `ArchiveService` SHALL 提供 `parseInstrument(instId)` 将 OKX `instId` 解析为 `{ symbol, instrumentType, exchange, marketType }`。`exchange` 固定 `OKX`，`marketType` 固定 `crypto`，`instrumentType` 由 `instId` 后缀推断（`SWAP`→`perpetual`、`FUTURES`→`future`、`OPT`→`option`，无后缀现货默认 `spot`），`symbol` 为去掉后缀标识后的主体。
@@ -59,6 +59,6 @@ sync-engine 的 `archive` 模块 SHALL 提供 `TradingEngineArchiveClient`，通
 `src/data-storage/sync-engine/src/index.ts` SHALL 导出 `ArchiveService` 与 `TradingEngineArchiveClient`，供后续 Phase 2B/2C 及 CLI 复用。
 
 #### Scenario: 导出可见
-- **WHEN** 其他模块 `import { ArchiveService, TradingEngineArchiveClient } from '@hon/edgeloop/market-data-sync'`
+- **WHEN** 其他模块 `import { ArchiveService, TradingEngineArchiveClient } from '@hon/edgeloop-market-data-sync'`
 - **THEN** 两个符号均可解析，类型完整
 

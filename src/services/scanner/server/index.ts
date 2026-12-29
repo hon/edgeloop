@@ -8,7 +8,7 @@ import fastifyHttpProxy from '@fastify/http-proxy'
 import { registerScannerRoutes } from './scanner-routes'
 import { registerScannerAllRoutes } from './scanner-all-routes'
 import { registerScannerMetadataRoutes } from './scanner-metadata-routes'
-import { initialize, setupTelemetry } from '@hon/edgeloop/telemetry'
+import { initialize, setupTelemetry } from '@hon/edgeloop-telemetry'
 
 const PORT = Number(process.env.SCANNER_PORT) || 3000
 const HOST = process.env.HOST || '0.0.0.0'

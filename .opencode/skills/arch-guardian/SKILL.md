@@ -4,7 +4,7 @@ description: 当代码变更需要检查依赖边界合规性和文档-代码同
 category: code-quality-review
 status: active
 created: 2026-06-07
-updated: 2026-06-18
+updated: 2026-12-29
 ---
 
 # 架构守护者 Skill
@@ -93,6 +93,7 @@ techStacks: {
 - JSON state 文件与持久化层（DB）并行作为"进度真相源"会自然漂移——状态决策应从 DB 派生，JSON 只作展示缓存。`DbWriter` 接口的 `getMaxTimestamp` 从 PG 查询真相，替换 `state.getLastTimestamp`（from lesson-021）
 - 新增一个数据源不止是写 adapter + fetcher。必须跨 6 个文件连锁注册：barrel export / orchestrator 注册 / .env 开关 / tsup 复制 Python 脚本 / 配置块 / Python NULL 字节清理。缺任何一步，admin 后台看不到该源或同步直接报错（from lesson-030）
 - 每个功能 ≠ 独立进程。在 services/ 下新建目录前必须过三问：独立扩缩容/独立部署节奏/进程级故障隔离。三问皆否时归入已有聚合服务，禁止 nanoservice 反模式（from lesson-033）
+- workspace 子包 `package.json` 的 `name` 必须是合法两段式 scoped（`@hon/edgeloop-<name>`）；`@hon/edgeloop/<name>` 非法——pnpm 只能链接成 `node_modules/@hon/edgeloop/<name>` 嵌套目录，Node ESM / Vite / Vitest 会按「包 `@hon/edgeloop` + 子路径 `<name>`」解析并报 `ERR_UNSUPPORTED_DIR_IMPORT` / `Cannot find package`（from lesson-050）
 
 ## 参考文件
 

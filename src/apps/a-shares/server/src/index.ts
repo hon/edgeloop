@@ -9,11 +9,11 @@
  *
  * @example
  * ```bash
- * pnpm --filter @hon/edgeloop/a-shares-server start
+ * pnpm --filter @hon/edgeloop-a-shares-server start
  * ```
  */
 import Fastify from 'fastify'
-import { registerBuiltinIndicators, registerBuiltinRules, registerCryptoRules, registerASharesRules, ruleRegistry } from '@hon/edgeloop/strategy-runner/dist/lib'
+import { registerBuiltinIndicators, registerBuiltinRules, registerCryptoRules, registerASharesRules, ruleRegistry } from '@hon/edgeloop-strategy-runner/dist/lib'
 
 const PORT = Number(process.env.A_SHARES_SERVER_PORT) || 3004
 const HOST = process.env.HOST || '0.0.0.0'

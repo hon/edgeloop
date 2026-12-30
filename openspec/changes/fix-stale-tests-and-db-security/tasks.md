@@ -20,7 +20,7 @@
 
 ## 3. market 500 错误脱敏
 
-- [x] 3.1 `src/ai-orchestrator/server/src/routes/market.ts`：`formatDbError` 去掉返回 `err.message` 的分支（保留 `ECONNREFUSED`/`ENOTFOUND` 友好提示，其余返回通用文案）；`catch` 中 `console.error('[market] 数据库查询失败:', error)`，验证：market.test 的 500 用例断言 `body.error` 不含 `connection lost` 且全绿
+- [x] 3.1 `src/ai-orchestrator/server/src/routes/market.ts`：`formatDbError()` 对所有错误返回统一通用文案（不回传 `err.message`/`address`/`port`/`hostname`，未认证路由不泄露数据库信息）；`catch` 中 `console.error('[market] 数据库查询失败:', { code, message })`，验证：market.test 的 500 用例断言 `body.error` 不含 `connection lost` 且全绿
 
 ## 4. 全量门禁与审查
 

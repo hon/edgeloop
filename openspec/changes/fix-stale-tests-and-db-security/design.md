@@ -60,7 +60,9 @@
 
 ### D3：market 500 响应
 
-`formatDbError` 保留 `ECONNREFUSED`（提示检查容器是否启动，用 `err.address:err.port`）与 `ENOTFOUND` 两种已知码的友好提示，其余错误返回通用文案 `数据库连接或查询异常，请检查 PostgreSQL 是否正常运行`（不再回传 `err.message`）；`catch` 里加 `console.error('[market] 数据库查询失败:', error)` 记录原始错误。
+`/api/v1/market/symbols` 无鉴权，`formatDbError()` 对**所有**错误返回同一条通用文案 `数据库连接或查询异常，请检查 PostgreSQL 是否正常运行`（不回传 `err.message`、主机、端口）；`catch` 里 `console.error('[market] 数据库查询失败:', { code, message })` 只记录脱敏字段。
+
+> 安全扫描意见（采纳）：原方案保留 ECONNREFUSED/ENOTFOUND 的 `address:port`/`hostname` 提示，但对未认证路由仍属信息泄露，改为统一通用文案。
 
 ## Risks / Trade-offs
 

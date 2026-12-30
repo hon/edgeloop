@@ -95,7 +95,8 @@ function registerDataSources(): void {
  * 创建数据库写入器（PostgreSQL + TimescaleDB）。
  */
 function createDbWriter(): DbWriter {
-  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
+  const pgUrl = process.env.DATABASE_URL
+  if (!pgUrl) throw new Error('缺少环境变量 DATABASE_URL（必需，用于 PostgreSQL 连接）')
   return new Writer(pgUrl)
 }
 

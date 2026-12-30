@@ -656,9 +656,10 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       })
     }
 
-    const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
     let db: Writer | undefined
     try {
+      const pgUrl = process.env.DATABASE_URL
+      if (!pgUrl) throw new Error('缺少环境变量 DATABASE_URL（必需，用于 PostgreSQL 连接）')
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
       db = new Writer(pgUrl)
@@ -807,15 +808,16 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       }
     })
 
-    const pgUrl2 = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
     let db: Writer | undefined
     try {
+      const pgUrl = process.env.DATABASE_URL
+      if (!pgUrl) throw new Error('缺少环境变量 DATABASE_URL（必需，用于 PostgreSQL 连接）')
       const full = syncMode === 'full'
       const interval = intervals?.[0] // 当前只支持单选周期
 
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
-      db = new Writer(pgUrl2)
+      db = new Writer(pgUrl)
       await db.initialize()
 
       // 保存 stateManager 引用供 linger 超时使用
@@ -909,12 +911,13 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
       })
     }
 
-    const pgUrl3 = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
     let db: Writer | undefined
     try {
+      const pgUrl = process.env.DATABASE_URL
+      if (!pgUrl) throw new Error('缺少环境变量 DATABASE_URL（必需，用于 PostgreSQL 连接）')
       const config = loadConfig(SYNC_CONFIG_PATH)
       const state = new SyncStateManager(STATE_PATH)
-      db = new Writer(pgUrl3)
+      db = new Writer(pgUrl)
       await db.initialize()
 
       currentSession!.stateManager = state

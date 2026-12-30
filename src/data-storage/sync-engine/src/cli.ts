@@ -175,7 +175,8 @@ function parseArgs(): CliArgs {
  * @returns Writer 实例
  */
 function createWriter(): Writer {
-  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
+  const pgUrl = process.env.DATABASE_URL
+  if (!pgUrl) throw new Error('缺少环境变量 DATABASE_URL（必需，用于 PostgreSQL 连接）')
   console.log(`[CLI] PostgreSQL 写入端: ${pgUrl.replace(/\/\/.*@/, '//***@')}`)
   return new Writer(pgUrl)
 }

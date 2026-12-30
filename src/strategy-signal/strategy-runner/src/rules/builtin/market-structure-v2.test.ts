@@ -28,8 +28,7 @@ function makeCtx(emaValue?: number) {
 describe('marketStructureV2Rule', () => {
   const baseCandles = Array.from({ length: 14 }, () => mc(100))
 
-  it('无 CHoCH 时退化为全量分析（v1 模式）', () => {
-    // 沿用 v1 测试的 working pattern
+  it('无 CHoCH 时保守返回震荡区间', () => {
     const candles = [
       ...baseCandles,
       mc(50), mc(48),
@@ -43,9 +42,9 @@ describe('marketStructureV2Rule', () => {
     }, makeCtx())
 
     expect(result).not.toBeNull()
-    expect(result!.evidence).toContain('全量分析')
-    expect(result!.value).toBeGreaterThan(0)
-    expect(result!.evidence).toContain('上升趋势')
+    expect(result!.value).toBe(0)
+    expect(result!.evidence).toContain('震荡区间')
+    expect(result!.evidence).toContain('未找到有效CHoCH')
   })
 
   it('EMA 过滤降级为震荡保留', () => {

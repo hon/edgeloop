@@ -81,12 +81,18 @@ describe('LiveTradingService', () => {
 
     it('SHALL reject A-stock orders outside trading hours', async () => {
       const params = { ...baseParams }
+      // 固定到上海时间 18:00（非交易时段），避免盘中跑测试时依赖真实时钟
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-12-30T18:00:00+08:00'))
+      try {
+        await expect(
+          service.execute(params, MarketType.A_STOCK),
+        ).rejects.toThrow('A 股非交易时段')
 
-      await expect(
-        service.execute(params, MarketType.A_STOCK),
-      ).rejects.toThrow('A 股非交易时段')
-
-      expect(mockClient.executeOrder).not.toHaveBeenCalled()
+        expect(mockClient.executeOrder).not.toHaveBeenCalled()
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it('SHALL allow A-stock orders during trading hours via mock', async () => {

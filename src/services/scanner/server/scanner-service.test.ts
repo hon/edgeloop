@@ -22,7 +22,7 @@ describe('performScan', () => {
   it('委托 Runner oneShot 并返回匹配标的', async () => {
     vi.mocked(fetch).mockResolvedValue(mockFetch({
       matched: [
-        { symbol: 'TEST:BTC', signals: [{ ruleId: 'rsi-oversold', evidence: 'RSI=28', ruleName: 'RSI超卖', verdict: 'LONG', confidence: 0.9, params: {}, evaluatedAt: Date.now() }] },
+        { symbol: 'TEST:BTC', signals: [{ factorId: 'rsi-oversold', factorName: 'RSI超卖', value: 0.9, confidence: 0.9, evidence: 'RSI=28', params: {}, evaluatedAt: Date.now() }] },
       ],
       durationMs: 150,
     } as any))

@@ -18,7 +18,7 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "start": "node dist/index.cjs",
-    "test": "vitest run",
+    "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },

@@ -2,13 +2,13 @@ import type { FastifyInstance } from 'fastify'
 import { isDbWriter, getDbSql } from '../db'
 
 /**
- * 将数据库查询错误格式化为用户可见的错误信息。
+ * 将数据库查询错误格式化为客户端可见的通用错误信息。
  *
- * postgres.js 在连接失败时可能抛出 message 为空的错误对象，
- * 需要检查 Node.js 错误码（如 ECONNREFUSED）来生成有意义的错误提示。
+ * 只按 Node.js 错误码给出可读提示，不回传数据库原始 `err.message`
+ * （避免泄露主机/内部错误细节）；原始错误由调用方记录在服务端日志。
  *
  * @param error - 捕获的异常对象
- * @returns 可读的错误信息字符串
+ * @returns 可读的通用错误信息字符串
  */
 function formatDbError(error: unknown): string {
   const err = error as NodeJS.ErrnoException & { address?: string; port?: number; hostname?: string }
@@ -17,9 +17,6 @@ function formatDbError(error: unknown): string {
   }
   if (err.code === 'ENOTFOUND') {
     return `无法解析 PostgreSQL 主机地址 (${err.hostname})`
-  }
-  if (err.message?.trim()) {
-    return err.message
   }
   return '数据库连接或查询异常，请检查 PostgreSQL 是否正常运行'
 }
@@ -70,6 +67,7 @@ export async function registerMarketRoutes(app: FastifyInstance): Promise<void> 
 
       return reply.send({ symbols: results })
     } catch (error) {
+      console.error('[market] 数据库查询失败:', error)
       const message = formatDbError(error)
       return reply.status(500).send({ error: `数据库查询失败: ${message}` })
     }

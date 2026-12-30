@@ -33,7 +33,11 @@
 | `src/apps/admin/web/tsconfig.json` | 加 `ignoreDeprecations: "6.0"` |
 | `src/services/scanner/server/scanner-service.ts` | `performScanStreamed` 请求类型补 `nameMap` |
 | `src/strategy-signal/strategy-runner/src/rules/**/*.test.ts`（8 个） | 测试 mock 补齐 `evaluateRule` |
-| `src/ai-orchestrator/server/src/**` | 剩余类型错误逐项修复 |
+| `src/ai-orchestrator/server/src/**` | 剩余类型错误逐项修复（`routes/admin.ts`、`routes/auth.ts`、`routes/market.ts`、`auth/jwt.test.ts`、`routes/admin-records.test.ts`） |
+| `src/apps/a-shares/server/src/index.ts`、`src/apps/crypto/server/src/index.ts` | 经 `@hon/edgeloop-strategy-runner/lib` 子路径导入（原 `/dist/lib` deep import） |
+| `src/apps/crypto/server/vitest.config.ts` | 删除 `/dist/lib` 路径 alias（改子路径后可解析） |
+| `src/apps/admin/web/src/components/sync/ExchangeDetail.test.tsx` | 删除未使用的 `userEvent` 导入（tsconfig 修复后暴露） |
+| `src/strategy-signal/strategy-runner/src/rules/**/*.test.ts` | 测试内类型修正（`IndicatorResult`、`interval` branded 构造） |
 | 根 `package.json` | `typecheck` 脚本改为先 build 再递归 typecheck |
 
 无依赖变更（不新增 fastify/fastify 类型依赖）、无 lockfile 变更、无 API 变更。不在范围内：已有失败测试的运行时修复。

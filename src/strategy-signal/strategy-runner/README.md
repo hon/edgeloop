@@ -73,11 +73,11 @@ await runner.activate('my-strat')
 
 ## Library 入口
 
-通过 `@hon/edgeloop-strategy-runner/dist/lib` 导入纯类型、注册函数和域自定义规则：
+通过 `@hon/edgeloop-strategy-runner/lib` 导入纯类型、注册函数和域自定义规则：
 
 ```ts
-import { registerRule, registerBuiltinIndicators, registerBuiltinRules, registerCryptoRules, registerASharesRules } from '@hon/edgeloop-strategy-runner/dist/lib'
-import type { Rule, RuleContext, RuleJudgement } from '@hon/edgeloop-strategy-runner/dist/lib'
+import { registerRule, registerBuiltinIndicators, registerBuiltinRules, registerCryptoRules, registerASharesRules } from '@hon/edgeloop-strategy-runner/lib'
+import type { Rule, RuleContext, RuleJudgement } from '@hon/edgeloop-strategy-runner/lib'
 
 // 注册内置指标和规则（幂等）
 registerBuiltinIndicators()

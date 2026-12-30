@@ -2,7 +2,7 @@
 
 ## Purpose
 
-规定所有运行时服务获取数据库连接串的唯一来源为环境变量 `DATABASE_URL`，并要求源码中不得出现含凭据的硬编码连接串回退。以下服务受约束：AI 编排层（orchestrator）、sync-engine CLI、Strategy Runner 服务端。
+规定 `src/` 下运行时服务获取数据库连接串的唯一来源为环境变量 `DATABASE_URL`，并要求源码中不得出现含凭据的硬编码连接串回退。本次受约束的服务：AI 编排层（orchestrator）、sync-engine CLI、Strategy Runner 服务端。不在本次范围（既有行为）：`services/trading` 已 fail-fast、`services/live-trading` 的 `DATABASE_URL` 可选；`scripts/` 下的一次性运维脚本、测试夹具与 TSDoc 示例不在约束内。
 
 ## ADDED Requirements
 

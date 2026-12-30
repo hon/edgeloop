@@ -25,6 +25,7 @@ pnpm orchestrator:start
 | `JWT_SECRET` | 无（开发模式免认证） | JWT 签名密钥。未设置时注入 `dev-user` admin 身份 |
 | `TELEMETRY_SYSTEM_METRICS` | `false` | 是否启用系统指标采集 |
 | `ORCHESTRATOR_URL` | `http://localhost:4000` | 编排层自身地址（供下游服务如 Scanner 调用；生产环境必须设为 HTTPS） |
+| `DATABASE_URL` | 无（**必需**，缺失则启动失败） | 编排层 PostgreSQL 连接串；源码不含默认凭据回退，需在 `.env` 或环境变量中提供 |
 
 ## API 概览
 
@@ -95,7 +96,7 @@ Orchestrator 同时向上游应用（Scanner/Dashboard）提供**市场数据查
 ## 关联文档
 
 - [编排层基础设施规范](../../../openspec/specs/ai-orchestrator--server/spec.md)
-- [编排层市场标的查询 API 规范](../../../openspec/changes/fix-scanner-boundary-violation/specs/ai-orchestrator--server--market-symbols/spec.md)
+- [编排层市场标的查询 API 规范](../../../openspec/specs/ai-orchestrator--server--market-symbols/spec.md)
 - [JWT 认证与用户管理规范](../../../openspec/specs/ai-orchestrator--server--auth/spec.md)
 - [Admin 后台 — 数据同步管理设计规范](../../../openspec/specs/apps--admin--sync-management/spec.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

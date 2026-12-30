@@ -24,6 +24,7 @@ function makeCtx() {
     compute(_id: string, _candles: Candle[], _params: Record<string, unknown>) {
       throw new Error('bos rule does not use ctx.compute')
     },
+    evaluateRule: () => null,
   }
 }
 

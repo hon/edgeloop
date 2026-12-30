@@ -5,8 +5,6 @@
  *
  * @see {@link ../../../../openspec/specs/shared--core-types/spec.md} 共享类型定义规范
  */
-import type { FastifyRequest } from 'fastify'
-
 /**
  * 系统用户角色。
  *
@@ -59,25 +57,4 @@ export interface JwtPayload {
   iat: number
   /** Expiration — 过期时间 (Unix 秒) */
   exp: number
-}
-
-/**
- * Fastify 请求上下文扩展 — 认证中间件解析 JWT 后注入。
- *
- * @example
- * ```typescript
- * app.post('/api/strategies', async (request) => {
- *   const userId = request.user!.userId
- *   // userId 由认证中间件保证非空
- * })
- * ```
- */
-declare module 'fastify' {
-  interface FastifyRequest {
-    /** 认证中间件注入的用户身份。未认证时为 undefined。 */
-    user?: {
-      userId: string
-      role: UserRole
-    }
-  }
 }

@@ -292,7 +292,7 @@ edgeloop/
 ```bash
 pnpm test                    # 运行所有单元测试
 pnpm -r test -- --watch      # 监听模式
-pnpm typecheck               # TypeScript 类型检查
+pnpm typecheck               # 全量类型检查（先 pnpm build 产出 d.ts，再逐包 tsc --noEmit）
 pnpm lint                    # Biome 代码格式检查
 ```
 

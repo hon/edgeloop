@@ -183,7 +183,7 @@ export async function registerAuthRoutes(
 
     // 动态构建 UPDATE
     const updates: string[] = ['updated_at = now()']
-    const values: unknown[] = []
+    const values: Array<string | boolean | null> = []
     let paramIndex = 1
 
     if (role !== undefined) {

@@ -19,6 +19,7 @@ function makeCtx() {
       if (id === 'rsi') return rsiIndicator.compute(candles, params)
       throw new Error(`Unknown indicator: ${id}`)
     },
+    evaluateRule: () => null,
   }
 }
 

@@ -6,8 +6,8 @@ function mc(overrides: Partial<Candle>): Candle {
   return { open: 0, high: 0, low: 0, close: 0, volume: 0, timestamp: 0, interval: '1D' as any, ...overrides } as Candle
 }
 
-function ctx(symbol: string) {
-  return { symbol, compute: () => { throw new Error('unused') } }
+function ctx(symbol?: string) {
+  return { symbol, compute: () => { throw new Error('unused') }, evaluateRule: () => null }
 }
 
 describe('limit-up rule', () => {
@@ -60,7 +60,7 @@ describe('limit-up rule', () => {
 
   it('无 symbol → null', () => {
     const candles = [mc({ close: 10.00 }), mc({ high: 11.00, close: 11.00 })]
-    const r = limitUpRule.evaluate(candles, {}, {})
+    const r = limitUpRule.evaluate(candles, {}, ctx())
     expect(r).toBeNull()
   })
 

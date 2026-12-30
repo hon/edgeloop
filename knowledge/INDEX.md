@@ -4,7 +4,7 @@
 >
 > 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
 >
-> 最后更新: 2026-07-16（trade-data-archive-phase3：前端读本地 PG 归档 + 降级实时 API，数据管道域新增 trade-archive-read spec，订单执行域更新 live-trading 代码入口）
+> 最后更新: 2026-12-30（fix-dts-build-typecheck：core-types 不再依赖 fastify，`FastifyRequest.user` 增强唯一归属 shared/auth；构建/typecheck 门禁见 lesson-051）
 
 ---
 
@@ -305,9 +305,9 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 
 | 路径 | 职责 | 关键入口 |
 |------|------|---------|
-| `src/shared/core-types/src/user.ts` | 用户身份类型 | `User`, `UserRole`, `JwtPayload` 接口 + Fastify request 扩展 |
+| `src/shared/core-types/src/user.ts` | 用户身份类型 | `User`, `UserRole`, `JwtPayload` 接口（不依赖 fastify） |
 | `src/shared/auth/src/jwt.ts` | JWT 签发/校验 | `signToken()`, `verifyToken()`（已从 ai-orchestrator 下沉到 shared 层） |
-| `src/shared/auth/src/middleware.ts` | 认证中间件 | `requireAuth()`（Bearer 解析）、`requireRole()`（RBAC 守卫），供 orchestrator/trading 复用 |
+| `src/shared/auth/src/middleware.ts` | 认证中间件 | `requireAuth()`（Bearer 解析）、`requireRole()`（RBAC 守卫）；`FastifyRequest.user` 模块增强的唯一归属 |
 | `src/ai-orchestrator/server/src/routes/auth.ts` | Auth 路由 | `POST /auth/login`、`/admin/users` CRUD |
 | `src/ai-orchestrator/server/src/routes/market.ts` | 市场数据路由 | `GET /api/v1/market/symbols` — 查询可用标的列表 |
 | `src/data-storage/sync-engine/migrations/000-users.sql` | users 表 DDL（先于 001-init.sql） | UUID PK、username UNIQUE、password_hash、role CHECK |
@@ -338,6 +338,11 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 | 可扩展 | 新能力不破坏旧能力 |
 | 性能 | 快在正确的地方 |
 | 可验证 | 正确性可被证明 |
+
+### 构建与类型检查
+
+- 根 `pnpm typecheck` = `pnpm build && pnpm -r --no-bail typecheck`；跨包类型来自各包 `dist/*.d.ts`，不要用根 `tsc --noEmit` 当门禁。见 [lesson-051](./lessons/lesson-index.md#lesson-051dts-构建失败多为未声明依赖的-ambient-模块增强)
+- 基础类型包（`shared/core-types`）不得 `declare module` 未声明的第三方类型；`FastifyRequest.user` 增强唯一归属 `shared/auth/src/middleware.ts`
 
 ### 依赖规则
 

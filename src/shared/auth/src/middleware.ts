@@ -2,7 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { JwtPayload, UserRole } from '@hon/edgeloop-types'
 import { verifyToken } from './jwt'
 
-// ponytail: tsup dts 构建隔离外部包 ambient 声明，此处显式合并 core-types 的 FastifyRequest.user 扩展
+// ponytail: tsup dts 构建隔离外部包 ambient 声明，FastifyRequest.user 增强的唯一归属即此处（core-types 不依赖 fastify）
 declare module 'fastify' {
   interface FastifyRequest {
     /** 认证中间件注入的用户身份。未认证时为 undefined。 */

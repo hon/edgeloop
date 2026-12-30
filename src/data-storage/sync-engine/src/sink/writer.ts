@@ -388,7 +388,7 @@ export class Writer implements DbWriter {
         instrument_type: r.instrumentType,
         name: r.name,
         status: r.status,
-        metadata: r.metadata ? this.sql.json(r.metadata) : undefined,
+        metadata: r.metadata ? this.sql.json(r.metadata as unknown as postgres.JSONValue) : undefined,
         created_at: r.createdAt,
       }))
       await this.sql`

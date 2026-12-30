@@ -78,7 +78,7 @@ describe('deepEqualParams', () => {
 
 describe('SyncRecordManager', () => {
   let testPath: string
-  let manager: SyncRecordManager
+  let manager: InstanceType<typeof SyncRecordManager>
 
   beforeEach(() => {
     testPath = join(tmpdir(), `test-sync-records-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.json`)

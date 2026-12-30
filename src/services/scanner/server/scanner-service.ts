@@ -34,7 +34,7 @@ export async function performScan(
     throw new Error(`Runner returned ${res.status}: ${await res.text()}`)
   }
 
-  const result: OneShotResult = await res.json()
+  const result = (await res.json()) as OneShotResult
   return {
     matched: result.matched.map(m => ({
       symbol: m.symbol,
@@ -67,7 +67,7 @@ export interface SSEEmitter {
  */
 export async function performScanStreamed(
   _store: unknown,
-  request: Pick<ScanRequest, 'symbols' | 'interval' | 'from' | 'to' | 'rules'>,
+  request: Pick<ScanRequest, 'symbols' | 'interval' | 'from' | 'to' | 'rules'> & { nameMap?: Map<string, string> },
   emitter: SSEEmitter,
 ): Promise<number> {
   const total = request.symbols.length

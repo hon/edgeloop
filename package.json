@@ -9,7 +9,7 @@
     "test:watch": "pnpm -r test:watch",
     "lint": "biome check --write .",
     "format": "biome format --write .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "pnpm build && pnpm -r --no-bail typecheck",
     "scanner": "pnpm scanner:start",
     "scanner:start": "pm2 start ecosystem.config.js --only scanner && sleep 1 && pm2 logs scanner --lines 5 --nostream",
     "scanner:stop": "pm2 stop scanner",

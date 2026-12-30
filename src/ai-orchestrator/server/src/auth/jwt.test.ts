@@ -24,7 +24,7 @@ describe('jwt', () => {
       const payload = verifyToken(token)
 
       // 不应包含 passwordHash 等敏感信息
-      expect((payload as Record<string, unknown>).passwordHash).toBeUndefined()
+      expect('passwordHash' in payload).toBe(false)
       // 只包含定义的字段
       const keys = Object.keys(payload)
       expect(keys).toContain('sub')

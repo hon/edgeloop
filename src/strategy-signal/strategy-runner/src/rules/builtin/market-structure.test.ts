@@ -23,10 +23,11 @@ function makeCtx(emaValue?: number) {
   return {
     compute(id: string, _candles: Candle[], _params: Record<string, unknown>) {
       if (id === 'ema' && emaValue !== undefined) {
-        return { values: [emaValue, emaValue, emaValue], params: {} }
+        return { indicatorId: id, values: [emaValue, emaValue, emaValue], latest: emaValue }
       }
       throw new Error(`unexpected compute: ${id}`)
     },
+    evaluateRule: () => null,
   }
 }
 

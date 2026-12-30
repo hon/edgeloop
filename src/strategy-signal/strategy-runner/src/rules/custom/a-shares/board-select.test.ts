@@ -7,8 +7,8 @@ function mc(close: number): Candle {
   return { open: close, high: close, low: close, close, volume: 1000, timestamp: 0, interval: '1D' as any } as Candle
 }
 
-function ctx(symbol: string) {
-  return { symbol, compute: () => { throw new Error('unused') } }
+function ctx(symbol?: string) {
+  return { symbol, compute: () => { throw new Error('unused') }, evaluateRule: () => null }
 }
 
 describe('board-select rule', () => {
@@ -36,7 +36,7 @@ describe('board-select rule', () => {
   })
 
   it('无 symbol 时返回 null', () => {
-    const r = boardSelectRule.evaluate([mc(10)], {}, {})
+    const r = boardSelectRule.evaluate([mc(10)], {}, ctx())
     expect(r).toBeNull()
   })
 

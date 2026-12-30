@@ -11,7 +11,7 @@ import { isDbWriter, getDbSql } from '../db'
  * @returns 可读的错误信息字符串
  */
 function formatDbError(error: unknown): string {
-  const err = error as NodeJS.ErrnoException
+  const err = error as NodeJS.ErrnoException & { address?: string; port?: number; hostname?: string }
   if (err.code === 'ECONNREFUSED') {
     return `无法连接 PostgreSQL (${err.address}:${err.port})，请检查容器是否已启动`
   }
@@ -50,12 +50,12 @@ export async function registerMarketRoutes(app: FastifyInstance): Promise<void> 
 
     try {
 
-      const results: Array<{ exchange: string; symbol: string }> = []
+      const results: Array<{ exchange: string; symbol: string; name?: string }> = []
 
       // crypto 数据源：source 作为 exchange 过滤
       // postgres.js 模板标签函数 — 首次调用时可能不带参数，TypeScript 视为 [T] 而非 string[]
       const crypto = await sql`SELECT DISTINCT exchange, symbol FROM kline_crypto WHERE exchange = ${source}`
-      for (const r of crypto as Array<{ exchange: string; symbol: string }>) {
+      for (const r of crypto as unknown as Array<{ exchange: string; symbol: string }>) {
         results.push({ exchange: r.exchange, symbol: r.symbol })
       }
 
@@ -64,7 +64,7 @@ export async function registerMarketRoutes(app: FastifyInstance): Promise<void> 
         SELECT instrument_id, stock_name FROM stock_info
         WHERE data_source = ${source}
       `
-      for (const r of aStock as Array<{ instrument_id: string; stock_name: string | null }>) {
+      for (const r of aStock as unknown as Array<{ instrument_id: string; stock_name: string | null }>) {
         results.push({ exchange: source, symbol: r.instrument_id, name: r.stock_name ?? r.instrument_id })
       }
 

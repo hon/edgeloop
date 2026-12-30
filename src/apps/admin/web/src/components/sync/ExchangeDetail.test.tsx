@@ -3,7 +3,6 @@
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { ExchangeDetail } from '../../components/sync/ExchangeDetail'
 
 // MSW handlers 已通过 setup.ts 配置

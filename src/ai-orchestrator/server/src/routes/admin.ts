@@ -132,14 +132,16 @@ let lingerTimer: ReturnType<typeof setTimeout> | null = null
  * @param b - 第二个 params 对象
  * @returns 所有 key-value 匹配时返回 true
  */
-function deepEqualParams(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
-  const keysA = Object.keys(a).filter(k => a[k] !== undefined)
-  const keysB = Object.keys(b).filter(k => b[k] !== undefined)
+function deepEqualParams(a: object, b: object): boolean {
+  const ra = a as Record<string, unknown>
+  const rb = b as Record<string, unknown>
+  const keysA = Object.keys(ra).filter(k => ra[k] !== undefined)
+  const keysB = Object.keys(rb).filter(k => rb[k] !== undefined)
   if (keysA.length !== keysB.length) return false
   return keysA.every(key => {
-    if (!(key in b)) return false
-    const va = a[key]
-    const vb = b[key]
+    if (!(key in rb)) return false
+    const va = ra[key]
+    const vb = rb[key]
     if (Array.isArray(va) && Array.isArray(vb)) {
       return va.length === vb.length && va.every((v, i) => v === vb[i])
     }
@@ -199,7 +201,7 @@ class SyncRecordManager {
    */
   upsert(params: SyncSessionParams): SyncRecord {
     const existing = this.data.records.find(r =>
-      deepEqualParams(r.params as Record<string, unknown>, params as Record<string, unknown>),
+      deepEqualParams(r.params, params),
     )
     const now = Date.now()
     if (existing) {
@@ -791,8 +793,8 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
             // 更新持久化记录为 paused
             const lingerRecord = recordManager.getAll().find(
               r => r.state === 'running' && deepEqualParams(
-                r.params as Record<string, unknown>,
-                currentSession!.params as Record<string, unknown>,
+                r.params,
+                currentSession!.params,
               ),
             )
             if (lingerRecord) {
@@ -974,8 +976,8 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
     // 更新持久化记录为 paused
     const pausedRecord = recordManager.getAll().find(
       r => r.state === 'running' && deepEqualParams(
-        r.params as Record<string, unknown>,
-        currentSession!.params as Record<string, unknown>,
+        r.params,
+        currentSession!.params,
       ),
     )
     if (pausedRecord) {

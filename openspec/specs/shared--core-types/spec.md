@@ -117,6 +117,7 @@ type MarketDataEvent =
 - SHALL 导出 `SymbolDescriptor` 接口
 - SHALL 导出 `Interval` 类型及 `interval()` 工厂函数
 - SHOULD 导出 `parseSymbol()` 工具函数（string → SymbolDescriptor）
+- SHALL NOT 引用 `fastify` 等框架类型（`FastifyRequest.user` 模块增强归 `@hon/edgeloop-shared-auth`），保持纯类型包可独立 build / typecheck 产出 `.d.ts`
 
 #### Scenario: 从包入口导入公开类型
 - **WHEN** `import { MarketDataEvent, Interval, interval, parseSymbol } from '@hon/edgeloop-types'`

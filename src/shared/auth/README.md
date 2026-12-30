@@ -28,6 +28,8 @@ const token = signToken('user-uuid', 'trader')
 | `requireAuth` | `(req, reply) => Promise<void>` | Fastify preHandler，从 `Authorization: Bearer` 解析并注入 `request.user` |
 | `requireRole(...roles)` | `(...roles: UserRole[]) => preHandler` | 角色守卫工厂，未授权返回 403 |
 
+> **类型增强**：`FastifyRequest.user` 的 TypeScript 模块增强由本包 `middleware.ts` 唯一提供（`@hon/edgeloop-types` 不依赖 fastify）。消费方直接依赖本包即可获得 `request.user` 强类型。
+
 > **兼容模式**：`JWT_SECRET` 未设置且非生产环境时，`requireAuth` 自动注入 `{ userId: DEFAULT_USER_ID ?? 'dev-user', role: 'admin' }`，所有请求免认证放行。
 
 ## 关联文档

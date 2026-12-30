@@ -20,6 +20,8 @@
 - 根 `tsconfig.json` SHALL 定义基础 `compilerOptions`，各包通过 `extends` 继承
 - tsup 配置 SHALL 输出 CommonJS + ESM 双格式
 - 类型声明文件 (`.d.ts`) SHALL 在构建时自动生成
+- 各 workspace 包 SHALL 声明 `typecheck` 脚本（`tsc --noEmit`）；根 `pnpm typecheck` SHALL 先执行 `pnpm build` 产出全部 `.d.ts`（跨包类型来自各包 `dist/`），再 `pnpm -r --no-bail typecheck` 逐包检查；SHALL NOT 以根 `tsc --noEmit` 作为门禁
+- 类型错误 SHALL 通过修正类型定义、tsconfig 或边界转换解决，SHALL NOT 用 `as any` / `@ts-ignore` / `@ts-expect-error` 压制
 
 ### 需求: 代码检查与格式化
 

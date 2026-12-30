@@ -21,6 +21,12 @@
 - **WHEN** 请求携带签名错误或过期的 token
 - **THEN** 返回 401，code `AUTH_INVALID_TOKEN`
 
+`@hon/edgeloop-shared-auth` SHALL 是 `FastifyRequest.user` 模块增强的唯一归属（增强声明随包产出到 `.d.ts`），消费方（`ai-orchestrator`、`services/trading` 等）SHALL 直接依赖本包以获得 `request.user` 的强类型，SHALL NOT 在其它包重复声明该增强。
+
+#### Scenario: 消费方看到强类型 request.user
+- **WHEN** 直接依赖 `@hon/edgeloop-shared-auth` 的服务读取 `FastifyRequest.user`
+- **THEN** typecheck 通过，`request.user` 类型为 `{ userId: string; role: UserRole }`，不出现 `TS2339: Property 'user' does not exist`
+
 #### Scenario: 角色守卫 requireRole
 - **WHEN** 路由配置 `preHandler: [requireAuth, requireRole('admin')]` 且当前用户角色不在允许列表
 - **THEN** 返回 403，code `FORBIDDEN`

@@ -465,7 +465,7 @@ volumes:
 
 | 变量 | 默认值 | 说明 |
 |------|--------|------|
-| `DATABASE_URL` | `postgres://ta:ta_dev@localhost:5432/edgeloop` | PG 连接串 |
+| `DATABASE_URL` | 无默认值（必填，由 `.env` / 环境变量提供） | PG 连接串。源码内禁止明文回退，见 `openspec/specs/global--database-url-config/spec.md` |
 | `DB_KIND` | `duckdb`（Phase 1）/ `postgresql`（Phase 2+） | 存储后端选择 |
 
 ### 5.3 连接故障处理

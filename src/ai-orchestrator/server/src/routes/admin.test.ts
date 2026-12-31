@@ -37,14 +37,11 @@ vi.mock('@hon/edgeloop-market-data-sync', () => {
       resetSession = vi.fn()
       save = vi.fn()
     },
-    DuckDBWriter: class {
-      constructor(_path: string) {}
+    Writer: class {
+      constructor(_url: string) {}
       initialize = vi.fn().mockResolvedValue(undefined)
-      query = vi.fn().mockResolvedValue([{ '1': 1 }])
-      close = vi.fn()
+      close = vi.fn().mockResolvedValue(undefined)
     },
-    OkxAdapter: class {},
-    TickFlowAdapter: class {},
     loadConfig: vi.fn().mockReturnValue({
       exchanges: {
         OKX: { enabled: true, intervals: ['1h', '1D'], symbols: 'all', backfill: { batchSize: 100, maxConcurrent: 2 } },
@@ -91,6 +88,8 @@ vi.mock('node:fs', async (importOriginal) => {
 })
 
 import { registerAdminRoutes } from '../routes/admin'
+import { setDb } from '../db'
+import { Writer } from '@hon/edgeloop-market-data-sync'
 
 // ─── Test app builder ──────────────────────────────────
 
@@ -103,13 +102,18 @@ async function buildApp() {
 
 describe('Admin API — 同步操作', () => {
   let app: Awaited<ReturnType<typeof buildApp>>
+  let originalDbUrl: string | undefined
 
   beforeEach(async () => {
+    originalDbUrl = process.env.DATABASE_URL
+    process.env.DATABASE_URL = 'postgres://test:test@localhost:5432/test'
     app = await buildApp()
   })
 
   afterEach(async () => {
     await app.close()
+    if (originalDbUrl === undefined) delete process.env.DATABASE_URL
+    else process.env.DATABASE_URL = originalDbUrl
   })
 
   describe('POST /api/v1/admin/sync/run', () => {
@@ -238,11 +242,13 @@ describe('Admin API — 运维操作', () => {
 
   describe('GET /api/v1/admin/sync/health', () => {
     it('应返回 200 和健康状态', async () => {
+      setDb(new Writer('postgres://test:test@localhost:5432/test'))
       const res = await app.inject({ method: 'GET', url: '/api/v1/admin/sync/health' })
       expect(res.statusCode).toBe(200)
       const body = JSON.parse(res.body)
       expect(body.status).toBe('ok')
-      expect(body.duckdb).toBe('connected')
+      expect(body.database).toBe('connected')
+      expect(body.backend).toBe('postgresql')
       expect(body.config).toBe('readable')
     })
   })

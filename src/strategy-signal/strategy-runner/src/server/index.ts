@@ -42,13 +42,17 @@ export async function main() {
 
   app.get('/health', async () => ({ status: 'ok', timestamp: Date.now() }))
 
-  const pgUrl = process.env.DATABASE_URL || 'postgres://ta:ta_dev@localhost:5432/edgeloop'
+  const pgUrl = process.env.DATABASE_URL
   let store: DataStore | undefined
-  try {
-    store = new DataStore(pgUrl)
-    app.log.info(`DataStore 已连接 (${pgUrl.replace(/\/\/.*@/, '//***@')})`)
-  } catch (e) {
-    app.log.warn({ err: (e as Error).message }, 'DataStore 连接失败，/api/one-shot 将不可用')
+  if (!pgUrl) {
+    app.log.warn('未设置 DATABASE_URL，DataStore 未初始化，/api/one-shot 将不可用')
+  } else {
+    try {
+      store = new DataStore(pgUrl)
+      app.log.info(`DataStore 已连接 (${pgUrl.replace(/\/\/.*@/, '//***@')})`)
+    } catch (e) {
+      app.log.warn({ err: (e as Error).message }, 'DataStore 连接失败，/api/one-shot 将不可用')
+    }
   }
 
   await registerRunnerRoutes(app, runner, store)

@@ -6,6 +6,8 @@
 
 ### CLI 使用
 
+> 前置条件：环境变量 `DATABASE_URL` 为必填（无源码内默认值），缺失时 CLI 报错并以非零状态退出。
+
 ```bash
 # 自动同步（按配置的间隔增量同步）
 npx --package=tsx tsx src/data-storage/sync-engine/src/cli.ts --auto

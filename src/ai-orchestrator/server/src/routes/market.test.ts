@@ -73,8 +73,8 @@ describe('GET /api/v1/market/symbols', () => {
     // First call → kline_crypto query (empty), second call → kline_a query
     mockSql.mockResolvedValueOnce([])
     mockSql.mockResolvedValueOnce([
-      { instrument_id: '600519' },
-      { instrument_id: '000001' },
+      { instrument_id: '600519', stock_name: '贵州茅台' },
+      { instrument_id: '000001', stock_name: null },
     ])
 
     const app = await buildApp()
@@ -85,7 +85,8 @@ describe('GET /api/v1/market/symbols', () => {
     expect(res.statusCode).toBe(200)
     const body = JSON.parse(res.body)
     expect(body.symbols).toHaveLength(2)
-    expect(body.symbols[0]).toEqual({ exchange: 'PYTDX', symbol: '600519' })
+    expect(body.symbols[0]).toEqual({ exchange: 'PYTDX', symbol: '600519', name: '贵州茅台' })
+    expect(body.symbols[1]).toEqual({ exchange: 'PYTDX', symbol: '000001', name: '000001' })
     await app.close()
   })
 
@@ -105,6 +106,7 @@ describe('GET /api/v1/market/symbols', () => {
   })
 
   it('数据库查询异常时返回 500', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     mockSql.mockRejectedValue(new Error('connection lost'))
 
     const app = await buildApp()
@@ -113,6 +115,8 @@ describe('GET /api/v1/market/symbols', () => {
       url: '/api/v1/market/symbols?source=OKX',
     })
     expect(res.statusCode).toBe(500)
+    expect(JSON.parse(res.body).error).not.toContain('connection lost')
+    errorSpy.mockRestore()
     await app.close()
   })
 })

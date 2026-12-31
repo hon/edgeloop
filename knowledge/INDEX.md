@@ -4,7 +4,7 @@
 >
 > 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
 >
-> 最后更新: 2026-12-30（fix-dts-build-typecheck：core-types 不再依赖 fastify，`FastifyRequest.user` 增强唯一归属 shared/auth；构建/typecheck 门禁见 lesson-051）
+> 最后更新: 2026-12-31（fix-stale-tests-and-db-security：新增 `global--database-url-config`，源码内 `DATABASE_URL` 明文回退全部移除；market 500 只回通用文案；见 lesson-052）
 
 ---
 
@@ -260,6 +260,7 @@ trading-engine(gRPC) ──→ sync-engine archive ──→ PG trade_* 表 ─�
 
 - `global/ai-orchestrator-foundation.md` — 编排层基础
 - `ai-orchestrator--server--auth` — JWT 认证与用户管理（登录、RBAC 中间件、用户 CRUD）
+- `global--database-url-config` — `DATABASE_URL` 唯一来源规范：禁止源码内明文凭据回退；缺失时 orchestrator 启动失败 / admin 同步路由报错 / Runner 降级跳过 DataStore
 - `shared--core-types--user` — 用户身份类型定义（`User`、`UserRole`、`JwtPayload`）
 - `apps--admin--auth-ui` — Admin 前端认证界面（登录页、用户管理页）
 - `apps--dashboard--*` — Dashboard 应用
@@ -298,6 +299,7 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 - [lesson-014](./lessons/lesson-index.md#lesson-014金融市场时间计算需考虑市场本地规则)：用 `Date.now()` 估算待同步 bar 对有收盘时间的市场（A 股）收盘后多算
 - [lesson-015](./lessons/lesson-index.md#lesson-015面向用户的耗时必须-humanize-格式化)：原始毫秒值直接显示秒数不直观，必须 humanize 格式化
 - [lesson-027](./lessons/lesson-index.md#lesson-027基础设施依赖不可用时的错误传播与故障排查)：Docker 升级/重启后容器不自动启动，错误信息逐层丢失形成静默故障，排查「服务在跑但数据不可用」时先检查容器状态
+- [lesson-052](./lessons/lesson-index.md#lesson-052运行时配置缺失不得回退到源码内硬编码默认值)：读 `DATABASE_URL` 等配置禁止 `|| '<明文默认值>'` 兜底——漏配时静默连错库且凭据入源码；缺失行为按服务分 fail-fast / 路由 500+释放锁 / 降级 warn；无鉴权路由 500 只回通用文案
 - [BUG-004](./bugs/pattern-index.md#bug-004调用链配置传播缺口导致修复失效)：Admin 路由未传递 autoSync 配置给 `aggregateIntervalStatus`，`getEffectiveNow()` 因配置缺失回退到 `Date.now()`
 - [BUG-005](./bugs/pattern-index.md#bug-005跨日时间窗口截断导致待同步归零)：A 股收盘时间 clamp 逻辑未检查 bar 所在日和 todayDay 是否同一天，跨日场景下待同步错误归零
 
@@ -343,6 +345,10 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 
 - 根 `pnpm typecheck` = `pnpm build && pnpm -r --no-bail typecheck`；跨包类型来自各包 `dist/*.d.ts`，不要用根 `tsc --noEmit` 当门禁。见 [lesson-051](./lessons/lesson-index.md#lesson-051dts-构建失败多为未声明依赖的-ambient-模块增强)
 - 基础类型包（`shared/core-types`）不得 `declare module` 未声明的第三方类型；`FastifyRequest.user` 增强唯一归属 `shared/auth/src/middleware.ts`
+
+### 运行时环境变量
+
+- `DATABASE_URL` 是运行时唯一数据库连接串来源（`.env` / 环境变量），`src/` 源码内禁止 `process.env.DATABASE_URL || 'postgres://...'` 明文回退。缺失时：orchestrator 启动失败、admin 同步路由 500（SSE 为 `complete` + `status: error`）且释放锁、sync-engine CLI 非零退出、strategy-runner 警告并跳过 DataStore（`/api/one-shot` 不可用）。见 `global--database-url-config` 与 [lesson-052](./lessons/lesson-index.md#lesson-052运行时配置缺失不得回退到源码内硬编码默认值)
 
 ### 依赖规则
 

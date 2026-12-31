@@ -466,7 +466,9 @@ volumes:
 | 变量 | 默认值 | 说明 |
 |------|--------|------|
 | `DATABASE_URL` | 无默认值（必填，由 `.env` / 环境变量提供） | PG 连接串。源码内禁止明文回退，见 `openspec/specs/global--database-url-config/spec.md` |
-| `DB_KIND` | `duckdb`（Phase 1）/ `postgresql`（Phase 2+） | 存储后端选择 |
+| `DB_KIND` | `duckdb`（Phase 1）/ `postgresql`（Phase 2+） | **已移除**（Phase 3 彻底删除 DuckDB，现仅 PG 单后端，代码中不再读取该变量）。本节其余 DB_KIND 描述均为 Phase 1~2 历史设计 |
+
+> 注：`sync-engine` 现固定写入 PG（`DATABASE_URL` 必填），无 `DB_KIND` 开关；`DbWriterKind` 仅作接口演进的历史记录。
 
 ### 5.3 连接故障处理
 

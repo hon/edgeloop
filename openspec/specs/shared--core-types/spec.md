@@ -183,22 +183,6 @@ interface ToolDefinition {
 - **WHEN** `import { ToolDefinition, JSONSchema } from '@hon/edgeloop-types'`
 - **THEN** 类型可正常使用
 
-## 历史数据查询
-与 MarketDataEvent 对称 — discriminated union，每种 type 携带自己的参数。
-
-```typescript
-interface BaseQuery {
-  symbol: string
-  from: number   // Unix ms
-  to: number     // Unix ms
-}
-
-type HistoricalQuery =
-  | BaseQuery & { type: 'candle';    interval: Interval }
-  | BaseQuery & { type: 'trade';     side?: 'buy' | 'sell' }
-  | BaseQuery & { type: 'quote' }
-  | BaseQuery & { type: 'orderbook'; level?: 1 | 2 | 3 }
-```
 
 ### Requirement: One-shot 扫描契约类型导出
 
@@ -217,3 +201,20 @@ type HistoricalQuery =
 #### 场景: 消费者测试 mock 与契约一致
 - **WHEN** 为 Scanner 或 Strategy Runner 编写测试 mock 信号
 - **THEN** mock 使用 `factorId`（而非历史字段 `ruleId`）
+
+## 历史数据查询
+与 MarketDataEvent 对称 — discriminated union，每种 type 携带自己的参数。
+
+```typescript
+interface BaseQuery {
+  symbol: string
+  from: number   // Unix ms
+  to: number     // Unix ms
+}
+
+type HistoricalQuery =
+  | BaseQuery & { type: 'candle';    interval: Interval }
+  | BaseQuery & { type: 'trade';     side?: 'buy' | 'sell' }
+  | BaseQuery & { type: 'quote' }
+  | BaseQuery & { type: 'orderbook'; level?: 1 | 2 | 3 }
+```

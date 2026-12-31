@@ -40,4 +40,4 @@ CRYPTO_RULE_IDS: [oversold-bounce, rising-structure, falling-structure, ...]
 ## 关联文档
 
 - [Strategy Runner 规范](../../../../openspec/specs/strategy-signal--strategy-runner/spec.md)
-- [Custom Crypto 规则](../../../../strategy-signal/strategy-runner/src/rules/custom/crypto/README.md)
+- [Custom Crypto 规则](../../../strategy-signal/strategy-runner/src/rules/custom/crypto/README.md)

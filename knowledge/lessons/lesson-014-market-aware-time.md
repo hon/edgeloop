@@ -104,6 +104,5 @@ function getEffectiveNow(autoSync?: AutoSyncConfig): number {
 
 ## 相关参考
 
-- [自定义开盘收盘时间字段 frontmatter（知识层参考）](./lesson-014-about-market-aware-time-fields.md) — 本 lesson 对应的 frontmatter 配置
-- [数据管道设计规范](../../openspec/specs/data-storage--sync-engine--pytdx-source.md)
+- [数据管道设计规范](../../openspec/specs/data-storage--sync-engine--pytdx-source/spec.md)
 - [编排层基础设施规范](../../openspec/specs/global/ai-orchestrator-foundation.md)

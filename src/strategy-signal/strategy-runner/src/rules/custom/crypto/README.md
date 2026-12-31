@@ -40,5 +40,5 @@ registerCryptoRules()
 
 ## 关联文档
 
-- [Strategy Runner 规范](../../../../openspec/specs/strategy-signal--strategy-runner/spec.md)
-- [规则模版规范](../../../../openspec/changes/archive/2026-06-24-add-rule-templates/specs/strategy-signal--strategy-runner--rule-templates/spec.md)
+- [Strategy Runner 规范](../../../../../../../openspec/specs/strategy-signal--strategy-runner/spec.md)
+- [规则模版规范](../../../../../../../openspec/changes/archive/2026-06-24-add-rule-templates/specs/strategy-signal--strategy-runner--rule-templates/spec.md)

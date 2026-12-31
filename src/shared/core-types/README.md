@@ -64,5 +64,5 @@ const candle: Candle = {
 ## 关联文档
 
 - [共享类型定义规范](../../../openspec/specs/shared--core-types/spec.md)
-- [用户身份类型](../src/user.ts) — `User`, `UserRole`, `JwtPayload` 类型定义（`@hon/edgeloop-types`）
+- [用户身份类型](src/user.ts) — `User`, `UserRole`, `JwtPayload` 类型定义（`@hon/edgeloop-types`）
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

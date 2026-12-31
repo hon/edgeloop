@@ -19,4 +19,4 @@ pnpm --filter @hon/edgeloop-a-shares-server start   # 启动（端口 3003）
 ## 关联文档
 
 - [Strategy Runner 规范](../../../../openspec/specs/strategy-signal--strategy-runner/spec.md)
-- [A 股 Scanner UI 设计规范](../../../../openspec/changes/add-a-shares-scanner-app/specs/apps--a-shares--scanner-ui/spec.md)
+- [A 股 Scanner UI 设计规范](../../../../openspec/changes/archive/2026-06-27-add-a-shares-scanner-app/specs/apps--a-shares--scanner-ui/spec.md)

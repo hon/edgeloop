@@ -52,6 +52,6 @@ updated: 2026-06-18
 - `close()` — 关闭持久连接
 
 ## 相关参考
-- [Node.js 原生 fetch 不支持 https_proxy 环境变量](./2026-06-08-node-fetch-proxy-env.md) — 解释了为什么需要手撸 CONNECT 隧道
-- [扫描过程中瞬态网络错误应重试而非直接失败](./2026-06-08-network-retry-in-scanner.md) — 之前的重试修复，在不解决根因的情况下只能缓解
+- [Node.js 原生 fetch 不支持 https_proxy 环境变量](lesson-001-node-fetch-proxy.md) — 解释了为什么需要手撸 CONNECT 隧道
+- [扫描过程中瞬态网络错误应重试而非直接失败](lesson-003-network-retry-in-scanner.md) — 之前的重试修复，在不解决根因的情况下只能缓解
 - `packages/market-data-okx-plugin/src/client.ts` — 实现文件

@@ -93,6 +93,6 @@ Library 入口仅导出类型和注册函数，不含服务端启动逻辑（`ma
 
 ## 关联文档
 
-- [Strategy Runner 规范](../../openspec/specs/strategy-signal--strategy-runner/spec.md)
-- [规则模版规范](../../openspec/changes/add-rule-templates/specs/strategy-signal--strategy-runner--rule-templates/spec.md)
-- [系统架构总览](../../openspec/specs/global/architecture-overview.md)
+- [Strategy Runner 规范](../../../openspec/specs/strategy-signal--strategy-runner/spec.md)
+- [规则模版规范](../../../openspec/changes/archive/2026-06-24-add-rule-templates/specs/strategy-signal--strategy-runner--rule-templates/spec.md)
+- [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

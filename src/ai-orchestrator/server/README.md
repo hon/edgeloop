@@ -97,6 +97,6 @@ Orchestrator 同时向上游应用（Scanner/Dashboard）提供**市场数据查
 
 - [编排层基础设施规范](../../../openspec/specs/ai-orchestrator--server/spec.md)
 - [编排层市场标的查询 API 规范](../../../openspec/specs/ai-orchestrator--server--market-symbols/spec.md)
-- [JWT 认证与用户管理规范](../../../openspec/specs/ai-orchestrator--server--auth/spec.md)
+- [JWT 认证与用户管理规范](../../../openspec/changes/archive/2026-06-28-add-orchestrator-user-auth/specs/ai-orchestrator--server--auth/spec.md)
 - [Admin 后台 — 数据同步管理设计规范](../../../openspec/specs/apps--admin--sync-management/spec.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

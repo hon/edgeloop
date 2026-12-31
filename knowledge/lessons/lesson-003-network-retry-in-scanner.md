@@ -37,6 +37,6 @@ updated: 2026-06-18
 使用与 429 相同的指数退避策略（1s → 2s → 4s），最大 3 次重试。
 
 ## 相关参考
-- [Node.js 原生 fetch 不支持 https_proxy 环境变量](./2026-06-08-node-fetch-proxy-env.md) — 解释了代理路径的由来
+- [Node.js 原生 fetch 不支持 https_proxy 环境变量](lesson-001-node-fetch-proxy.md) — 解释了代理路径的由来
 - `apps/scanner/server/scanner-service.ts` — `fetchWithRetry` 和 `isNetworkError`
 - `packages/market-data-okx-plugin/src/client.ts:204` — `TLS 握手失败` 错误产生位置

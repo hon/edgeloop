@@ -103,6 +103,5 @@ import { registerRule, getRule, ruleRegistry } from '@hon/edgeloop-service-scann
 ## 关联文档
 
 - [多市场扫描器规范](../../../openspec/specs/services--scanner/spec.md)
-- [Scanner 历史规范（已迁出）](../../../openspec/specs/apps--scanner/spec.md)
 - [PostgreSQL + TimescaleDB 迁移设计 §6.2](../../../openspec/specs/global/postgresql-timescaledb-migration.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

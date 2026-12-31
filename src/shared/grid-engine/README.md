@@ -119,5 +119,5 @@ registerColumnType({
 
 ## 关联文档
 
-- [Grid Engine 架构设计](../../../../openspec/specs/global/grid-engine-architecture.md)
-- [系统架构总览](../../../../openspec/specs/global/architecture-overview.md)
+- [Grid Engine 架构设计](../../../openspec/specs/global/grid-engine-architecture.md)
+- [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

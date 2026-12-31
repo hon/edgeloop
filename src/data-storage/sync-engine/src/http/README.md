@@ -33,5 +33,5 @@ await bucket.consume() // 如需要会等待
 
 ## 关联文档
 
-- [同步引擎弹性增强设计规范](../../../openspec/specs/global/sync-engine-resilience.md)
-- [HTTP 弹性层 Spec](../../../openspec/changes/sync-engine-resilience/specs/http-resilience-layer/spec.md)
+- [同步引擎弹性增强设计规范](../../../../../openspec/specs/global/sync-engine-resilience.md)
+- [HTTP 弹性层 Spec](../../../../../openspec/changes/archive/2026-06-12-sync-engine-resilience/specs/http-resilience-layer/spec.md)

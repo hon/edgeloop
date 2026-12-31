@@ -1,6 +1,6 @@
 # ADR-005：本地交易数据归档——解决 OKX API 数据不可靠问题
 
-> **状态**：已接受（全部 4 个 Phase 已落地，2026-07-16） | **日期**：2026-07-15 | **决策者**：CTO | **相关 ADR**：ADR-004 | **相关文档**：[交易台账 UI](../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--ledger.md)、[历史交易记录 UI](../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--history.md)
+> **状态**：已接受（全部 4 个 Phase 已落地，2026-07-16） | **日期**：2026-07-15 | **决策者**：CTO | **相关 ADR**：ADR-004 | **相关文档**：[交易台账 UI](../../openspec/specs/apps--crypto--trading-journal--ledger/spec.md)、[历史交易记录 UI](../../openspec/specs/apps--crypto--trading-journal--history/spec.md)
 
 ---
 

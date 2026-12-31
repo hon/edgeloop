@@ -35,7 +35,7 @@ pnpm --filter @hon/edgeloop-admin test
 
 ## 关联文档
 
-- [数据同步管理设计规范](../../../../openspec/specs/apps--admin--sync-management/spec.md)
-- [导航重构与布局优化设计规范](../../../../openspec/specs/apps--admin--navigation-restructure/spec.md)
-- [系统架构总览](../../../../openspec/specs/global/architecture-overview.md)
-- [编排层基础设施规范](../../../../openspec/specs/ai-orchestrator--server/spec.md)
+- [数据同步管理设计规范](../../../openspec/specs/apps--admin--sync-management/spec.md)
+- [导航重构与布局优化设计规范](../../../openspec/specs/apps--admin--navigation-restructure/spec.md)
+- [系统架构总览](../../../openspec/specs/global/architecture-overview.md)
+- [编排层基础设施规范](../../../openspec/specs/ai-orchestrator--server/spec.md)

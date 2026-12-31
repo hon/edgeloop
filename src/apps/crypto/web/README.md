@@ -86,10 +86,10 @@ pnpm --filter @hon/edgeloop-crypto-ui test:watch
 
 ## 关联文档
 
-- [数字货币 Scanner UI 设计规范](../../../../openspec/changes/create-crypto-scanner-app/specs/apps--crypto--scanner-ui/spec.md)
+- [数字货币 Scanner UI 设计规范](../../../../openspec/changes/archive/2026-06-23-create-crypto-scanner-app/specs/apps--crypto--scanner-ui/spec.md)
 - [Scanner 后端服务规范](../../../../openspec/specs/services--scanner/spec.md)
-- [交易日志页面规范](../../../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--dashboard.md)
-- [交易台账规范](../../../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--ledger.md)
-- [历史交易记录规范](../../../../openspec/changes/add-trading-journal-pages/specs/apps--crypto--trading-journal--history.md)
-- [侧边导航栏规范](../../../../openspec/changes/add-crypto-sidebar-navigation/specs/apps--crypto--sidebar-navigation/spec.md)
+- [交易日志页面规范](../../../../openspec/specs/apps--crypto--trading-journal--dashboard/spec.md)
+- [交易台账规范](../../../../openspec/specs/apps--crypto--trading-journal--ledger/spec.md)
+- [历史交易记录规范](../../../../openspec/specs/apps--crypto--trading-journal--history/spec.md)
+- [侧边导航栏规范](../../../../openspec/changes/archive/2026-07-02-add-crypto-sidebar-navigation/specs/apps--crypto--sidebar-navigation/spec.md)
 - [系统架构总览](../../../../openspec/specs/global/architecture-overview.md)

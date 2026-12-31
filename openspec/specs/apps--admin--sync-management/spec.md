@@ -876,4 +876,3 @@ src/apps/admin/
 - [同步引擎自动同步规范](../data-storage--sync-engine--auto-sync/spec.md)
 - [同步引擎适配器规范](../data-storage--sync-engine--adapters/spec.md)
 - [项目看板设计规范](../global/project-dashboard.md)
-- [Scanner UI 设计规范](../apps--dashboard--scanner-ui/spec.md)

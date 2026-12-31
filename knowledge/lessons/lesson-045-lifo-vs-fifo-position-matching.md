@@ -43,4 +43,4 @@ date: 2026-07-19
 ## 关联
 
 - Bug 模式：[BUG-011](../bugs/pattern-index.md#bug-011单一净值游标无法处理交错开平仓--fill_sz-回退不可靠--浮点残差阻断归零)
-- 修复变更：[fix-roundtrip-settler-missing-trades](../../openspec/changes/fix-roundtrip-settler-missing-trades/)
+- 修复变更：[fix-roundtrip-settler-missing-trades](../../openspec/changes/archive/2026-07-19-fix-roundtrip-settler-missing-trades/)

@@ -161,7 +161,7 @@
   新增 `toSafeTimestamp()` 辅助函数（line 65-70），
   `syncFills`（line 261）和 `syncOrders`（line 319-320）的 3 个时间字段统一替换
 - **关联经验**：[lesson-042](../lessons/lesson-042-external-api-timestamp-defensive-parsing.md)
- - **关联修复变更**：[fix-sync-orders-invalid-time](../../openspec/changes/fix-sync-orders-invalid-time/)
+ - **关联修复变更**：[fix-sync-orders-invalid-time](../../openspec/changes/archive/2026-07-19-fix-sync-orders-invalid-time/)
 - **影响领域**：[数据管道](../INDEX.md#领域数据管道-data-pipeline)
 
 ### BUG-009：OKX 拆单时订单层 fill_sz 汇总不全导致 RoundTrip 缺失
@@ -175,7 +175,7 @@
   4. 此模式具通用性——任何依赖交易所"订单层汇总字段"算量的逻辑都可能因拆单失真，应一律以成交流水为准。
 - **关联修复**：`src/services/trading/server/round-trip-settler.ts` — `runOnce` SQL 改为 JOIN trade_fills 汇总；`src/services/trading/server/test/round-trip-settler.test.ts` 新增 2 个拆单用例。
 - **关联经验**：[lesson-043](../lessons/lesson-043-exchange-order-fill-qty-authoritative.md)
-- **关联修复变更**：[fix-roundtrip-fills-based-qty](../../openspec/changes/fix-roundtrip-fills-based-qty/)
+- **关联修复变更**：[fix-roundtrip-fills-based-qty](../../openspec/changes/archive/2026-07-19-fix-roundtrip-fills-based-qty/)
 - **影响领域**：[交易域](../INDEX.md#领域交易域-trading)
 
 ### BUG-010：settleOneRoundTrip 方向写反导致 short 组 pnl=0 + 时间颠倒
@@ -189,7 +189,7 @@
   4. **回归警示**：本 bug 的修复与 BUG-009(fills 汇总) 同一文件同一 `runOnce` 查询——BUG-009 修复时误把 `COALESCE(f.real_fill, 0)`，导致 OKX `trade_fills` 窗口外旧单（无匹配）净持仓算成未归零 → 整组丢失。正确兜底必须是 `COALESCE(f.real_fill, t.fill_sz::numeric)`：有成交明细以明细为准，无明细回落**订单层 fill_sz 本身**（旧算法数据源），绝不能回落 0。
 - **关联修复**：`src/services/trading/server/round-trip-settler.ts` — `settleOneRoundTrip` 按 `posSide` 推导 `openSide`/`closeSide`；`runOnce` 的 fills 兜底从 `0` 改回 `t.fill_sz::numeric`。`src/services/trading/server/test/round-trip-settler.test.ts` — 新增 short/long 方向用例 + 修正 fills 回落用例。
 - **关联经验**：[lesson-044](../lessons/lesson-044-roundtrip-direction-by-posside-and-fills-fallback.md)
-- **关联修复变更**：[fix-roundtrip-short-direction](../../openspec/changes/fix-roundtrip-short-direction/)
+- **关联修复变更**：[fix-roundtrip-short-direction](../../openspec/changes/archive/2026-07-19-fix-roundtrip-short-direction/)
 - **影响领域**：[交易域](../INDEX.md#领域交易域-trading)
 
 ### BUG-011：单一净值游标无法处理交错开平仓 + fill_sz 回退不可靠 + 浮点残差阻断归零
@@ -207,7 +207,7 @@
   5. `exit_time` 兜底链 `u_time ?? c_time(平仓单)`，插入前 `::timestamptz` 强转，禁止 NULL。
 - **关联修复**：`src/services/trading/server/round-trip-settler.ts` 全量重写为 LIFO 账本 + `settleOneRoundTrip`（接收 `consumed`/`entryTime`/`exitTime`，幂等键 `(instrument_id, side, exit_time)`）；`src/services/trading/server/test/round-trip-settler.test.ts` 新增 5 用例（交错拆 2 笔 / BNB fill_sz 偏小 / BTC 容差归零 / u_time NULL / 幂等）。
 - **关联经验**：[lesson-045](../lessons/lesson-045-lifo-vs-fifo-position-matching.md)
-- **关联修复变更**：[fix-roundtrip-settler-missing-trades](../../openspec/changes/fix-roundtrip-settler-missing-trades/)
+- **关联修复变更**：[fix-roundtrip-settler-missing-trades](../../openspec/changes/archive/2026-07-19-fix-roundtrip-settler-missing-trades/)
 - **影响领域**：[交易域](../INDEX.md#领域交易域-trading)
 
 ## 添加规则

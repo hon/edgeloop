@@ -44,6 +44,6 @@ pnpm --filter @hon/edgeloop-admin build
 
 ## 关联文档
 
-- [Admin 认证 UI 规范](../../../../openspec/specs/apps--admin--auth-ui/spec.md)
-- [JWT 认证与用户管理规范](../../../../openspec/specs/ai-orchestrator--server--auth/spec.md)
+- [Admin 认证 UI 规范](../../../../openspec/changes/archive/2026-06-28-add-orchestrator-user-auth/specs/apps--admin--auth-ui/spec.md)
+- [JWT 认证与用户管理规范](../../../../openspec/changes/archive/2026-06-28-add-orchestrator-user-auth/specs/ai-orchestrator--server--auth/spec.md)
 - [系统架构总览](../../../../openspec/specs/global/architecture-overview.md)

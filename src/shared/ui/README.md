@@ -76,5 +76,5 @@ import { Button, Card, Dialog, Input, Select, Table, Tabs, Badge, Checkbox } fro
 
 ## 关联文档
 
-- [共享 UI 组件库规范](../../../../openspec/changes/shared-ui-package/specs/shared--ui-kit/spec.md)
-- [系统架构总览](../../../../openspec/specs/global/architecture-overview.md)
+- [共享 UI 组件库规范](../../../openspec/specs/shared--ui-kit/spec.md)
+- [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

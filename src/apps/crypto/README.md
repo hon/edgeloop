@@ -29,6 +29,6 @@ pnpm --filter @hon/edgeloop-crypto-ui dev
 
 ## 关联文档
 
-- [数字货币 Scanner UI 设计规范](../../../../openspec/changes/create-crypto-scanner-app/specs/apps--crypto--scanner-ui/spec.md)
-- [Scanner 后端服务规范](../../../../openspec/specs/services--scanner/spec.md)
-- [系统架构总览](../../../../openspec/specs/global/architecture-overview.md)
+- [数字货币 Scanner UI 设计规范](../../../openspec/changes/archive/2026-06-23-create-crypto-scanner-app/specs/apps--crypto--scanner-ui/spec.md)
+- [Scanner 后端服务规范](../../../openspec/specs/services--scanner/spec.md)
+- [系统架构总览](../../../openspec/specs/global/architecture-overview.md)

@@ -17,7 +17,7 @@
 | 订单、下单、交易、风控、仓位、执行、成交 | [订单执行](#领域订单执行-order-execution) |
 | 同步、syncing、DuckDB、本地数据、pytdx、mootdx、Okx、TickFlow | [数据管道](#领域数据管道-data-pipeline) |
 | 编排、路由、API、Fastify、gRPC、Agent、LLM、Dashboard | [编排与AI](#领域编排与-ai-orchestration) |
-| 架构、分层、依赖、编译、部署、进程、构建、tsup、worktree | [架构总览](./architecture/system-overview.md) |
+| 架构、分层、依赖、编译、部署、进程、构建、tsup、worktree | [架构总览](../openspec/specs/global/architecture-overview.md) |
 | 时间戳、交易对、K线周期、branded type、数据格式 | 见 [AGENTS.md](../AGENTS.md) 数据格式规范 |
 | 治理、orphan、spec 废弃、文档过时、skill 生命周期 | [文档治理](#治理基础设施) |
 

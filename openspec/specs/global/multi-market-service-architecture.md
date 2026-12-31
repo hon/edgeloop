@@ -701,5 +701,5 @@ src/
 ## 附录 B：参考文档
 
 - [系统架构总览](./architecture-overview.md) — 当前 v7 架构
-- [扫描器设计与实现规范](../apps--scanner/spec.md) — Scanner 现有设计
+- [扫描器设计与实现规范](../services--scanner/spec.md) — Scanner 现有设计
 - [PostgreSQL + TimescaleDB 迁移设计](./postgresql-timescaledb-migration.md) — 数据层设计

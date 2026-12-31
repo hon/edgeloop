@@ -86,8 +86,8 @@ updated: 2026-06-18
 
 ## 关联文档
 
-- [skill-quality-guide.md](../../openspec/specs/global/skill-quality-guide.md) — 审查标准（§A 7 规则 + §B 4 原则）
-- [skill-governance.md](../../openspec/specs/global/skill-governance.md) — Skill 全生命周期治理规范
+- [skill-quality-guide.md](../../../openspec/specs/global/skill-quality-guide.md) — 审查标准（§A 7 规则 + §B 4 原则）
+- [skill-governance.md](../../../openspec/specs/global/skill-governance.md) — Skill 全生命周期治理规范
 
 ## references/
 

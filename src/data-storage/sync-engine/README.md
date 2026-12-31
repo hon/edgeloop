@@ -100,7 +100,7 @@ const reports = await manager.run('OKX', '1h', ['BTC-USDT'])
 | `insertPytdxXdxr(rows)` | 批量插入除权除息数据（`pytdx_xdxr`） |
 | `insertPytdxCategory(rows)` | 批量插入通达信分类数据（`pytdx_category`） |
 | `insertInstruments(rows)` | 批量插入标的元数据（`instruments`） |
-| `getMaxTimestamp(exchange, symbol, interval)` | 查询指定标的指定周期在 DB 中的最大 `timestamp_start`（Unix ms），无数据返回 `null`。**增量同步的进度真相源**——`SyncManager.syncSymbol` 改用此方法替代 `state.getLastTimestamp`，避免 state 文件与 PG 漂移（详见 [BUG-006](../../knowledge/bugs/pattern-index.md#bug-006状态真相源与持久化层分离导致漂移)） |
+| `getMaxTimestamp(exchange, symbol, interval)` | 查询指定标的指定周期在 DB 中的最大 `timestamp_start`（Unix ms），无数据返回 `null`。**增量同步的进度真相源**——`SyncManager.syncSymbol` 改用此方法替代 `state.getLastTimestamp`，避免 state 文件与 PG 漂移（详见 [BUG-006](../../../knowledge/bugs/pattern-index.md#bug-006状态真相源与持久化层分离导致漂移)） |
 | `close()` | 释放数据库连接 |
 
 `SyncManager` 通过 `DbWriter` 接口注入，当前唯实现为 `Writer`。
@@ -254,7 +254,7 @@ TICKFLOW 和 PYTDX 使用完全相同的过滤规则（定义在 `cli.ts`）：
 | 同步状态 | `data/market-data-sync/sync.state.json` | 仅用于**管理后台展示统计**（行数、最后同步时间显示），**不参与增量同步进度决策** |
 | 同步配置 | `data/market-data-sync/sync.config.json` | 交易所启用开关、周期、限流参数 |
 
-> **重要变更**（2026-06-23，db-driven-sync-state）：增量同步的 `from` 时间戳不再从 `sync.state.json` 读取，而是通过 `DbWriter.getMaxTimestamp()` 从 PG 直接查询（`SELECT MAX(timestamp_start)`）。state 文件**继续写入**但**仅作展示缓存**。这避免了 state 文件与 PG 之间的进度漂移（详见 [lesson-021](../../knowledge/lessons/lesson-021-single-source-of-truth-for-sync-state.md) 和 [BUG-006](../../knowledge/bugs/pattern-index.md#bug-006状态真相源与持久化层分离导致漂移)）。
+> **重要变更**（2026-06-23，db-driven-sync-state）：增量同步的 `from` 时间戳不再从 `sync.state.json` 读取，而是通过 `DbWriter.getMaxTimestamp()` 从 PG 直接查询（`SELECT MAX(timestamp_start)`）。state 文件**继续写入**但**仅作展示缓存**。这避免了 state 文件与 PG 之间的进度漂移（详见 [lesson-021](../../../knowledge/lessons/lesson-021-single-source-of-truth-for-sync-state.md) 和 [BUG-006](../../../knowledge/bugs/pattern-index.md#bug-006状态真相源与持久化层分离导致漂移)）。
 >
 > 行为差异：
 > - **全量回填前**不再需要手动删除状态文件——`getMaxTimestamp` 在 PG 无数据时返回 `null`，`?? 0` 后自动从 0 开始
@@ -303,7 +303,7 @@ ls -lh data/market-data-sync/logs/
 
 - [SyncSource 适配器规范](../../../openspec/specs/data-storage--sync-engine--adapters/spec.md)
 - [自动同步规范](../../../openspec/specs/data-storage--sync-engine--auto-sync/spec.md)
-- [DB 驱动的同步状态规范](../../../openspec/specs/data-storage--sync-engine--db-driven-sync/spec.md) — 增量进度真相源从 `sync.state.json` 迁移到 PG（`DbWriter.getMaxTimestamp`）
+- [DB 驱动的同步状态规范](../../../openspec/changes/archive/2026-06-23-db-driven-sync-state/specs/data-storage--sync-engine--db-driven-sync/spec.md) — 增量进度真相源从 `sync.state.json` 迁移到 PG（`DbWriter.getMaxTimestamp`）
 - [Schema 集中管理规范](../../../openspec/specs/data-storage--sync-engine--schema-centralization/spec.md)
 - [分页同步规范](../../../openspec/specs/data-storage--sync-engine--pagination/spec.md)
 - [标的过滤规范](../../../openspec/specs/data-storage--sync-engine--symbol-filter/spec.md)
@@ -311,4 +311,4 @@ ls -lh data/market-data-sync/logs/
 - [数据管道重构设计](../../../openspec/specs/global/data-pipeline-restructure.md)
 - [PostgreSQL + TimescaleDB 迁移设计](../../../openspec/specs/global/postgresql-timescaledb-migration.md)
 - [系统架构总览](../../../openspec/specs/global/architecture-overview.md)
-- [迁移 SQL 目录](../src/data-storage/sync-engine/migrations/)
+- [迁移 SQL 目录](migrations/)

@@ -156,4 +156,4 @@
 ## 关联文档
 
 - [架构总览](../global/architecture-overview.md)
-- [编排层基础设施设计](../../changes/ai-orchestrator-foundation/design.md)
+- [编排层基础设施设计](../global/ai-orchestrator-foundation.md)

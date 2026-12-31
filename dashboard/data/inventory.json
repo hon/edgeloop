@@ -477,6 +477,27 @@
       "path": "src/shared/utils/",
       "phase": "Phase 2+",
       "order": 21
+    },
+    {
+      "id": "services/trading",
+      "name": "Trading 聚合服务",
+      "path": "src/services/trading/",
+      "phase": "Phase 2.4",
+      "order": 6.5
+    },
+    {
+      "id": "shared/ui",
+      "name": "共享 UI 组件库",
+      "path": "src/shared/ui/",
+      "phase": "Phase 2.2",
+      "order": 18.5
+    },
+    {
+      "id": "shared/grid-engine",
+      "name": "Grid Engine 网格引擎",
+      "path": "src/shared/grid-engine/",
+      "phase": "Phase 2.2",
+      "order": 18.6
     }
   ]
 }

@@ -1,7 +1,7 @@
 # data-storage--market-exchange Specification
 
 ## Purpose
-TBD - created by archiving change add-exchange-market-tables. Update Purpose after archive.
+规定交易所（`exchanges`）、交易时段（`market_sessions`）与交易日历（`market_calendar`）三张元信息表的列结构，以及它们在 `SCHEMA_SQL` 与 `001-init.sql` 中的建表方式。建表于 change `add-exchange-market-tables`（2026-07-05 归档，实现提交 `90d79bc`），本次只建表不写数据、不加现有表 FK。
 ## Requirements
 ### Requirement: exchanges 表
 

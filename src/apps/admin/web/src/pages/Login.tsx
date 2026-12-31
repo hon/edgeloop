@@ -1,6 +1,6 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { setToken, isAuthenticated } from '../auth/token'
+import { setToken, setUsername as saveUsername, isAuthenticated } from '../auth/token'
 
 interface LoginResponse {
   token: string
@@ -14,13 +14,15 @@ interface LoginResponse {
 /**
  * 登录页面组件。
  *
- * 已登录时自动跳转到 /overview。
- * 登录成功后存储 token 并跳转。
+ * 已登录时自动跳转到 /overview。开发环境下预填默认账号并显示提示。
+ * 登录成功后存储 token 与用户名并跳转。
  */
 export default function Login() {
   const navigate = useNavigate()
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+  // 开发环境预填默认账号并提示；生产构建（DEV === false）不出现任何凭据
+  const isDev = import.meta.env.DEV
+  const [username, setUsername] = useState(isDev ? 'admin' : '')
+  const [password, setPassword] = useState(isDev ? 'admin123' : '')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -50,6 +52,7 @@ export default function Login() {
 
       const data: LoginResponse = await res.json()
       setToken(data.token)
+      saveUsername(data.user.username)
       navigate('/overview', { replace: true })
     } catch {
       setError('网络错误，请检查服务是否运行')
@@ -92,6 +95,9 @@ export default function Login() {
             {loading ? '登录中...' : '登录'}
           </button>
         </form>
+        {isDev && (
+          <div style={styles.hint}>开发环境默认账号：admin / admin123</div>
+        )}
       </div>
     </div>
   )
@@ -159,6 +165,12 @@ const styles: Record<string, React.CSSProperties> = {
   error: {
     color: '#ff4d4f',
     fontSize: '14px',
+    textAlign: 'center',
+  },
+  hint: {
+    marginTop: '16px',
+    fontSize: '12px',
+    color: '#999',
     textAlign: 'center',
   },
 }

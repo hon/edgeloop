@@ -16,7 +16,7 @@ pnpm --filter @hon/edgeloop-admin build
 
 1. 启动 orchestrator 服务：`pnpm orchestrator:dev`
 2. 执行 seed 脚本创建 admin 用户：`tsx scripts/seed-admin-user.ts`
-3. 打开 `http://localhost:4000/admin/`，使用 admin 账户登录
+3. 打开 `http://localhost:4000/admin/`，使用 admin 账户登录（vite dev 环境下登录页会预填默认账号 `admin / admin123` 并提示，生产构建不显示）
 
 ## API 概览
 
@@ -26,7 +26,9 @@ pnpm --filter @hon/edgeloop-admin build
 |------|------|
 | `getToken()` | 获取存储的 JWT token |
 | `setToken(token)` | 存储 JWT token 到 localStorage |
-| `clearToken()` | 清除 token（登出） |
+| `getUsername()` | 获取当前登录用户名（顶栏展示用） |
+| `setUsername(username)` | 记录当前登录用户名 |
+| `clearToken()` | 清除 token 与用户名（登出 / 401 自动登出） |
 | `authHeaders()` | 返回 `{ Authorization: 'Bearer <token>' }` 请求头 |
 | `isAuthenticated()` | 判断是否已登录（token 存在） |
 | `getUserRole()` | 从 token 解码用户角色（前端展示用） |

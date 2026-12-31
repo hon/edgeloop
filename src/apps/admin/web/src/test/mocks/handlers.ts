@@ -89,4 +89,7 @@ export const handlers = [
       lastUpdated: new Date().toISOString(),
     })
   }),
+
+  // 退出登录（无状态 JWT，返回 204）
+  http.post('/auth/logout', () => new HttpResponse(null, { status: 204 })),
 ]

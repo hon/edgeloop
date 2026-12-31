@@ -24,11 +24,15 @@
 
 ### Requirement: orchestrator admin 同步路由缺少 DATABASE_URL 时返回错误
 
-`routes/admin.ts` 中触发同步的端点（`/api/v1/admin/sync/run`、`/sync/run-stream`、`/sync/run-auto`）SHALL 在 `DATABASE_URL` 缺失时返回 HTTP 500 且响应 message 包含 `DATABASE_URL`，且 SHALL 释放同步锁。
+`routes/admin.ts` 中触发同步的端点（`/api/v1/admin/sync/run`、`/sync/run-stream`、`/sync/run-auto`）SHALL 在 `DATABASE_URL` 缺失时返回错误且消息包含 `DATABASE_URL`，并 SHALL 释放同步锁：`/sync/run` 与 `/sync/run-auto` 返回 HTTP 500；`/sync/run-stream` 为 SSE，已返回 200 流，改为推送 `complete` 事件且 `status` 为 `error`、`message` 含 `DATABASE_URL`。
 
 #### Scenario: 未配置 DATABASE_URL 时触发手动同步
 - **WHEN** 未设置 `DATABASE_URL`，POST `/api/v1/admin/sync/run`
 - **THEN** 返回 HTTP 500，message 包含 `DATABASE_URL`，且后续请求不被锁阻塞（返回 409 以外的状态）
+
+#### Scenario: 未配置 DATABASE_URL 时触发流式同步
+- **WHEN** 未设置 `DATABASE_URL`，POST `/api/v1/admin/sync/run-stream`
+- **THEN** SSE 推送 `event: complete`，payload `status` 为 `error` 且 `message` 包含 `DATABASE_URL`，同步锁被释放
 
 ### Requirement: sync-engine CLI 与 strategy-runner 的缺失处理
 

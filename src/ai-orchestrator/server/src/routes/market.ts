@@ -2,18 +2,6 @@ import type { FastifyInstance } from 'fastify'
 import { isDbWriter, getDbSql } from '../db'
 
 /**
- * 将数据库查询错误格式化为客户端可见的通用错误信息。
- *
- * 该路由无鉴权，SHALL NOT 向客户端回传任何数据库细节（err.message、主机、端口）。
- * 原始错误由调用方以脱敏形式记录在服务端日志。
- *
- * @returns 可读的通用错误信息字符串
- */
-function formatDbError(): string {
-  return '数据库连接或查询异常，请检查 PostgreSQL 是否正常运行'
-}
-
-/**
  * 注册市场数据查询路由到编排层 Fastify 实例。
  *
  * - GET /api/v1/market/symbols?source=<string>
@@ -60,8 +48,9 @@ export async function registerMarketRoutes(app: FastifyInstance): Promise<void> 
       return reply.send({ symbols: results })
     } catch (error) {
       const err = error as NodeJS.ErrnoException
+      // 该路由无鉴权，不回传任何数据库细节（err.message、主机、端口）
       console.error('[market] 数据库查询失败:', { code: err.code, message: err.message })
-      return reply.status(500).send({ error: `数据库查询失败: ${formatDbError()}` })
+      return reply.status(500).send({ error: '数据库查询失败: 数据库连接或查询异常，请检查 PostgreSQL 是否正常运行' })
     }
   })
 }

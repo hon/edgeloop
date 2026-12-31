@@ -143,10 +143,30 @@ module.exports = {
       autorestart: true,
     },
     {
+      name: 'admin-web',
+      cwd: './src/apps/admin/web',
+      script: 'pnpm',
+      args: 'dev',
+      interpreter: 'none',
+      env: {
+        HOST: '0.0.0.0',
+      },
+      watch: false,
+      max_restarts: 10,
+      restart_delay: 3000,
+      max_memory_restart: '500M',
+      error_file: './logs/admin-web-error.log',
+      out_file: './logs/admin-web-out.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+      autorestart: true,
+    },
+    {
       name: 'a-shares-web',
       cwd: './src/apps/a-shares/web',
       script: 'pnpm',
       args: 'dev',
+      // PM2 默认用 node 解释 script，pnpm 是 shell 脚本会报 SyntaxError
+      interpreter: 'none',
       env: {
         PORT: '5175',
         HOST: '0.0.0.0',

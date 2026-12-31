@@ -94,6 +94,7 @@ techStacks: {
 - 新增一个数据源不止是写 adapter + fetcher。必须跨 6 个文件连锁注册：barrel export / orchestrator 注册 / .env 开关 / tsup 复制 Python 脚本 / 配置块 / Python NULL 字节清理。缺任何一步，admin 后台看不到该源或同步直接报错（from lesson-030）
 - 每个功能 ≠ 独立进程。在 services/ 下新建目录前必须过三问：独立扩缩容/独立部署节奏/进程级故障隔离。三问皆否时归入已有聚合服务，禁止 nanoservice 反模式（from lesson-033）
 - workspace 子包 `package.json` 的 `name` 必须是合法两段式 scoped（`@hon/edgeloop-<name>`）；`@hon/edgeloop/<name>` 非法——pnpm 只能链接成 `node_modules/@hon/edgeloop/<name>` 嵌套目录，Node ESM / Vite / Vitest 会按「包 `@hon/edgeloop` + 子路径 `<name>`」解析并报 `ERR_UNSUPPORTED_DIR_IMPORT` / `Cannot find package`（from lesson-050）
+- 基础类型包不得反向依赖框架类型：`shared/core-types` 里 `declare module` 未声明依赖的第三方类型会导致 tsup DTS 失败、下游 TS7016 连锁；`FastifyRequest.user` 增强唯一归属 `shared/auth/src/middleware.ts`（from lesson-051）
 
 ## 参考文件
 

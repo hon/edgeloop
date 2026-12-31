@@ -5,7 +5,7 @@ related_skills: []
 domain: "orchestration-ai"
 lesson_number: 27
 created: 2026-06-25
-updated: 2026-06-25
+updated: 2026-12-31
 ---
 
 # 基础设施依赖不可用时的错误传播与故障排查
@@ -38,7 +38,9 @@ Docker Desktop 升级后，已创建的容器（`edgeloop-postgres`）不会自�
 ../../../../.env → src/.env（不存在）
 ../../../../../.env → 项目根目录 .env（正确）
 ```
-导致 `DATABASE_URL=postgres://ta:ta_dev@localhost:5433/edgeloop` 未生效，Runner 回退到默认 `localhost:5432` 连接到本机系统 PG（无 `ta` 角色）。所有 one-shot 请求返回 `role "ta" does not exist`，但 Scanner 代码 catch 后仅 `console.warn`，不报错。
+导致 `DATABASE_URL=postgres://ta:ta_dev@localhost:5433/edgeloop` 未生效；当时 Runner 会回退到源码内硬编码默认 `localhost:5432`，连接到本机系统 PG（无 `ta` 角色），所有 one-shot 请求返回 `role "ta" does not exist`，但 Scanner 代码 catch 后仅 `console.warn`，不报错。
+
+> **现状（2026-12-31 起）**：所有 `DATABASE_URL || 'postgres://...'` 明文回退已移除（change `fix-stale-tests-and-db-security`，规范见 `openspec/specs/global--database-url-config/spec.md`）。Runner 缺 `DATABASE_URL` 时记录 warn 并跳过 DataStore 初始化（不回退默认凭据），`/api/one-shot` 不可用但 `/health` 等路由正常；orchestrator 启动与 sync-engine CLI 缺 `DATABASE_URL` 直接报错。
 
 ### 故障 ③：postgres.js 空 message 问题
 postgres.js 在 TCP 连接被拒绝时（`ECONNREFUSED`），抛出的 Error 对象可能 `message` 属性为空字符串。代码中：
@@ -49,27 +51,20 @@ const message = error instanceof Error ? error.message : '查询失败'
 
 ## 方案
 
-### ① 错误信息诊断化（已修复）
-`formatDbError()` 函数检查 Node.js 错误码并提供可操作的诊断提示：
+### ① 错误详情只进服务端日志，客户端统一通用文案（2026-12-31 更新）
+旧实现 `formatDbError()` 会把 `err.message` 原样回传客户端（`if (err.message?.trim()) return err.message` 分支）——等于把数据库主机/端口/内部错误暴露给无鉴权的 `/api/v1/market/symbols`。该函数已整段删除，现在 `catch` 只做两件事：
 
 ```typescript
-function formatDbError(error: unknown): string {
-  const err = error as NodeJS.ErrnoException
-  if (err.code === 'ECONNREFUSED') {
-    return `无法连接 PostgreSQL (${err.address}:${err.port})，请检查容器是否已启动`
-  }
-  if (err.code === 'ENOTFOUND') {
-    return `无法解析 PostgreSQL 主机地址 (${err.hostname})`
-  }
-  if (err.message?.trim()) {
-    return err.message
-  }
-  return '数据库连接或查询异常，请检查 PostgreSQL 是否正常运行'
-}
+const err = error as NodeJS.ErrnoException
+// 该路由无鉴权，不回传任何数据库细节（err.message、主机、端口）
+console.error('[market] 数据库查询失败:', { code: err.code, message: err.message })
+return reply.status(500).send({ error: '数据库查询失败: 数据库连接或查询异常，请检查 PostgreSQL 是否正常运行' })
 ```
 
+排查连接问题改看服务端日志里的 `code` / `message`（如 `ECONNREFUSED`），不再依赖响应体。
+
 ### ② 错误信息传播链修复（已修复）
-Scanner 端 `getAvailableSymbols()` 现在读取 Orchestrator 的 JSON 错误响应体，将具体错误信息（如「无法连接 PostgreSQL」）透传给用户，而非仅透传 HTTP status code。
+Scanner 端 `getAvailableSymbols()` 现在读取 Orchestrator 的 JSON 错误响应体，将错误信息透传给用户，而非仅透传 HTTP status code。（该消息现在是固定通用文案，见 ①）
 
 ### ③ .env 路径修正（已修复）
 Strategy Runner 的 dotenv 加载路径从 `../../../../.env` 修正为 `../../../../../.env`，确保 `DATABASE_URL` 等环境变量从项目根 `.env` 文件正确加载。

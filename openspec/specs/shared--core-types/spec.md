@@ -199,3 +199,21 @@ type HistoricalQuery =
   | BaseQuery & { type: 'quote' }
   | BaseQuery & { type: 'orderbook'; level?: 1 | 2 | 3 }
 ```
+
+### Requirement: One-shot 扫描契约类型导出
+
+包 `@hon/edgeloop-types` SHALL 从入口（`one-shot.ts`）导出 `OneShotRequest`、`OneShotResult`、`OneShotMatchedSymbol`、`SignalAssessment`，作为 Scanner（`services/scanner`）与 Strategy Runner 之间一次性扫描的共享契约。类型放在 `shared` 层以避免 `apps → strategy-signal` 跨层依赖。
+
+`SignalAssessment` SHALL 使用信号字段 `factorId` / `factorName` / `value` / `confidence` / `evidence` / `params` / `evaluatedAt`。
+
+#### 场景: 共享契约导入
+- **WHEN** `import { OneShotRequest, OneShotResult, OneShotMatchedSymbol, SignalAssessment } from '@hon/edgeloop-types'`
+- **THEN** 四个类型均可正常导入，Scanner 与 Strategy Runner 共用同一份定义
+
+#### 场景: 信号评估字段契约
+- **WHEN** 构造 `SignalAssessment`
+- **THEN** 必填字段为 `factorId: string`、`factorName: string`、`value: number`（连续因子值 [-1, 1]）、`confidence: number`、`evidence: string`、`params: Record<string, unknown>`、`evaluatedAt: number`（Unix ms）
+
+#### 场景: 消费者测试 mock 与契约一致
+- **WHEN** 为 Scanner 或 Strategy Runner 编写测试 mock 信号
+- **THEN** mock 使用 `factorId`（而非历史字段 `ruleId`）

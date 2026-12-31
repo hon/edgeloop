@@ -129,6 +129,24 @@
 - **WHEN** 环境变量 `ORCHESTRATOR_API_KEY` 未设置
 - **THEN** 所有请求免认证放行
 
+### Requirement: DATABASE_URL 环境变量
+
+编排层 SHALL 从环境变量 `DATABASE_URL` 读取 PostgreSQL 连接串，源码中 SHALL NOT 含默认凭据回退。
+
+- 启动时 `DATABASE_URL` 缺失 → 初始化数据库抛错，进程启动失败（fail fast）
+- admin 同步路由（`/api/v1/admin/sync/run`、`/sync/run-auto`）缺失 → HTTP 500 且 message 含 `DATABASE_URL`；`/sync/run-stream` 为 SSE，推送 `event: complete` 且 `status` 为 `error`
+- 市场数据路由 500 响应 SHALL 为通用文案，不包含数据库原始错误信息
+
+完整规范见 `openspec/specs/global--database-url-config/spec.md` 与 `openspec/specs/ai-orchestrator--server--market-symbols/spec.md`。
+
+#### 场景: 缺少 DATABASE_URL 启动编排层
+- **WHEN** 未设置 `DATABASE_URL` 启动编排层
+- **THEN** 启动失败，错误信息包含 `DATABASE_URL`
+
+#### 场景: 同步路由缺少 DATABASE_URL
+- **WHEN** 未设置 `DATABASE_URL` 调用 `POST /api/v1/admin/sync/run`
+- **THEN** 返回 HTTP 500，message 包含 `DATABASE_URL`，同步锁不残留
+
 ## 不做的范围
 
 - 不实现 Strategy Runner 集成（Phase 3）

@@ -143,6 +143,7 @@ openspec status → 安全扫描 → 代码审查 → 检查 task 完成度 → 
 详见 `references/common-miss-patterns.md`。
 
 - 追溯审查发现已经合并的代码中 Mutex::lock().unwrap() 可能导致生产环境 panic，审查链在任何阶段都不可跳过（from lesson-034）
+- 基础类型包若 `declare module` 了未声明的第三方类型（如 `declare module 'fastify'`）→ tsup DTS 构建失败 → 下游全部 TS7016 连锁；根 `tsc --noEmit` 是伪门禁，根 typecheck 须 `pnpm build && pnpm -r --no-bail typecheck`（from lesson-051）
 
 ## 参考文件
 

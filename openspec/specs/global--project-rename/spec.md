@@ -58,8 +58,11 @@ TBD - created by archiving change project-rename-to-edgeloop. Update Purpose aft
 
 #### Scenario: 源码连接串已更新
 
+> 历史场景（2026-06 重命名时期）。2026-12-31 起运行时源码内的硬编码连接串已**全部移除**，此场景仅作重命名历史记录，数据库连接串规范以 `openspec/specs/global--database-url-config/spec.md` 为准。
+
 - **WHEN** 搜索源码中的数据库连接字符串
-- **THEN** 所有硬编码的 `postgres://ta:ta_dev@localhost:5432/trading_agents` SHALL 更新为 `postgres://ta:ta_dev@localhost:5432/edgeloop`
+- **THEN** 重命名当时所有硬编码的 `postgres://ta:ta_dev@localhost:5432/trading_agents` 更新为 `postgres://ta:ta_dev@localhost:5432/edgeloop`
+- **AND** 当前 `src/` 运行时代码中 SHALL NOT 再出现该类硬编码连接串（已由 `global--database-url-config` 取代；测试夹具与 TSDoc 示例除外）
 
 ### Requirement: Docker 容器名 SHALL 更新
 

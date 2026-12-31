@@ -217,6 +217,7 @@ openspec status → 安全扫描 → 检查 task 完成度 → ...
 | 信号 | 应该检查什么 |
 |------|-------------|
 | 文件中有 `process.env` 但没有看到 `.env.example` | 检查是否有 `.env` 文件被意外提交 |
+| 环境变量读取后跟 `\|\|` 一个带凭据的默认连接串（如 `postgres://user:pass@host`） | 硬编码凭据回退：配置缺失时静默连默认实例，源码内明文密码 — 改为 `if (!url) throw`（from lesson-052） |
 | 看到 `JSON.parse` 后直接拼 SQL | 升级为 CRITICAL（输入无验证 + 注入双重风险） |
 | 看到 `try { ... } catch(err) { reply.send(err) }` | 检查是否暴露了内部堆栈信息 |
 | 看到 `setTimeout` / `setInterval` 中有 `fetch` | 检查是否缺少错误处理，可能静默吞异常 |

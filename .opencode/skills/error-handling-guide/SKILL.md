@@ -379,4 +379,6 @@ stream$.pipe(
 - Guard clause 静默返回空数据与配置未沿调用链传递是两种最常见的数据静默中断模式：前者直接阻断数据路径且无日志；后者让已有修复因调用方未传参而永久失效（from lesson-019）
 - JSON state 文件与持久化层（DB）并行作为"进度真相源"会自然漂移——状态决策应从 DB 派生，JSON 只作展示缓存（from lesson-021）
 - postgres.js 默认将 PG BIGINT 返回为 JavaScript string（精度保护）。在算术上下文中（`lastTs + intervalMs`）会触发字符串拼接而非加法；必须显式 `Number()` 转换（from lesson-022）
+- 运行时配置（如 `DATABASE_URL`）缺失时禁止回退到源码内硬编码默认值（含明文凭据）：应 `if (!url) throw ...` fail-fast；请求处理中缺失由 catch 返回明确错误并释放持有的锁（SSE 端点推 `complete` 事件 `status: error`）；可降级的依赖则 `log.warn` 后跳过初始化，不能让服务整体挂掉（from lesson-052）
+- 无鉴权路由的 500 响应不得回传 `err.message` / 主机 / 端口等内部细节，原始错误只写服务端日志（from lesson-052）
 - 第三方 Python 库（如 mootdx）线上文档与实测 API 存在差距——字符串参数被映射为分钟线，日线/周线/月线的 frequency 码与同类库完全不同。子进程集成模式使 API 差异的影响面被限制在单一 Python 脚本中（from lesson-029）

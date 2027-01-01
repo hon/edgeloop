@@ -8,9 +8,21 @@ import { SyncConfig } from './components/config/SyncConfig'
 import { SyncLogs } from './components/logs/SyncLogs'
 import Users from './pages/Users'
 import { fetchSyncHealth } from './api/sync'
+import { authHeaders, clearToken, getUsername } from './auth/token'
 import { MENU_CONFIG, PAGE_TITLES, PATH_TO_PAGE } from './menu-config'
 
 type PageKey = keyof typeof PAGE_TITLES
+
+/** 退出接口最长等待时间，超时后不再阻塞本地登出 */
+const LOGOUT_TIMEOUT_MS = 3000
+
+/**
+ * 同步进行中时弹窗确认，返回是否继续该动作。
+ * @param message - 确认弹窗文案
+ */
+function confirmIfSyncing(message: string): boolean {
+  return !window.__syncRunning || window.confirm(message)
+}
 
 /**
  * Admin 后台应用入口组件。
@@ -40,10 +52,7 @@ export default function App() {
 
   const handleNavigate = (pageKey: string) => {
     // 同步执行中跳转页面时弹窗确认
-    if ((window as any).__syncRunning) {
-      const confirmed = window.confirm('同步任务正在进行中，离开后后台会自动暂停同步')
-      if (!confirmed) return
-    }
+    if (!confirmIfSyncing('同步任务正在进行中，离开后后台会自动暂停同步')) return
     // 从 MENU_CONFIG 中找到对应的 path 并导航
     for (const item of MENU_CONFIG) {
       if (item.page === pageKey) { navigate(item.path); return }
@@ -52,6 +61,23 @@ export default function App() {
         if (child) { navigate(child.path); return }
       }
     }
+  }
+
+  const handleLogout = async () => {
+    // 同步进行中退出时确认（与离开页面确认一致）
+    if (!confirmIfSyncing('同步任务正在进行中，退出后后台会自动暂停同步')) return
+    try {
+      // 接口挂起时最多等 3 秒，避免阻塞本地登出
+      await fetch('/auth/logout', {
+        method: 'POST',
+        headers: authHeaders(),
+        signal: AbortSignal.timeout(LOGOUT_TIMEOUT_MS),
+      })
+    } catch {
+      // 退出接口不可达时仍完成本地登出
+    }
+    clearToken()
+    navigate('/login', { replace: true })
   }
 
   const renderPage = () => {
@@ -82,6 +108,8 @@ export default function App() {
             healthStatus === 'error' ? '不可用' :
             '检测中…'
           }
+          username={getUsername() ?? undefined}
+          onLogout={handleLogout}
         />
         <main style={styles.content}>
           {renderPage()}

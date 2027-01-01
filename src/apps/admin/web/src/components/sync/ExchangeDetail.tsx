@@ -226,8 +226,8 @@ export function ExchangeDetail() {
 
   // 同步进行中标记（供 App 层 SPA 导航拦截使用）
   useEffect(() => {
-    (window as any).__syncRunning = syncState === 'syncing'
-    return () => { (window as any).__syncRunning = false }
+    window.__syncRunning = syncState === 'syncing'
+    return () => { window.__syncRunning = false }
   }, [syncState])
 
   const sources = sourcesCall.state.data?.sources ?? []

@@ -6,6 +6,7 @@
  */
 
 const TOKEN_KEY = 'edgeloop_token'
+const USERNAME_KEY = 'edgeloop_username'
 
 /**
  * 获取存储的 JWT token。
@@ -24,10 +25,27 @@ export function setToken(token: string): void {
 }
 
 /**
- * 清除 JWT token（登出）。
+ * 获取当前登录用户名。
+ * @returns 用户名，未登录或未记录时返回 null
+ */
+export function getUsername(): string | null {
+  return localStorage.getItem(USERNAME_KEY)
+}
+
+/**
+ * 记录当前登录用户名（供顶栏显示）。
+ * @param username - 登录响应中的用户名
+ */
+export function setUsername(username: string): void {
+  localStorage.setItem(USERNAME_KEY, username)
+}
+
+/**
+ * 清除本地凭据（token 与用户名），用于登出与 401 自动登出。
  */
 export function clearToken(): void {
   localStorage.removeItem(TOKEN_KEY)
+  localStorage.removeItem(USERNAME_KEY)
 }
 
 /**

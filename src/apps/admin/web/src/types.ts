@@ -214,3 +214,10 @@ export interface SyncRecordsListResponse {
   records: SyncRecordResponse[]
   lastUpdated: string
 }
+
+declare global {
+  interface Window {
+    /** 同步进行中标记，由 ExchangeDetail 设置，供 App 层离开/退出前的确认逻辑使用 */
+    __syncRunning?: boolean
+  }
+}

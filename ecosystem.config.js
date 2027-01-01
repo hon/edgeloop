@@ -63,7 +63,9 @@ module.exports = {
       cwd: './src/data-storage/sync-engine',
       script: 'dist/cli.js',
       args: '--auto',
-      cron_restart: '*/15 * * * *',
+      // 一次 auto 同步会依次跑 3m/15m/1h/4h/1D 五个周期，正常约 1 小时（追数据时更久）；
+      // 每 15 分钟重启会在半途杀掉进程，导致后面的周期永远轮不到
+      cron_restart: '0 */2 * * *',
       autorestart: false,
       watch: false,
       log_file: 'data/market-data-sync/sync.log',

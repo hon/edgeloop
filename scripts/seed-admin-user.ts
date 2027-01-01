@@ -10,7 +10,7 @@
  * 环境变量:
  *   DATABASE_URL — PostgreSQL 连接字符串
  *   SEED_ADMIN_USERNAME — 用户名 (默认: admin)
- *   SEED_ADMIN_PASSWORD — 密码 (默认: admin123，生产环境务必修改)
+ *   SEED_ADMIN_PASSWORD — 密码（必填，未设置则脚本退出；开发环境可设为 admin123 以匹配 Admin 登录页预填）
  */
 import postgres from 'postgres'
 import bcrypt from 'bcrypt'

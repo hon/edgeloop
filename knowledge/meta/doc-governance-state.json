@@ -1,6 +1,56 @@
 {
-  "lastScanAt": "2026-07-07",
-  "orphans": {},
+  "lastScanAt": "2027-01-01",
+  "orphans": {
+    "live-trading-service": {
+      "firstDetectedAt": "2027-01-01",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/live-trading-service",
+      "fallbackChecked": null,
+      "reason": "single-segment-no-fallback",
+      "status": "orphan"
+    },
+    "okx-broker": {
+      "firstDetectedAt": "2027-01-01",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/okx-broker",
+      "fallbackChecked": null,
+      "reason": "single-segment-no-fallback",
+      "status": "orphan"
+    },
+    "services--strategies--crud": {
+      "firstDetectedAt": "2027-01-01",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/services/strategies/crud",
+      "fallbackChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/services/strategies",
+      "reason": "main-and-fallback-missing",
+      "status": "orphan"
+    },
+    "trading-engine--broker--paper-broker": {
+      "firstDetectedAt": "2027-01-01",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/trading-engine/broker/paper-broker",
+      "fallbackChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/trading-engine/broker",
+      "reason": "main-and-fallback-missing",
+      "status": "orphan"
+    },
+    "trading-engine--engine--order-manager": {
+      "firstDetectedAt": "2027-01-01",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/trading-engine/engine/order-manager",
+      "fallbackChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/trading-engine/engine",
+      "reason": "main-and-fallback-missing",
+      "status": "orphan"
+    },
+    "trading-engine--engine--order-state-machine": {
+      "firstDetectedAt": "2027-01-01",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/trading-engine/engine/order-state-machine",
+      "fallbackChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/trading-engine/engine",
+      "reason": "main-and-fallback-missing",
+      "status": "orphan"
+    },
+    "trading-engine--engine--risk-chain": {
+      "firstDetectedAt": "2027-01-01",
+      "pathChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/trading-engine/engine/risk-chain",
+      "fallbackChecked": "/Users/hon/dad/work/ai-coding/edgeloop/src/trading-engine/engine",
+      "reason": "main-and-fallback-missing",
+      "status": "orphan"
+    }
+  },
   "deprecated": {},
   "archived": {
     "apps--dashboard--error-retry": {

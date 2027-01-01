@@ -262,7 +262,6 @@ trading-engine(gRPC) ──→ sync-engine archive ──→ PG trade_* 表 ─�
 - `ai-orchestrator--server--auth` — JWT 认证与用户管理（登录、RBAC 中间件、用户 CRUD）
 - `global--database-url-config` — `DATABASE_URL` 唯一来源规范：禁止源码内明文凭据回退；缺失时 orchestrator 启动失败 / admin 同步路由报错 / Runner 降级跳过 DataStore
 - `shared--core-types--user` — 用户身份类型定义（`User`、`UserRole`、`JwtPayload`）
-- `apps--admin--auth-ui` — Admin 前端认证界面（登录页、用户管理页）
 - `apps--admin--auth` — Admin 登录凭据引导与退出（dev 预填默认账号、顶栏用户名、退出流程）
 - `apps--dashboard--*` — Dashboard 应用
 

@@ -211,6 +211,7 @@ find src -name "*.test.ts" -o -name "*.spec.ts" | xargs <test-quality-eval>
 | mock 通过但未验证真实环境 | 外部 API 集成必须有真实冒烟测试，mock 通过不代表真实环境能跑通（from lesson-004） |
 | React 测试中使用 `setTimeout` 等 macrotask | React 19 中 `act()` 不自动 flush setTimeout，需显式 `vi.advanceTimers`（from lesson-005） |
 | 使用 TimescaleDB Hypertable 的测试 | Hypertable 写入绕过事务回滚，传统 BEGIN/ROLLBACK 无效，必须独立测试数据库 + DROP DATABASE（from lesson-016） |
+| 组件用 `import.meta.env.DEV` 做分支（dev 预填凭据 / 调试开关） | 只测 dev 分支不够：补 `vi.stubEnv('DEV', false)` 用例断言生产分支不预填、不渲染提示，`afterEach` 调 `vi.unstubAllEnvs()`；build 后 grep `dist/` 确认凭据字面量未进生产包（from lesson-053） |
 
 ## 常见误报与对策
 

@@ -4,7 +4,7 @@
 >
 > 阅读顺序：根据 Bug 关键词 → 查「领域速查表」→ 跳转到对应领域条目 → 阅读全貌 → 开始调试。
 >
-> 最后更新: 2026-12-31（fix-stale-tests-and-db-security：新增 `global--database-url-config`，源码内 `DATABASE_URL` 明文回退全部移除；market 500 只回通用文案；见 lesson-052）
+> 最后更新: 2027-01-01（admin-login-hint-and-logout：Admin 登录页 dev 预填凭据 + 顶栏用户名/退出；见 lesson-053）
 
 ---
 
@@ -300,6 +300,7 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 - [lesson-015](./lessons/lesson-index.md#lesson-015面向用户的耗时必须-humanize-格式化)：原始毫秒值直接显示秒数不直观，必须 humanize 格式化
 - [lesson-027](./lessons/lesson-index.md#lesson-027基础设施依赖不可用时的错误传播与故障排查)：Docker 升级/重启后容器不自动启动，错误信息逐层丢失形成静默故障，排查「服务在跑但数据不可用」时先检查容器状态
 - [lesson-052](./lessons/lesson-index.md#lesson-052运行时配置缺失不得回退到源码内硬编码默认值)：读 `DATABASE_URL` 等配置禁止 `|| '<明文默认值>'` 兜底——漏配时静默连错库且凭据入源码；缺失行为按服务分 fail-fast / 路由 500+释放锁 / 降级 warn；无鉴权路由 500 只回通用文案
+- [lesson-053](./lessons/lesson-index.md#lesson-053前端-dev-only-默认凭据调试开通用-importmetaenvdev-守卫)：Admin 登录页 dev 预填默认凭据用 `import.meta.env.DEV` 守卫（vite build 静态折叠，产物无凭据）；测试须 `vi.stubEnv('DEV', false)` 覆盖生产分支
 - [BUG-004](./bugs/pattern-index.md#bug-004调用链配置传播缺口导致修复失效)：Admin 路由未传递 autoSync 配置给 `aggregateIntervalStatus`，`getEffectiveNow()` 因配置缺失回退到 `Date.now()`
 - [BUG-005](./bugs/pattern-index.md#bug-005跨日时间窗口截断导致待同步归零)：A 股收盘时间 clamp 逻辑未检查 bar 所在日和 todayDay 是否同一天，跨日场景下待同步错误归零
 
@@ -313,7 +314,7 @@ Dashboard ──→ Fastify 路由 ──→ 下游工具 (Scanner / Engine / Ma
 | `src/ai-orchestrator/server/src/routes/auth.ts` | Auth 路由 | `POST /auth/login`、`/admin/users` CRUD |
 | `src/ai-orchestrator/server/src/routes/market.ts` | 市场数据路由 | `GET /api/v1/market/symbols` — 查询可用标的列表 |
 | `src/data-storage/sync-engine/migrations/000-users.sql` | users 表 DDL（先于 001-init.sql） | UUID PK、username UNIQUE、password_hash、role CHECK |
-| `src/apps/admin/web/` | Admin 前端 | `Login.tsx`、`Users.tsx`、`auth/token.ts` |
+| `src/apps/admin/web/` | Admin 前端 | `Login.tsx`、`Users.tsx`、`auth/token.ts`、`App.tsx`（`handleLogout`）、`Header.tsx`（用户名 + 退出） |
 | `src/ai-orchestrator/` | 编排层 | Phase 2.2 建设 `server/`；市场查询路由 `routes/market.ts` |
 
 ---

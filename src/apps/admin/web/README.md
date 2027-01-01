@@ -15,8 +15,9 @@ pnpm --filter @hon/edgeloop-admin build
 ### 使用
 
 1. 启动 orchestrator 服务：`pnpm orchestrator:dev`
-2. 执行 seed 脚本创建 admin 用户：`tsx scripts/seed-admin-user.ts`
+2. 执行 seed 脚本创建 admin 用户：`SEED_ADMIN_PASSWORD=admin123 tsx scripts/seed-admin-user.ts`（密码需与登录页预填的 `admin123` 一致）
 3. 打开 `http://localhost:4000/admin/`，使用 admin 账户登录（vite dev 环境下登录页会预填默认账号 `admin / admin123` 并提示，生产构建不显示）
+4. 登录后顶栏右侧显示当前用户名与「退出」按钮：退出会调用 `POST /auth/logout`（失败忽略）并清除本地 token 与用户名；同步进行中退出会先弹确认框
 
 ## API 概览
 

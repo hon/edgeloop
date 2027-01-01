@@ -2,7 +2,7 @@
 
 > 项目开发中积累的实战经验和避坑指南。每条经验一个独立 `.md` 文件，包含完整的上下文、问题、根因分析、解决方案。
 >
-> 最后更新: 2026-12-31（新增 lesson-052：运行时配置缺失不得回退源码内硬编码默认值；陈旧测试先分辨契约漂移；supplement lesson-027 更新为现状）
+> 最后更新: 2027-01-01（新增 lesson-053：前端 dev-only 默认凭据用 import.meta.env.DEV 守卫 + 双分支测试 + 产物 grep）
 
 ## 经验索引
 
@@ -63,6 +63,7 @@
 | 050 | [workspace 包名必须两段式 scoped 命名](./lesson-050-workspace-package-naming.md) | workspace-package-naming | `@hon/edgeloop/<name>` 不是合法 npm 包名，pnpm 链接成嵌套目录后 Node ESM/Vite 按「包 + 子路径」解析失败；统一改 `@hon/edgeloop-<name>`，alias 只是症状 workaround | architecture |
 | 051 | [DTS 构建失败多为未声明依赖的 ambient 模块增强](./lesson-051-dts-build-typecheck-gate.md) | dts-build-typecheck | 基础类型包 `declare module` 了未声明的第三方类型 → DTS 失败 → 下游 TS7016 连锁；根 `tsc --noEmit` 是伪门禁，根 typecheck 须 `pnpm build && pnpm -r --no-bail typecheck` | architecture |
 | 052 | [运行时配置缺失不得回退到源码内硬编码默认值](./lesson-052-runtime-config-no-hardcoded-fallback.md) | env-config-fail-fast | `process.env.X \|\| '<明文凭据>'` 兜底把密码写进源码且漏配时静默连错库；缺失行为按服务分三种（fail-fast / 路由 500 + 释放锁 / 降级 warn）；500 只回通用文案；陈旧测试先分辨契约漂移再改断言 | orchestration-ai |
+| 053 | [前端 dev-only 默认凭据/调试开关用 import.meta.env.DEV 守卫](./lesson-053-frontend-dev-only-gate.md) | frontend-dev-only-gate | `import.meta.env.DEV` 在 vite build 被静态折叠为 false，死分支凭据不进产物；测试需 `vi.stubEnv('DEV', false)` 补生产分支，build 后 grep dist 验证 | orchestration-ai |
 
 
 ## 添加规则

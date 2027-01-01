@@ -1,6 +1,22 @@
 // PM2 进程管理配置
 // 使用: pm2 start ecosystem.config.js
 // 文档: https://pm2.keymetrics.io/docs/usage/application-declaration/
+// 读取仓库根 .env（trading 服务只读 process.env，自身不加载 .env）
+const fs = require('node:fs')
+const path = require('node:path')
+const envFromFile = (() => {
+  const envPath = path.join(__dirname, '.env')
+  if (!fs.existsSync(envPath)) return {}
+  return Object.fromEntries(
+    fs
+      .readFileSync(envPath, 'utf8')
+      .split('\n')
+      .map((line) => line.match(/^\s*([\w.]+)\s*=\s*(.*?)\s*$/))
+      .filter((m) => m !== null)
+      .map((m) => [m[1], m[2]])
+  )
+})()
+
 module.exports = {
   apps: [
     {
@@ -109,6 +125,27 @@ module.exports = {
       log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
       autorestart: true,
       kill_timeout: 5000,
+    },
+    {
+      // 交易域聚合服务：策略 CRUD / 盘前检查 / 总结 / RoundTrip 结算器
+      // crypto 前端 proxy 与 scanner 反代都指向 :3003
+      name: 'trading',
+      cwd: './src/services/trading',
+      script: 'dist/index.cjs',
+      env: {
+        TRADING_PORT: '3003',
+        HOST: '0.0.0.0',
+        DATABASE_URL: envFromFile.DATABASE_URL ?? process.env.DATABASE_URL ?? '',
+        DEFAULT_USER_ID: envFromFile.DEFAULT_USER_ID ?? process.env.DEFAULT_USER_ID ?? '',
+      },
+      watch: false,
+      max_restarts: 10,
+      restart_delay: 3000,
+      max_memory_restart: '300M',
+      error_file: './logs/trading-error.log',
+      out_file: './logs/trading-out.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+      autorestart: true,
     },
     {
       name: 'crypto-server',
